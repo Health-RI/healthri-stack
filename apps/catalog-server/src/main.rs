@@ -1,0 +1,75 @@
+use std::{env, net::SocketAddr, time::Duration};
+
+use axum::{Router, extract::State, middleware, response::Json, routing::get};
+use keycloak_auth::{Claims, KeycloakAuth, KeycloakConfig, auth_middleware};
+use serde_json::{Value, json};
+use sqlx::postgres::PgPoolOptions;
+use tower_http::{cors::CorsLayer, trace::TraceLayer};
+
+#[derive(Clone)]
+struct AppState {
+    db: sqlx::PgPool,
+}
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    dotenvy::dotenv().ok();
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .init();
+
+    let database_url = env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://catalog:catalog@localhost:5432/catalog".into());
+    let db = PgPoolOptions::new()
+        .max_connections(10)
+        .connect(&database_url)
+        .await?;
+    sqlx::migrate!("./migrations").run(&db).await?;
+
+    let keycloak = KeycloakAuth::new(KeycloakConfig {
+        issuer_url: env::var("KEYCLOAK_ISSUER_URL")
+            .unwrap_or_else(|_| "http://localhost:8080/realms/healthri".into()),
+        audience: env::var("KEYCLOAK_AUDIENCE").ok(),
+        jwks_cache_ttl: Duration::from_secs(300),
+    });
+
+    let state = AppState { db };
+
+    let protected = Router::new()
+        .route("/me", get(me))
+        .route_layer(middleware::from_fn_with_state(
+            keycloak.clone(),
+            auth_middleware,
+        ))
+        .with_state(keycloak);
+
+    let app = Router::new()
+        .route("/health", get(health))
+        .nest("/api", protected)
+        .layer(TraceLayer::new_for_http())
+        .layer(CorsLayer::permissive())
+        .with_state(state);
+
+    let port: u16 = env::var("PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(8082);
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+    tracing::info!(%addr, "catalog-server listening");
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    axum::serve(listener, app).await?;
+    Ok(())
+}
+
+async fn health(State(state): State<AppState>) -> Json<Value> {
+    let db_ok = sqlx::query("SELECT 1").execute(&state.db).await.is_ok();
+    Json(json!({ "status": if db_ok { "ok" } else { "degraded" } }))
+}
+
+async fn me(claims: Claims) -> Json<Value> {
+    Json(json!({
+        "sub": claims.sub,
+        "preferred_username": claims.preferred_username,
+        "email": claims.email,
+    }))
+}
