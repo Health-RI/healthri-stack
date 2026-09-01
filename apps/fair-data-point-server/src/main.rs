@@ -1,5 +1,6 @@
 use std::{env, net::SocketAddr, time::Duration};
 
+use anyhow::Context;
 use axum::{Router, extract::State, middleware, response::Json, routing::get};
 use keycloak_auth::{Claims, KeycloakAuth, KeycloakConfig, auth_middleware};
 use serde_json::{Value, json};
@@ -18,8 +19,7 @@ async fn main() -> anyhow::Result<()> {
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
 
-    let database_url = env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://fdp:fdp@localhost:5432/fair_data_point".into());
+    let database_url = env::var("DATABASE_URL").context("DATABASE_URL must be set")?;
     let db = PgPoolOptions::new()
         .max_connections(10)
         .connect(&database_url)
@@ -27,8 +27,7 @@ async fn main() -> anyhow::Result<()> {
     sqlx::migrate!("./migrations").run(&db).await?;
 
     let keycloak = KeycloakAuth::new(KeycloakConfig {
-        issuer_url: env::var("KEYCLOAK_ISSUER_URL")
-            .unwrap_or_else(|_| "http://localhost:8080/realms/healthri".into()),
+        issuer_url: env::var("KEYCLOAK_ISSUER_URL").context("KEYCLOAK_ISSUER_URL must be set")?,
         audience: env::var("KEYCLOAK_AUDIENCE").ok(),
         jwks_cache_ttl: Duration::from_secs(300),
     });
@@ -51,9 +50,9 @@ async fn main() -> anyhow::Result<()> {
         .with_state(state);
 
     let port: u16 = env::var("PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(8081);
+        .context("PORT must be set")?
+        .parse()
+        .context("PORT must be a valid u16")?;
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     tracing::info!(%addr, "fair-data-point-server listening");
     let listener = tokio::net::TcpListener::bind(addr).await?;

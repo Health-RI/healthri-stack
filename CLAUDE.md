@@ -93,6 +93,20 @@ another service's API. When adding a new database table, default to storing the 
 a feature actually needs and give thought to retention rather than keeping everything
 indefinitely "just in case."
 
+**No hardcoded strings or default fallback values in application code, anywhere.** Every
+environment-specific value — connection strings, issuer URLs, ports, credentials, etc. — must
+come from actual configuration (an env var in Rust, `environment.ts` in Angular) with nothing
+silently substituted when it's missing. In Rust this means reading required config with
+`.context("X must be set")?` (propagating a clear startup error), never
+`.unwrap_or(...)`/`.unwrap_or_else(...)` with a literal fallback: a missing `DATABASE_URL`
+should fail loudly on startup, not silently connect to a hardcoded-in-source database (which
+also means credentials never end up committed in `main.rs`). `.env.example` is the right place
+for example values — application code itself should have none. This doesn't apply to genuine
+protocol/API constants that aren't environment-specific (e.g. `keycloak-auth`'s
+`/protocol/openid-connect/certs` path, or the `"Bearer "` prefix on an `Authorization` header)
+— those aren't configuration, they don't vary between environments, and making them
+"configurable" would add a knob nobody should ever turn.
+
 **Angular conventions** (enforced by `eslint.angular.config.mjs`, detailed further in the
 `angular-keycloak-app` skill):
 

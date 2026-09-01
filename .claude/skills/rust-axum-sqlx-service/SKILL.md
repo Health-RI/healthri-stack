@@ -24,7 +24,11 @@ Then:
    unused `PORT` (8081 and 8082 are taken) — this gives you `build`/`serve`/`test`/`lint`/
    `format-check` Nx targets for free.
 3. Copy `.env.example`, `migrations/0001_init.sql`, and the `main.rs` skeleton from an existing
-   server, adjusting the default `DATABASE_URL` (database name/user) and `PORT`.
+   server, updating the example `DATABASE_URL` (database name/user) and `PORT` values in
+   `.env.example` only — `main.rs` itself must not hardcode a fallback for any of these; it
+   reads them with `env::var("X").context("X must be set")?` and fails fast on startup if
+   they're missing (see CLAUDE.md's Engineering philosophy: no hardcoded strings or default
+   values in application code, ever).
 4. Add a matching database + user to `tools/docker/postgres-init/01-create-databases.sql` and a
    client entry to `tools/docker/keycloak/healthri-realm.json` (see the `angular-keycloak-app`
    skill for the realm-file details).
