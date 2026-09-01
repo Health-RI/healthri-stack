@@ -20,7 +20,8 @@ Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
 For the details of how to extend either half of a pair (scaffolding steps, dependency gotchas,
 the Keycloak wiring), use the `angular-keycloak-app` and `rust-axum-sqlx-service` skills in
 `.claude/skills/` rather than re-deriving them — they capture conventions and mistakes already
-resolved once in this repo.
+resolved once in this repo. For e2e testing and interactively driving a running app's UI, use
+the `e2e-playwright-testing` skill.
 
 ## Engineering philosophy
 
@@ -167,6 +168,17 @@ docker compose down            # add -v to also drop the postgres volume
 Each Rust server needs its own `.env` (copy from `.env.example` in that app's directory) before
 `nx serve`/`cargo run` — `sqlx::migrate!` runs automatically against `DATABASE_URL` on startup,
 there is no separate migration step in dev.
+
+E2E tests (Playwright, against the real stack — see the `e2e-playwright-testing` skill):
+
+```
+pnpm exec playwright install --with-deps chromium   # one-time local setup
+docker compose up -d                                  # only prerequisite; Playwright starts the rest
+pnpm nx e2e fair-data-point-client                    # or: catalog-client
+```
+
+A Playwright MCP server is also configured (`.mcp.json`) so Claude can interactively drive a
+real browser against the running apps — see that same skill.
 
 ## Architecture notes
 

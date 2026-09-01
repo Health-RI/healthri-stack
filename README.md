@@ -37,8 +37,10 @@ pnpm nx run-many -t build,test,lint     # everything
 pnpm nx affected -t build,test,lint     # only what changed
 pnpm nx show projects                   # list all projects
 cargo test --workspace                  # Rust tests directly, bypassing Nx
+pnpm nx e2e fair-data-point-client      # Playwright e2e, against the real stack
 ```
 
 See [CLAUDE.md](./CLAUDE.md) for the full architecture rundown, and
-`.claude/skills/angular-keycloak-app` / `.claude/skills/rust-axum-sqlx-service` for the
-conventions to follow when extending either side.
+`.claude/skills/angular-keycloak-app` / `.claude/skills/rust-axum-sqlx-service` /
+`.claude/skills/e2e-playwright-testing` for the conventions to follow when extending any part
+of it.

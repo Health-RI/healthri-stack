@@ -14,7 +14,14 @@
     ],
     "sharedGlobals": []
   },
-  "plugins": [],
+  "plugins": [
+    {
+      "plugin": "@nx/playwright/plugin",
+      "options": {
+        "targetName": "e2e"
+      }
+    }
+  ],
   "analytics": false,
   "targetDefaults": {
     "@angular/build:application": {
