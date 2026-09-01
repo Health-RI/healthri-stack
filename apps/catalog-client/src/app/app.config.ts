@@ -1,7 +1,4 @@
-import {
-  ApplicationConfig,
-  provideBrowserGlobalErrorListeners,
-} from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
@@ -15,10 +12,10 @@ import {
 import { environment } from '../environments/environment';
 import { appRoutes } from './app.routes';
 
-const apiInterceptorCondition =
-  createInterceptorCondition<IncludeBearerTokenCondition>({
-    urlPattern: new RegExp(`^${environment.apiBaseUrl}(/.*)?$`),
-  });
+const apiInterceptorCondition = createInterceptorCondition<IncludeBearerTokenCondition>({
+  // eslint-disable-next-line security/detect-non-literal-regexp -- apiBaseUrl is a build-time constant, never user input.
+  urlPattern: new RegExp(`^${environment.apiBaseUrl}(/.*)?$`),
+});
 
 export const appConfig: ApplicationConfig = {
   providers: [

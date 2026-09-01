@@ -33,6 +33,26 @@ After generating, copy the Keycloak wiring from an existing client app
   protocol mapper so its access tokens carry the right `aud` claim (Keycloak does not include
   a client's own ID in `aud` by default).
 
+## Code style
+
+Enforced by `eslint.angular.config.mjs` at the repo root (imported by every client app's own
+`eslint.config.mjs` — see CLAUDE.md's "Engineering philosophy" for the full rationale):
+
+- One file per concern: `.ts`/`.html`/`.scss`, never `template:`/`styles:` inline.
+- `standalone: true` written explicitly on every `@Component`, even though it's Angular's
+  default — and `imports: [...]` lists only what's actually used (`RouterOutlet`, not
+  `RouterModule`, if that's all the template needs).
+- `@if`/`@for` block syntax only; the legacy `*ngIf`/`*ngFor` structural directives are
+  lint errors.
+- Self-closing tags for childless elements: `<app-header />`, not `<app-header></app-header>`.
+- No `window.alert()`/`confirm()`/`prompt()` — use a toast, inline message, or error banner
+  component. `App` in both existing client apps has no such banner yet; add one (not an alert)
+  the first time a real error needs surfacing to the user.
+
+Not lint-enforceable, so watch for it in review: once a UI element (button, checkbox, divider,
+etc.) is used in two places, extract it into its own small standalone component rather than
+copy-pasting the markup — don't wait for a third occurrence.
+
 ## Auth model
 
 - `keycloak-angular`'s functional API is used throughout (`provideKeycloak`,

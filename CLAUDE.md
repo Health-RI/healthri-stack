@@ -22,6 +22,71 @@ the Keycloak wiring), use the `angular-keycloak-app` and `rust-axum-sqlx-service
 `.claude/skills/` rather than re-deriving them — they capture conventions and mistakes already
 resolved once in this repo.
 
+## Engineering philosophy
+
+This repo is deliberately strict, security-first, and privacy-by-design. When in doubt, pick
+the stricter option rather than the more convenient one — that's a standing preference here,
+not just an initial setup choice.
+
+**Reproducibility over convenience.** Every dependency is pinned to an exact version, not a
+range: `.npmrc` sets `save-exact=true` so `pnpm add` never writes a `^`/`~`, every Rust
+dependency in every `Cargo.toml` uses `=x.y.z`, and both Docker images in `docker-compose.yml`
+are pinned by tag _and_ digest (`image:x.y.z@sha256:...`), not `latest` or a bare major version.
+Nothing here should ever silently pick up a newer transitive version on a fresh install — an
+upgrade is always a deliberate, reviewable diff. `pnpm` is the only permitted package
+manager: `package.json` sets `packageManager` (Corepack-recognized) and a `preinstall` script
+running `only-allow pnpm`, so `npm install`/`yarn install` fail loudly instead of producing a
+second, inconsistent lockfile.
+
+**Linting is maximally strict, deliberately.** The root `eslint.config.mjs` layers
+`typescript-eslint`'s `strict` + `stylistic` configs and `eslint-plugin-security`'s recommended
+rules on top of Nx's base config; `eslint.angular.config.mjs` (imported by every `apps/*-client`
+project) adds the Angular-specific rules below. The Rust workspace's root `Cargo.toml` sets
+`[workspace.lints]` to `forbid` unsafe code and `deny` on `clippy::all`, with `pedantic` and
+`nursery` at `warn` — every crate opts in via `[lints] workspace = true`, and every Nx `lint`
+target still runs `cargo clippy -- -D warnings`, so in practice _every_ clippy diagnostic
+(pedantic included) must be fixed or explicitly `#[allow]`'d with a one-line justification
+comment, never silently ignored. The same rule applies to `eslint-disable` comments: always
+give a reason.
+
+**Security tooling that actually runs, not just aspirational docs.** `deny.toml` configures
+`cargo-deny` with an explicit _allow-list_ of OSS licenses (not a deny-list — anything not
+listed fails closed) and RustSec advisory scanning; run `cargo deny check` before adding any
+new Rust dependency. This is what caught a real, unpatched timing side-channel
+(`RUSTSEC-2023-0071`) in the `rsa` crate that `jsonwebtoken`'s `rust_crypto` backend pulled in
+transitively — every Rust crate now uses jsonwebtoken's `aws_lc_rs` backend instead precisely
+because of that finding; don't switch it back to `rust_crypto`. On the JS/TS side,
+`eslint-plugin-security` flags things like non-literal `RegExp`/`fs` calls; a suppressed finding
+needs a disable comment explaining why the input isn't attacker-controlled, following the
+example already in both `apps/*-client/src/app/app.config.ts`.
+
+**Privacy by design, given the domain.** This is health-data infrastructure, so treat anything
+resembling personal or health data as sensitive by default. Don't log full request/response
+bodies, JWTs, or claims — `keycloak-auth`'s `AuthError`'s `tracing::warn!` deliberately logs
+only the error variant's message, never the token or the parsed claims; follow that pattern for
+new logging. Keycloak access tokens are audience-scoped per client (see the Auth flow notes
+below) specifically so a compromised or leaked token from one app can't be replayed against
+another service's API. When adding a new database table, default to storing the minimum fields
+a feature actually needs and give thought to retention rather than keeping everything
+indefinitely "just in case."
+
+**Angular conventions** (enforced by `eslint.angular.config.mjs`, detailed further in the
+`angular-keycloak-app` skill):
+
+- Component HTML, SCSS, and TypeScript always live in their own `.html`/`.scss`/`.ts` files —
+  never `template:`/`styles:` inline in `@Component` (`component-max-inline-declarations`).
+- Components without children use self-closing tags: `<app-header />`, not
+  `<app-header></app-header>` (`template/prefer-self-closing-tags`).
+- Conditional/list rendering always uses the `@if`/`@for` block syntax, never the legacy
+  `*ngIf`/`*ngFor` structural directives (`template/prefer-control-flow`).
+- Components are always `standalone: true` (written explicitly, even though it's the Angular
+  default) and `imports: [...]` lists only the specific symbols actually used — e.g. import
+  `RouterOutlet`, not the whole `RouterModule`, if that's all a component needs.
+- Extract repeated UI (buttons, checkboxes, dividers, etc.) into small standalone components
+  instead of duplicating markup — this one is a code-review convention, not lint-enforceable.
+- Never use `window.alert()`/`confirm()`/`prompt()` (`no-alert`, core ESLint, denies all three)
+  — surface errors via a toast, inline message, or error banner component instead.
+
 ## Commands
 
 Install JS/TS deps with pnpm (the workspace's package manager — `npm`/`yarn` will not respect
@@ -51,6 +116,7 @@ cargo build --workspace
 cargo test -p <crate>                  # e.g. fair-data-point-server, keycloak-auth
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
+cargo deny check                       # RustSec advisories + license allowlist + banned deps
 ```
 
 Local infrastructure (Postgres with a database+user per server, Keycloak with the `healthri`

@@ -4,3 +4,17 @@ members = ["apps/fair-data-point-server", "apps/catalog-server", "crates/keycloa
 
 [workspace.package]
 edition = "2024"
+
+# Security-first, as-strict-as-possible baseline for every crate. Each crate opts
+# in with `[lints] workspace = true`. See CLAUDE.md's "Engineering philosophy".
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

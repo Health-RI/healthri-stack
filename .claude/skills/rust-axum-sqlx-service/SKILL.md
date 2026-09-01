@@ -18,6 +18,7 @@ cargo new --bin apps/<name>-server --name <name>-server
 ```
 
 Then:
+
 1. Add it to the root `Cargo.toml`'s `[workspace] members`.
 2. Copy `apps/fair-data-point-server/project.json`, replacing the crate name and picking an
    unused `PORT` (8081 and 8082 are taken) — this gives you `build`/`serve`/`test`/`lint`/
@@ -29,6 +30,10 @@ Then:
    skill for the realm-file details).
 5. Add `implicitDependencies: ["keycloak-auth"]` to the new `project.json` so `nx affected`
    correctly reruns it when the shared auth crate changes.
+6. Add `publish = false` to the new crate's `[package]` table (it's an internal app, not meant
+   for crates.io) and `[lints] workspace = true` so it inherits the workspace's strict
+   `forbid(unsafe_code)` / `deny(clippy::all)` lint levels — every crate in this workspace opts
+   in explicitly rather than relying on it being implicit.
 
 ## Dependency version gotchas already resolved here
 
@@ -36,20 +41,28 @@ These bit us once; don't reintroduce them by copying stale examples from the int
 
 - **sqlx**: the `postgres`/`runtime-tokio-rustls` feature names from older sqlx docs no longer
   exist. Use `features = ["postgres", "runtime-tokio", "tls-rustls", "macros", "migrate", "uuid", "chrono"]`.
-- **jsonwebtoken** (v11): has no default crypto backend. Without the `rust_crypto` (pure Rust,
-  used here) or `aws_lc_rs` feature enabled, any decode call panics at runtime with
-  "Could not automatically determine the process-level CryptoProvider" — it will *build* fine
-  and only fail when a request actually hits the auth middleware. Always add
-  `features = ["rust_crypto"]`.
+- **jsonwebtoken** (v11): has no default crypto backend. Without a backend feature enabled, any
+  decode call panics at runtime with "Could not automatically determine the process-level
+  CryptoProvider" — it will _build_ fine and only fail when a request actually hits the auth
+  middleware. Two backends are available: `rust_crypto` and `aws_lc_rs`. **Use `aws_lc_rs`** —
+  `rust_crypto`'s RSA implementation pulls in the `rsa` crate, which has an unpatched timing
+  side-channel (`RUSTSEC-2023-0071`, caught by `cargo deny check`) with no safe upgrade
+  available. `aws_lc_rs` needs `cmake` and a C compiler on the build machine (`brew install
+cmake` on macOS); that's a one-time environment cost, not a per-build one.
 - **reqwest**: the feature is `rustls`, not `rustls-tls`.
 - When adding any new crate, prefer `cargo add <crate> --features <f1>,<f2>` over hand-editing
   `Cargo.toml` — it validates feature names against the real published metadata instead of
-  whatever an LLM or blog post remembers, and resolves real current version numbers.
+  whatever an LLM or blog post remembers, and resolves real current version numbers. Then pin
+  it exact (`cargo add` writes a caret range by default — change it to `=x.y.z` by hand to match
+  every other dependency in this repo) and run `cargo deny check` before committing; it checks
+  RustSec advisories and the license allowlist in `deny.toml` and would have caught the
+  `rsa`/`rust_crypto` issue above immediately.
 
 ## Auth model
 
 Keycloak JWT validation lives in the shared `crates/keycloak-auth` library, not duplicated per
 service:
+
 - `KeycloakAuth::new(KeycloakConfig { issuer_url, audience, jwks_cache_ttl })` builds a
   validator that fetches and caches the realm's JWKS from
   `<issuer_url>/protocol/openid-connect/certs`.

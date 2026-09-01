@@ -1,6 +1,8 @@
 import nx from '@nx/eslint-plugin';
+import tseslint from 'typescript-eslint';
+import security from 'eslint-plugin-security';
 
-export default [
+export default tseslint.config(
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
   ...nx.configs['flat/javascript'],
@@ -14,7 +16,7 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: true,
-          allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
+          allow: ['^.*/eslint(\\.\\w+)?\\.config\\.[cm]?[jt]s$'],
           depConstraints: [
             {
               sourceTag: '*',
@@ -25,6 +27,10 @@ export default [
       ],
     },
   },
+  // Security-first, as-strict-as-possible baseline for all TS/JS source. See
+  // CLAUDE.md's "Engineering philosophy" section for the reasoning. Scoped via
+  // `extends` (rather than spread at the top level) so it doesn't leak onto
+  // non-TS/JS files such as .html.
   {
     files: [
       '**/*.ts',
@@ -36,7 +42,18 @@ export default [
       '**/*.cjs',
       '**/*.mjs',
     ],
-    // Override or add rules here
-    rules: {},
+    extends: [
+      ...tseslint.configs.strict,
+      ...tseslint.configs.stylistic,
+      security.configs.recommended,
+    ],
+    rules: {
+      // window.alert()/confirm()/prompt() are never acceptable UX or error handling.
+      'no-alert': 'error',
+      eqeqeq: ['error', 'always'],
+      curly: ['error', 'all'],
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'error',
+    },
   },
-];
+);

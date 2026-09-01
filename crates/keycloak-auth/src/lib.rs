@@ -39,6 +39,7 @@ pub struct RealmAccess {
 }
 
 impl Claims {
+    #[must_use]
     pub fn has_role(&self, role: &str) -> bool {
         self.realm_access
             .as_ref()
@@ -79,11 +80,13 @@ pub struct KeycloakConfig {
 }
 
 impl KeycloakConfig {
+    #[must_use]
     pub fn jwks_url(&self) -> String {
         format!("{}/protocol/openid-connect/certs", self.issuer_url)
     }
 }
 
+#[derive(Debug)]
 struct JwksCache {
     keys: HashMap<String, DecodingKey>,
     fetched_at: Instant,
@@ -93,7 +96,7 @@ struct JwksCache {
 ///
 /// Cheap to clone; wrap it in `axum::extract::State` and attach [`auth_middleware`]
 /// with `axum::middleware::from_fn_with_state`.
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct KeycloakAuth {
     config: Arc<KeycloakConfig>,
     http: reqwest::Client,
@@ -101,6 +104,7 @@ pub struct KeycloakAuth {
 }
 
 impl KeycloakAuth {
+    #[must_use]
     pub fn new(config: KeycloakConfig) -> Self {
         Self {
             config: Arc::new(config),
@@ -145,6 +149,10 @@ impl KeycloakAuth {
         Ok(key)
     }
 
+    /// # Errors
+    ///
+    /// Returns [`AuthError`] if the token is malformed, its signature or claims
+    /// (issuer/audience/expiry) don't validate, or the realm's JWKS can't be fetched.
     pub async fn validate(&self, token: &str) -> Result<Claims, AuthError> {
         let header = decode_header(token)?;
         let kid = header.kid.ok_or(AuthError::UnknownKey)?;
@@ -173,6 +181,10 @@ fn bearer_token(parts: &Parts) -> Option<&str> {
 
 /// Axum middleware: rejects requests without a valid Keycloak-issued bearer token,
 /// otherwise inserts [`Claims`] into the request extensions for handlers to read.
+///
+/// # Errors
+///
+/// Returns [`AuthError`] if the request has no bearer token or [`KeycloakAuth::validate`] fails.
 pub async fn auth_middleware(
     State(auth): State<KeycloakAuth>,
     mut request: Request,
@@ -194,10 +206,13 @@ where
 {
     type Rejection = (StatusCode, &'static str);
 
+    // Kept as `async fn` to match the shape of the `FromRequestParts` trait rather
+    // than manually returning `impl Future`, even though this impl never awaits.
+    #[allow(clippy::unused_async_trait_impl)]
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
         parts
             .extensions
-            .get::<Claims>()
+            .get::<Self>()
             .cloned()
             .ok_or((StatusCode::UNAUTHORIZED, "missing authenticated claims"))
     }

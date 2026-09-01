@@ -1,12 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import Keycloak from 'keycloak-js';
 import { environment } from '../environments/environment';
 
 @Component({
-  imports: [RouterModule, JsonPipe],
+  standalone: true,
+  imports: [RouterOutlet, JsonPipe],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
