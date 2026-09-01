@@ -4,6 +4,8 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   provideKeycloak,
   withAutoRefreshToken,
+  AutoRefreshTokenService,
+  UserActivityService,
   includeBearerTokenInterceptor,
   createInterceptorCondition,
   INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
@@ -29,6 +31,7 @@ export const appConfig: ApplicationConfig = {
         pkceMethod: 'S256',
       },
       features: [withAutoRefreshToken({ onInactivityTimeout: 'none' })],
+      providers: [AutoRefreshTokenService, UserActivityService],
     }),
     provideHttpClient(withInterceptors([includeBearerTokenInterceptor])),
     {

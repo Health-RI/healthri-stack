@@ -21,3 +21,11 @@
 - The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
 
 <!-- nx configuration end-->
+
+## Separation of concerns
+
+Maintain strict separation of concerns in all circumstances. Each module, component, function,
+and layer should have a single, well-defined responsibility, and boundaries between them
+(client vs. server, UI vs. business logic, domain logic vs. framework/infrastructure code)
+should stay clean rather than blurred for short-term convenience. When in doubt, prefer the
+option that keeps concerns cleanly separated over the one that's quicker to write.
