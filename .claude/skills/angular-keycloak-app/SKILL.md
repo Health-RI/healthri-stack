@@ -53,6 +53,16 @@ Not lint-enforceable, so watch for it in review: once a UI element (button, chec
 etc.) is used in two places, extract it into its own small standalone component rather than
 copy-pasting the markup — don't wait for a third occurrence.
 
+## Staying current
+
+Angular, keycloak-angular, and keycloak-js should track their latest major (CLAUDE.md's
+Engineering philosophy explains why). Run `pnpm outdated` and check the `Latest` column, not
+just whether a package is listed — e.g. `keycloak-angular` intentionally follows Angular's own
+major version number (see its README's version table), so bumping Angular to a new major means
+bumping `keycloak-angular` to match, not independently. The one thing in this workspace that is
+_not_ current on its latest major is TypeScript (pinned to 6.0.x, not 7.x) — that's a deliberate
+exception forced by `@angular/compiler-cli`'s own peer dependency, not something to fix here.
+
 ## Auth model
 
 - `keycloak-angular`'s functional API is used throughout (`provideKeycloak`,

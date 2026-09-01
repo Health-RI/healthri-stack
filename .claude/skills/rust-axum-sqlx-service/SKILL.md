@@ -52,11 +52,15 @@ cmake` on macOS); that's a one-time environment cost, not a per-build one.
 - **reqwest**: the feature is `rustls`, not `rustls-tls`.
 - When adding any new crate, prefer `cargo add <crate> --features <f1>,<f2>` over hand-editing
   `Cargo.toml` — it validates feature names against the real published metadata instead of
-  whatever an LLM or blog post remembers, and resolves real current version numbers. Then pin
-  it exact (`cargo add` writes a caret range by default — change it to `=x.y.z` by hand to match
-  every other dependency in this repo) and run `cargo deny check` before committing; it checks
-  RustSec advisories and the license allowlist in `deny.toml` and would have caught the
-  `rsa`/`rust_crypto` issue above immediately.
+  whatever an LLM or blog post remembers, and resolves real current version numbers (`cargo
+add` always adds the latest major, so this also satisfies the "stay on current majors" rule
+  in CLAUDE.md's Engineering philosophy for free). Then pin it exact (`cargo add` writes a caret
+  range by default — change it to `=x.y.z` by hand to match every other dependency in this
+  repo) and run `cargo deny check` before committing; it checks RustSec advisories and the
+  license allowlist in `deny.toml` and would have caught the `rsa`/`rust_crypto` issue above
+  immediately. Periodically re-check existing pins too — `cargo info <crate>` prints the latest
+  published version, so a quick loop over every dependency name is enough to spot drift (there's
+  no built-in `cargo outdated`-for-majors command).
 
 ## Auth model
 
@@ -87,7 +91,12 @@ pnpm nx serve <name>-server    # or: cargo run -p <name>-server
 ```
 
 `sqlx::migrate!("./migrations")` runs automatically on startup against `DATABASE_URL` — there
-is no separate migrate step in dev. Get a test token and hit a protected route:
+is no separate migrate step in dev. Note: bumping Postgres's _major_ version in
+`docker-compose.yml` requires `docker compose down -v` first — its on-disk data format isn't
+compatible across majors, and this repo has no production data to migrate, so a clean volume is
+the right move locally (a real production upgrade would use `pg_upgrade` instead).
+
+Get a test token and hit a protected route:
 
 ```
 TOKEN=$(curl -s -X POST http://localhost:8080/realms/healthri/protocol/openid-connect/token \

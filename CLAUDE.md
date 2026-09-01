@@ -38,6 +38,29 @@ manager: `package.json` sets `packageManager` (Corepack-recognized) and a `prein
 running `only-allow pnpm`, so `npm install`/`yarn install` fail loudly instead of producing a
 second, inconsistent lockfile.
 
+**Pinned exact, but never left behind.** Pinning is about controlling _when_ an upgrade
+happens, not avoiding upgrades — staying on the current major version of every dependency is
+part of the same strictness philosophy, especially for the pieces that matter most: Postgres,
+Keycloak, Angular, and Nx. A pinned dependency that's quietly drifted a major version or more
+behind latest is a standing liability (missed security fixes, harder eventual upgrades, EOL
+runtimes) and defeats the point of pinning deliberately. Check for major-version drift with
+`pnpm outdated` (JS/TS — read the `Latest` column, not just whether it flags anything) and
+`cargo info <crate>` per dependency (Rust doesn't have a built-in "list outdated majors"
+command); for Postgres and Keycloak, check the registry directly (`docker buildx imagetools
+inspect <image>:<next-major>` for Postgres; quay.io's tag API for Keycloak, which doesn't use
+traditional semver majors — every `X.Y.Z` bump is its own release line). As of the last audit
+(2026-09-01): every Rust crate, Postgres (18.6), Keycloak (26.7.3), Angular (22, the latest
+major — 23 only exists as canary/rc), and Nx (23) are current on their latest major version.
+The one deliberate exception is **TypeScript, pinned to 6.0.x**: `@angular/compiler-cli`
+hard-pins its `typescript` peer dependency to `>=6.0 <6.1` and `typescript-eslint` caps at
+`<6.1.0`, so TypeScript 7 (a from-scratch native/Go rewrite) can't be adopted until Angular and
+typescript-eslint support it upstream — don't attempt this upgrade until those peer ranges move.
+Note that upgrading Postgres or Keycloak's _major_ version locally requires wiping the
+docker-compose volume (`docker compose down -v`) since neither is binary-compatible with a data
+directory from a different major version; that's fine for this disposable local-dev data, but
+is exactly the kind of step a production upgrade would need to do properly (`pg_upgrade`,
+Keycloak's own migration tooling) instead.
+
 **Linting is maximally strict, deliberately.** The root `eslint.config.mjs` layers
 `typescript-eslint`'s `strict` + `stylistic` configs and `eslint-plugin-security`'s recommended
 rules on top of Nx's base config; `eslint.angular.config.mjs` (imported by every `apps/*-client`

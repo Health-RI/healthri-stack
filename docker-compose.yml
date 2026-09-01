@@ -1,7 +1,7 @@
 services:
   postgres:
     # Pinned by tag + digest (multi-arch index) for reproducible, tamper-evident pulls.
-    image: postgres:17.11@sha256:67f41722b7a8cbdb868a44a4995c846eddfdc2973bccb291ce937dce88ad5675
+    image: postgres:18.6@sha256:4ef4dbc939d61acea57712655ddb4b4ab27419c913f94cca0cd57cb3ea3c2280
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -9,7 +9,9 @@ services:
     ports:
       - '5432:5432'
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # Postgres 18+ images store data under a major-version-specific subdirectory of
+      # /var/lib/postgresql (for pg_upgrade compatibility) rather than at .../data directly.
+      - postgres-data:/var/lib/postgresql
       - ./tools/docker/postgres-init:/docker-entrypoint-initdb.d
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres']
