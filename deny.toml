@@ -74,6 +74,21 @@ ignore = [
     #{ id = "RUSTSEC-0000-0000", reason = "you can specify a reason the advisory is ignored" },
     #"a-crate-that-is-yanked@0.1.1", # you can also ignore yanked crate versions if you wish
     #{ crate = "a-crate-that-is-yanked@0.1.1", reason = "you can specify why you are ignoring the yanked crate" },
+    # Both are quadratic-time / unbounded-allocation DoS advisories in quick-xml's RDF/XML
+    # namespace-attribute handling, reached only through oxrdfxml (an RDF/XML parser pulled
+    # in transitively by shacl-validation's rudof_rdf dependency, itself pinned to
+    # quick-xml "^0.37" with no released fix at time of writing). shacl-validation only ever
+    # parses Turtle (RDFFormat::Turtle is hardcoded, never RDF/XML), so this vulnerable code
+    # path is never exercised; revisit once rudof_rdf/oxrdfxml upgrade past quick-xml 0.41.
+    { id = "RUSTSEC-2026-0194", reason = "unused RDF/XML parser code path; we only parse Turtle" },
+    { id = "RUSTSEC-2026-0195", reason = "unused RDF/XML parser code path; we only parse Turtle" },
+    # Unmaintained-crate notices (not vulnerabilities) pulled in transitively by
+    # shacl-validation's rudof_rdf dependency, with no maintained drop-in replacement
+    # released upstream yet: `paste` (proc-macro helper, no unsafe/network/parsing
+    # surface) and `proc-macro-error2` (build-time only, via tabled_derive -> tabled,
+    # used by rudof_rdf's unrelated CLI table-printing support).
+    { id = "RUSTSEC-2024-0436", reason = "unmaintained transitive proc-macro helper (paste), no unsafe or runtime attack surface" },
+    { id = "RUSTSEC-2026-0173", reason = "unmaintained transitive build-time proc-macro crate (proc-macro-error2), unrelated unused CLI support code" },
 ]
 # If this is true, then cargo deny will use the git executable to fetch advisory database.
 # If this is false, then it uses a built-in git library.
@@ -101,6 +116,11 @@ allow = [
     "BSL-1.0",
     "Unicode-3.0",
     "CDLA-Permissive-2.0",
+    # OSI-approved, file-level (not project-wide) copyleft: modifications to an MPL-2.0
+    # file must be shared, but using the file unmodified as a dependency carries no
+    # further obligations. Needed by shacl-validation's RDF dependency tree (`colored`
+    # via prefixmap, `option-ext` via rudof_config's `dirs`).
+    "MPL-2.0",
 ]
 # The confidence threshold for detecting a license from license text.
 # The higher the value, the more closely the license text must be to the

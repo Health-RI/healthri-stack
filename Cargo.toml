@@ -1,6 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["apps/fair-data-point-server", "apps/catalog-server", "crates/keycloak-auth"]
+members = [
+    "apps/fair-data-point-server",
+    "apps/catalog-server",
+    "crates/keycloak-auth",
+    "crates/shacl-validation",
+]
 
 [workspace.package]
 edition = "2024"
