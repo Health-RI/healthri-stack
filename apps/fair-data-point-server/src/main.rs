@@ -1,15 +1,26 @@
+mod error;
+mod metadata_schemas;
+mod rdf_response;
+mod resources;
+
 use std::{env, net::SocketAddr, time::Duration};
 
 use anyhow::Context;
-use axum::{Router, extract::State, middleware, response::Json, routing::get};
+use axum::{
+    Router,
+    extract::State,
+    middleware,
+    response::Json,
+    routing::{get, post},
+};
 use keycloak_auth::{Claims, KeycloakAuth, KeycloakConfig, auth_middleware};
 use serde_json::{Value, json};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 #[derive(Clone)]
-struct AppState {
-    db: sqlx::PgPool,
+pub(crate) struct AppState {
+    pub(crate) db: sqlx::PgPool,
 }
 
 #[tokio::main]
@@ -36,11 +47,21 @@ async fn main() -> anyhow::Result<()> {
 
     let protected = Router::new()
         .route("/me", get(me))
+        .route(
+            "/metadata-schemas",
+            post(metadata_schemas::create).get(metadata_schemas::list),
+        )
+        .route("/metadata-schemas/{id}", get(metadata_schemas::get_one))
+        .route(
+            "/metadata-schemas/{id}/resources",
+            post(resources::submit).get(resources::list_for_schema),
+        )
+        .route("/resources/{id}", get(resources::get_one))
         .route_layer(middleware::from_fn_with_state(
             keycloak.clone(),
             auth_middleware,
         ))
-        .with_state(keycloak);
+        .with_state(state.clone());
 
     let app = Router::new()
         .route("/health", get(health))
