@@ -55,6 +55,10 @@ Thumbs.db
 **/target
 .env
 
+# Local on-disk RocksDB-backed triple store (see TRIPLE_STORE_DIR in .env.example) — derived,
+# rebuildable data, never checked in.
+/apps/*/data
+
 # Playwright — saved auth session state (live cookies/tokens); test output already
 # lands under dist/, which is already ignored above
 /apps/*/e2e/.auth

@@ -12,6 +12,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::AppError;
 use crate::metadata_schemas;
+use crate::rdf_index;
 use crate::rdf_response::wants_turtle;
 
 #[derive(sqlx::FromRow)]
@@ -61,6 +62,17 @@ pub async fn submit(
     .bind(&rdf_document)
     .fetch_one(&state.db)
     .await?;
+
+    let graph_iri = rdf_index::resource_graph_iri(id);
+    if let Err(error) = state.triple_store.load_turtle(&graph_iri, &rdf_document) {
+        // Postgres is the source of truth; the store is a derived index. Roll the insert back
+        // rather than leaving a row that a later restart's empty-store check won't repair.
+        sqlx::query("DELETE FROM resources WHERE id = $1")
+            .bind(id)
+            .execute(&state.db)
+            .await?;
+        return Err(AppError::TripleStore(error));
+    }
 
     Ok((StatusCode::CREATED, Json(serde_json::json!({ "id": id }))).into_response())
 }

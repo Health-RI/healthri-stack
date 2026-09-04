@@ -4,7 +4,7 @@
   "projectType": "application",
   "sourceRoot": "apps/fair-data-point-server/src",
   "tags": ["type:rust"],
-  "implicitDependencies": ["keycloak-auth", "shacl-validation"],
+  "implicitDependencies": ["keycloak-auth", "shacl-validation", "triple-store"],
   "targets": {
     "build": {
       "executor": "nx:run-commands",

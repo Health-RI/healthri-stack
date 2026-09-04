@@ -1,9 +1,11 @@
 mod error;
 mod metadata_schemas;
+mod rdf_index;
 mod rdf_response;
 mod resources;
+mod sparql;
 
-use std::{env, net::SocketAddr, time::Duration};
+use std::{env, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 
 use anyhow::Context;
 use axum::{
@@ -17,10 +19,12 @@ use keycloak_auth::{Claims, KeycloakAuth, KeycloakConfig, auth_middleware};
 use serde_json::{Value, json};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
+use triple_store::TripleStore;
 
 #[derive(Clone)]
 pub(crate) struct AppState {
     pub(crate) db: sqlx::PgPool,
+    pub(crate) triple_store: Arc<TripleStore>,
 }
 
 #[tokio::main]
@@ -37,13 +41,26 @@ async fn main() -> anyhow::Result<()> {
         .await?;
     sqlx::migrate!("./migrations").run(&db).await?;
 
+    let triple_store_dir = env::var("TRIPLE_STORE_DIR").context("TRIPLE_STORE_DIR must be set")?;
+    // RocksDB's own "create if missing" only creates the final path component, not its
+    // ancestors, so any missing parent directories must be created first.
+    std::fs::create_dir_all(&triple_store_dir)
+        .with_context(|| format!("failed to create TRIPLE_STORE_DIR at {triple_store_dir}"))?;
+    let triple_store = TripleStore::open(Path::new(&triple_store_dir))?;
+    if triple_store.is_empty()? {
+        rdf_index::reindex_all(&triple_store, &db).await?;
+    }
+
     let keycloak = KeycloakAuth::new(KeycloakConfig {
         issuer_url: env::var("KEYCLOAK_ISSUER_URL").context("KEYCLOAK_ISSUER_URL must be set")?,
         audience: env::var("KEYCLOAK_AUDIENCE").ok(),
         jwks_cache_ttl: Duration::from_secs(300),
     });
 
-    let state = AppState { db };
+    let state = AppState {
+        db,
+        triple_store: Arc::new(triple_store),
+    };
 
     let protected = Router::new()
         .route("/me", get(me))
@@ -57,6 +74,7 @@ async fn main() -> anyhow::Result<()> {
             post(resources::submit).get(resources::list_for_schema),
         )
         .route("/resources/{id}", get(resources::get_one))
+        .route("/sparql", get(sparql::query))
         .route_layer(middleware::from_fn_with_state(
             keycloak.clone(),
             auth_middleware,

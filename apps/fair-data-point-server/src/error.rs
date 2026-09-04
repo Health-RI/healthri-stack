@@ -15,6 +15,8 @@ pub enum AppError {
     /// reparse; this is a server-side invariant violation, not a client input error.
     #[error("stored metadata schema is invalid: {0}")]
     CorruptStoredSchema(shacl_validation::ShaclError),
+    #[error("triple store error: {0}")]
+    TripleStore(triple_store::TripleStoreError),
 }
 
 impl IntoResponse for AppError {
@@ -23,6 +25,14 @@ impl IntoResponse for AppError {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::InvalidInput(_) => StatusCode::BAD_REQUEST,
             Self::Database(_) | Self::CorruptStoredSchema(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::TripleStore(inner) => match inner {
+                triple_store::TripleStoreError::InvalidQuery(_) => StatusCode::BAD_REQUEST,
+                triple_store::TripleStoreError::Open(_)
+                | triple_store::TripleStoreError::InvalidGraphIri(_)
+                | triple_store::TripleStoreError::InvalidData(_)
+                | triple_store::TripleStoreError::QueryFailed(_)
+                | triple_store::TripleStoreError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            },
         };
         tracing::warn!(error = %self, "request failed");
         (status, Json(json!({ "error": self.to_string() }))).into_response()
