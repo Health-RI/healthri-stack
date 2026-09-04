@@ -5,6 +5,7 @@ members = [
     "apps/catalog-server",
     "crates/keycloak-auth",
     "crates/shacl-validation",
+    "crates/triple-store",
 ]
 
 [workspace.package]
