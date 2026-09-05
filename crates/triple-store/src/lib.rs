@@ -73,7 +73,9 @@ impl TripleStore {
     }
 
     /// Replaces the contents of the named graph `graph_iri` with the triples parsed from
-    /// `turtle`.
+    /// `turtle`, atomically: the clear and the load happen inside a single oxigraph transaction,
+    /// so a failure partway through (e.g. a storage I/O error mid-load) leaves the graph exactly
+    /// as it was before this call, never emptied-but-not-yet-refilled.
     ///
     /// # Errors
     ///
@@ -82,11 +84,20 @@ impl TripleStore {
     /// [`TripleStoreError::Storage`] on an underlying storage failure.
     pub fn load_turtle(&self, graph_iri: &str, turtle: &str) -> Result<(), TripleStoreError> {
         let graph_name = graph_name(graph_iri)?;
-        self.clear_graph(graph_iri)?;
+        let mut transaction = self
+            .store
+            .start_transaction()
+            .map_err(|error| TripleStoreError::Storage(error.to_string()))?;
+        transaction
+            .clear_graph(&graph_name)
+            .map_err(|error| TripleStoreError::Storage(error.to_string()))?;
         let parser = RdfParser::from_format(RdfFormat::Turtle).with_default_graph(graph_name);
-        self.store
+        transaction
             .load_from_slice(parser, turtle)
-            .map_err(|error| TripleStoreError::InvalidData(error.to_string()))
+            .map_err(|error| TripleStoreError::InvalidData(error.to_string()))?;
+        transaction
+            .commit()
+            .map_err(|error| TripleStoreError::Storage(error.to_string()))
     }
 
     /// # Errors
