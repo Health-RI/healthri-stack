@@ -17,13 +17,17 @@ pub enum AppError {
     CorruptStoredSchema(shacl_validation::ShaclError),
     #[error("triple store error: {0}")]
     TripleStore(triple_store::TripleStoreError),
+    #[error("malformed SPARQL request body: {0}")]
+    InvalidSparqlRequest(String),
+    #[error("unsupported SPARQL request Content-Type: {0}")]
+    UnsupportedSparqlContentType(String),
 }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = match &self {
             Self::NotFound => StatusCode::NOT_FOUND,
-            Self::InvalidInput(_) => StatusCode::BAD_REQUEST,
+            Self::InvalidInput(_) | Self::InvalidSparqlRequest(_) => StatusCode::BAD_REQUEST,
             Self::Database(_) | Self::CorruptStoredSchema(_) => StatusCode::INTERNAL_SERVER_ERROR,
             Self::TripleStore(inner) => match inner {
                 triple_store::TripleStoreError::InvalidQuery(_) => StatusCode::BAD_REQUEST,
@@ -33,6 +37,7 @@ impl IntoResponse for AppError {
                 | triple_store::TripleStoreError::QueryFailed(_)
                 | triple_store::TripleStoreError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
             },
+            Self::UnsupportedSparqlContentType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
         };
         tracing::warn!(error = %self, "request failed");
         (status, Json(json!({ "error": self.to_string() }))).into_response()

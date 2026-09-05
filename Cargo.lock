@@ -694,6 +694,7 @@ dependencies = [
  "keycloak-auth",
  "serde",
  "serde_json",
+ "serde_urlencoded",
  "shacl-validation",
  "sqlx",
  "thiserror",

@@ -74,7 +74,10 @@ async fn main() -> anyhow::Result<()> {
             post(resources::submit).get(resources::list_for_schema),
         )
         .route("/resources/{id}", get(resources::get_one))
-        .route("/sparql", get(sparql::query))
+        .route(
+            "/search/sparql",
+            get(sparql::query_get).post(sparql::query_post),
+        )
         .route_layer(middleware::from_fn_with_state(
             keycloak.clone(),
             auth_middleware,

@@ -31,8 +31,10 @@ pub enum TripleStoreError {
     Storage(String),
 }
 
-/// The result of a SPARQL query, already serialized in a standard wire format: SPARQL 1.1
-/// Query Results JSON for `SELECT`/`ASK`, Turtle for `CONSTRUCT`/`DESCRIBE`.
+/// The result of a SPARQL query, already serialized in a standard wire format.
+///
+/// A SPARQL Query Results format for `SELECT`/`ASK`, an RDF format for `CONSTRUCT`/`DESCRIBE` —
+/// chosen per [`TripleStore::query`]'s `accepted_media_types`.
 #[derive(Debug)]
 pub struct QueryOutcome {
     pub content_type: &'static str,
@@ -102,11 +104,23 @@ impl TripleStore {
     /// union of every graph in the store. SPARQL Update strings are rejected as invalid queries
     /// rather than executed, since all writes to this store go through [`TripleStore::load_turtle`].
     ///
+    /// `accepted_media_types` is an ordered list of media types the caller would accept for the
+    /// response (e.g. from an HTTP `Accept` header, already split on `,`), most preferred first.
+    /// The first one recognized as a result format applicable to the query's actual kind wins:
+    /// a `SPARQL Query Results` format (JSON/XML/CSV/TSV) for `SELECT`/`ASK`, or an RDF format
+    /// (Turtle/N-Triples/RDF-XML/JSON-LD/...) for `CONSTRUCT`/`DESCRIBE`. Falls back to SPARQL
+    /// Query Results JSON or Turtle respectively if nothing in the list matches. This is a
+    /// simple first-match preference order, not full RFC 9110 quality-value negotiation.
+    ///
     /// # Errors
     ///
     /// Returns [`TripleStoreError::InvalidQuery`] if `sparql` doesn't parse as a SPARQL query, or
     /// [`TripleStoreError::QueryFailed`] if evaluating or serializing it fails.
-    pub fn query(&self, sparql: &str) -> Result<QueryOutcome, TripleStoreError> {
+    pub fn query(
+        &self,
+        sparql: &str,
+        accepted_media_types: &[&str],
+    ) -> Result<QueryOutcome, TripleStoreError> {
         let mut prepared = SparqlEvaluator::new()
             .parse_query(sparql)
             .map_err(|error| TripleStoreError::InvalidQuery(error.to_string()))?;
@@ -118,11 +132,31 @@ impl TripleStore {
             .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
 
         match results {
-            QueryResults::Solutions(solutions) => serialize_solutions(solutions),
-            QueryResults::Boolean(value) => serialize_boolean(value),
-            QueryResults::Graph(triples) => serialize_graph(triples),
+            QueryResults::Solutions(solutions) => {
+                serialize_solutions(solutions, results_format(accepted_media_types))
+            }
+            QueryResults::Boolean(value) => {
+                serialize_boolean(value, results_format(accepted_media_types))
+            }
+            QueryResults::Graph(triples) => {
+                serialize_graph(triples, graph_format(accepted_media_types))
+            }
         }
     }
+}
+
+fn results_format(accepted_media_types: &[&str]) -> QueryResultsFormat {
+    accepted_media_types
+        .iter()
+        .find_map(|media_type| QueryResultsFormat::from_media_type(media_type))
+        .unwrap_or(QueryResultsFormat::Json)
+}
+
+fn graph_format(accepted_media_types: &[&str]) -> RdfFormat {
+    accepted_media_types
+        .iter()
+        .find_map(|media_type| RdfFormat::from_media_type(media_type))
+        .unwrap_or(RdfFormat::Turtle)
 }
 
 fn graph_name(graph_iri: &str) -> Result<GraphName, TripleStoreError> {
@@ -133,9 +167,10 @@ fn graph_name(graph_iri: &str) -> Result<GraphName, TripleStoreError> {
 
 fn serialize_solutions(
     solutions: oxigraph::sparql::QuerySolutionIter<'_>,
+    format: QueryResultsFormat,
 ) -> Result<QueryOutcome, TripleStoreError> {
     let variables = solutions.variables().to_vec();
-    let serializer = QueryResultsSerializer::from_format(QueryResultsFormat::Json);
+    let serializer = QueryResultsSerializer::from_format(format);
     let mut writer = serializer
         .serialize_solutions_to_writer(Vec::new(), variables)
         .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
@@ -150,26 +185,30 @@ fn serialize_solutions(
         .finish()
         .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
     Ok(QueryOutcome {
-        content_type: "application/sparql-results+json",
+        content_type: format.media_type(),
         body,
     })
 }
 
-fn serialize_boolean(value: bool) -> Result<QueryOutcome, TripleStoreError> {
-    let serializer = QueryResultsSerializer::from_format(QueryResultsFormat::Json);
+fn serialize_boolean(
+    value: bool,
+    format: QueryResultsFormat,
+) -> Result<QueryOutcome, TripleStoreError> {
+    let serializer = QueryResultsSerializer::from_format(format);
     let body = serializer
         .serialize_boolean_to_writer(Vec::new(), value)
         .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
     Ok(QueryOutcome {
-        content_type: "application/sparql-results+json",
+        content_type: format.media_type(),
         body,
     })
 }
 
 fn serialize_graph(
     triples: oxigraph::sparql::QueryTripleIter<'_>,
+    format: RdfFormat,
 ) -> Result<QueryOutcome, TripleStoreError> {
-    let mut writer = RdfSerializer::from_format(RdfFormat::Turtle).for_writer(Vec::new());
+    let mut writer = RdfSerializer::from_format(format).for_writer(Vec::new());
     for triple in triples {
         let triple = triple.map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
         writer
@@ -180,7 +219,7 @@ fn serialize_graph(
         .finish()
         .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
     Ok(QueryOutcome {
-        content_type: "text/turtle",
+        content_type: format.media_type(),
         body,
     })
 }
@@ -207,10 +246,79 @@ mod tests {
             .expect("load turtle");
 
         let outcome = store
-            .query("SELECT ?name WHERE { ?s <http://example.org/name> ?name }")
+            .query(
+                "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
+                &[],
+            )
             .expect("query succeeds");
 
         assert_eq!(outcome.content_type, "application/sparql-results+json");
+        let body = String::from_utf8(outcome.body).expect("valid utf8");
+        assert!(body.contains("Alice"));
+    }
+
+    #[test]
+    fn honors_accepted_media_type_for_solutions() {
+        let (store, _dir) = temp_store();
+        store
+            .load_turtle(
+                "http://example.org/graphs/alice",
+                r#"@prefix ex: <http://example.org/> . ex:alice ex:name "Alice" ."#,
+            )
+            .expect("load turtle");
+
+        let outcome = store
+            .query(
+                "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
+                &["text/csv"],
+            )
+            .expect("query succeeds");
+
+        assert_eq!(outcome.content_type, "text/csv; charset=utf-8");
+        let body = String::from_utf8(outcome.body).expect("valid utf8");
+        assert!(body.contains("Alice"));
+    }
+
+    #[test]
+    fn falls_back_to_json_for_an_unrecognized_accept_value() {
+        let (store, _dir) = temp_store();
+        store
+            .load_turtle(
+                "http://example.org/graphs/alice",
+                r#"@prefix ex: <http://example.org/> . ex:alice ex:name "Alice" ."#,
+            )
+            .expect("load turtle");
+
+        let outcome = store
+            .query(
+                "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
+                &["application/x-nonsense", "text/csv"],
+            )
+            .expect("query succeeds");
+
+        // The first accepted value isn't a recognized results format, so the next one in
+        // preference order (CSV) is used rather than falling all the way back to JSON.
+        assert_eq!(outcome.content_type, "text/csv; charset=utf-8");
+    }
+
+    #[test]
+    fn honors_accepted_media_type_for_graph_results() {
+        let (store, _dir) = temp_store();
+        store
+            .load_turtle(
+                "http://example.org/graphs/alice",
+                r#"@prefix ex: <http://example.org/> . ex:alice ex:name "Alice" ."#,
+            )
+            .expect("load turtle");
+
+        let outcome = store
+            .query(
+                "CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }",
+                &["application/n-triples"],
+            )
+            .expect("query succeeds");
+
+        assert_eq!(outcome.content_type, "application/n-triples");
         let body = String::from_utf8(outcome.body).expect("valid utf8");
         assert!(body.contains("Alice"));
     }
@@ -232,7 +340,10 @@ mod tests {
             .expect("load turtle");
 
         let outcome = store
-            .query("SELECT ?name WHERE { ?s <http://example.org/name> ?name }")
+            .query(
+                "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
+                &[],
+            )
             .expect("query succeeds");
         let body = String::from_utf8(outcome.body).expect("valid utf8");
         assert!(body.contains("Alice"));
@@ -258,7 +369,7 @@ mod tests {
     #[test]
     fn rejects_sparql_update_as_an_invalid_query() {
         let (store, _dir) = temp_store();
-        let result = store.query("DELETE WHERE { ?s ?p ?o }");
+        let result = store.query("DELETE WHERE { ?s ?p ?o }", &[]);
         assert!(matches!(result, Err(TripleStoreError::InvalidQuery(_))));
     }
 }
