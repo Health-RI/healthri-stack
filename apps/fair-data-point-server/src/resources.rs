@@ -1,3 +1,4 @@
+use auth_core::{AuthzError, Principal};
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
@@ -18,6 +19,8 @@ use crate::rdf_response::wants_turtle;
 #[derive(sqlx::FromRow)]
 struct ResourceRow {
     id: Uuid,
+    metadata_schema_id: Uuid,
+    owner_subject: String,
     rdf_document: String,
     created_at: DateTime<Utc>,
 }
@@ -25,6 +28,7 @@ struct ResourceRow {
 #[derive(Debug, Serialize)]
 pub struct ResourceSummary {
     id: Uuid,
+    owner_subject: String,
     created_at: DateTime<Utc>,
 }
 
@@ -32,14 +36,28 @@ impl From<&ResourceRow> for ResourceSummary {
     fn from(row: &ResourceRow) -> Self {
         Self {
             id: row.id,
+            owner_subject: row.owner_subject.clone(),
             created_at: row.created_at,
         }
+    }
+}
+
+/// `Ok` if `principal` owns `resource` or holds the `admin` role; `Err(AuthzError::Forbidden)`
+/// otherwise. Kept as a free function taking the resource row, not a method on `Principal` —
+/// this is business policy for one resource kind, not an identity concept, so it belongs here
+/// rather than bolted onto the IdP-agnostic identity type.
+fn authorize_edit(principal: &Principal, resource: &ResourceRow) -> Result<(), AuthzError> {
+    if principal.subject == resource.owner_subject || principal.is_admin() {
+        Ok(())
+    } else {
+        Err(AuthzError::Forbidden)
     }
 }
 
 pub async fn submit(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
+    principal: Principal,
     rdf_document: String,
 ) -> Result<Response, AppError> {
     let shacl_document = metadata_schemas::fetch_shacl_document(&state, schema_id)
@@ -55,26 +73,83 @@ pub async fn submit(
         return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(report)).into_response());
     }
 
+    let mut tx = state.db.begin().await?;
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO resources (metadata_schema_id, rdf_document) VALUES ($1, $2) RETURNING id",
+        "INSERT INTO resources (metadata_schema_id, rdf_document, owner_subject) VALUES ($1, $2, $3) RETURNING id",
     )
     .bind(schema_id)
     .bind(&rdf_document)
-    .fetch_one(&state.db)
+    .bind(&principal.subject)
+    .fetch_one(&mut *tx)
     .await?;
 
     let graph_iri = rdf_index::resource_graph_iri(id);
     if let Err(error) = state.triple_store.load_turtle(&graph_iri, &rdf_document) {
-        // Postgres is the source of truth; the store is a derived index. Roll the insert back
-        // rather than leaving a row that a later restart's empty-store check won't repair.
-        sqlx::query("DELETE FROM resources WHERE id = $1")
-            .bind(id)
-            .execute(&state.db)
-            .await?;
+        // Postgres is the source of truth; the store is a derived index. Rolling back the
+        // transaction (rather than committing then compensating) means nothing is ever visible
+        // to other connections in the first place if indexing fails.
+        tx.rollback().await?;
         return Err(AppError::TripleStore(error));
     }
+    tx.commit().await?;
 
     Ok((StatusCode::CREATED, Json(serde_json::json!({ "id": id }))).into_response())
+}
+
+pub async fn update(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    principal: Principal,
+    rdf_document: String,
+) -> Result<Response, AppError> {
+    let mut tx = state.db.begin().await?;
+
+    // Locks the row for the rest of this transaction, so a concurrent update to the *same*
+    // resource waits rather than racing to silently clobber this one's result.
+    let existing: ResourceRow = sqlx::query_as(
+        "SELECT id, metadata_schema_id, owner_subject, rdf_document, created_at \
+         FROM resources WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+
+    authorize_edit(&principal, &existing)?;
+
+    let shacl_document =
+        metadata_schemas::fetch_shacl_document(&state, existing.metadata_schema_id)
+            .await?
+            .ok_or(AppError::NotFound)?;
+    let validator =
+        ShaclValidator::from_turtle(&shacl_document).map_err(AppError::CorruptStoredSchema)?;
+    let report = validator
+        .validate_turtle(&rdf_document)
+        .map_err(AppError::InvalidInput)?;
+
+    if !report.conforms {
+        tx.rollback().await?;
+        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(report)).into_response());
+    }
+
+    sqlx::query("UPDATE resources SET rdf_document = $1 WHERE id = $2")
+        .bind(&rdf_document)
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+
+    let graph_iri = rdf_index::resource_graph_iri(id);
+    if let Err(error) = state.triple_store.load_turtle(&graph_iri, &rdf_document) {
+        // Abandon the transaction instead of restoring the old document by hand: the row is
+        // still locked (FOR UPDATE) for the whole transaction, so there's no concurrent writer
+        // to clobber, and letting Postgres revert atomically is simpler than reasoning about a
+        // manual compensating write.
+        tx.rollback().await?;
+        return Err(AppError::TripleStore(error));
+    }
+    tx.commit().await?;
+
+    Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 pub async fn list_for_schema(
@@ -86,7 +161,8 @@ pub async fn list_for_schema(
         .ok_or(AppError::NotFound)?;
 
     let rows: Vec<ResourceRow> = sqlx::query_as(
-        "SELECT id, rdf_document, created_at FROM resources WHERE metadata_schema_id = $1 ORDER BY created_at",
+        "SELECT id, metadata_schema_id, owner_subject, rdf_document, created_at \
+         FROM resources WHERE metadata_schema_id = $1 ORDER BY created_at",
     )
     .bind(schema_id)
     .fetch_all(&state.db)
@@ -100,16 +176,71 @@ pub async fn get_one(
     Path(id): Path<Uuid>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let row: ResourceRow =
-        sqlx::query_as("SELECT id, rdf_document, created_at FROM resources WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&state.db)
-            .await?
-            .ok_or(AppError::NotFound)?;
+    let row: ResourceRow = sqlx::query_as(
+        "SELECT id, metadata_schema_id, owner_subject, rdf_document, created_at \
+         FROM resources WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(AppError::NotFound)?;
 
     if wants_turtle(&headers) {
         Ok(([(CONTENT_TYPE, "text/turtle")], row.rdf_document).into_response())
     } else {
         Ok(Json(ResourceSummary::from(&row)).into_response())
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::{AuthzError, DateTime, Principal, ResourceRow, Utc, authorize_edit};
+    use std::collections::HashSet;
+
+    fn principal(subject: &str, roles: &[&str]) -> Principal {
+        Principal {
+            subject: subject.to_owned(),
+            email: None,
+            display_name: None,
+            roles: roles
+                .iter()
+                .map(|role| (*role).to_owned())
+                .collect::<HashSet<_>>(),
+        }
+    }
+
+    fn resource(owner_subject: &str) -> ResourceRow {
+        ResourceRow {
+            id: uuid::Uuid::nil(),
+            metadata_schema_id: uuid::Uuid::nil(),
+            owner_subject: owner_subject.to_owned(),
+            rdf_document: String::new(),
+            created_at: DateTime::<Utc>::MIN_UTC,
+        }
+    }
+
+    #[test]
+    fn owner_can_edit_their_own_resource() {
+        let resource = resource("alice");
+        let alice = principal("alice", &[]);
+        assert!(authorize_edit(&alice, &resource).is_ok());
+    }
+
+    #[test]
+    fn admin_can_edit_any_resource() {
+        let resource = resource("alice");
+        let admin = principal("bob", &["admin"]);
+        assert!(authorize_edit(&admin, &resource).is_ok());
+    }
+
+    #[test]
+    fn non_owner_non_admin_is_forbidden() {
+        let resource = resource("alice");
+        let bob = principal("bob", &[]);
+        assert!(matches!(
+            authorize_edit(&bob, &resource),
+            Err(AuthzError::Forbidden)
+        ));
     }
 }

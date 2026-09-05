@@ -47,6 +47,14 @@
       ]
     }
   ],
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Elevated permissions that override per-resource ownership checks."
+      }
+    ]
+  },
   "users": [
     {
       "username": "testuser",
@@ -63,6 +71,39 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "otheruser",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "otheruser@example.org",
+      "firstName": "Other",
+      "lastName": "User",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "otheruser",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "adminuser",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "adminuser@example.org",
+      "firstName": "Admin",
+      "lastName": "User",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "adminuser",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["admin"]
     }
   ]
 }

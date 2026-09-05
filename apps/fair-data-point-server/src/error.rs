@@ -21,6 +21,8 @@ pub enum AppError {
     InvalidSparqlRequest(String),
     #[error("unsupported SPARQL request Content-Type: {0}")]
     UnsupportedSparqlContentType(String),
+    #[error("forbidden: {0}")]
+    Forbidden(#[from] auth_core::AuthzError),
 }
 
 impl IntoResponse for AppError {
@@ -38,6 +40,7 @@ impl IntoResponse for AppError {
                 | triple_store::TripleStoreError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
             },
             Self::UnsupportedSparqlContentType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Self::Forbidden(_) => StatusCode::FORBIDDEN,
         };
         tracing::warn!(error = %self, "request failed");
         (status, Json(json!({ "error": self.to_string() }))).into_response()

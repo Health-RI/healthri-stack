@@ -74,7 +74,10 @@ async fn main() -> anyhow::Result<()> {
             "/metadata-schemas/{id}/resources",
             post(resources::submit).get(resources::list_for_schema),
         )
-        .route("/resources/{id}", get(resources::get_one))
+        .route(
+            "/resources/{id}",
+            get(resources::get_one).put(resources::update),
+        )
         .route(
             "/search/sparql",
             get(sparql::query_get).post(sparql::query_post),
