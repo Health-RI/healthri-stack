@@ -1,10 +1,14 @@
 //! Bearer-token authentication middleware for services backed by Keycloak.
 //!
-//! Validates RS256-signed access tokens against a Keycloak realm's JWKS endpoint
-//! and exposes the decoded claims to downstream handlers via request extensions.
+//! Validates RS256-signed access tokens against a Keycloak realm's JWKS endpoint and produces
+//! an [`auth_core::Principal`] for downstream handlers — this crate is the Keycloak *adapter*
+//! behind that IdP-agnostic contract. `Claims` below is Keycloak's own JWT wire format (its
+//! `realm_access.roles` claim is a Keycloak-specific shape, not a generic OIDC concept) and is
+//! deliberately kept private: nothing outside this crate should depend on it.
 
+use auth_core::Principal;
 use axum::{
-    extract::{FromRequestParts, Request, State},
+    extract::{Request, State},
     http::{StatusCode, header, request::Parts},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -20,30 +24,35 @@ use tokio::sync::RwLock;
 
 /// Claims Keycloak includes on every access token; extend as your services need more.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Claims {
-    pub sub: String,
-    pub iss: String,
-    pub exp: usize,
+struct Claims {
+    sub: String,
+    iss: String,
+    exp: usize,
     #[serde(default)]
-    pub preferred_username: Option<String>,
+    preferred_username: Option<String>,
     #[serde(default)]
-    pub email: Option<String>,
+    email: Option<String>,
     #[serde(default)]
-    pub realm_access: Option<RealmAccess>,
+    realm_access: Option<RealmAccess>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct RealmAccess {
+struct RealmAccess {
     #[serde(default)]
-    pub roles: Vec<String>,
+    roles: Vec<String>,
 }
 
-impl Claims {
-    #[must_use]
-    pub fn has_role(&self, role: &str) -> bool {
-        self.realm_access
-            .as_ref()
-            .is_some_and(|access| access.roles.iter().any(|r| r == role))
+impl From<Claims> for Principal {
+    fn from(claims: Claims) -> Self {
+        Self {
+            subject: claims.sub,
+            email: claims.email,
+            display_name: claims.preferred_username,
+            roles: claims
+                .realm_access
+                .map(|access| access.roles.into_iter().collect())
+                .unwrap_or_default(),
+        }
     }
 }
 
@@ -149,11 +158,9 @@ impl KeycloakAuth {
         Ok(key)
     }
 
-    /// # Errors
-    ///
     /// Returns [`AuthError`] if the token is malformed, its signature or claims
     /// (issuer/audience/expiry) don't validate, or the realm's JWKS can't be fetched.
-    pub async fn validate(&self, token: &str) -> Result<Claims, AuthError> {
+    async fn validate(&self, token: &str) -> Result<Claims, AuthError> {
         let header = decode_header(token)?;
         let kid = header.kid.ok_or(AuthError::UnknownKey)?;
         let decoding_key = self.decoding_key_for(&kid).await?;
@@ -179,12 +186,14 @@ fn bearer_token(parts: &Parts) -> Option<&str> {
         .strip_prefix("Bearer ")
 }
 
-/// Axum middleware: rejects requests without a valid Keycloak-issued bearer token,
-/// otherwise inserts [`Claims`] into the request extensions for handlers to read.
+/// Axum middleware: rejects requests without a valid Keycloak-issued bearer token.
+///
+/// Otherwise inserts an [`auth_core::Principal`] into the request extensions for handlers to
+/// read (via `auth-core`'s generic `FromRequestParts` impl, not anything defined in this crate).
 ///
 /// # Errors
 ///
-/// Returns [`AuthError`] if the request has no bearer token or [`KeycloakAuth::validate`] fails.
+/// Returns [`AuthError`] if the request has no bearer token or the token fails validation.
 pub async fn auth_middleware(
     State(auth): State<KeycloakAuth>,
     mut request: Request,
@@ -193,27 +202,52 @@ pub async fn auth_middleware(
     let (mut parts, body) = request.into_parts();
     let token = bearer_token(&parts).ok_or(AuthError::MissingToken)?;
     let claims = auth.validate(token).await?;
-    parts.extensions.insert(claims);
+    parts.extensions.insert(Principal::from(claims));
     request = Request::from_parts(parts, body);
     Ok(next.run(request).await)
 }
 
-/// Extractor for pulling the authenticated [`Claims`] out of a handler's arguments;
-/// only usable on routes behind [`auth_middleware`].
-impl<S> FromRequestParts<S> for Claims
-where
-    S: Send + Sync,
-{
-    type Rejection = (StatusCode, &'static str);
+#[cfg(test)]
+mod tests {
+    use super::{Claims, Principal, RealmAccess};
 
-    // Kept as `async fn` to match the shape of the `FromRequestParts` trait rather
-    // than manually returning `impl Future`, even though this impl never awaits.
-    #[allow(clippy::unused_async_trait_impl)]
-    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
-        parts
-            .extensions
-            .get::<Self>()
-            .cloned()
-            .ok_or((StatusCode::UNAUTHORIZED, "missing authenticated claims"))
+    #[test]
+    fn maps_claims_onto_a_principal() {
+        let claims = Claims {
+            sub: "user-123".to_owned(),
+            iss: "http://localhost:8080/realms/healthri".to_owned(),
+            exp: 0,
+            preferred_username: Some("alice".to_owned()),
+            email: Some("alice@example.org".to_owned()),
+            realm_access: Some(RealmAccess {
+                roles: vec!["admin".to_owned(), "offline_access".to_owned()],
+            }),
+        };
+
+        let principal = Principal::from(claims);
+
+        assert_eq!(principal.subject, "user-123");
+        assert_eq!(principal.display_name.as_deref(), Some("alice"));
+        assert_eq!(principal.email.as_deref(), Some("alice@example.org"));
+        assert!(principal.is_admin());
+        assert!(principal.has_role("offline_access"));
+        assert!(!principal.has_role("curator"));
+    }
+
+    #[test]
+    fn maps_missing_realm_access_to_no_roles() {
+        let claims = Claims {
+            sub: "user-456".to_owned(),
+            iss: "http://localhost:8080/realms/healthri".to_owned(),
+            exp: 0,
+            preferred_username: None,
+            email: None,
+            realm_access: None,
+        };
+
+        let principal = Principal::from(claims);
+
+        assert!(!principal.is_admin());
+        assert!(principal.roles.is_empty());
     }
 }

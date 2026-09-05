@@ -1,8 +1,9 @@
 use std::{env, net::SocketAddr, time::Duration};
 
 use anyhow::Context;
+use auth_core::Principal;
 use axum::{Router, extract::State, middleware, response::Json, routing::get};
-use keycloak_auth::{Claims, KeycloakAuth, KeycloakConfig, auth_middleware};
+use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
 use serde_json::{Value, json};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
@@ -65,10 +66,13 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
     Json(json!({ "status": if db_ok { "ok" } else { "degraded" } }))
 }
 
-async fn me(claims: Claims) -> Json<Value> {
+async fn me(principal: Principal) -> Json<Value> {
+    let mut roles: Vec<&String> = principal.roles.iter().collect();
+    roles.sort_unstable();
     Json(json!({
-        "sub": claims.sub,
-        "preferred_username": claims.preferred_username,
-        "email": claims.email,
+        "sub": principal.subject,
+        "preferred_username": principal.display_name,
+        "email": principal.email,
+        "roles": roles,
     }))
 }

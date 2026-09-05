@@ -283,6 +283,7 @@ name = "catalog-server"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "auth-core",
  "axum",
  "chrono",
  "dotenvy",
@@ -696,6 +697,7 @@ name = "fair-data-point-server"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "auth-core",
  "axum",
  "chrono",
  "dotenvy",
@@ -1386,6 +1388,7 @@ dependencies = [
 name = "keycloak-auth"
 version = "0.1.0"
 dependencies = [
+ "auth-core",
  "axum",
  "jsonwebtoken",
  "reqwest 0.13.4",
