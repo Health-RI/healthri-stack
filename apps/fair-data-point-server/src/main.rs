@@ -3,6 +3,9 @@ mod metadata_schemas;
 mod rdf_index;
 mod rdf_response;
 mod resources;
+mod schema_composition;
+mod schema_drafts;
+mod schema_versions;
 mod sparql;
 
 use std::{env, net::SocketAddr, path::Path, sync::Arc, time::Duration};
@@ -41,6 +44,7 @@ async fn main() -> anyhow::Result<()> {
         .connect(&database_url)
         .await?;
     sqlx::migrate!("./migrations").run(&db).await?;
+    rdf_index::backfill_target_classes(&db).await?;
 
     let triple_store_dir = env::var("TRIPLE_STORE_DIR").context("TRIPLE_STORE_DIR must be set")?;
     // RocksDB's own "create if missing" only creates the final path component, not its
@@ -69,7 +73,27 @@ async fn main() -> anyhow::Result<()> {
             "/metadata-schemas",
             post(metadata_schemas::create).get(metadata_schemas::list),
         )
+        .route("/metadata-schemas/preview", post(metadata_schemas::preview))
         .route("/metadata-schemas/{id}", get(metadata_schemas::get_one))
+        .route(
+            "/metadata-schemas/{id}/draft",
+            get(schema_drafts::get_one)
+                .post(schema_drafts::create)
+                .put(schema_drafts::update)
+                .delete(schema_drafts::delete),
+        )
+        .route(
+            "/metadata-schemas/{id}/draft/compatibility",
+            get(schema_drafts::compatibility),
+        )
+        .route(
+            "/metadata-schemas/{id}/versions",
+            get(schema_versions::list).post(schema_versions::release),
+        )
+        .route(
+            "/metadata-schemas/{id}/versions/{version}",
+            get(schema_versions::get_one),
+        )
         .route(
             "/metadata-schemas/{id}/resources",
             post(resources::submit).get(resources::list_for_schema),

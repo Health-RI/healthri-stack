@@ -12,14 +12,15 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::metadata_schemas;
 use crate::rdf_index;
 use crate::rdf_response::wants_turtle;
+use crate::schema_composition;
 
 #[derive(sqlx::FromRow)]
 struct ResourceRow {
     id: Uuid,
     metadata_schema_id: Uuid,
+    metadata_schema_version_id: Uuid,
     owner_subject: String,
     rdf_document: String,
     created_at: DateTime<Utc>,
@@ -28,6 +29,7 @@ struct ResourceRow {
 #[derive(Debug, Serialize)]
 pub struct ResourceSummary {
     id: Uuid,
+    metadata_schema_version_id: Uuid,
     owner_subject: String,
     created_at: DateTime<Utc>,
 }
@@ -36,11 +38,15 @@ impl From<&ResourceRow> for ResourceSummary {
     fn from(row: &ResourceRow) -> Self {
         Self {
             id: row.id,
+            metadata_schema_version_id: row.metadata_schema_version_id,
             owner_subject: row.owner_subject.clone(),
             created_at: row.created_at,
         }
     }
 }
+
+const RESOURCE_COLUMNS: &str = "id, metadata_schema_id, metadata_schema_version_id, \
+     owner_subject, rdf_document, created_at";
 
 /// `Ok` if `principal` owns `resource` or holds the `admin` role; `Err(AuthzError::Forbidden)`
 /// otherwise. Kept as a free function taking the resource row, not a method on `Principal` —
@@ -60,9 +66,8 @@ pub async fn submit(
     principal: Principal,
     rdf_document: String,
 ) -> Result<Response, AppError> {
-    let shacl_document = metadata_schemas::fetch_shacl_document(&state, schema_id)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    let (version_id, shacl_document) =
+        schema_composition::resolve_validation_shacl(&state, schema_id).await?;
     let validator =
         ShaclValidator::from_turtle(&shacl_document).map_err(AppError::CorruptStoredSchema)?;
     let report = validator
@@ -75,9 +80,11 @@ pub async fn submit(
 
     let mut tx = state.db.begin().await?;
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO resources (metadata_schema_id, rdf_document, owner_subject) VALUES ($1, $2, $3) RETURNING id",
+        "INSERT INTO resources (metadata_schema_id, metadata_schema_version_id, rdf_document, \
+         owner_subject) VALUES ($1, $2, $3, $4) RETURNING id",
     )
     .bind(schema_id)
+    .bind(version_id)
     .bind(&rdf_document)
     .bind(&principal.subject)
     .fetch_one(&mut *tx)
@@ -106,10 +113,9 @@ pub async fn update(
 
     // Locks the row for the rest of this transaction, so a concurrent update to the *same*
     // resource waits rather than racing to silently clobber this one's result.
-    let existing: ResourceRow = sqlx::query_as(
-        "SELECT id, metadata_schema_id, owner_subject, rdf_document, created_at \
-         FROM resources WHERE id = $1 FOR UPDATE",
-    )
+    let existing: ResourceRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {RESOURCE_COLUMNS} FROM resources WHERE id = $1 FOR UPDATE"
+    )))
     .bind(id)
     .fetch_optional(&mut *tx)
     .await?
@@ -117,10 +123,8 @@ pub async fn update(
 
     authorize_edit(&principal, &existing)?;
 
-    let shacl_document =
-        metadata_schemas::fetch_shacl_document(&state, existing.metadata_schema_id)
-            .await?
-            .ok_or(AppError::NotFound)?;
+    let (version_id, shacl_document) =
+        schema_composition::resolve_validation_shacl(&state, existing.metadata_schema_id).await?;
     let validator =
         ShaclValidator::from_turtle(&shacl_document).map_err(AppError::CorruptStoredSchema)?;
     let report = validator
@@ -132,11 +136,14 @@ pub async fn update(
         return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(report)).into_response());
     }
 
-    sqlx::query("UPDATE resources SET rdf_document = $1 WHERE id = $2")
-        .bind(&rdf_document)
-        .bind(id)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "UPDATE resources SET rdf_document = $1, metadata_schema_version_id = $2 WHERE id = $3",
+    )
+    .bind(&rdf_document)
+    .bind(version_id)
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
 
     let graph_iri = rdf_index::resource_graph_iri(id);
     if let Err(error) = state.triple_store.load_turtle(&graph_iri, &rdf_document) {
@@ -156,14 +163,10 @@ pub async fn list_for_schema(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    metadata_schemas::fetch_shacl_document(&state, schema_id)
-        .await?
-        .ok_or(AppError::NotFound)?;
-
-    let rows: Vec<ResourceRow> = sqlx::query_as(
-        "SELECT id, metadata_schema_id, owner_subject, rdf_document, created_at \
-         FROM resources WHERE metadata_schema_id = $1 ORDER BY created_at",
-    )
+    let rows: Vec<ResourceRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {RESOURCE_COLUMNS} FROM resources WHERE metadata_schema_id = $1 \
+         ORDER BY created_at"
+    )))
     .bind(schema_id)
     .fetch_all(&state.db)
     .await?;
@@ -176,10 +179,9 @@ pub async fn get_one(
     Path(id): Path<Uuid>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let row: ResourceRow = sqlx::query_as(
-        "SELECT id, metadata_schema_id, owner_subject, rdf_document, created_at \
-         FROM resources WHERE id = $1",
-    )
+    let row: ResourceRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {RESOURCE_COLUMNS} FROM resources WHERE id = $1"
+    )))
     .bind(id)
     .fetch_optional(&state.db)
     .await?
@@ -214,6 +216,7 @@ mod tests {
         ResourceRow {
             id: uuid::Uuid::nil(),
             metadata_schema_id: uuid::Uuid::nil(),
+            metadata_schema_version_id: uuid::Uuid::nil(),
             owner_subject: owner_subject.to_owned(),
             rdf_document: String::new(),
             created_at: DateTime::<Utc>::MIN_UTC,

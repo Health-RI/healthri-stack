@@ -1,6 +1,5 @@
 use axum::Json;
-use axum::extract::{Path, Query, State};
-use axum::http::HeaderMap;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
@@ -11,14 +10,17 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::rdf_index;
 use crate::rdf_response::wants_turtle;
+use crate::schema_composition;
 
 #[derive(sqlx::FromRow)]
 struct MetadataSchemaRow {
     id: Uuid,
     label: String,
+    version: String,
     shacl_document: String,
+    target_classes: Vec<String>,
+    abstract_schema: bool,
     created_at: DateTime<Utc>,
 }
 
@@ -26,6 +28,9 @@ struct MetadataSchemaRow {
 pub struct MetadataSchemaSummary {
     id: Uuid,
     label: String,
+    version: String,
+    target_classes: Vec<String>,
+    abstract_schema: bool,
     created_at: DateTime<Utc>,
 }
 
@@ -34,69 +39,93 @@ impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
         Self {
             id: row.id,
             label: row.label.clone(),
+            version: row.version.clone(),
+            target_classes: row.target_classes.clone(),
+            abstract_schema: row.abstract_schema,
             created_at: row.created_at,
         }
     }
 }
 
+const LATEST_VERSION_JOIN: &str = "SELECT ms.id, msv.label, msv.version, msv.shacl_document, \
+     msv.target_classes, msv.abstract_schema, ms.created_at \
+     FROM metadata_schemas ms \
+     JOIN metadata_schema_versions msv ON msv.schema_id = ms.id AND msv.latest";
+
 #[derive(Debug, Deserialize)]
-pub struct CreateMetadataSchemaParams {
+pub struct CreateMetadataSchemaRequest {
     label: String,
+    shacl_document: String,
+    #[serde(default)]
+    abstract_schema: bool,
+    #[serde(default)]
+    extend_schema_ids: Vec<Uuid>,
 }
 
+/// Creates a new schema family with its initial open draft. Unlike every other endpoint in this
+/// server, this takes a JSON body rather than a raw-Turtle body plus query params — there are now
+/// more structured fields than a single label, and the reference implementation's own equivalent
+/// endpoint is JSON-in too.
 pub async fn create(
     State(state): State<AppState>,
-    Query(params): Query<CreateMetadataSchemaParams>,
-    shacl_document: String,
+    Json(request): Json<CreateMetadataSchemaRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    ShaclValidator::from_turtle(&shacl_document).map_err(AppError::InvalidInput)?;
+    ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
 
-    let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO metadata_schemas (label, shacl_document) VALUES ($1, $2) RETURNING id",
+    let schema_id = Uuid::new_v4();
+    schema_composition::resolve_current_extends(
+        &state,
+        &request.extend_schema_ids,
+        Some(schema_id),
     )
-    .bind(&params.label)
-    .bind(&shacl_document)
-    .fetch_one(&state.db)
     .await?;
 
-    let graph_iri = rdf_index::metadata_schema_graph_iri(id);
-    if let Err(error) = state.triple_store.load_turtle(&graph_iri, &shacl_document) {
-        // Postgres is the source of truth; the store is a derived index. Roll the insert back
-        // rather than leaving a row that a later restart's empty-store check won't repair.
-        sqlx::query("DELETE FROM metadata_schemas WHERE id = $1")
-            .bind(id)
-            .execute(&state.db)
-            .await?;
-        return Err(AppError::TripleStore(error));
-    }
+    let mut tx = state.db.begin().await?;
+    sqlx::query("INSERT INTO metadata_schemas (id) VALUES ($1)")
+        .bind(schema_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "INSERT INTO metadata_schema_drafts \
+         (schema_id, label, shacl_document, abstract_schema, extend_schema_ids) \
+         VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(schema_id)
+    .bind(&request.label)
+    .bind(&request.shacl_document)
+    .bind(request.abstract_schema)
+    .bind(&request.extend_schema_ids)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
 
-    Ok((StatusCode::CREATED, Json(serde_json::json!({ "id": id }))))
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::json!({ "id": schema_id })),
+    ))
 }
 
 pub async fn list(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<MetadataSchemaSummary>>, AppError> {
-    let rows: Vec<MetadataSchemaRow> = sqlx::query_as(
-        "SELECT id, label, shacl_document, created_at FROM metadata_schemas ORDER BY created_at",
-    )
-    .fetch_all(&state.db)
-    .await?;
-
+    let query = format!("{LATEST_VERSION_JOIN} ORDER BY ms.created_at");
+    let rows: Vec<MetadataSchemaRow> = sqlx::query_as(sqlx::AssertSqlSafe(query))
+        .fetch_all(&state.db)
+        .await?;
     Ok(Json(rows.iter().map(MetadataSchemaSummary::from).collect()))
 }
 
 pub async fn get_one(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-    headers: HeaderMap,
+    headers: axum::http::HeaderMap,
 ) -> Result<Response, AppError> {
-    let row: MetadataSchemaRow = sqlx::query_as(
-        "SELECT id, label, shacl_document, created_at FROM metadata_schemas WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(&state.db)
-    .await?
-    .ok_or(AppError::NotFound)?;
+    let query = format!("{LATEST_VERSION_JOIN} WHERE ms.id = $1");
+    let row: MetadataSchemaRow = sqlx::query_as(sqlx::AssertSqlSafe(query))
+        .bind(id)
+        .fetch_optional(&state.db)
+        .await?
+        .ok_or(AppError::NotFound)?;
 
     if wants_turtle(&headers) {
         Ok(([(CONTENT_TYPE, "text/turtle")], row.shacl_document).into_response())
@@ -105,11 +134,20 @@ pub async fn get_one(
     }
 }
 
-pub async fn fetch_shacl_document(state: &AppState, id: Uuid) -> Result<Option<String>, AppError> {
-    let document: Option<String> =
-        sqlx::query_scalar("SELECT shacl_document FROM metadata_schemas WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&state.db)
-            .await?;
-    Ok(document)
+#[derive(Debug, Deserialize)]
+pub struct PreviewRequest {
+    schema_ids: Vec<Uuid>,
+}
+
+/// Merges the current-latest versions of an arbitrary set of published schemas (and whatever
+/// they transitively extend), without needing an existing draft. Mirrors the reference
+/// implementation's `/preview`.
+pub async fn preview(
+    State(state): State<AppState>,
+    Json(request): Json<PreviewRequest>,
+) -> Result<Response, AppError> {
+    let resolved =
+        schema_composition::resolve_current_extends(&state, &request.schema_ids, None).await?;
+    let merged = schema_composition::merge_versions(&state, &resolved).await?;
+    Ok(([(CONTENT_TYPE, "text/turtle")], merged).into_response())
 }

@@ -1,0 +1,257 @@
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::HeaderMap;
+use axum::http::StatusCode;
+use axum::http::header::CONTENT_TYPE;
+use axum::response::{IntoResponse, Response};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use shacl_validation::ShaclValidator;
+use uuid::Uuid;
+
+use crate::AppState;
+use crate::error::AppError;
+use crate::rdf_response::wants_turtle;
+use crate::schema_composition;
+
+#[derive(sqlx::FromRow, Clone)]
+pub struct DraftRow {
+    pub schema_id: Uuid,
+    pub label: String,
+    pub shacl_document: String,
+    pub abstract_schema: bool,
+    pub extend_schema_ids: Vec<Uuid>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+const DRAFT_COLUMNS: &str = "schema_id, label, shacl_document, abstract_schema, \
+     extend_schema_ids, created_at, updated_at";
+
+#[derive(Debug, Serialize)]
+struct DraftSummary {
+    schema_id: Uuid,
+    label: String,
+    abstract_schema: bool,
+    extend_schema_ids: Vec<Uuid>,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<&DraftRow> for DraftSummary {
+    fn from(row: &DraftRow) -> Self {
+        Self {
+            schema_id: row.schema_id,
+            label: row.label.clone(),
+            abstract_schema: row.abstract_schema,
+            extend_schema_ids: row.extend_schema_ids.clone(),
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+pub async fn fetch(state: &AppState, schema_id: Uuid) -> Result<Option<DraftRow>, AppError> {
+    let query = format!("SELECT {DRAFT_COLUMNS} FROM metadata_schema_drafts WHERE schema_id = $1");
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(query))
+        .bind(schema_id)
+        .fetch_optional(&state.db)
+        .await?)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DraftRequest {
+    label: String,
+    shacl_document: String,
+    #[serde(default)]
+    abstract_schema: bool,
+    #[serde(default)]
+    extend_schema_ids: Vec<Uuid>,
+}
+
+pub async fn get_one(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    let draft = fetch(&state, schema_id).await?.ok_or(AppError::NotFound)?;
+
+    if wants_turtle(&headers) {
+        Ok(([(CONTENT_TYPE, "text/turtle")], draft.shacl_document).into_response())
+    } else {
+        Ok(Json(DraftSummary::from(&draft)).into_response())
+    }
+}
+
+/// Opens a new draft for an existing family, to prepare its next version. `409` if one's already
+/// open (a bare `schema_id` primary key on `metadata_schema_drafts` enforces at most one).
+pub async fn create(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+    Json(request): Json<DraftRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
+
+    let schema_exists: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM metadata_schemas WHERE id = $1)")
+            .bind(schema_id)
+            .fetch_one(&state.db)
+            .await?;
+    if !schema_exists {
+        return Err(AppError::NotFound);
+    }
+
+    schema_composition::resolve_current_extends(
+        &state,
+        &request.extend_schema_ids,
+        Some(schema_id),
+    )
+    .await?;
+
+    let result = sqlx::query(
+        "INSERT INTO metadata_schema_drafts \
+         (schema_id, label, shacl_document, abstract_schema, extend_schema_ids) \
+         VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(schema_id)
+    .bind(&request.label)
+    .bind(&request.shacl_document)
+    .bind(request.abstract_schema)
+    .bind(&request.extend_schema_ids)
+    .execute(&state.db)
+    .await;
+
+    match result {
+        Ok(_) => Ok(StatusCode::CREATED),
+        Err(sqlx::Error::Database(database_error)) if database_error.is_unique_violation() => Err(
+            AppError::Conflict(format!("a draft is already open for schema {schema_id}")),
+        ),
+        Err(error) => Err(AppError::from(error)),
+    }
+}
+
+pub async fn update(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+    Json(request): Json<DraftRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
+    fetch(&state, schema_id).await?.ok_or(AppError::NotFound)?;
+    schema_composition::resolve_current_extends(
+        &state,
+        &request.extend_schema_ids,
+        Some(schema_id),
+    )
+    .await?;
+
+    sqlx::query(
+        "UPDATE metadata_schema_drafts \
+         SET label = $2, shacl_document = $3, abstract_schema = $4, extend_schema_ids = $5, \
+             updated_at = now() \
+         WHERE schema_id = $1",
+    )
+    .bind(schema_id)
+    .bind(&request.label)
+    .bind(&request.shacl_document)
+    .bind(request.abstract_schema)
+    .bind(&request.extend_schema_ids)
+    .execute(&state.db)
+    .await?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn delete(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+) -> Result<impl IntoResponse, AppError> {
+    let result = sqlx::query("DELETE FROM metadata_schema_drafts WHERE schema_id = $1")
+        .bind(schema_id)
+        .execute(&state.db)
+        .await?;
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Serialize)]
+pub struct Regression {
+    resource_id: Uuid,
+    violations: Vec<shacl_validation::Violation>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CompatibilityReport {
+    checked_against_version_id: Option<Uuid>,
+    total_checked: usize,
+    still_conforming: usize,
+    regressions: Vec<Regression>,
+}
+
+/// Pure read-only impact preview: if the open draft were released right now, which of the
+/// family's resources currently pinned to its current-latest version would stop conforming?
+/// Computed fresh on every call, nothing cached or persisted, no effect on release itself.
+///
+/// Deliberately scoped to resources *directly* under this family, pinned to the *current* latest
+/// version only — not resources already stale from an earlier release (a different, existing
+/// concern), and not other families that transitively extend this one (would need a
+/// reverse-dependency index this server doesn't have).
+pub async fn compatibility(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+) -> Result<Json<CompatibilityReport>, AppError> {
+    let draft = fetch(&state, schema_id).await?.ok_or(AppError::NotFound)?;
+
+    let resolved_extends = schema_composition::resolve_current_extends(
+        &state,
+        &draft.extend_schema_ids,
+        Some(schema_id),
+    )
+    .await?;
+    let mut documents = vec![draft.shacl_document];
+    documents.extend(schema_composition::fetch_documents(&state, &resolved_extends).await?);
+    let refs: Vec<&str> = documents.iter().map(String::as_str).collect();
+    let merged = shacl_validation::merge_turtle(&refs).map_err(AppError::CorruptStoredSchema)?;
+    let validator = ShaclValidator::from_turtle(&merged).map_err(AppError::CorruptStoredSchema)?;
+
+    let latest = schema_composition::fetch_latest_version(&state, schema_id).await?;
+    let (checked_against_version_id, resources): (Option<Uuid>, Vec<(Uuid, String)>) = match latest
+    {
+        Some(version) => {
+            let rows = sqlx::query_as(
+                "SELECT id, rdf_document FROM resources \
+                     WHERE metadata_schema_id = $1 AND metadata_schema_version_id = $2",
+            )
+            .bind(schema_id)
+            .bind(version.id)
+            .fetch_all(&state.db)
+            .await?;
+            (Some(version.id), rows)
+        }
+        None => (None, Vec::new()),
+    };
+
+    let mut still_conforming = 0;
+    let mut regressions = Vec::new();
+    for (resource_id, rdf_document) in &resources {
+        let report = validator
+            .validate_turtle(rdf_document)
+            .map_err(AppError::CorruptStoredResource)?;
+        if report.conforms {
+            still_conforming += 1;
+        } else {
+            regressions.push(Regression {
+                resource_id: *resource_id,
+                violations: report.violations,
+            });
+        }
+    }
+
+    Ok(Json(CompatibilityReport {
+        checked_against_version_id,
+        total_checked: resources.len(),
+        still_conforming,
+        regressions,
+    }))
+}

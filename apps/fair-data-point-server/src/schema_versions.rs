@@ -1,0 +1,184 @@
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::HeaderMap;
+use axum::http::StatusCode;
+use axum::http::header::CONTENT_TYPE;
+use axum::response::{IntoResponse, Response};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use shacl_validation::ShaclValidator;
+use uuid::Uuid;
+
+use crate::AppState;
+use crate::error::AppError;
+use crate::rdf_index;
+use crate::rdf_response::wants_turtle;
+use crate::schema_composition::{self, SchemaVersionRow};
+use crate::schema_drafts;
+
+#[derive(Debug, Serialize)]
+pub struct VersionSummary {
+    id: Uuid,
+    schema_id: Uuid,
+    version: String,
+    label: String,
+    target_classes: Vec<String>,
+    abstract_schema: bool,
+    latest: bool,
+    created_at: DateTime<Utc>,
+}
+
+impl From<&SchemaVersionRow> for VersionSummary {
+    fn from(row: &SchemaVersionRow) -> Self {
+        Self {
+            id: row.id,
+            schema_id: row.schema_id,
+            version: row.version.clone(),
+            label: row.label.clone(),
+            target_classes: row.target_classes.clone(),
+            abstract_schema: row.abstract_schema,
+            latest: row.latest,
+            created_at: row.created_at,
+        }
+    }
+}
+
+const VERSION_ROW_COLUMNS: &str = "id, schema_id, version, label, shacl_document, \
+     target_classes, abstract_schema, extend_schema_ids, resolved_extend_version_ids, latest, \
+     created_at";
+
+pub async fn list(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+) -> Result<Json<Vec<VersionSummary>>, AppError> {
+    let query = format!(
+        "SELECT {VERSION_ROW_COLUMNS} FROM metadata_schema_versions \
+         WHERE schema_id = $1 ORDER BY created_at"
+    );
+    let rows: Vec<SchemaVersionRow> = sqlx::query_as(sqlx::AssertSqlSafe(query))
+        .bind(schema_id)
+        .fetch_all(&state.db)
+        .await?;
+    Ok(Json(rows.iter().map(VersionSummary::from).collect()))
+}
+
+pub async fn get_one(
+    State(state): State<AppState>,
+    Path((schema_id, version)): Path<(Uuid, String)>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    let query = format!(
+        "SELECT {VERSION_ROW_COLUMNS} FROM metadata_schema_versions \
+         WHERE schema_id = $1 AND version = $2"
+    );
+    let row: SchemaVersionRow = sqlx::query_as(sqlx::AssertSqlSafe(query))
+        .bind(schema_id)
+        .bind(&version)
+        .fetch_optional(&state.db)
+        .await?
+        .ok_or(AppError::NotFound)?;
+
+    if wants_turtle(&headers) {
+        Ok(([(CONTENT_TYPE, "text/turtle")], row.shacl_document).into_response())
+    } else {
+        Ok(Json(VersionSummary::from(&row)).into_response())
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReleaseRequest {
+    version: String,
+}
+
+/// Releases the family's open draft as a new immutable version.
+pub async fn release(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+    Json(request): Json<ReleaseRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let new_version = semver::Version::parse(&request.version)
+        .map_err(|error| AppError::InvalidRequest(format!("invalid version: {error}")))?;
+
+    let mut tx = state.db.begin().await?;
+
+    // Locks against a second concurrent release for the same family: both would otherwise race
+    // to read the same "current latest," both pass their own greater-than check, and both
+    // proceed. Since the draft row is deleted on success, a loser here finds no draft at all once
+    // it acquires the lock and correctly 404s rather than double-releasing.
+    let draft: Option<schema_drafts::DraftRow> = sqlx::query_as(
+        "SELECT schema_id, label, shacl_document, abstract_schema, extend_schema_ids, \
+         created_at, updated_at \
+         FROM metadata_schema_drafts WHERE schema_id = $1 FOR UPDATE",
+    )
+    .bind(schema_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let draft = draft.ok_or(AppError::NotFound)?;
+
+    ShaclValidator::from_turtle(&draft.shacl_document).map_err(AppError::InvalidInput)?;
+
+    let current_latest = schema_composition::fetch_latest_version(&state, schema_id).await?;
+    if let Some(current) = &current_latest {
+        let current_version = semver::Version::parse(&current.version).map_err(|error| {
+            AppError::InvalidRequest(format!("stored version invalid: {error}"))
+        })?;
+        if new_version <= current_version {
+            return Err(AppError::InvalidRequest(format!(
+                "version {new_version} must be greater than the current latest {current_version}"
+            )));
+        }
+    }
+
+    let resolved_extend_version_ids = schema_composition::resolve_current_extends(
+        &state,
+        &draft.extend_schema_ids,
+        Some(schema_id),
+    )
+    .await?;
+    let target_classes =
+        shacl_validation::target_classes(&draft.shacl_document).map_err(AppError::InvalidInput)?;
+
+    sqlx::query(
+        "UPDATE metadata_schema_versions SET latest = false WHERE schema_id = $1 AND latest",
+    )
+    .bind(schema_id)
+    .execute(&mut *tx)
+    .await?;
+
+    let new_version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO metadata_schema_versions \
+         (schema_id, version, label, shacl_document, target_classes, abstract_schema, \
+          extend_schema_ids, resolved_extend_version_ids) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
+    )
+    .bind(schema_id)
+    .bind(new_version.to_string())
+    .bind(&draft.label)
+    .bind(&draft.shacl_document)
+    .bind(&target_classes)
+    .bind(draft.abstract_schema)
+    .bind(&draft.extend_schema_ids)
+    .bind(&resolved_extend_version_ids)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    sqlx::query("DELETE FROM metadata_schema_drafts WHERE schema_id = $1")
+        .bind(schema_id)
+        .execute(&mut *tx)
+        .await?;
+
+    let graph_iri = rdf_index::metadata_schema_graph_iri(schema_id);
+    if let Err(error) = state
+        .triple_store
+        .load_turtle(&graph_iri, &draft.shacl_document)
+    {
+        tx.rollback().await?;
+        return Err(AppError::TripleStore(error));
+    }
+    tx.commit().await?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::json!({ "id": new_version_id, "version": new_version.to_string() })),
+    ))
+}

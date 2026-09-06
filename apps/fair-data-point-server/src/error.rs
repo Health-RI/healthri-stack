@@ -23,14 +23,31 @@ pub enum AppError {
     UnsupportedSparqlContentType(String),
     #[error("forbidden: {0}")]
     Forbidden(#[from] auth_core::AuthzError),
+    /// A well-formed but semantically invalid request: not a valid/successor semver, or a cyclic
+    /// `extend_schema_ids` configuration. Distinct from [`Self::InvalidInput`], which is
+    /// specifically about SHACL/RDF parse failures.
+    #[error("invalid request: {0}")]
+    InvalidRequest(String),
+    #[error("conflict: {0}")]
+    Conflict(String),
+    /// A previously-accepted (therefore already-validated) stored resource document failed to
+    /// reparse when re-checked against a candidate schema — a server-side invariant violation,
+    /// not a client input error, and not specifically about schema data (see
+    /// [`Self::CorruptStoredSchema`] for that).
+    #[error("stored resource is invalid: {0}")]
+    CorruptStoredResource(shacl_validation::ShaclError),
 }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = match &self {
             Self::NotFound => StatusCode::NOT_FOUND,
-            Self::InvalidInput(_) | Self::InvalidSparqlRequest(_) => StatusCode::BAD_REQUEST,
-            Self::Database(_) | Self::CorruptStoredSchema(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::InvalidInput(_) | Self::InvalidSparqlRequest(_) | Self::InvalidRequest(_) => {
+                StatusCode::BAD_REQUEST
+            }
+            Self::Database(_) | Self::CorruptStoredSchema(_) | Self::CorruptStoredResource(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
             Self::TripleStore(inner) => match inner {
                 triple_store::TripleStoreError::InvalidQuery(_) => StatusCode::BAD_REQUEST,
                 triple_store::TripleStoreError::Open(_)
@@ -41,6 +58,7 @@ impl IntoResponse for AppError {
             },
             Self::UnsupportedSparqlContentType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
             Self::Forbidden(_) => StatusCode::FORBIDDEN,
+            Self::Conflict(_) => StatusCode::CONFLICT,
         };
         tracing::warn!(error = %self, "request failed");
         (status, Json(json!({ "error": self.to_string() }))).into_response()

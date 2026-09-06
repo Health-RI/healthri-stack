@@ -1,0 +1,156 @@
+//! Resolving and merging a metadata schema's `extend_schema_ids` composition graph.
+//!
+//! Shared by `metadata_schemas.rs`, `schema_drafts.rs`, `schema_versions.rs`, and `resources.rs`.
+//! See the plan/design note in `metadata_schemas.rs` for why `extend_schema_ids` resolution is
+//! frozen at release time (`resolved_extend_version_ids`) rather than re-resolved dynamically on
+//! every validation: [`resolve_current_extends`] is the *only* place "whichever version is
+//! currently latest" resolution happens, and it only ever runs against freshly-authored
+//! `extend_schema_ids` — never against an already-released version's frozen set.
+
+use std::collections::{HashSet, VecDeque};
+
+use chrono::{DateTime, Utc};
+use uuid::Uuid;
+
+use crate::AppState;
+use crate::error::AppError;
+
+#[derive(sqlx::FromRow, Debug, Clone)]
+pub struct SchemaVersionRow {
+    pub id: Uuid,
+    #[allow(dead_code)] // not read yet, kept for symmetry with the row's actual columns
+    pub schema_id: Uuid,
+    pub version: String,
+    pub label: String,
+    pub shacl_document: String,
+    pub target_classes: Vec<String>,
+    pub abstract_schema: bool,
+    pub extend_schema_ids: Vec<Uuid>,
+    pub resolved_extend_version_ids: Vec<Uuid>,
+    #[allow(dead_code)] // every row fetched via these helpers already satisfies `latest = true`
+    pub latest: bool,
+    pub created_at: DateTime<Utc>,
+}
+
+const VERSION_COLUMNS: &str = "id, schema_id, version, label, shacl_document, target_classes, \
+     abstract_schema, extend_schema_ids, resolved_extend_version_ids, latest, created_at";
+
+pub async fn fetch_latest_version(
+    state: &AppState,
+    schema_id: Uuid,
+) -> Result<Option<SchemaVersionRow>, AppError> {
+    let query = format!(
+        "SELECT {VERSION_COLUMNS} FROM metadata_schema_versions WHERE schema_id = $1 AND latest"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(query))
+        .bind(schema_id)
+        .fetch_optional(&state.db)
+        .await?)
+}
+
+/// Walks `extend_schema_ids` transitively, resolving each referenced family to *its current*
+/// latest version. `self_schema_id`, when given, seeds the visited-set so a cyclic configuration
+/// that loops back to the family being checked (a draft or release in progress, not yet visible
+/// to its own query) is still caught, not just a cycle among the extended families themselves.
+///
+/// # Errors
+///
+/// Returns [`AppError::InvalidRequest`] if any referenced family has no released version, or if
+/// the same family id is reachable more than once in the closure (a cycle) — checked the moment
+/// *any* already-visited id reappears anywhere in the walk, not just `self_schema_id`.
+pub async fn resolve_current_extends(
+    state: &AppState,
+    extend_schema_ids: &[Uuid],
+    self_schema_id: Option<Uuid>,
+) -> Result<Vec<Uuid>, AppError> {
+    let mut visited: HashSet<Uuid> = HashSet::new();
+    if let Some(id) = self_schema_id {
+        visited.insert(id);
+    }
+
+    let mut queue: VecDeque<Uuid> = VecDeque::new();
+    for &id in extend_schema_ids {
+        if !visited.insert(id) {
+            return Err(cycle_error(id));
+        }
+        queue.push_back(id);
+    }
+
+    let mut resolved = Vec::new();
+    while let Some(family_id) = queue.pop_front() {
+        let version = fetch_latest_version(state, family_id)
+            .await?
+            .ok_or_else(|| {
+                AppError::InvalidRequest(format!(
+                    "extended schema {family_id} has no released version"
+                ))
+            })?;
+        resolved.push(version.id);
+        for &next in &version.extend_schema_ids {
+            if !visited.insert(next) {
+                return Err(cycle_error(next));
+            }
+            queue.push_back(next);
+        }
+    }
+    Ok(resolved)
+}
+
+fn cycle_error(schema_id: Uuid) -> AppError {
+    AppError::InvalidRequest(format!(
+        "cyclic extend_schema_ids: schema {schema_id} is reachable more than once in the \
+         extends closure"
+    ))
+}
+
+/// Fetches every listed version's `shacl_document` and merges them via
+/// [`shacl_validation::merge_turtle`]. A merge failure here means a previously-released (and
+/// therefore already-validated) stored document has become unparseable, a server-side invariant
+/// violation rather than a client input error — mapped to [`AppError::CorruptStoredSchema`],
+/// matching the existing precedent for a stored schema that fails to re-parse.
+pub async fn fetch_documents(
+    state: &AppState,
+    version_ids: &[Uuid],
+) -> Result<Vec<String>, AppError> {
+    let mut documents = Vec::with_capacity(version_ids.len());
+    for &id in version_ids {
+        let document: String =
+            sqlx::query_scalar("SELECT shacl_document FROM metadata_schema_versions WHERE id = $1")
+                .bind(id)
+                .fetch_optional(&state.db)
+                .await?
+                .ok_or_else(|| {
+                    AppError::InvalidRequest(format!("schema version {id} not found"))
+                })?;
+        documents.push(document);
+    }
+    Ok(documents)
+}
+
+pub async fn merge_versions(state: &AppState, version_ids: &[Uuid]) -> Result<String, AppError> {
+    let documents = fetch_documents(state, version_ids).await?;
+    let refs: Vec<&str> = documents.iter().map(String::as_str).collect();
+    shacl_validation::merge_turtle(&refs).map_err(AppError::CorruptStoredSchema)
+}
+
+/// The merged shapes a *new* submission to `schema_id` should validate against right now: the
+/// family's current latest version, merged with its already-frozen `resolved_extend_version_ids`
+/// (no graph walk needed — that resolution work already happened once, at that version's
+/// release). Returns the latest version's own id alongside the merged text, for the caller to
+/// stamp onto `resources.metadata_schema_version_id`.
+///
+/// # Errors
+///
+/// Returns [`AppError::NotFound`] if `schema_id` has no released version.
+pub async fn resolve_validation_shacl(
+    state: &AppState,
+    schema_id: Uuid,
+) -> Result<(Uuid, String), AppError> {
+    let latest = fetch_latest_version(state, schema_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let mut version_ids = vec![latest.id];
+    version_ids.extend(latest.resolved_extend_version_ids.iter().copied());
+    let merged = merge_versions(state, &version_ids).await?;
+    Ok((latest.id, merged))
+}
