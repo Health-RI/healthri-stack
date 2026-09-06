@@ -2,7 +2,6 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
-use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -12,7 +11,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::AppError;
 use crate::rdf_index;
-use crate::rdf_response::wants_turtle;
+use crate::rdf_response;
 use crate::schema_composition::{self, SchemaVersionRow};
 use crate::schema_drafts;
 
@@ -78,11 +77,12 @@ pub async fn get_one(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    if wants_turtle(&headers) {
-        Ok(([(CONTENT_TYPE, "text/turtle")], row.shacl_document).into_response())
-    } else {
-        Ok(Json(VersionSummary::from(&row)).into_response())
-    }
+    rdf_response::negotiate(
+        &headers,
+        &row.shacl_document,
+        || VersionSummary::from(&row),
+        AppError::CorruptStoredSchema,
+    )
 }
 
 #[derive(Debug, Deserialize)]

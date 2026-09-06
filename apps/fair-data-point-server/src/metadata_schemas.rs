@@ -1,7 +1,6 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -10,7 +9,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::rdf_response::wants_turtle;
+use crate::rdf_response;
 use crate::schema_composition;
 
 #[derive(sqlx::FromRow)]
@@ -127,11 +126,12 @@ pub async fn get_one(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    if wants_turtle(&headers) {
-        Ok(([(CONTENT_TYPE, "text/turtle")], row.shacl_document).into_response())
-    } else {
-        Ok(Json(MetadataSchemaSummary::from(&row)).into_response())
-    }
+    rdf_response::negotiate(
+        &headers,
+        &row.shacl_document,
+        || MetadataSchemaSummary::from(&row),
+        AppError::CorruptStoredSchema,
+    )
 }
 
 #[derive(Debug, Deserialize)]
@@ -144,10 +144,11 @@ pub struct PreviewRequest {
 /// implementation's `/preview`.
 pub async fn preview(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(request): Json<PreviewRequest>,
 ) -> Result<Response, AppError> {
     let resolved =
         schema_composition::resolve_current_extends(&state, &request.schema_ids, None).await?;
     let merged = schema_composition::merge_versions(&state, &resolved).await?;
-    Ok(([(CONTENT_TYPE, "text/turtle")], merged).into_response())
+    rdf_response::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
 }

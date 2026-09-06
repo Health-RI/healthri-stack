@@ -26,6 +26,11 @@ pub enum ShaclError {
     InvalidShapesGraph(String),
     #[error("invalid data graph: {0}")]
     InvalidDataGraph(String),
+    /// Distinct from the two variants above: this is about reserializing an already-stored
+    /// document into a different RDF format (see [`negotiate_rdf`]), not about SHACL shapes or
+    /// data validation specifically — the document may be either kind.
+    #[error("invalid RDF document: {0}")]
+    InvalidRdf(String),
 }
 
 #[derive(Debug, Serialize)]
@@ -159,6 +164,53 @@ pub fn merge_turtle(documents: &[&str]) -> Result<String, ShaclError> {
     String::from_utf8(bytes).map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))
 }
 
+/// Recognizes an RDF serialization format from a client's accepted media types (an ordered list,
+/// most preferred first) and, if one matches, reserializes `turtle` into it.
+///
+/// Returns `None` if nothing in the list is a recognized RDF format, so the caller can fall back
+/// to its own JSON representation instead. Turtle itself is special-cased to return `turtle`'s
+/// own bytes verbatim rather than round-tripping through a parse+reserialize, so already-stored
+/// formatting is preserved exactly and existing Turtle-only clients see no change in output.
+///
+/// # Errors
+///
+/// Returns [`ShaclError::InvalidRdf`] if `turtle` unexpectedly fails to reparse — a server-side
+/// invariant violation (the document was already validated as parseable Turtle when it was
+/// stored), not a client input error.
+#[must_use]
+pub fn negotiate_rdf(
+    turtle: &str,
+    accepted_media_types: &[&str],
+) -> Option<Result<(Vec<u8>, &'static str), ShaclError>> {
+    let format = accepted_media_types
+        .iter()
+        .find_map(|media_type| RdfFormat::from_media_type(media_type))?;
+
+    if format == RdfFormat::Turtle {
+        return Some(Ok((
+            turtle.as_bytes().to_vec(),
+            RdfFormat::Turtle.media_type(),
+        )));
+    }
+
+    Some(reserialize(turtle, format))
+}
+
+fn reserialize(turtle: &str, format: RdfFormat) -> Result<(Vec<u8>, &'static str), ShaclError> {
+    let mut writer = RdfSerializer::from_format(format).for_writer(Vec::new());
+    for quad in RdfParser::from_format(RdfFormat::Turtle).for_slice(turtle.as_bytes()) {
+        let quad = quad.map_err(|error| ShaclError::InvalidRdf(error.to_string()))?;
+        let triple = Triple::new(quad.subject, quad.predicate, quad.object);
+        writer
+            .serialize_triple(&triple)
+            .map_err(|error| ShaclError::InvalidRdf(error.to_string()))?;
+    }
+    let bytes = writer
+        .finish()
+        .map_err(|error| ShaclError::InvalidRdf(error.to_string()))?;
+    Ok((bytes, format.media_type()))
+}
+
 // Test setup failures should panic rather than be handled, so `expect` on known-good
 // fixtures is intentional here rather than a lapse the production-code lint should flag.
 #[cfg(test)]
@@ -246,5 +298,52 @@ mod tests {
             "blank nodes from separate documents must stay distinct after merging, not alias \
              onto one node"
         );
+    }
+
+    #[test]
+    fn negotiate_rdf_returns_none_when_nothing_accepted_is_recognized() {
+        assert!(negotiate_rdf(PERSON_SHAPE, &["text/html", "*/*"]).is_none());
+    }
+
+    #[test]
+    fn negotiate_rdf_returns_turtle_bytes_verbatim() {
+        let (body, content_type) = negotiate_rdf(PERSON_SHAPE, &["text/turtle"])
+            .expect("turtle is recognized")
+            .expect("reserializing to turtle succeeds");
+        assert_eq!(content_type, "text/turtle");
+        assert_eq!(body, PERSON_SHAPE.as_bytes());
+    }
+
+    #[test]
+    fn negotiate_rdf_reserializes_to_ntriples() {
+        let (body, content_type) = negotiate_rdf(PERSON_SHAPE, &["application/n-triples"])
+            .expect("n-triples is recognized")
+            .expect("reserializing to n-triples succeeds");
+        assert_eq!(content_type, "application/n-triples");
+        let body = String::from_utf8(body).expect("valid utf8");
+        assert!(body.contains("http://www.w3.org/ns/shacl#targetClass"));
+    }
+
+    #[test]
+    fn negotiate_rdf_skips_unrecognized_preferences_and_uses_the_first_recognized_one() {
+        let (_, content_type) = negotiate_rdf(
+            PERSON_SHAPE,
+            &["application/x-nonsense", "application/rdf+xml"],
+        )
+        .expect("rdf+xml is recognized")
+        .expect("reserializing to rdf+xml succeeds");
+        assert_eq!(content_type, "application/rdf+xml");
+    }
+
+    #[test]
+    fn negotiate_rdf_treats_bare_application_json_as_json_ld() {
+        // Confirms the underlying oxigraph behavior the app layer must explicitly carve out
+        // (see `rdf_response::accepted_rdf_media_types`): a bare `application/json` is NOT
+        // rejected here, it maps to JSON-LD, so the exclusion has to happen before this function
+        // is ever called.
+        let (_, content_type) = negotiate_rdf(PERSON_SHAPE, &["application/json"])
+            .expect("application/json is recognized as json-ld")
+            .expect("reserializing to json-ld succeeds");
+        assert!(content_type.contains("json"));
     }
 }

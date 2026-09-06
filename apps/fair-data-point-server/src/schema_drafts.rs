@@ -2,7 +2,6 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
-use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -11,7 +10,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::rdf_response::wants_turtle;
+use crate::rdf_response;
 use crate::schema_composition;
 
 #[derive(sqlx::FromRow, Clone)]
@@ -76,11 +75,12 @@ pub async fn get_one(
 ) -> Result<Response, AppError> {
     let draft = fetch(&state, schema_id).await?.ok_or(AppError::NotFound)?;
 
-    if wants_turtle(&headers) {
-        Ok(([(CONTENT_TYPE, "text/turtle")], draft.shacl_document).into_response())
-    } else {
-        Ok(Json(DraftSummary::from(&draft)).into_response())
-    }
+    rdf_response::negotiate(
+        &headers,
+        &draft.shacl_document,
+        || DraftSummary::from(&draft),
+        AppError::CorruptStoredSchema,
+    )
 }
 
 /// Opens a new draft for an existing family, to prepare its next version. `409` if one's already

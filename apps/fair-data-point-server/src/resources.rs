@@ -3,7 +3,6 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
-use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -13,7 +12,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::AppError;
 use crate::rdf_index;
-use crate::rdf_response::wants_turtle;
+use crate::rdf_response;
 use crate::schema_composition;
 
 #[derive(sqlx::FromRow)]
@@ -187,11 +186,12 @@ pub async fn get_one(
     .await?
     .ok_or(AppError::NotFound)?;
 
-    if wants_turtle(&headers) {
-        Ok(([(CONTENT_TYPE, "text/turtle")], row.rdf_document).into_response())
-    } else {
-        Ok(Json(ResourceSummary::from(&row)).into_response())
-    }
+    rdf_response::negotiate(
+        &headers,
+        &row.rdf_document,
+        || ResourceSummary::from(&row),
+        AppError::CorruptStoredResource,
+    )
 }
 
 #[cfg(test)]
