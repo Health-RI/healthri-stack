@@ -2718,6 +2718,7 @@ dependencies = [
 name = "shacl-validation"
 version = "0.1.0"
 dependencies = [
+ "oxigraph",
  "rudof_rdf",
  "serde",
  "shacl",

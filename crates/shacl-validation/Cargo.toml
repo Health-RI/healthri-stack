@@ -5,6 +5,7 @@ edition.workspace = true
 publish = false
 
 [dependencies]
+oxigraph = { version = "=0.5.11", default-features = false }
 rudof_rdf = { version = "=0.3.16", default-features = false }
 serde = { version = "=1.0.229", features = ["derive"] }
 shacl = { version = "=0.3.16", default-features = false }

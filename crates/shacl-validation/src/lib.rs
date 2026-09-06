@@ -4,15 +4,21 @@
 //! project) so callers only ever see Turtle text and this crate's own report types, never
 //! `rudof`'s internal AST/IR/RDF types.
 
+use std::collections::BTreeSet;
 use std::io::Cursor;
 
-use rudof_rdf::rdf_core::RDFFormat;
+use oxigraph::io::{RdfFormat, RdfParser, RdfSerializer};
+use oxigraph::model::{Term, Triple};
+use oxigraph::store::Store;
+use rudof_rdf::rdf_core::RDFFormat as RudofRdfFormat;
 use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
 use serde::Serialize;
 use shacl::ir::IRSchema;
 use shacl::validator::ShaclValidationMode;
 use shacl::validator::processor::{GraphValidation, ShaclProcessor};
 use shacl::validator::store::{Graph, ShaclDataManager};
+
+const SH_TARGET_CLASS: &str = "http://www.w3.org/ns/shacl#targetClass";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ShaclError {
@@ -50,7 +56,7 @@ impl ShaclValidator {
         let schema = ShaclDataManager::load(
             &mut Cursor::new(shapes_turtle.as_bytes()),
             "shapes",
-            &RDFFormat::Turtle,
+            &RudofRdfFormat::Turtle,
             None,
         )
         .map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
@@ -65,7 +71,7 @@ impl ShaclValidator {
         let data = OxigraphInMemory::from_reader(
             &mut Cursor::new(data_turtle.as_bytes()),
             "data",
-            &RDFFormat::Turtle,
+            &RudofRdfFormat::Turtle,
             None,
             &ReaderMode::default(),
         )
@@ -89,6 +95,68 @@ impl ShaclValidator {
                 .collect(),
         })
     }
+}
+
+/// Extracts every distinct `sh:targetClass` object IRI declared in `shacl_turtle`.
+///
+/// A flat triple filter, not a join, so this streams the parser directly rather than loading
+/// into a `Store`/SPARQL engine. Simplification vs. the reference FAIR Data Point implementation:
+/// this collects every `sh:targetClass` object in the graph, without its "is this the root node
+/// of the target class" filtering nuance.
+///
+/// # Errors
+///
+/// Returns [`ShaclError::InvalidShapesGraph`] if `shacl_turtle` isn't valid Turtle.
+pub fn target_classes(shacl_turtle: &str) -> Result<Vec<String>, ShaclError> {
+    let mut classes = BTreeSet::new();
+    for quad in RdfParser::from_format(RdfFormat::Turtle).for_slice(shacl_turtle.as_bytes()) {
+        let quad = quad.map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+        if quad.predicate.as_str() == SH_TARGET_CLASS
+            && let Term::NamedNode(class) = quad.object
+        {
+            classes.insert(class.into_string());
+        }
+    }
+    Ok(classes.into_iter().collect())
+}
+
+/// Merges several SHACL (or any RDF) Turtle documents into one.
+///
+/// Loads each into the same in-memory store and serializes the union back out. A plain
+/// triple-level union, mirroring the reference implementation's own composition semantics (no
+/// conflict resolution).
+///
+/// Each document is loaded via a separate `Store::load_from_slice` call, which oxigraph renames
+/// blank nodes on internally — so blank nodes from separate documents are kept distinct rather
+/// than aliased together, even if two documents both happen to use e.g. `_:b0`.
+///
+/// # Errors
+///
+/// Returns [`ShaclError::InvalidShapesGraph`] if any document isn't valid Turtle, or on an
+/// underlying storage failure.
+pub fn merge_turtle(documents: &[&str]) -> Result<String, ShaclError> {
+    let store = Store::new().map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+    for document in documents {
+        store
+            .load_from_slice(
+                RdfParser::from_format(RdfFormat::Turtle),
+                document.as_bytes(),
+            )
+            .map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+    }
+
+    let mut writer = RdfSerializer::from_format(RdfFormat::Turtle).for_writer(Vec::new());
+    for quad in &store {
+        let quad = quad.map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+        let triple = Triple::new(quad.subject, quad.predicate, quad.object);
+        writer
+            .serialize_triple(&triple)
+            .map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+    }
+    let bytes = writer
+        .finish()
+        .map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+    String::from_utf8(bytes).map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))
 }
 
 // Test setup failures should panic rather than be handled, so `expect` on known-good
@@ -142,5 +210,41 @@ mod tests {
         assert!(!report.conforms);
         assert_eq!(report.violations.len(), 1);
         assert!(report.violations[0].focus_node.contains("bob"));
+    }
+
+    #[test]
+    fn target_classes_extracts_declared_classes() {
+        let classes = target_classes(PERSON_SHAPE).expect("shape parses");
+        assert_eq!(classes, vec!["http://example.org/Person".to_owned()]);
+    }
+
+    #[test]
+    fn merge_turtle_unions_triples_from_both_documents() {
+        let doc_a = r#"@prefix ex: <http://example.org/> . ex:a ex:p "1" ."#;
+        let doc_b = r#"@prefix ex: <http://example.org/> . ex:b ex:p "2" ."#;
+
+        let merged = merge_turtle(&[doc_a, doc_b]).expect("merge succeeds");
+
+        assert!(merged.contains('1'));
+        assert!(merged.contains('2'));
+    }
+
+    #[test]
+    fn merge_turtle_keeps_blank_nodes_from_different_documents_distinct() {
+        let doc_a = r#"@prefix ex: <http://example.org/> . _:b0 ex:p "A" ."#;
+        let doc_b = r#"@prefix ex: <http://example.org/> . _:b0 ex:p "B" ."#;
+
+        let merged = merge_turtle(&[doc_a, doc_b]).expect("merge succeeds");
+
+        let mut subjects = std::collections::HashSet::new();
+        for quad in RdfParser::from_format(RdfFormat::Turtle).for_slice(merged.as_bytes()) {
+            subjects.insert(quad.expect("merged turtle parses").subject);
+        }
+        assert_eq!(
+            subjects.len(),
+            2,
+            "blank nodes from separate documents must stay distinct after merging, not alias \
+             onto one node"
+        );
     }
 }
