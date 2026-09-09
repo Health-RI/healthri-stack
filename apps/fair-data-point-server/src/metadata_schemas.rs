@@ -9,8 +9,8 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::rdf_response;
 use crate::schema_composition;
+use dcat::rdf_response;
 
 #[derive(sqlx::FromRow)]
 struct MetadataSchemaRow {

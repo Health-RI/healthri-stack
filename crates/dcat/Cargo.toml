@@ -1,0 +1,17 @@
+[package]
+name = "dcat"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+axum = "=0.8.9"
+serde = { version = "=1.0.229", features = ["derive"] }
+shacl-validation = { version = "=0.1.0", path = "../shacl-validation" }
+thiserror = "=2.0.20"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+oxigraph = { version = "=0.5.11", default-features = false }

@@ -11,9 +11,9 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::AppError;
 use crate::rdf_index;
-use crate::rdf_response;
 use crate::schema_composition::{self, SchemaVersionRow};
 use crate::schema_drafts;
+use dcat::rdf_response;
 
 #[derive(Debug, Serialize)]
 pub struct VersionSummary {

@@ -4,6 +4,7 @@ members = [
     "apps/fair-data-point-server",
     "apps/catalog-server",
     "crates/auth-core",
+    "crates/dcat",
     "crates/keycloak-auth",
     "crates/shacl-validation",
     "crates/triple-store",

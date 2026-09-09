@@ -1,14 +1,15 @@
 //! Shared `Accept`-header content negotiation for endpoints that can return either a JSON
-//! metadata DTO or one of several RDF serializations of a stored document, mirroring the
-//! reference FAIR Data Point's split between its JSON and RDF-serialization response mappings.
+//! metadata DTO or an RDF serialization of a stored document.
+//!
+//! Mirrors the reference FAIR Data Point's split between its JSON and RDF-serialization response
+//! mappings. Generic over the caller's own error type so both `fair-data-point-server` and
+//! `catalog-server` can share this without either depending on the other's `AppError`.
 
 use axum::Json;
 use axum::http::HeaderMap;
 use axum::http::header::{ACCEPT, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-
-use crate::error::AppError;
 
 /// Splits the `Accept` header into an ordered list of media types, most preferred first,
 /// excluding a bare `application/json` — that's this server's own JSON summary DTO convention,
@@ -32,8 +33,9 @@ fn accepted_rdf_media_types(headers: &HeaderMap) -> Vec<&str> {
         .unwrap_or_default()
 }
 
-/// Negotiates between an endpoint's raw RDF document and its JSON summary DTO. Turtle,
-/// N-Triples, N-Quads, `TriG`, RDF/XML, JSON-LD, and N3 are all recognized (via
+/// Negotiates between an endpoint's raw RDF document and its JSON summary DTO.
+///
+/// Turtle, N-Triples, N-Quads, `TriG`, RDF/XML, JSON-LD, and N3 are all recognized (via
 /// [`shacl_validation::negotiate_rdf`]); anything else — no `Accept` header, `*/*`, or an
 /// explicit `application/json` — falls back to `to_json()`.
 ///
@@ -41,12 +43,12 @@ fn accepted_rdf_media_types(headers: &HeaderMap) -> Vec<&str> {
 ///
 /// Propagates whatever `corrupt` maps a [`shacl_validation::ShaclError`] to, if `turtle`
 /// unexpectedly fails to reparse into the negotiated format.
-pub fn negotiate<T: Serialize>(
+pub fn negotiate<T: Serialize, E>(
     headers: &HeaderMap,
     turtle: &str,
     to_json: impl FnOnce() -> T,
-    corrupt: impl FnOnce(shacl_validation::ShaclError) -> AppError,
-) -> Result<Response, AppError> {
+    corrupt: impl FnOnce(shacl_validation::ShaclError) -> E,
+) -> Result<Response, E> {
     let accepted = accepted_rdf_media_types(headers);
     match shacl_validation::negotiate_rdf(turtle, &accepted) {
         Some(Ok((body, content_type))) => {
@@ -64,11 +66,11 @@ pub fn negotiate<T: Serialize>(
 ///
 /// Propagates whatever `corrupt` maps a [`shacl_validation::ShaclError`] to, if `turtle`
 /// unexpectedly fails to reparse into the negotiated format.
-pub fn negotiate_rdf_only(
+pub fn negotiate_rdf_only<E>(
     headers: &HeaderMap,
     turtle: &str,
-    corrupt: impl FnOnce(shacl_validation::ShaclError) -> AppError,
-) -> Result<Response, AppError> {
+    corrupt: impl FnOnce(shacl_validation::ShaclError) -> E,
+) -> Result<Response, E> {
     let accepted = accepted_rdf_media_types(headers);
     match shacl_validation::negotiate_rdf(turtle, &accepted) {
         Some(Ok((body, content_type))) => {

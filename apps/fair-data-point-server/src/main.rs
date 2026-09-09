@@ -1,7 +1,6 @@
 mod error;
 mod metadata_schemas;
 mod rdf_index;
-mod rdf_response;
 mod resources;
 mod schema_composition;
 mod schema_drafts;
