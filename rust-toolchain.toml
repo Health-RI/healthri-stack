@@ -1,0 +1,7 @@
+# Pins the exact Rust toolchain, in keeping with this repo's "reproducibility over convenience"
+# philosophy (see AGENTS.md): rustup auto-installs this exact version on first use, so
+# `cargo build`/`clippy`/`fmt` behave identically for every contributor and in the devcontainer,
+# rather than drifting with whatever "latest stable" happens to be on a given machine or day.
+[toolchain]
+channel = "1.98.0"
+components = ["clippy", "rustfmt"]

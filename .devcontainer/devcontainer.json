@@ -1,0 +1,70 @@
+{
+  "name": "healthri-stack",
+  // Pinned by tag and digest, matching this repo's own image-pinning convention in
+  // docker-compose.yml (see AGENTS.md's "reproducibility over convenience").
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae",
+  "features": {
+    // Matches ci.yml's Node 24. pnpm itself is NOT pinned here: corepack reads the exact
+    // version from package.json's "packageManager" field, so it can't drift from that.
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24"
+    },
+    // rustup is installed by this feature; the actual toolchain version comes from
+    // rust-toolchain.toml at the repo root (rustup auto-installs it on first `cargo`/`rustc`
+    // invocation), not from this feature's own default.
+    "ghcr.io/devcontainers/features/rust:1": {},
+    // docker-in-docker (not docker-outside-of-docker) specifically so that `docker compose up
+    // -d`'s published ports stay reachable at "localhost" from inside this container, matching
+    // every `localhost`-based URL already in .env.example/AGENTS.md unchanged - the
+    // outside-of-docker variant would instead require rewriting all of those to
+    // host.docker.internal, since its containers publish ports on the *host's* network, not
+    // this container's.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "bash .devcontainer/postCreate.sh",
+  "postStartCommand": "bash .devcontainer/postStart.sh",
+  "forwardPorts": [8080, 5432, 4200, 4201, 8081, 8082],
+  "portsAttributes": {
+    "8080": { "label": "Keycloak" },
+    "5432": { "label": "Postgres" },
+    "4200": { "label": "fair-data-point-client" },
+    "4201": { "label": "catalog-client" },
+    "8081": { "label": "fair-data-point-server" },
+    "8082": { "label": "catalog-server" }
+  },
+  "customizations": {
+    "vscode": {
+      // Kept in sync with .vscode/extensions.json - this list is what actually auto-installs
+      // inside the devcontainer, while that file drives the recommendation prompt for anyone
+      // opening the repo outside of one.
+      "extensions": [
+        "nrwl.angular-console",
+        "esbenp.prettier-vscode",
+        "dbaeumer.vscode-eslint",
+        "firsttris.vscode-jest-runner",
+        "ms-playwright.playwright",
+        "angular.ng-template",
+        "rust-lang.rust-analyzer",
+        "vadimcn.vscode-lldb",
+        "tamasfe.even-better-toml",
+        "ms-azuretools.vscode-containers",
+        "redhat.vscode-yaml",
+        "github.vscode-github-actions"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "rust-analyzer.check.command": "clippy",
+        "eslint.useFlatConfig": true,
+        "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer" },
+        "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[html]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[scss]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" }
+      }
+    }
+  },
+  "remoteUser": "vscode"
+}

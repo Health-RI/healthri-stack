@@ -4,6 +4,13 @@
     "esbenp.prettier-vscode",
     "dbaeumer.vscode-eslint",
     "firsttris.vscode-jest-runner",
-    "ms-playwright.playwright"
+    "ms-playwright.playwright",
+    "angular.ng-template",
+    "rust-lang.rust-analyzer",
+    "vadimcn.vscode-lldb",
+    "tamasfe.even-better-toml",
+    "ms-azuretools.vscode-containers",
+    "redhat.vscode-yaml",
+    "github.vscode-github-actions"
   ]
 }
