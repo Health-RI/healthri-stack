@@ -35,7 +35,7 @@ pub enum TripleStoreError {
 ///
 /// A SPARQL Query Results format for `SELECT`/`ASK`, an RDF format for `CONSTRUCT`/`DESCRIBE` —
 /// chosen per [`TripleStore::query`]'s `accepted_media_types`.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct QueryOutcome {
     pub content_type: &'static str,
     pub body: Vec<u8>,
@@ -60,6 +60,18 @@ impl TripleStore {
     /// created.
     pub fn open(path: &Path) -> Result<Self, TripleStoreError> {
         let store = Store::open(path).map_err(|error| TripleStoreError::Open(error.to_string()))?;
+        Ok(Self { store })
+    }
+
+    /// Opens a store that lives only in memory, never touching disk. For ephemeral use — e.g.
+    /// materializing a merged Turtle document just long enough to run one query against it —
+    /// where a durable, reopenable store would be pure overhead.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TripleStoreError::Open`] if the in-memory store can't be created.
+    pub fn open_in_memory() -> Result<Self, TripleStoreError> {
+        let store = Store::new().map_err(|error| TripleStoreError::Open(error.to_string()))?;
         Ok(Self { store })
     }
 
@@ -375,6 +387,26 @@ mod tests {
             .expect("clear graph");
 
         assert!(store.is_empty().expect("check emptiness"));
+    }
+
+    #[test]
+    fn open_in_memory_supports_load_and_query() {
+        let store = TripleStore::open_in_memory().expect("open in-memory store");
+        store
+            .load_turtle(
+                "http://example.org/graphs/alice",
+                r#"@prefix ex: <http://example.org/> . ex:alice ex:name "Alice" ."#,
+            )
+            .expect("load turtle");
+
+        let outcome = store
+            .query(
+                "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
+                &[],
+            )
+            .expect("query succeeds");
+        let body = String::from_utf8(outcome.body).expect("valid utf8");
+        assert!(body.contains("Alice"));
     }
 
     #[test]
