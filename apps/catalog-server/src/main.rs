@@ -1,16 +1,29 @@
+mod catalog;
+mod error;
+mod federation;
+mod sources;
+
 use std::{env, net::SocketAddr, time::Duration};
 
 use anyhow::Context;
 use auth_core::Principal;
 use axum::{Router, extract::State, middleware, response::Json, routing::get};
+use federation::FederationEngine;
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
+use moka::future::Cache;
 use serde_json::{Value, json};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
-#[derive(Clone)]
-struct AppState {
-    db: sqlx::PgPool,
+#[derive(Debug, Clone)]
+pub struct AppState {
+    pub db: sqlx::PgPool,
+    pub federation: std::sync::Arc<FederationEngine>,
+    pub catalog_cache: Cache<catalog::CatalogCacheKey, String>,
+    /// This instance's own externally-reachable base URL: the fixed catalog IRI embedded in
+    /// every federated query, and this node's own identity when detecting federation cycles.
+    pub public_base_url: String,
+    pub federation_max_hops: u32,
 }
 
 #[tokio::main]
@@ -27,21 +40,61 @@ async fn main() -> anyhow::Result<()> {
         .await?;
     sqlx::migrate!("./migrations").run(&db).await?;
 
+    let public_base_url = env::var("PUBLIC_BASE_URL").context("PUBLIC_BASE_URL must be set")?;
+    let federation_max_hops: u32 = env::var("FEDERATION_MAX_HOPS")
+        .context("FEDERATION_MAX_HOPS must be set")?
+        .parse()
+        .context("FEDERATION_MAX_HOPS must be a valid u32")?;
+    let request_timeout_secs: u64 = env::var("FEDERATION_REQUEST_TIMEOUT_SECS")
+        .context("FEDERATION_REQUEST_TIMEOUT_SECS must be set")?
+        .parse()
+        .context("FEDERATION_REQUEST_TIMEOUT_SECS must be a valid u64")?;
+    let cache_ttl_secs: u64 = env::var("DCAT_CACHE_TTL_SECS")
+        .context("DCAT_CACHE_TTL_SECS must be set")?
+        .parse()
+        .context("DCAT_CACHE_TTL_SECS must be a valid u64")?;
+
+    let federation = FederationEngine::new(
+        Duration::from_secs(request_timeout_secs),
+        Duration::from_secs(cache_ttl_secs),
+    )
+    .context("failed to build federation engine")?;
+    let catalog_cache = Cache::builder()
+        .time_to_live(Duration::from_secs(cache_ttl_secs))
+        .build();
+
     let keycloak = KeycloakAuth::new(KeycloakConfig {
         issuer_url: env::var("KEYCLOAK_ISSUER_URL").context("KEYCLOAK_ISSUER_URL must be set")?,
         audience: env::var("KEYCLOAK_AUDIENCE").ok(),
         jwks_cache_ttl: Duration::from_secs(300),
     });
 
-    let state = AppState { db };
+    let state = AppState {
+        db,
+        federation: std::sync::Arc::new(federation),
+        catalog_cache,
+        public_base_url,
+        federation_max_hops,
+    };
 
     let protected = Router::new()
         .route("/me", get(me))
+        .route("/sources", get(sources::list).post(sources::create))
+        .route(
+            "/sources/{id}",
+            axum::routing::put(sources::update).delete(sources::delete),
+        )
+        .route("/catalog", get(catalog::get_catalog))
+        .route("/search", get(catalog::search))
+        .route(
+            "/search/sparql",
+            get(federation::query_get).post(federation::query_post),
+        )
         .route_layer(middleware::from_fn_with_state(
             keycloak.clone(),
             auth_middleware,
         ))
-        .with_state(keycloak);
+        .with_state(state.clone());
 
     let app = Router::new()
         .route("/health", get(health))

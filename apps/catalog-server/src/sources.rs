@@ -1,0 +1,230 @@
+//! Admin-managed registry of the FAIR Data Points (or other `catalog-server` instances) this
+//! catalog federates queries to. The only durable state this service owns — no dataset data is
+//! ever stored here, only source endpoints to query live.
+
+use auth_core::{AuthzError, Principal};
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::{Json, response::IntoResponse, response::Response};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use url::Url;
+use uuid::Uuid;
+
+use crate::AppState;
+use crate::error::AppError;
+
+#[derive(Debug, Clone, sqlx::FromRow, Serialize)]
+pub struct FdpSource {
+    pub id: Uuid,
+    pub label: String,
+    pub base_url: String,
+    pub sparql_endpoint_url: String,
+    pub active: bool,
+    pub last_health_check_at: Option<DateTime<Utc>>,
+    pub last_health_status: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+const SOURCE_COLUMNS: &str = "id, label, base_url, sparql_endpoint_url, active, \
+     last_health_check_at, last_health_status, created_at, updated_at";
+
+#[derive(Debug, Deserialize)]
+pub struct SourcePayload {
+    label: String,
+    base_url: String,
+    sparql_endpoint_url: String,
+    #[serde(default = "default_active")]
+    active: bool,
+}
+
+const fn default_active() -> bool {
+    true
+}
+
+fn require_admin(principal: &Principal) -> Result<(), AuthzError> {
+    if principal.is_admin() {
+        Ok(())
+    } else {
+        Err(AuthzError::Forbidden)
+    }
+}
+
+/// Rejects a source whose URLs aren't well-formed `http(s)` URLs, or whose origin matches this
+/// instance's own `PUBLIC_BASE_URL` — the trivial self-registration mistake, caught here rather
+/// than only surfacing later as a runtime federation cycle.
+fn validate_source_urls(
+    base_url: &str,
+    sparql_endpoint_url: &str,
+    public_base_url: &str,
+) -> Result<(), AppError> {
+    let base = Url::parse(base_url)
+        .map_err(|error| AppError::InvalidRequest(format!("invalid base_url: {error}")))?;
+    let sparql = Url::parse(sparql_endpoint_url).map_err(|error| {
+        AppError::InvalidRequest(format!("invalid sparql_endpoint_url: {error}"))
+    })?;
+    for url in [&base, &sparql] {
+        if !matches!(url.scheme(), "http" | "https") {
+            return Err(AppError::InvalidRequest(
+                "source URLs must be http or https".to_owned(),
+            ));
+        }
+    }
+
+    let public = Url::parse(public_base_url).map_err(|error| {
+        AppError::InvalidRequest(format!("invalid PUBLIC_BASE_URL config: {error}"))
+    })?;
+    if base.origin() == public.origin() {
+        return Err(AppError::InvalidRequest(
+            "a source cannot be this instance's own PUBLIC_BASE_URL (self-registration)".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+pub async fn create(
+    State(state): State<AppState>,
+    principal: Principal,
+    Json(payload): Json<SourcePayload>,
+) -> Result<Response, AppError> {
+    require_admin(&principal)?;
+    validate_source_urls(
+        &payload.base_url,
+        &payload.sparql_endpoint_url,
+        &state.public_base_url,
+    )?;
+
+    let row: FdpSource = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "INSERT INTO fdp_sources (label, base_url, sparql_endpoint_url, active) \
+         VALUES ($1, $2, $3, $4) RETURNING {SOURCE_COLUMNS}"
+    )))
+    .bind(&payload.label)
+    .bind(&payload.base_url)
+    .bind(&payload.sparql_endpoint_url)
+    .bind(payload.active)
+    .fetch_one(&state.db)
+    .await?;
+
+    Ok((StatusCode::CREATED, Json(row)).into_response())
+}
+
+pub async fn list(
+    State(state): State<AppState>,
+    principal: Principal,
+) -> Result<Json<Vec<FdpSource>>, AppError> {
+    require_admin(&principal)?;
+    let rows: Vec<FdpSource> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {SOURCE_COLUMNS} FROM fdp_sources ORDER BY label"
+    )))
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(rows))
+}
+
+pub async fn update(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    principal: Principal,
+    Json(payload): Json<SourcePayload>,
+) -> Result<StatusCode, AppError> {
+    require_admin(&principal)?;
+    validate_source_urls(
+        &payload.base_url,
+        &payload.sparql_endpoint_url,
+        &state.public_base_url,
+    )?;
+
+    let result = sqlx::query(
+        "UPDATE fdp_sources SET label = $1, base_url = $2, sparql_endpoint_url = $3, \
+         active = $4, updated_at = now() WHERE id = $5",
+    )
+    .bind(&payload.label)
+    .bind(&payload.base_url)
+    .bind(&payload.sparql_endpoint_url)
+    .bind(payload.active)
+    .bind(id)
+    .execute(&state.db)
+    .await?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn delete(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    principal: Principal,
+) -> Result<StatusCode, AppError> {
+    require_admin(&principal)?;
+    let result = sqlx::query("DELETE FROM fdp_sources WHERE id = $1")
+        .bind(id)
+        .execute(&state.db)
+        .await?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The active sources a federated query should be fanned out to. Kept as a free function (not an
+/// `AppState` method) so `federation.rs` and `catalog.rs` can both call it without either owning
+/// the other.
+pub async fn list_active(db: &sqlx::PgPool) -> Result<Vec<FdpSource>, sqlx::Error> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {SOURCE_COLUMNS} FROM fdp_sources WHERE active = true ORDER BY label"
+    )))
+    .fetch_all(db)
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_source_urls;
+    use crate::error::AppError;
+
+    #[test]
+    fn accepts_a_distinct_https_source() {
+        assert!(
+            validate_source_urls(
+                "https://node.example/",
+                "https://node.example/api/search/sparql",
+                "https://catalog.example/",
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn rejects_a_source_matching_this_instances_own_origin() {
+        let result = validate_source_urls(
+            "https://catalog.example/",
+            "https://catalog.example/api/search/sparql",
+            "https://catalog.example",
+        );
+        assert!(matches!(result, Err(AppError::InvalidRequest(_))));
+    }
+
+    #[test]
+    fn rejects_a_non_http_scheme() {
+        let result = validate_source_urls(
+            "ftp://node.example/",
+            "https://node.example/api/search/sparql",
+            "https://catalog.example/",
+        );
+        assert!(matches!(result, Err(AppError::InvalidRequest(_))));
+    }
+
+    #[test]
+    fn rejects_an_unparsable_url() {
+        let result = validate_source_urls(
+            "not a url",
+            "https://node.example/api/search/sparql",
+            "https://catalog.example/",
+        );
+        assert!(matches!(result, Err(AppError::InvalidRequest(_))));
+    }
+}
