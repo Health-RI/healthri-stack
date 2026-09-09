@@ -62,3 +62,7 @@ Thumbs.db
 # Playwright — saved auth session state (live cookies/tokens); test output already
 # lands under dist/, which is already ignored above
 /apps/*/e2e/.auth
+
+# pnpm's local content-addressable package store, created inside the devcontainer — a cache,
+# not something to check in (devcontainer-lock.json is what actually pins reproducibility).
+/.pnpm-store

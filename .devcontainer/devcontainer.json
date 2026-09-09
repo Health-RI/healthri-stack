@@ -22,6 +22,41 @@
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
+  // NOT a live sync of the host's login - that turned out to be impossible to achieve, not just
+  // hard: on macOS (and Windows), Claude Code's actual session credential lives in the OS
+  // Keychain/Credential Manager, not in any file under ~/.claude or ~/.claude.json (confirmed via
+  // `security find-generic-password -s "Claude Code-credentials"` finding a real Keychain entry
+  // while ~/.claude/.credentials.json simply doesn't exist on disk at all) - ~/.claude.json's
+  // oauthAccount field is only descriptive account metadata, not the bearer token itself, and a
+  // Keychain entry categorically cannot be mounted into a different OS's container.
+  //
+  // So instead: ~/.claude lives on a plain named volume (starts empty), and CLAUDE_CONFIG_DIR
+  // tells Claude Code to keep everything - including its Linux-native ~/.claude/.credentials.json
+  // fallback, since Linux has no keychain to prefer instead - inside it. The one-time cost is a
+  // single login *inside* the container (the extension will prompt for it), the same way
+  // Anthropic's own reference devcontainer works; after that, it persists across rebuilds because
+  // the volume isn't wiped like the container is.
+  "mounts": [
+    "source=${localWorkspaceFolderBasename}-claude-code-config,target=/home/vscode/.claude,type=volume",
+    // The workspace folder itself is a host bind mount, so without this, node_modules/target
+    // would be too: host-built macOS binaries sitting where the container expects Linux ones.
+    // pnpm correctly refuses to silently reconcile that (the "will be removed and reinstalled
+    // from scratch, proceed?" prompt that hung postCreateCommand, same class of bug as the
+    // corepack one below - no stdin to answer it either way), and even a "yes" would go on to
+    // overwrite the *host's* node_modules with Linux binaries, breaking it there. Named volumes
+    // give each side its own native, platform-correct copy instead of sharing one.
+    "source=${localWorkspaceFolderBasename}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
+    "source=${localWorkspaceFolderBasename}-cargo-target,target=${containerWorkspaceFolder}/target,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    // Corepack's interactive "do you want to download pnpm@x.y.z?" confirmation has no stdin
+    // to answer in postCreateCommand's non-interactive shell, so it just hangs there instead of
+    // failing loudly - this is the one exception to "no defaults in application code" (AGENTS.md):
+    // it's not an environment-specific value being defaulted, it's disabling a TTY prompt that
+    // can't be answered in this context either way.
+    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
+  },
   "postCreateCommand": "bash .devcontainer/postCreate.sh",
   "postStartCommand": "bash .devcontainer/postStart.sh",
   "forwardPorts": [8080, 5432, 4200, 4201, 8081, 8082],
@@ -50,7 +85,8 @@
         "tamasfe.even-better-toml",
         "ms-azuretools.vscode-containers",
         "redhat.vscode-yaml",
-        "github.vscode-github-actions"
+        "github.vscode-github-actions",
+        "anthropic.claude-code"
       ],
       "settings": {
         "editor.formatOnSave": true,

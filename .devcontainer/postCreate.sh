@@ -4,10 +4,21 @@
 # checkout - just automated.
 set -euo pipefail
 
+# node_modules, target, and ~/.claude are all fresh named volumes (devcontainer.json) - Docker
+# creates a new volume's mount point owned by root regardless of the image's default user, so
+# without this, both the Rust/JS toolchains and the Claude Code extension's own login (running as
+# the unprivileged remoteUser) fail with EACCES the first time any of them is written to.
+sudo mkdir -p node_modules target "$HOME/.claude"
+sudo chown vscode:vscode node_modules target "$HOME/.claude"
+
 # corepack reads the exact pnpm version from package.json's "packageManager" field - no separate
 # version to keep in sync here.
 corepack enable
-pnpm install
+# node_modules now lives on its own named volume (devcontainer.json), so this should always find
+# it empty or already Linux-native; --force is a safety net against pnpm's interactive
+# "remove and reinstall from scratch?" confirmation regardless, which has no stdin to answer in
+# this non-interactive context.
+pnpm install --force
 
 # Pre-warms the Cargo registry/cache against the pinned Cargo.lock so the first `cargo build`
 # inside the container isn't also a first-time download.
