@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-test('shows Keycloak claims from the authenticated Rust API call', async ({ page }) => {
+test('shows the authenticated user in the header and redirects to Schemas', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByText('Signed in as testuser')).toBeVisible();
-
-  await page.getByRole('button', { name: /Call .* API \/api\/me/ }).click();
-
-  const claims = page.locator('pre');
-  await expect(claims).toContainText('"preferred_username": "testuser"');
+  // '' redirects to 'schemas' (see app.routes.ts); confirms the auth session from auth.setup.ts
+  // carried over (GET /api/me succeeded) and the default route landed where expected.
+  await expect(page).toHaveURL('/schemas');
+  await expect(page.getByText('testuser', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Metadata schemas' })).toBeVisible();
 });

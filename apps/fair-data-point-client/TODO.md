@@ -40,6 +40,9 @@ RDF-returning endpoint reuses.
 - [x] `schemas/schema-detail`: JSON summary + raw SHACL shape, read-only.
 - [x] Routes `/schemas` and `/schemas/:id`, both behind `authGuard`; `/` redirects to
       `/schemas`.
+- [x] `e2e/schemas.spec.ts`: list → detail navigation, the "view resources" link, and an
+      unknown-id error banner (a live-browser regression test for the content-negotiation bug
+      fixed in `dcat::rdf_response`).
 
 ## Milestone 2 — resources list + view within a schema ✅
 
@@ -51,6 +54,9 @@ Still read-only. `GET /metadata-schemas/{id}/resources` (list) and `GET /resourc
 - [x] `resources/resource-list` at its own route, `/schemas/:schemaId/resources` — linked from
       schema-detail ("View resources for this schema").
 - [x] `resources/resource-detail` at `/schemas/:schemaId/resources/:id`.
+- [x] `e2e/resources.spec.ts`: submit-then-list-then-view (fixture data created directly via
+      the API in `e2e/support/api-client.ts`, since there's no create-schema/submit-resource UI
+      yet to arrange it through) and an unknown-id error banner.
 
 ## Milestone 3 — resource submission + edit (raw Turtle textarea)
 
