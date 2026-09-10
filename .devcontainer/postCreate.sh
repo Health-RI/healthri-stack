@@ -11,6 +11,13 @@ set -euo pipefail
 sudo mkdir -p node_modules target "$HOME/.claude"
 sudo chown vscode:vscode node_modules target "$HOME/.claude"
 
+# triple-store's oxrocksdb-sys build script needs libclang (via bindgen) to generate RocksDB's
+# Rust API bindings - not present in the base image. devcontainer.json's LIBCLANG_PATH points at
+# where this specific package puts it; see the comment there if a base image bump ever changes
+# Ubuntu's default LLVM major version out from under that path.
+sudo apt-get update -qq
+sudo apt-get install -y -qq libclang-dev
+
 # corepack reads the exact pnpm version from package.json's "packageManager" field - no separate
 # version to keep in sync here.
 corepack enable
@@ -26,11 +33,12 @@ cargo fetch
 
 pnpm exec playwright install --with-deps chromium
 
-# Each Rust server needs its own .env (AGENTS.md); seed it from .env.example if not already
-# present, without clobbering any local customization a rebuild might otherwise overwrite.
-for app in fair-data-point-server catalog-server; do
-  env_file="apps/$app/.env"
-  example_file="apps/$app/.env.example"
+# Each Rust server (and tools/seed-data) needs its own .env (AGENTS.md); seed it from
+# .env.example if not already present, without clobbering any local customization a rebuild
+# might otherwise overwrite.
+for dir in apps/fair-data-point-server apps/catalog-server tools/seed-data; do
+  env_file="$dir/.env"
+  example_file="$dir/.env.example"
   if [ ! -f "$env_file" ] && [ -f "$example_file" ]; then
     cp "$example_file" "$env_file"
   fi

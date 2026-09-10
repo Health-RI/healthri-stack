@@ -55,7 +55,23 @@
     // failing loudly - this is the one exception to "no defaults in application code" (AGENTS.md):
     // it's not an environment-specific value being defaulted, it's disabling a TTY prompt that
     // can't be answered in this context either way.
-    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
+    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
+    // triple-store's oxrocksdb-sys dependency compiles RocksDB's C++ sources and uses bindgen
+    // to generate its Rust API bindings, which needs libclang's shared library at build time
+    // (installed by postCreate.sh's `apt-get install libclang-dev`, not present in the base
+    // image). /usr/lib/llvm-18/lib is where that package puts it specifically because clang 18
+    // is Ubuntu 24.04 "noble"'s default LLVM major version - verified against this exact pinned
+    // base image, not guessed. If a future base image bump changes that default, `dpkg -L
+    // libclang-dev | grep libclang.so` after installing it will show the new path to put here.
+    "LIBCLANG_PATH": "/usr/lib/llvm-18/lib",
+    // cargo (and, inheriting this same container-wide env, rust-analyzer's own background
+    // `cargo check`) defaults its build parallelism to the CPU count, which this container's 18
+    // vCPUs make a bad default given only 15GB of RAM: RocksDB's C++ build alone can spawn that
+    // many concurrent cc1plus processes (each several hundred MB, some approaching 1GB), which
+    // was observed to OOM-kill mid-compile even before any other build or IDE tooling added
+    // more pressure. Capped well below the vCPU count so the whole container's actually
+    // available memory bounds concurrency instead.
+    "CARGO_BUILD_JOBS": "4"
   },
   "postCreateCommand": "bash .devcontainer/postCreate.sh",
   "postStartCommand": "bash .devcontainer/postStart.sh",
