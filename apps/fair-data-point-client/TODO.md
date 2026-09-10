@@ -41,16 +41,16 @@ RDF-returning endpoint reuses.
 - [x] Routes `/schemas` and `/schemas/:id`, both behind `authGuard`; `/` redirects to
       `/schemas`.
 
-## Milestone 2 — resources list + view within a schema
+## Milestone 2 — resources list + view within a schema ✅
 
 Still read-only. `GET /metadata-schemas/{id}/resources` (list) and `GET /resources/{id}`
 (summary + negotiated RDF, same pattern as milestone 1). Surface `owner_subject` and
 `created_at` in the list; reuse the schema-detail page's raw-Turtle view for the resource body.
 
-- [ ] `resources/resource.model.ts` + `resource.service.ts`.
-- [ ] `resources/resource-list` nested under a schema's detail page (or its own route,
-      `/schemas/:id/resources`).
-- [ ] `resources/resource-detail`.
+- [x] `resources/resource.model.ts` + `resource.service.ts`.
+- [x] `resources/resource-list` at its own route, `/schemas/:schemaId/resources` — linked from
+      schema-detail ("View resources for this schema").
+- [x] `resources/resource-detail` at `/schemas/:schemaId/resources/:id`.
 
 ## Milestone 3 — resource submission + edit (raw Turtle textarea)
 

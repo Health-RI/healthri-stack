@@ -1,0 +1,28 @@
+@if (resource.error()) {
+  <fdp-error-banner message="Unable to load this resource." />
+} @else if (resource.isLoading()) {
+  <p>Loading…</p>
+} @else if (resource.value(); as data) {
+  <p><a [routerLink]="['/schemas', schemaId(), 'resources']">&laquo; All resources</a></p>
+
+  <h1>Resource</h1>
+  <p class="resource-detail__id"><code>{{ data.id }}</code></p>
+
+  <dl class="resource-detail__meta">
+    <dt>Owner</dt>
+    <dd>{{ data.owner_subject }}</dd>
+    <dt>Schema version</dt>
+    <dd><code>{{ data.metadata_schema_version_id }}</code></dd>
+    <dt>Created</dt>
+    <dd>{{ data.created_at | date: 'medium' }}</dd>
+  </dl>
+
+  <h2>RDF document</h2>
+  @if (rdfDocument.error()) {
+    <p>Unable to load the RDF document.</p>
+  } @else if (rdfDocument.value(); as document) {
+    <pre class="resource-detail__turtle">{{ document }}</pre>
+  } @else {
+    <p>Loading RDF document…</p>
+  }
+}

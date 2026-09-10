@@ -25,6 +25,10 @@
     <dd>{{ data.created_at | date: 'medium' }}</dd>
   </dl>
 
+  <p>
+    <a [routerLink]="['/schemas', data.id, 'resources']">View resources for this schema</a>
+  </p>
+
   <h2>SHACL shape</h2>
   @if (shaclDocument.error()) {
     <p>Unable to load the SHACL shape.</p>
