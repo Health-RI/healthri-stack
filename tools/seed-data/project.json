@@ -1,0 +1,51 @@
+{
+  "name": "seed-data",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "tools/seed-data/src",
+  "tags": ["type:rust"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo build -p seed-data",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
+      "outputs": ["{workspaceRoot}/target"],
+      "cache": true
+    },
+    "run": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo run -p seed-data",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo test -p seed-data",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo clippy -p seed-data --all-targets -- -D warnings",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
+      "cache": true
+    },
+    "format-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo fmt -p seed-data -- --check",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}

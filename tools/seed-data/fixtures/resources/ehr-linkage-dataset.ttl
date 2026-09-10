@@ -1,0 +1,11 @@
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+
+<https://data.health-ri.example/datasets/ehr-linkage-2023>
+    a dcat:Dataset ;
+    dct:title "Electronic Health Records Linkage Dataset 2023" ;
+    dct:identifier "HRI-EHR-LINK-2023" ;
+    dct:description "Pseudonymized dataset linking primary and secondary care electronic health records for chronic disease research." ;
+    dct:publisher <https://ror.example/organizations/health-ri> ;
+    dct:license <https://spdx.org/licenses/CC-BY-NC-4.0.html> ;
+    dcat:theme <http://publications.europa.eu/resource/authority/data-theme/HEAL> .

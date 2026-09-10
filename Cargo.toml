@@ -8,6 +8,7 @@ members = [
     "crates/keycloak-auth",
     "crates/shacl-validation",
     "crates/triple-store",
+    "tools/seed-data",
 ]
 
 [workspace.package]
