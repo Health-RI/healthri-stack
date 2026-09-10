@@ -292,5 +292,25 @@ client secret in the Angular apps), configured per-app in
 `tools/docker/keycloak/healthri-realm.json`, which also carries the `oidc-audience-mapper`
 each client needs so its tokens' `aud` claim matches what the paired server expects.
 
+**Authorization is generic RBAC, never a named role baked into the identity type.**
+`crates/auth-core`'s `Principal` carries only `roles: HashSet<String>` and a generic
+`has_role(&str) -> bool` — it has no `is_admin()`-style method, deliberately: a role name is
+business policy specific to whatever it protects, not part of the identity-provider-agnostic
+contract every service shares (see that crate's module doc). Each service defines its own role
+name constants next to the resource/feature they gate — e.g. `fair-data-point-server`'s
+`resources.rs` and `catalog-server`'s `sources.rs` each declare their own private
+`const ROLE_ADMIN: &str = "admin"` rather than sharing one, since the two services could
+diverge on role names later — and composes them in a resource-local authorization function
+(`resources::authorize_edit`, `sources::require_admin`), following the same "policy lives next
+to the resource" split `auth-core`'s doc comment already argues for. Adding a new role is
+entirely local: add the realm role in `tools/docker/keycloak/healthri-realm.json`, define a
+constant next to what it protects, and compose it into that resource's own authorization
+function — never add a role-specific method to `Principal`. The Angular client mirrors this:
+`Me.roles: string[]` (from `GET /me`) is checked directly at the point of use with a role-name
+constant defined next to that UI feature, not a hardcoded `isAdmin` field on `Me` or a service.
+If the number of roles/resources grows enough that spelling out raw role names at each call
+site gets unwieldy, the next step is a `Permission` layer between role names and authorization
+checks — not a bigger `Principal`.
+
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
 `fair-data-point-server` `8081`, `catalog-client` `4201`, `catalog-server` `8082`.

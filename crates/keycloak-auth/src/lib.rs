@@ -229,7 +229,7 @@ mod tests {
         assert_eq!(principal.subject, "user-123");
         assert_eq!(principal.display_name.as_deref(), Some("alice"));
         assert_eq!(principal.email.as_deref(), Some("alice@example.org"));
-        assert!(principal.is_admin());
+        assert!(principal.has_role("admin"));
         assert!(principal.has_role("offline_access"));
         assert!(!principal.has_role("curator"));
     }
@@ -247,7 +247,7 @@ mod tests {
 
         let principal = Principal::from(claims);
 
-        assert!(!principal.is_admin());
+        assert!(!principal.has_role("admin"));
         assert!(principal.roles.is_empty());
     }
 }

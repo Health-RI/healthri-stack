@@ -47,12 +47,18 @@ impl From<&ResourceRow> for ResourceSummary {
 const RESOURCE_COLUMNS: &str = "id, metadata_schema_id, metadata_schema_version_id, \
      owner_subject, rdf_document, created_at";
 
-/// `Ok` if `principal` owns `resource` or holds the `admin` role; `Err(AuthzError::Forbidden)`
+/// This service's own name for its privileged role — not `auth-core`'s concern (see that
+/// crate's module doc): a role name is business policy specific to this service, not part of
+/// the identity-provider-agnostic `Principal` contract. `catalog-server` defines its own copy
+/// rather than sharing this one, since the two services could diverge on role names later.
+const ROLE_ADMIN: &str = "admin";
+
+/// `Ok` if `principal` owns `resource` or holds the admin role; `Err(AuthzError::Forbidden)`
 /// otherwise. Kept as a free function taking the resource row, not a method on `Principal` —
 /// this is business policy for one resource kind, not an identity concept, so it belongs here
 /// rather than bolted onto the IdP-agnostic identity type.
 fn authorize_edit(principal: &Principal, resource: &ResourceRow) -> Result<(), AuthzError> {
-    if principal.subject == resource.owner_subject || principal.is_admin() {
+    if principal.subject == resource.owner_subject || principal.has_role(ROLE_ADMIN) {
         Ok(())
     } else {
         Err(AuthzError::Forbidden)

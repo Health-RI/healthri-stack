@@ -34,11 +34,6 @@ impl Principal {
     pub fn has_role(&self, role: &str) -> bool {
         self.roles.contains(role)
     }
-
-    #[must_use]
-    pub fn is_admin(&self) -> bool {
-        self.has_role("admin")
-    }
 }
 
 /// A generic "this principal isn't allowed to do that" outcome.
@@ -93,9 +88,7 @@ mod tests {
     }
 
     #[test]
-    fn is_admin_checks_the_admin_role_specifically() {
-        assert!(principal("alice", &["admin"]).is_admin());
-        assert!(!principal("alice", &["curator"]).is_admin());
-        assert!(!principal("alice", &[]).is_admin());
+    fn has_role_is_false_for_a_principal_with_no_roles() {
+        assert!(!principal("alice", &[]).has_role("admin"));
     }
 }
