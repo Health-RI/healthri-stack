@@ -2,7 +2,7 @@
   "name": "catalog-client",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "prefix": "app",
+  "prefix": "ctg",
   "sourceRoot": "apps/catalog-client/src",
   "tags": [],
   "targets": {

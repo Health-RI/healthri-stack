@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   provideKeycloak,
@@ -11,6 +11,9 @@ import {
   INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
   type IncludeBearerTokenCondition,
 } from 'keycloak-angular';
+// This file is the one other exception (besides `ConfigService`) allowed to import
+// `environment` directly: it wires Angular's providers before the injector exists, so nothing
+// here can go through DI. Everywhere else should inject `ConfigService` instead.
 import { environment } from '../environments/environment';
 import { appRoutes } from './app.routes';
 
@@ -22,7 +25,10 @@ const apiInterceptorCondition = createInterceptorCondition<IncludeBearerTokenCon
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(appRoutes),
+    // withComponentInputBinding lets routed components declare route/query params as `input()`
+    // signals (see SchemaDetail's `id`) instead of injecting ActivatedRoute and reading params
+    // imperatively.
+    provideRouter(appRoutes, withComponentInputBinding()),
     provideKeycloak({
       config: environment.keycloak,
       initOptions: {

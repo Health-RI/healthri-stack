@@ -8,7 +8,7 @@ import { environment } from '../environments/environment';
 @Component({
   standalone: true,
   imports: [RouterOutlet, JsonPipe],
-  selector: 'app-root',
+  selector: 'ctg-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

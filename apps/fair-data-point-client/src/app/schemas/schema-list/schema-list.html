@@ -1,0 +1,41 @@
+<h1>Metadata schemas</h1>
+
+@if (schemas.error()) {
+  <fdp-error-banner message="Unable to load metadata schemas." />
+} @else if (schemas.isLoading()) {
+  <p>Loading…</p>
+} @else if (schemas.value(); as list) {
+  @if (list.length === 0) {
+    <p>No metadata schemas have been registered yet.</p>
+  } @else {
+    <table class="schema-list">
+      <thead>
+        <tr>
+          <th>Label</th>
+          <th>Version</th>
+          <th>Target classes</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (schema of list; track schema.id) {
+          <tr>
+            <td>
+              <a [routerLink]="['/schemas', schema.id]">{{ schema.label }}</a>
+              @if (schema.abstract_schema) {
+                <span class="schema-list__badge">abstract</span>
+              }
+            </td>
+            <td>{{ schema.version }}</td>
+            <td>
+              @for (targetClass of schema.target_classes; track targetClass) {
+                <code>{{ targetClass }}</code>
+              }
+            </td>
+            <td>{{ schema.created_at | date: 'medium' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

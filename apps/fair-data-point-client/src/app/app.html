@@ -1,15 +1,5 @@
-<main class="app">
-  <h1>{{ title }}</h1>
+<fdp-header />
 
-  @if (keycloak.authenticated) {
-  <p>Signed in as {{ keycloak.tokenParsed?.['preferred_username'] }}</p>
-  <button (click)="callMe()">Call {{ title }} API /api/me</button>
-  <button (click)="logout()">Log out</button>
-  @if (me()) {
-  <pre>{{ me() | json }}</pre>
-  } } @else {
-  <button (click)="login()">Log in with Keycloak</button>
-  }
+<main class="app-content">
+  <router-outlet />
 </main>
-
-<router-outlet />

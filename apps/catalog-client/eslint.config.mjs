@@ -11,5 +11,5 @@ export default [
   ...nx.configs['flat/angular'],
   ...nx.configs['flat/angular-template'],
   ...baseConfig,
-  ...angularConfig,
+  ...angularConfig({ prefix: 'ctg' }),
 ];

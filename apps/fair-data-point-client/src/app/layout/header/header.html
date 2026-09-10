@@ -1,0 +1,20 @@
+<header class="header">
+  <a class="header__brand" routerLink="/">FAIR Data Point</a>
+
+  <nav class="header__nav">
+    <a routerLink="/schemas" routerLinkActive="header__nav-link--active" class="header__nav-link">
+      Schemas
+    </a>
+  </nav>
+
+  <div class="header__auth">
+    @if (keycloak.authenticated) {
+      @if (!me.error() && me.value(); as user) {
+        <span class="header__user">{{ user.preferred_username ?? user.sub }}</span>
+      }
+      <button type="button" (click)="logout()">Log out</button>
+    } @else {
+      <button type="button" (click)="login()">Log in</button>
+    }
+  </div>
+</header>

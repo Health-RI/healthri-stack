@@ -1,0 +1,25 @@
+.schema-list {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+  }
+
+  &__badge {
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    background: #eee;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+
+  code {
+    display: block;
+    font-size: 0.85rem;
+  }
+}

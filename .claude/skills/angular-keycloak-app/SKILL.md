@@ -39,15 +39,62 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
 `eslint.config.mjs` — see CLAUDE.md's "Engineering philosophy" for the full rationale):
 
 - One file per concern: `.ts`/`.html`/`.scss`, never `template:`/`styles:` inline.
-- `standalone: true` written explicitly on every `@Component`, even though it's Angular's
-  default — and `imports: [...]` lists only what's actually used (`RouterOutlet`, not
-  `RouterModule`, if that's all the template needs).
+- `standalone: true` is **omitted**, not written explicitly — it's been Angular's default since
+  well before this workspace's pinned v22, and `@angular-eslint/prefer-standalone` only flags an
+  explicit `standalone: false`, never the field's absence, so there's nothing to gain from
+  writing it. (This reverses older guidance that said to write it explicitly; don't follow that
+  if you see it elsewhere.)
+- `imports: [...]` lists only what's actually used (`RouterOutlet`, not `RouterModule`, if
+  that's all the template needs).
+- Each `apps/*-client` project uses its own short, domain-specific selector prefix instead of
+  the generic Angular default `app` — e.g. `fdp` for `fair-data-point-client`, `ctg` for
+  `catalog-client`. `'app'` is never used by any app in this workspace. The shared
+  `eslint.angular.config.mjs` exports a function, not a plain config array, taking an options
+  object — each app's own `eslint.config.mjs` calls it with that app's prefix
+  (`...angularConfig({ prefix: 'fdp' })`), so a new app's prefix is scoped to that one call site, never
+  added to a shared list every other app's lint run would also see (see AGENTS.md's
+  "Configuration scoping" note for why that distinction matters). Also set the same value in
+  that project's `project.json` (`"prefix"`) so Nx's own generators default to it. Every one of
+  that app's component selectors then starts with it (`fdp-header`, not `app-header`) —
+  including the root component and its tag in `index.html` (note that `index.html` is plain
+  static HTML, not an Angular template, so its root tag needs a real closing tag,
+  `<fdp-root></fdp-root>`, not a self-closing one, even though every *Angular* template should
+  self-close a childless element the same as below).
 - `@if`/`@for` block syntax only; the legacy `*ngIf`/`*ngFor` structural directives are
   lint errors.
-- Self-closing tags for childless elements: `<app-header />`, not `<app-header></app-header>`.
+- Self-closing tags for childless elements in Angular templates: `<fdp-header />`, not
+  `<fdp-header></fdp-header>`.
 - No `window.alert()`/`confirm()`/`prompt()` — use a toast, inline message, or error banner
   component. `App` in both existing client apps has no such banner yet; add one (not an alert)
   the first time a real error needs surfacing to the user.
+- No magic strings or numbers: a literal that names a protocol/semantic value — an HTTP media
+  type, a header name, a role string, a status code — belongs in a small named mapping/constant
+  next to the concern it belongs to, not inlined at each call site. See
+  `core/rdf-media-type.ts`'s `RdfMediaType` (e.g. `RdfMediaType.turtle` for the `Accept` header
+  every RDF-negotiated fetch sends) for the pattern; reuse or extend that file for further
+  RDF media types rather than inlining a new one. Specs that assert on the same value (e.g. a
+  test checking a request's `Accept` header) should import the same constant too, for the usual
+  reason — it's an external, stable protocol value (an IANA media type here), not a business
+  rule the test exists to catch a typo in.
+- Every environment-specific value (`apiBaseUrl`, Keycloak config, etc.) is read through an
+  injectable `ConfigService` (`core/config.service.ts`), never by importing `environment`
+  directly from application code. `app.config.ts` is the one other place allowed to import it,
+  since it wires providers before the injector exists and so can't use DI at all.
+- Injectable services use the `@Service()` decorator (`import { Service } from '@angular/core'`)
+  instead of `@Injectable({ providedIn: 'root' })` — added in this workspace's pinned Angular
+  22 as the modern equivalent; bare `@Service()` behaves exactly like
+  `@Injectable({ providedIn: 'root' })` (tree-shakable, root-provided) unless you pass
+  `{ autoProvided: false }` or a `factory`.
+- Prefer signals over manually calling `.subscribe()` and writing the result into a
+  `signal.set(...)`. For one-shot or route-driven HTTP data specifically, prefer
+  `rxResource` (`@angular/core/rxjs-interop`) over `toSignal` — it gives `.value()`,
+  `.error()`, and `.isLoading()` signals for free instead of hand-rolled loading/error state,
+  and its `params` callback re-runs the loader reactively (e.g. driven by a route-bound
+  `input()`, via `provideRouter(routes, withComponentInputBinding())` — see `SchemaDetail` in
+  `fair-data-point-client` for the pattern of binding a route param straight to a component
+  `input()` instead of injecting `ActivatedRoute`). Note `resource.value()` throws if the
+  resource is in its error state, so always check `.error()` first in the same `@if`/`@else if`
+  chain rather than after it.
 
 Not lint-enforceable, so watch for it in review: once a UI element (button, checkbox, divider,
 etc.) is used in two places, extract it into its own small standalone component rather than
@@ -92,6 +139,14 @@ Keep this when regenerating or hand-editing a client app's Jest config. Specs th
 `App` (or anything injecting `Keycloak`) must also provide a `Keycloak` value in the testing
 module, e.g. `{ provide: Keycloak, useValue: { authenticated: false } }` — the real class has
 a constructor that talks to the network.
+
+Testing a component that uses `rxResource`/`HttpClientTesting` together: call
+`fixture.detectChanges()` then immediately call `httpMock.expectOne(...)` — do **not**
+`await fixture.whenStable()` first. `whenStable()` waits for the HTTP request's pending task to
+resolve, which only happens once you flush it via the `TestRequest` from `expectOne`; awaiting
+stability first deadlocks the test until Jest's timeout. `await fixture.whenStable()` (or
+another `detectChanges()`) belongs *after* the `.flush(...)` call, to let the resource settle
+before asserting on the rendered DOM.
 
 ## Local Keycloak, for testing without a browser
 

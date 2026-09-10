@@ -1,0 +1,36 @@
+@if (schema.error()) {
+  <fdp-error-banner message="Unable to load this metadata schema." />
+} @else if (schema.isLoading()) {
+  <p>Loading…</p>
+} @else if (schema.value(); as data) {
+  <p><a routerLink="/schemas">&laquo; All schemas</a></p>
+
+  <h1>
+    {{ data.label }}
+    @if (data.abstract_schema) {
+      <span class="schema-detail__badge">abstract</span>
+    }
+  </h1>
+
+  <dl class="schema-detail__meta">
+    <dt>Version</dt>
+    <dd>{{ data.version }}</dd>
+    <dt>Target classes</dt>
+    <dd>
+      @for (targetClass of data.target_classes; track targetClass) {
+        <code>{{ targetClass }}</code>
+      }
+    </dd>
+    <dt>Created</dt>
+    <dd>{{ data.created_at | date: 'medium' }}</dd>
+  </dl>
+
+  <h2>SHACL shape</h2>
+  @if (shaclDocument.error()) {
+    <p>Unable to load the SHACL shape.</p>
+  } @else if (shaclDocument.value(); as document) {
+    <pre class="schema-detail__turtle">{{ document }}</pre>
+  } @else {
+    <p>Loading SHACL shape…</p>
+  }
+}

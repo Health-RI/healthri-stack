@@ -1,35 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
-import { JsonPipe } from '@angular/common';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import Keycloak from 'keycloak-js';
-import { environment } from '../environments/environment';
+import { Header } from './layout/header/header';
 
 @Component({
-  standalone: true,
-  imports: [RouterOutlet, JsonPipe],
-  selector: 'app-root',
+  imports: [RouterOutlet, Header],
+  selector: 'fdp-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {
-  protected readonly title = 'fair-data-point-client';
-  protected readonly keycloak = inject(Keycloak);
-  protected readonly me = signal<unknown>(null);
-
-  private readonly http = inject(HttpClient);
-
-  protected login(): void {
-    this.keycloak.login();
-  }
-
-  protected logout(): void {
-    this.keycloak.logout({ redirectUri: window.location.origin });
-  }
-
-  protected callMe(): void {
-    this.http
-      .get(`${environment.apiBaseUrl}/api/me`)
-      .subscribe((response) => this.me.set(response));
-  }
-}
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- root shell component has no state of its own; layout lives entirely in app.html.
+export class App {}

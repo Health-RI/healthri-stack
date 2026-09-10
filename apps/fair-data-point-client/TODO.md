@@ -1,0 +1,117 @@
+# fair-data-point-client: build-up plan
+
+This app is being rebuilt from scratch against `fair-data-point-server`'s actual, current API —
+not ported from `Health-RI/FAIRDataPoint-client` (the Vue client for the Java reference
+implementation). That client's generic, bootstrap-config-driven entity tree and SHACL-form
+generator don't match what our server exposes today: a flatter **metadata schema registry** +
+**RDF resources validated against a schema**, not an arbitrary nested DCAT catalog/dataset/
+distribution tree. See the milestones below for how we get from nothing to something close to
+feature parity, always building against endpoints that already exist server-side.
+
+Server reference: `apps/fair-data-point-server/src/main.rs` lists every route. All of them
+currently sit under `/api`, behind Keycloak auth (`auth_middleware` on the whole `protected`
+router) — **there is no anonymous browsing yet**, unlike the reference FDP. That's a
+server-side decision to revisit later, not something the client can route around; every route
+added below needs `authGuard` until it changes.
+
+## Milestone 0 — auth-proving shell ✅
+
+- [x] `Header` component: app title/nav, log in / log out buttons via the injected `Keycloak`
+      instance, current user fetched from `GET /api/me` once authenticated.
+- [x] `core/auth.guard.ts`: wraps `createAuthGuard` from `keycloak-angular`, redirects to
+      Keycloak login when a protected route is hit unauthenticated.
+- [x] `core/me.service.ts` + `core/me.model.ts`: typed wrapper around `GET /api/me`.
+- [x] `shared/error-banner`: small reusable component for surfacing request failures inline
+      (never `window.alert`/`confirm` — see `angular-keycloak-app` skill).
+
+## Milestone 1 — read-only schema list + detail ✅
+
+The smallest real, demoable slice: browse what's in the schema registry. No writes, no
+SHACL-form generation — just `GET /metadata-schemas` and `GET /metadata-schemas/{id}`,
+including the RDF-vs-JSON content-negotiation trick (`Accept: text/turtle`) that every later
+RDF-returning endpoint reuses.
+
+- [x] `schemas/schema.model.ts`: mirrors `MetadataSchemaSummary`'s wire shape verbatim
+      (snake_case, no renaming — the server has no `rename_all`).
+- [x] `schemas/schema.service.ts`: `list()`, `get(id)`, `getShaclDocument(id)` (negotiated
+      Turtle fetch).
+- [x] `schemas/schema-list`: table of registered schemas (label, version, target classes,
+      created date), links into detail.
+- [x] `schemas/schema-detail`: JSON summary + raw SHACL shape, read-only.
+- [x] Routes `/schemas` and `/schemas/:id`, both behind `authGuard`; `/` redirects to
+      `/schemas`.
+
+## Milestone 2 — resources list + view within a schema
+
+Still read-only. `GET /metadata-schemas/{id}/resources` (list) and `GET /resources/{id}`
+(summary + negotiated RDF, same pattern as milestone 1). Surface `owner_subject` and
+`created_at` in the list; reuse the schema-detail page's raw-Turtle view for the resource body.
+
+- [ ] `resources/resource.model.ts` + `resource.service.ts`.
+- [ ] `resources/resource-list` nested under a schema's detail page (or its own route,
+      `/schemas/:id/resources`).
+- [ ] `resources/resource-detail`.
+
+## Milestone 3 — resource submission + edit (raw Turtle textarea)
+
+First write path. Deliberately *not* a generated form yet — a plain Turtle textarea plus a
+"Validate & submit" button against `POST /metadata-schemas/{id}/resources` and
+`PUT /resources/{id}`. Both endpoints run the body through `ShaclValidator` server-side and
+return `422` with a `ValidationReport` (`{ conforms, violations: [{ focus_node, result_path,
+message }] }`) on failure — that report needs to render inline, per-violation, not as a single
+opaque error banner.
+
+- [ ] `resources/resource-editor`: shared between create and edit.
+- [ ] `resources/validation-report.model.ts` + rendering of violations against the textarea.
+- [ ] Edit gated client-side on `owner_subject === me().sub || 'admin' in me().roles` (the
+      server enforces this too via `authorize_edit` — the client check is UX, not security).
+
+## Milestone 4 — schema creation (raw Turtle textarea)
+
+Same raw-Turtle-textarea approach, this time for `shacl_document`, plus `label`,
+`abstract_schema`, and `extend_schema_ids` (a multi-select over the existing schema list from
+milestone 1). `POST /metadata-schemas`.
+
+- [ ] `schemas/schema-editor` (create only for now — draft *editing* is milestone 6).
+
+## Milestone 5 — SPARQL search
+
+`GET`/`POST /search/sparql`. A single query textarea (can reuse the plain-textarea component
+built for milestones 3–4) and a results view. Much simpler than the reference client's
+segmented/fixed-prefix SPARQL editor — no saved-query concept exists server-side to preserve.
+
+- [ ] `search/search.service.ts` + `search/search-page`.
+
+## Milestone 6 — draft/version lifecycle (admin)
+
+The schema authoring workflow beyond initial creation: `GET/PUT/DELETE
+/metadata-schemas/{id}/draft`, `GET .../draft/compatibility`, `GET/POST .../versions`,
+`GET .../versions/{version}`. Nothing else depends on this, so it's fine this late.
+
+- [ ] `schemas/schema-draft-editor`.
+- [ ] `schemas/schema-versions` (list + release-new-version flow, compatibility check surfaced
+      before allowing a release).
+
+## Milestone 7 — replace raw-Turtle textareas with generated SHACL forms
+
+Only once the raw-Turtle authoring loop (milestone 3) has proven the validation round-trip
+works end-to-end. This is the one piece worth adapting from the reference Vue client: its
+`SHACLFormParser` walks `dash:editor`-annotated SHACL property shapes into typed form fields
+(text/textarea/URI/enum-select/boolean-select/date-picker/autocomplete). Our server doesn't
+emit `dash:editor` annotations in stored SHACL yet — that annotation needs to either come from
+schema authors or get a sane default-editor-per-datatype fallback before this is worth building.
+
+- [ ] Decide the `dash:editor` annotation story (author-provided vs. inferred defaults).
+- [ ] Port/rewrite the SHACL-shape-walking parser as framework-agnostic TypeScript.
+- [ ] Editor components per field type, replacing `resource-editor`'s textarea.
+
+## Known gaps / deliberately out of scope for now
+
+- **No anonymous browsing.** Every route above needs `authGuard` because every `/api` route
+  requires a Keycloak token today. Worth revisiting server-side once there's enough client
+  surface to make "public read, authenticated write" meaningful.
+- **No FDP Index mode.** The reference client's whole second personality (index entries, ping,
+  deny lists) has no server-side counterpart in `fair-data-point-server` and isn't planned.
+- **No users/memberships/API-keys UI.** Identity and roles are Keycloak's job in this stack,
+  not the app's — see `crates/keycloak-auth` and `auth-core::Principal`. The reference client's
+  Login/Users/UserDetail/ApiKeys screens have no equivalent here by design.

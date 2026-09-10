@@ -22,6 +22,18 @@
 
 <!-- nx configuration end-->
 
+## Documenting new conventions
+
+When a standing convention or correction comes up while working in this repo — a coding
+convention, a scaffolding step, a gotcha — write it into this file or the relevant skill under
+`.claude/skills/`, not into Claude Code's private per-session memory. This repo is worked on by
+a team, and only files checked into git are visible to everyone (and to every future agent
+session); memory is local to one agent environment and isn't shared. Update the existing
+relevant section or skill rather than only appending, so the docs stay a single coherent
+source instead of accumulating stale, superseded, or contradictory guidance over time — see the
+"Angular conventions" section below and the `angular-keycloak-app` skill for the level of
+detail expected (a one-line pointer here, full detail and rationale in the skill).
+
 ## Separation of concerns
 
 Maintain strict separation of concerns in all circumstances. Each module, component, function,
@@ -29,6 +41,18 @@ and layer should have a single, well-defined responsibility, and boundaries betw
 (client vs. server, UI vs. business logic, domain logic vs. framework/infrastructure code)
 should stay clean rather than blurred for short-term convenience. When in doubt, prefer the
 option that keeps concerns cleanly separated over the one that's quicker to write.
+
+**Configuration scoping is part of this.** A shared config file should hold only what's
+genuinely common to everything that uses it; a value that's actually per-app, per-module, or
+per-environment belongs scoped to that one thing, not accumulated into a shared file as a
+growing list (an array that gains one more entry per app, a conditional keyed on project name,
+etc.) — that list only ever grows, nothing stops app B from matching app A's entry, and every
+consumer of the shared file pays for values it doesn't need. Prefer a parameterized shared
+config over a shared config with an ever-widening allowlist: `eslint.angular.config.mjs`
+exports a function taking the selector prefix as an argument, called once per app with that
+app's own value, rather than a plain config object holding every app's prefix in one array —
+see the `angular-keycloak-app` skill. The right scope is not always obvious; ask rather than
+guess when it's unclear whether something belongs shared or scoped to one place.
 
 ## What this is
 
@@ -136,18 +160,44 @@ protocol/API constants that aren't environment-specific (e.g. `keycloak-auth`'s
 — those aren't configuration, they don't vary between environments, and making them
 "configurable" would add a knob nobody should ever turn.
 
+**No magic strings or numbers, anywhere.** A literal that names a protocol or semantic value —
+an HTTP media type, a header name, a role string, a status code, and similar — belongs in a
+small named constant or mapping next to the concern it belongs to, not inlined (and often
+duplicated) at each call site. `fair-data-point-client`'s `core/rdf-media-type.ts` is the
+concrete example: an `RdfMediaType` object (`RdfMediaType.turtle`) used everywhere the app asks
+the server to negotiate an RDF response, including from the Jest specs that assert on the same
+`Accept` header — it's an external, stable protocol value (an IANA media type), not a business
+rule a test exists to catch a typo in. This is distinct from the fallback-values rule above: it
+applies to genuine protocol constants too, not just environment-specific ones, and applies
+equally to Rust code, not just TypeScript.
+
 **Angular conventions** (enforced by `eslint.angular.config.mjs`, detailed further in the
 `angular-keycloak-app` skill):
 
 - Component HTML, SCSS, and TypeScript always live in their own `.html`/`.scss`/`.ts` files —
   never `template:`/`styles:` inline in `@Component` (`component-max-inline-declarations`).
-- Components without children use self-closing tags: `<app-header />`, not
-  `<app-header></app-header>` (`template/prefer-self-closing-tags`).
+- Components without children use self-closing tags: `<fdp-header />`, not
+  `<fdp-header></fdp-header>` (`template/prefer-self-closing-tags`).
 - Conditional/list rendering always uses the `@if`/`@for` block syntax, never the legacy
   `*ngIf`/`*ngFor` structural directives (`template/prefer-control-flow`).
-- Components are always `standalone: true` (written explicitly, even though it's the Angular
-  default) and `imports: [...]` lists only the specific symbols actually used — e.g. import
-  `RouterOutlet`, not the whole `RouterModule`, if that's all a component needs.
+- `standalone: true` is omitted, not written explicitly — it's been Angular's default since
+  well before this workspace's pinned v22, and `@angular-eslint/prefer-standalone` only flags
+  an explicit `standalone: false`, never the field's absence. `imports: [...]` lists only the
+  specific symbols actually used — e.g. import `RouterOutlet`, not the whole `RouterModule`, if
+  that's all a component needs.
+- Each `apps/*-client` project uses its own short, domain-specific selector prefix instead of
+  the generic Angular default `app` (e.g. `fdp` for `fair-data-point-client`) — see the
+  `angular-keycloak-app` skill for how a new app adopts one.
+- Every environment-specific value is read through an injectable `ConfigService`, never by
+  importing `environment` directly from application code — `app.config.ts` is the one other
+  exception, since it wires providers before the injector exists and so can't use DI at all.
+- Injectable services use the `@Service()` decorator (`@angular/core`, added in this
+  workspace's pinned Angular 22), not `@Injectable({ providedIn: 'root' })` — bare `@Service()`
+  is the direct, modern equivalent (tree-shakable, root-provided by default).
+- Prefer signals over manually calling `.subscribe()` and writing the result into a
+  `signal.set(...)`; for HTTP-loaded data specifically, prefer `rxResource`
+  (`@angular/core/rxjs-interop`) over plain `toSignal` — it gives `.value()`, `.error()`, and
+  `.isLoading()` for free instead of hand-rolled loading/error state.
 - Extract repeated UI (buttons, checkboxes, dividers, etc.) into small standalone components
   instead of duplicating markup — this one is a code-review convention, not lint-enforceable.
 - Never use `window.alert()`/`confirm()`/`prompt()` (`no-alert`, core ESLint, denies all three)
