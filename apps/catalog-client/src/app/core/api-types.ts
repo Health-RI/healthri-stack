@@ -142,11 +142,10 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        /**
-         * @description `GET /health`'s response shape.
-         * @enum {string}
-         */
-        HealthStatus: "ok" | "degraded";
+        /** @description `GET /health`'s response shape. */
+        HealthStatus: {
+            status: components["schemas"]["Status"];
+        };
         /** @description `GET /api/me`'s response shape. */
         Me: {
             email?: string | null;
@@ -160,6 +159,11 @@ export interface components {
             label: string;
             sparql_endpoint_url: string;
         };
+        /**
+         * @description The value of [`HealthStatus`]'s `status` field.
+         * @enum {string}
+         */
+        Status: "ok" | "degraded";
     };
     responses: never;
     parameters: never;

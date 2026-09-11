@@ -498,12 +498,16 @@
         }
       },
       "HealthStatus": {
-        "type": "string",
+        "type": "object",
         "description": "`GET /health`'s response shape.",
-        "enum": [
-          "ok",
-          "degraded"
-        ]
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        }
       },
       "Me": {
         "type": "object",
@@ -644,6 +648,14 @@
             "type": "string"
           }
         }
+      },
+      "Status": {
+        "type": "string",
+        "description": "The value of [`HealthStatus`]'s `status` field.",
+        "enum": [
+          "ok",
+          "degraded"
+        ]
       },
       "ValidationReport": {
         "type": "object",

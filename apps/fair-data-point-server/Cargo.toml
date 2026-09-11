@@ -3,6 +3,7 @@ name = "fair-data-point-server"
 version = "0.1.0"
 edition.workspace = true
 publish = false
+default-run = "fair-data-point-server"
 
 [[bin]]
 name = "fair-data-point-server"

@@ -42,12 +42,18 @@ pub struct Me {
     roles: Vec<String>,
 }
 
-/// `GET /health`'s response shape.
+/// The value of [`HealthStatus`]'s `status` field.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum HealthStatus {
+pub enum Status {
     Ok,
     Degraded,
+}
+
+/// `GET /health`'s response shape.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct HealthStatus {
+    status: Status,
 }
 
 #[derive(OpenApi)]
@@ -97,10 +103,8 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
 )]
 async fn health(State(state): State<AppState>) -> Json<HealthStatus> {
     let db_ok = sqlx::query("SELECT 1").execute(&state.db).await.is_ok();
-    Json(if db_ok {
-        HealthStatus::Ok
-    } else {
-        HealthStatus::Degraded
+    Json(HealthStatus {
+        status: if db_ok { Status::Ok } else { Status::Degraded },
     })
 }
 

@@ -233,11 +233,10 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        /**
-         * @description `GET /health`'s response shape.
-         * @enum {string}
-         */
-        HealthStatus: "ok" | "degraded";
+        /** @description `GET /health`'s response shape. */
+        HealthStatus: {
+            status: components["schemas"]["Status"];
+        };
         /** @description `GET /api/me`'s response shape. */
         Me: {
             email?: string | null;
@@ -278,6 +277,11 @@ export interface components {
             metadata_schema_version_id: string;
             owner_subject: string;
         };
+        /**
+         * @description The value of [`HealthStatus`]'s `status` field.
+         * @enum {string}
+         */
+        Status: "ok" | "degraded";
         ValidationReport: {
             conforms: boolean;
             violations: components["schemas"]["Violation"][];
