@@ -143,15 +143,31 @@ yet — `search-page` owns its own textarea directly.
       the suite (not just manually driven) — see AGENTS.md's "E2E coverage ships with the
       feature" note for why this is standard from here on, not an opt-in extra.
 
-## Milestone 6 — draft/version lifecycle (admin)
+## Milestone 6 — draft/version lifecycle (admin) ✅
 
 The schema authoring workflow beyond initial creation: `GET/PUT/DELETE
 /metadata-schemas/{id}/draft`, `GET .../draft/compatibility`, `GET/POST .../versions`,
-`GET .../versions/{version}`. Nothing else depends on this, so it's fine this late.
+`GET .../versions/{version}`. Nothing else depends on this, so it's fine this late. No role or
+ownership gate exists on any of these six endpoints server-side (unlike `resources::
+authorize_edit`), so none is invented client-side either — open to any authenticated user, same
+as schema creation (milestone 4).
 
-- [ ] `schemas/schema-draft-editor`.
-- [ ] `schemas/schema-versions` (list + release-new-version flow, compatibility check surfaced
-      before allowing a release).
+- [x] `schemas/schema-draft-editor`: one page for both "no draft yet" (a create form) and "an
+      open draft exists" (that same form, prefilled, plus Save/Delete) — which of those two is
+      shown is determined by whether `SchemaService.getDraft` resolves to `null` or a value, not
+      a route param (there's no `id` to be absent/present here, unlike `ResourceEditor`). A `404`
+      from that endpoint is treated as a normal, expected "nothing open yet" outcome, not an
+      error state.
+- [x] `schemas/schema-versions` (list + release-new-version flow, compatibility check surfaced
+      before allowing a release — the report loads automatically and renders above the release
+      form whenever a draft is open; the release button is disabled only while that check is
+      still loading, not based on its outcome, since the server itself never blocks a release on
+      compatibility either).
+- [x] `schema-editor` (milestone 4) now navigates to `/schemas/:id/draft` on success instead of
+      showing an inline "created, but not released" message — the workaround its own doc comment
+      said was only there because milestone 6 didn't exist yet.
+- [x] `e2e/schema-draft-editor.spec.ts` + `e2e/schema-versions.spec.ts`, plus updated assertions
+      in `e2e/schema-editor.spec.ts` for the new navigation.
 
 ## Milestone 7 — replace raw-Turtle textareas with generated SHACL forms
 

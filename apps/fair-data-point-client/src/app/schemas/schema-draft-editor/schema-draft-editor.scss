@@ -1,0 +1,32 @@
+.schema-draft-editor__field {
+  display: block;
+  max-width: 60rem;
+  margin-bottom: 0.75rem;
+
+  input[type='text'],
+  select,
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+}
+
+.schema-draft-editor__field--checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input[type='checkbox'] {
+    margin: 0;
+  }
+}
+
+.schema-draft-editor__turtle {
+  font-family: monospace;
+  font-size: 0.9rem;
+  resize: vertical;
+}

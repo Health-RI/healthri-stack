@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-test('creates a schema draft through the UI and shows a success message', async ({ page }) => {
+test('creates a schema draft through the UI and navigates to its draft editor', async ({
+  page,
+}) => {
   const suffix = Date.now();
   const label = `E2E Created Schema ${suffix}`;
 
@@ -20,9 +22,10 @@ ex:Shape a sh:NodeShape ;
 `);
   await page.getByRole('button', { name: 'Create' }).click();
 
-  await expect(page.getByRole('status')).toContainText('Schema draft created');
-  // Still on the create route - there's no draft view yet to navigate to (milestone 6).
-  await expect(page).toHaveURL('/schemas/create');
+  // Milestone 6: creating a schema now lands on its draft editor, not an inline success message.
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
+  await expect(page.getByRole('heading', { name: 'Edit draft' })).toBeVisible();
+  await expect(page.getByLabel('Label')).toHaveValue(label);
   // Not in the published list yet - creating only opens a draft, it doesn't release a version.
   await page.goto('/schemas');
   await expect(page.getByRole('link', { name: label, exact: true })).toHaveCount(0);

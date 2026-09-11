@@ -1,0 +1,104 @@
+@if (versions.error()) {
+  <fdp-error-banner message="Unable to load this schema's versions." />
+} @else if (versions.isLoading()) {
+  <p>Loading…</p>
+} @else if (versions.value(); as versionList) {
+  <p><a [routerLink]="['/schemas', schemaId()]">&laquo; Schema</a></p>
+
+  <h1>Versions</h1>
+
+  @if (versionList.length === 0) {
+    <p>No versions have been released yet.</p>
+  } @else {
+    <table class="schema-versions__table">
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>Label</th>
+          <th>Target classes</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (version of versionList; track version.id) {
+          <tr>
+            <td>
+              {{ version.version }}
+              @if (version.latest) {
+                <span class="schema-versions__badge">latest</span>
+              }
+            </td>
+            <td>{{ version.label }}</td>
+            <td>
+              @for (targetClass of version.target_classes; track targetClass) {
+                <code>{{ targetClass }}</code>
+              }
+            </td>
+            <td>{{ version.created_at | date: 'medium' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  <h2>Release a new version</h2>
+
+  @if (existingDraft.error()) {
+    <fdp-error-banner message="Unable to load this schema's draft." />
+  } @else if (existingDraft.isLoading()) {
+    <p>Loading…</p>
+  } @else if (existingDraft.value()) {
+    @if (compatibility.error()) {
+      <fdp-error-banner message="Unable to check this draft's compatibility." />
+    } @else if (compatibility.isLoading()) {
+      <p>Checking compatibility…</p>
+    } @else if (compatibility.value(); as report) {
+      <div class="schema-versions__compatibility" role="status">
+        <p>
+          {{ report.still_conforming }} of {{ report.total_checked }} existing resources would
+          still conform if this draft were released now.
+        </p>
+        @if (report.regressions.length > 0) {
+          <p class="schema-versions__warning">
+            {{ report.regressions.length }} resource(s) would stop conforming:
+          </p>
+          <ul>
+            @for (regression of report.regressions; track regression.resource_id) {
+              <li>
+                <code>{{ regression.resource_id }}</code>
+                <ul>
+                  @for (violation of regression.violations; track $index) {
+                    <li>{{ violation.message ?? 'Constraint violated' }}</li>
+                  }
+                </ul>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+
+    @if (releaseError(); as message) {
+      <fdp-error-banner [message]="message" />
+    }
+
+    <label class="schema-versions__field">
+      New version (e.g. 1.1.0)
+      <input type="text" [value]="newVersion()" (input)="onNewVersionInput($event)" />
+    </label>
+
+    <button
+      type="button"
+      [disabled]="isReleasing() || compatibility.isLoading()"
+      (click)="release()"
+    >
+      Release version
+    </button>
+  } @else {
+    <p>
+      No draft is currently open for this schema.
+      <a [routerLink]="['/schemas', schemaId(), 'draft']">Start one</a> before releasing a new
+      version.
+    </p>
+  }
+}

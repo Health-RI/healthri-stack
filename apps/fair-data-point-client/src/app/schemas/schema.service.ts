@@ -1,9 +1,23 @@
+import type { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
+import { catchError, map, of, switchMap, throwError } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
+import type { DraftRequest, DraftSummary } from './schema-draft.model';
+import type {
+  CompatibilityReport,
+  ReleaseRequest,
+  ReleasedVersion,
+  VersionSummary,
+} from './schema-version.model';
 import type { CreateMetadataSchemaRequest, CreatedId, MetadataSchemaSummary } from './schema.model';
+
+export interface OpenDraft {
+  summary: DraftSummary;
+  shaclDocument: string;
+}
 
 @Service()
 export class SchemaService {
@@ -20,9 +34,9 @@ export class SchemaService {
   }
 
   /**
-   * Creates a schema family's initial open draft — not a released version. There's no
-   * client-facing draft view yet (that's milestone 6), so the returned id can't be navigated to
-   * via `schema-detail` until it's released through `POST .../versions`.
+   * Creates a schema family's initial open draft — not a released version. The caller navigates
+   * to `schema-draft-editor` afterwards, not `schema-detail` (which only ever shows a family's
+   * latest *released* version) — see `schema-editor`'s `submit` for that navigation.
    */
   create(request: CreateMetadataSchemaRequest): Observable<CreatedId> {
     return this.http.post<CreatedId>(this.baseUrl, request);
@@ -38,5 +52,58 @@ export class SchemaService {
       headers: { Accept: RdfMediaType.turtle },
       responseType: 'text',
     });
+  }
+
+  /**
+   * Fetches the schema family's currently open draft — its JSON summary, then (only once that
+   * succeeds) its raw SHACL document via the same content-negotiation trick as
+   * `getShaclDocument`. `null`, not an error, if no draft is currently open — that's this
+   * family's normal "nothing to edit yet" state, not a failure.
+   */
+  getDraft(schemaId: string): Observable<OpenDraft | null> {
+    const draftUrl = `${this.baseUrl}/${schemaId}/draft`;
+    return this.http.get<DraftSummary>(draftUrl).pipe(
+      switchMap((summary) =>
+        this.http
+          .get(draftUrl, { headers: { Accept: RdfMediaType.turtle }, responseType: 'text' })
+          .pipe(map((shaclDocument) => ({ summary, shaclDocument }))),
+      ),
+      catchError((error: HttpErrorResponse) =>
+        error.status === 404 ? of(null) : throwError(() => error),
+      ),
+    );
+  }
+
+  /** Opens a new draft for an existing, currently draft-less schema family. */
+  createDraft(schemaId: string, request: DraftRequest): Observable<null> {
+    return this.http.post<null>(`${this.baseUrl}/${schemaId}/draft`, request);
+  }
+
+  /** Saves changes to the schema family's currently open draft. */
+  updateDraft(schemaId: string, request: DraftRequest): Observable<null> {
+    return this.http.put<null>(`${this.baseUrl}/${schemaId}/draft`, request);
+  }
+
+  /** Discards the schema family's currently open draft without releasing it. */
+  deleteDraft(schemaId: string): Observable<null> {
+    return this.http.delete<null>(`${this.baseUrl}/${schemaId}/draft`);
+  }
+
+  listVersions(schemaId: string): Observable<VersionSummary[]> {
+    return this.http.get<VersionSummary[]>(`${this.baseUrl}/${schemaId}/versions`);
+  }
+
+  /**
+   * Read-only preview: which of this family's resources (pinned to its current-latest version)
+   * would stop conforming if the open draft were released right now. Nothing persisted, no
+   * effect on release itself.
+   */
+  getCompatibility(schemaId: string): Observable<CompatibilityReport> {
+    return this.http.get<CompatibilityReport>(`${this.baseUrl}/${schemaId}/draft/compatibility`);
+  }
+
+  /** Releases the schema family's open draft as a new immutable version. */
+  releaseVersion(schemaId: string, request: ReleaseRequest): Observable<ReleasedVersion> {
+    return this.http.post<ReleasedVersion>(`${this.baseUrl}/${schemaId}/versions`, request);
   }
 }

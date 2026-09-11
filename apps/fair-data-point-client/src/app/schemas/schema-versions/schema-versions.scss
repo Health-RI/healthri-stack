@@ -1,0 +1,42 @@
+.schema-versions__badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  background: #eef;
+  color: #335;
+  font-size: 0.75rem;
+}
+
+.schema-versions__field {
+  display: block;
+  max-width: 20rem;
+  margin-bottom: 0.75rem;
+
+  input[type='text'] {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+}
+
+.schema-versions__compatibility {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #f7f7f7;
+
+  ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+  }
+}
+
+.schema-versions__warning {
+  color: #7a1f1f;
+  font-weight: bold;
+}

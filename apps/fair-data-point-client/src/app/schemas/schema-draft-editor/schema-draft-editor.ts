@@ -1,0 +1,128 @@
+import type { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { isApiErrorBody } from '../../core/api-error.model';
+import { ErrorBanner } from '../../shared/error-banner/error-banner';
+import type { DraftRequest } from '../schema-draft.model';
+import { SchemaService } from '../schema.service';
+
+@Component({
+  selector: 'fdp-schema-draft-editor',
+  imports: [RouterLink, ErrorBanner],
+  templateUrl: './schema-draft-editor.html',
+  styleUrl: './schema-draft-editor.scss',
+})
+export class SchemaDraftEditor {
+  // Bound from the `:schemaId` route param via `withComponentInputBinding()`.
+  readonly schemaId = input.required<string>();
+
+  private readonly schemaService = inject(SchemaService);
+
+  protected readonly existingDraft = rxResource({
+    params: () => ({ schemaId: this.schemaId() }),
+    stream: ({ params }) => this.schemaService.getDraft(params.schemaId),
+  });
+
+  // Only currently-released schemas are valid `extend_schema_ids` targets server-side (see
+  // `schema_composition::resolve_current_extends`) — same list `schema-editor` uses.
+  protected readonly existingSchemas = rxResource({
+    stream: () => this.schemaService.list(),
+  });
+
+  // `existingDraft.value()` is `null` (a real, settled value — no draft open) or the draft once
+  // loaded; template branches check `.error()`/`.isLoading()` first rather than truthy-gating on
+  // `.value()` itself, since `null` is a legitimate resolved value here (see schema-detail.html's
+  // identical note on why an empty-but-loaded value must not be read as "still loading").
+  protected readonly isEditMode = computed(() => {
+    const value = this.existingDraft.value();
+    return value !== undefined && value !== null;
+  });
+
+  // Prefills once from the loaded draft (or stays at its create-mode default), then stays
+  // writable for the user's own edits — same `linkedSignal` pattern as `ResourceEditor.turtleText`.
+  protected readonly label = linkedSignal(() => this.existingDraft.value()?.summary.label ?? '');
+  protected readonly shaclDocument = linkedSignal(
+    () => this.existingDraft.value()?.shaclDocument ?? '',
+  );
+  protected readonly abstractSchema = linkedSignal(
+    () => this.existingDraft.value()?.summary.abstract_schema ?? false,
+  );
+  protected readonly extendSchemaIds = linkedSignal(
+    () => this.existingDraft.value()?.summary.extend_schema_ids ?? [],
+  );
+
+  protected readonly isSubmitting = signal(false);
+  protected readonly isDeleting = signal(false);
+  protected readonly submitError = signal<string | null>(null);
+
+  protected onLabelInput(event: Event): void {
+    this.label.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onShaclDocumentInput(event: Event): void {
+    this.shaclDocument.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected onAbstractSchemaChange(event: Event): void {
+    this.abstractSchema.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected onExtendSchemaIdsChange(event: Event): void {
+    const { selectedOptions } = event.target as HTMLSelectElement;
+    this.extendSchemaIds.set(Array.from(selectedOptions, (option) => option.value));
+  }
+
+  protected submit(): void {
+    this.submitError.set(null);
+
+    const label = this.label().trim();
+    const shaclDocument = this.shaclDocument().trim();
+    if (label.length === 0 || shaclDocument.length === 0) {
+      this.submitError.set('Enter both a label and a SHACL document before submitting.');
+      return;
+    }
+
+    const request: DraftRequest = {
+      label,
+      shacl_document: shaclDocument,
+      abstract_schema: this.abstractSchema(),
+      extend_schema_ids: this.extendSchemaIds(),
+    };
+
+    this.isSubmitting.set(true);
+    const save$ = this.isEditMode()
+      ? this.schemaService.updateDraft(this.schemaId(), request)
+      : this.schemaService.createDraft(this.schemaId(), request);
+
+    save$.subscribe({
+      next: () => {
+        this.isSubmitting.set(false);
+        this.existingDraft.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isSubmitting.set(false);
+        // Same plain `AppError` shape as schema creation (milestone 4) — no `ValidationReport`
+        // path here.
+        this.submitError.set(
+          isApiErrorBody(error.error) ? error.error.error : 'Unable to save this draft.',
+        );
+      },
+    });
+  }
+
+  protected deleteDraft(): void {
+    this.submitError.set(null);
+    this.isDeleting.set(true);
+    this.schemaService.deleteDraft(this.schemaId()).subscribe({
+      next: () => {
+        this.isDeleting.set(false);
+        this.existingDraft.reload();
+      },
+      error: () => {
+        this.isDeleting.set(false);
+        this.submitError.set('Unable to delete this draft.');
+      },
+    });
+  }
+}

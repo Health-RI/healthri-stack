@@ -1,7 +1,7 @@
 import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { isApiErrorBody } from '../../core/api-error.model';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { SchemaService } from '../schema.service';
@@ -14,6 +14,7 @@ import { SchemaService } from '../schema.service';
 })
 export class SchemaEditor {
   private readonly schemaService = inject(SchemaService);
+  private readonly router = inject(Router);
 
   // Only currently-released schemas are valid `extend_schema_ids` targets server-side (see
   // `schema_composition::resolve_current_extends`), which is exactly what this list already is.
@@ -28,7 +29,6 @@ export class SchemaEditor {
 
   protected readonly isSubmitting = signal(false);
   protected readonly submitError = signal<string | null>(null);
-  protected readonly createdSchemaId = signal<string | null>(null);
 
   protected onLabelInput(event: Event): void {
     this.label.set((event.target as HTMLInputElement).value);
@@ -68,7 +68,7 @@ export class SchemaEditor {
       .subscribe({
         next: ({ id }) => {
           this.isSubmitting.set(false);
-          this.createdSchemaId.set(id);
+          void this.router.navigate(['/schemas', id, 'draft']);
         },
         error: (error: HttpErrorResponse) => {
           this.isSubmitting.set(false);

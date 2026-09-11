@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { SchemaEditor } from './schema-editor';
 
@@ -56,8 +56,9 @@ describe('SchemaEditor', () => {
     return fixture;
   }
 
-  it('creates a schema draft and shows a success message instead of navigating', async () => {
+  it('creates a schema draft and navigates to its draft editor', async () => {
     const fixture = await createComponentWithExistingSchemas();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     fillLabel(fixture, 'My Schema');
     fillShaclDocument(fixture, '@prefix sh: <http://www.w3.org/ns/shacl#> . [] a sh:NodeShape .');
@@ -72,15 +73,11 @@ describe('SchemaEditor', () => {
       abstract_schema: false,
       extend_schema_ids: [],
     });
-    request.flush(
-      { id: 'new-schema-id' },
-      { status: 201, statusText: 'Created' },
-    );
+    request.flush({ id: 'new-schema-id' }, { status: 201, statusText: 'Created' });
 
     await fixture.whenStable();
-    fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('new-schema-id');
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', 'new-schema-id', 'draft']);
   });
 
   it('rejects an empty submission client-side, without any request', async () => {

@@ -7,49 +7,38 @@
 
   <h1>Create schema</h1>
 
-  @if (createdSchemaId(); as id) {
-    <p class="schema-editor__success" role="status">
-      Schema draft created (id: <code>{{ id }}</code>). It hasn't been released as a version yet,
-      so it won't appear in the schema list until that happens.
-    </p>
-  } @else {
-    @if (submitError(); as message) {
-      <fdp-error-banner [message]="message" />
-    }
-
-    <label class="schema-editor__field">
-      Label
-      <input type="text" [value]="label()" (input)="onLabelInput($event)" />
-    </label>
-
-    <label class="schema-editor__field schema-editor__field--checkbox">
-      <input
-        type="checkbox"
-        [checked]="abstractSchema()"
-        (change)="onAbstractSchemaChange($event)"
-      />
-      Abstract schema
-    </label>
-
-    <label class="schema-editor__field">
-      Extends
-      <select multiple (change)="onExtendSchemaIdsChange($event)">
-        @for (schema of availableSchemas; track schema.id) {
-          <option [value]="schema.id">{{ schema.label }} ({{ schema.version }})</option>
-        }
-      </select>
-    </label>
-
-    <label class="schema-editor__field">
-      SHACL document
-      <textarea
-        class="schema-editor__turtle"
-        rows="20"
-        [value]="shaclDocument()"
-        (input)="onShaclDocumentInput($event)"
-      ></textarea>
-    </label>
-
-    <button type="button" [disabled]="isSubmitting()" (click)="submit()">Create</button>
+  @if (submitError(); as message) {
+    <fdp-error-banner [message]="message" />
   }
+
+  <label class="schema-editor__field">
+    Label
+    <input type="text" [value]="label()" (input)="onLabelInput($event)" />
+  </label>
+
+  <label class="schema-editor__field schema-editor__field--checkbox">
+    <input type="checkbox" [checked]="abstractSchema()" (change)="onAbstractSchemaChange($event)" />
+    Abstract schema
+  </label>
+
+  <label class="schema-editor__field">
+    Extends
+    <select multiple (change)="onExtendSchemaIdsChange($event)">
+      @for (schema of availableSchemas; track schema.id) {
+        <option [value]="schema.id">{{ schema.label }} ({{ schema.version }})</option>
+      }
+    </select>
+  </label>
+
+  <label class="schema-editor__field">
+    SHACL document
+    <textarea
+      class="schema-editor__turtle"
+      rows="20"
+      [value]="shaclDocument()"
+      (input)="onShaclDocumentInput($event)"
+    ></textarea>
+  </label>
+
+  <button type="button" [disabled]="isSubmitting()" (click)="submit()">Create</button>
 }
