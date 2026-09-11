@@ -51,11 +51,20 @@ export class ResourceEditor {
   }
 
   protected submit(): void {
-    this.isSubmitting.set(true);
     this.validationReport.set(null);
     this.submitError.set(null);
 
     const turtle = this.turtleText();
+    // Empty (or whitespace-only) Turtle has zero triples, so it vacuously satisfies any SHACL
+    // shape - the server has nothing to check it against, not "nothing wrong with it". Caught
+    // here rather than relying on that, since the alternative is a resource stored with no
+    // actual content and no way to tell that apart from "still loading" without this guard.
+    if (turtle.trim().length === 0) {
+      this.submitError.set('Enter some Turtle before submitting.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
     const existingId = this.id();
 
     if (existingId !== undefined) {

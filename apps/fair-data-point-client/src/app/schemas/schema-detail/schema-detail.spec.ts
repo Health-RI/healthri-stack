@@ -54,6 +54,35 @@ describe('SchemaDetail', () => {
     expect(compiled.textContent).toContain('sh:');
   });
 
+  it('renders an empty SHACL document instead of hanging on "Loading SHACL shape…"', async () => {
+    const fixture = TestBed.createComponent(SchemaDetail);
+    fixture.componentRef.setInput('id', schemaId);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((request) => request.url === schemaUrl && !request.headers.has('Accept'))
+      .flush({
+        id: schemaId,
+        label: 'Dataset',
+        version: '1.0.0',
+        target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
+        abstract_schema: false,
+        created_at: '2026-01-01T00:00:00Z',
+      });
+    httpMock
+      .expectOne(
+        (request) => request.url === schemaUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+      )
+      .flush('');
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('Loading SHACL shape');
+    expect(compiled.querySelector('pre')).toBeTruthy();
+  });
+
   it('shows an error banner when the summary request fails', async () => {
     const fixture = TestBed.createComponent(SchemaDetail);
     fixture.componentRef.setInput('id', schemaId);

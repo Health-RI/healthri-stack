@@ -61,6 +61,22 @@ describe('ResourceEditor', () => {
     ]);
   });
 
+  it('rejects an empty submission client-side, without any request', async () => {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    setTurtle(fixture, '   ');
+    fixture.detectChanges();
+    click(fixture);
+    fixture.detectChanges();
+
+    httpMock.expectNone(submitUrl);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Enter some Turtle before submitting.',
+    );
+  });
+
   it('renders a 422 validation report inline instead of navigating', async () => {
     const fixture = TestBed.createComponent(ResourceEditor);
     fixture.componentRef.setInput('schemaId', schemaId);

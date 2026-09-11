@@ -32,9 +32,11 @@
   <h2>SHACL shape</h2>
   @if (shaclDocument.error()) {
     <p>Unable to load the SHACL shape.</p>
-  } @else if (shaclDocument.value(); as document) {
-    <pre class="schema-detail__turtle">{{ document }}</pre>
-  } @else {
+  } @else if (shaclDocument.isLoading()) {
     <p>Loading SHACL shape…</p>
+  } @else {
+    <!-- Not "value(); as document" - see resource-detail.html's identical fix for why an
+         empty-but-loaded string must not be read as "still loading". -->
+    <pre class="schema-detail__turtle">{{ shaclDocument.value() }}</pre>
   }
 }

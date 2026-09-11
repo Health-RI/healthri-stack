@@ -70,6 +70,29 @@ describe('ResourceDetail', () => {
     expect(compiled.textContent).toContain('dcat#Dataset');
   });
 
+  it('renders an empty RDF document instead of hanging on "Loading RDF document…"', async () => {
+    const fixture = TestBed.createComponent(ResourceDetail);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.componentRef.setInput('id', resourceId);
+    fixture.detectChanges();
+
+    flushSummary();
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+      )
+      .flush('');
+    flushMe('someone-else');
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('Loading RDF document');
+    expect(compiled.querySelector('pre')).toBeTruthy();
+  });
+
   it('shows an Edit link for the resource owner', async () => {
     const fixture = TestBed.createComponent(ResourceDetail);
     fixture.componentRef.setInput('schemaId', schemaId);

@@ -26,9 +26,14 @@
   <h2>RDF document</h2>
   @if (rdfDocument.error()) {
     <p>Unable to load the RDF document.</p>
-  } @else if (rdfDocument.value(); as document) {
-    <pre class="resource-detail__turtle">{{ document }}</pre>
-  } @else {
+  } @else if (rdfDocument.isLoading()) {
     <p>Loading RDF document…</p>
+  } @else {
+    <!-- Not "value(); as document" - an empty-but-successfully-loaded document is a valid,
+         real state (e.g. a resource submitted with no content), and an empty string is falsy,
+         which would otherwise misread as "still loading" forever. isLoading()/error() above
+         already establish loading has finished without error, so value() is safe to read
+         directly here regardless of what it is. -->
+    <pre class="resource-detail__turtle">{{ rdfDocument.value() }}</pre>
   }
 }
