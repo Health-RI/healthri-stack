@@ -1,6 +1,6 @@
 ---
 name: e2e-playwright-testing
-description: How e2e tests are set up for the Angular client apps in this repo (Playwright, Nx-integrated, real Keycloak login), and how to interactively drive a running app as Claude via the Playwright MCP server. Use when adding e2e coverage to a client app or when asked to test the UI live.
+description: How e2e tests are set up for the Angular client apps in this repo (Playwright, Nx-integrated, real Keycloak login), and how to interactively drive a running app as Claude via the Playwright MCP server. E2E coverage ships with every new route/page/user-visible flow as a standard part of that change, not only when explicitly asked - use this skill whenever building one, and also when asked to test the UI live.
 ---
 
 # E2E testing in this monorepo
@@ -9,6 +9,28 @@ Every `apps/<name>-client` has Playwright wired in directly (not a separate `<na
 Nx project — `@nx/playwright/plugin` infers an `e2e` target from the presence of
 `playwright.config.mts` in the app's own root, which is the current Nx convention). Tests live
 under that app's `e2e/` directory, separate from the Jest unit specs under `src/`.
+
+**This is inherent to shipping a feature, not a follow-up task someone has to separately ask
+for** (see AGENTS.md's "E2E coverage ships with the feature" note) — a change that adds a new
+route, page, or user-visible flow isn't done until there's a spec here exercising it, same as
+it isn't done without unit tests. Two real bugs (`dcat::rdf_response`'s and
+`fair-data-point-server`'s `sparql.rs`'s content-negotiation, both about a browser's default
+`Accept` header behaving differently from anything a unit test or `curl` sends) only ever
+surfaced in a real Playwright browser session — that's not a coincidence, it's the reason this
+matters more here than "more tests are generally good."
+
+**Arranging fixture data when there's no UI to create it through yet.** A read-only page (a
+list, a detail view) often ships before the UI that would create its own data. Don't skip
+coverage for that reason, and don't rely on incidentally-present data from `seed-data` or
+another test either — arrange the fixture directly against the real API instead, the same way
+`fair-data-point-client/e2e/support/api-client.ts` does: fetch a token via the password grant
+(same flow as this doc's own "Local Keycloak" note below), then `POST` whatever the test needs
+directly. Give arranged data a value unique to that test run (e.g. a label or subject IRI
+suffixed with `Date.now()`) and assert by searching for it specifically — never assume a list
+is otherwise empty, since other tests' and `seed-data`'s fixtures persist in the same database
+across runs. Verify this holds by running the suite twice in a row before considering the spec
+done; a test that only passes against a freshly-emptied database will fail intermittently in
+practice.
 
 ## Prerequisites
 

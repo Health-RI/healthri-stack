@@ -112,6 +112,9 @@ yet — `search-page` owns its own textarea directly.
 - [x] Verified live via Playwright against the real server for all three result shapes (SELECT,
       ASK, CONSTRUCT) — not just the unit tests, given how the last content-negotiation bug
       only surfaced in a real browser.
+- [x] `e2e/search.spec.ts`: all three result shapes plus the empty-results case, checked into
+      the suite (not just manually driven) — see AGENTS.md's "E2E coverage ships with the
+      feature" note for why this is standard from here on, not an opt-in extra.
 
 ## Milestone 6 — draft/version lifecycle (admin)
 

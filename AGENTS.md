@@ -133,6 +133,18 @@ target still runs `cargo clippy -- -D warnings`, so in practice _every_ clippy d
 comment, never silently ignored. The same rule applies to `eslint-disable` comments: always
 give a reason.
 
+**E2E coverage ships with the feature, not after it, as a separately-requested extra.** A
+change that adds a new route, page, or user-visible flow to an `apps/*-client` app isn't done
+until `apps/<name>-client/e2e/` has a Playwright spec exercising it — see the
+`e2e-playwright-testing` skill for the how-to (fixture setup via the API rather than the UI when
+there's no UI yet to create it through, the auth-session-reuse pattern, etc.). Treat this the
+same as the unit tests already expected alongside any new component: build it in the same
+change, don't wait to be asked. This isn't hypothetical caution — `dcat::rdf_response` and
+`fair-data-point-server`'s `sparql.rs` (see their own doc comments) each shipped a real content-
+negotiation bug that every unit test and hand-written `curl` check missed, and only a real
+Playwright browser session caught: a browser's default `Accept` header behaves differently from
+anything a test double or `curl` sends by default.
+
 **Security tooling that actually runs, not just aspirational docs.** `deny.toml` configures
 `cargo-deny` with an explicit _allow-list_ of OSS licenses (not a deny-list — anything not
 listed fails closed) and RustSec advisory scanning; run `cargo deny check` before adding any
