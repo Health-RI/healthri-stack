@@ -69,13 +69,80 @@ fn run_query(state: &AppState, query: &str, headers: &HeaderMap) -> Result<Respo
     Ok(([(CONTENT_TYPE, outcome.content_type)], outcome.body).into_response())
 }
 
-/// Splits the `Accept` header into an ordered list of media types, most preferred first. This
-/// is a simple first-listed-first-matched preference order, not full RFC 9110 quality-value
-/// negotiation — good enough for the common case of a client sending one explicit type or `*/*`.
+/// SPARQL 1.1 tabular results formats — the other half of this endpoint's negotiable media
+/// types, alongside the RDF graph formats `dcat::rdf_response::RDF_MEDIA_TYPES` already lists
+/// (a query can return either shape, depending on whether it's SELECT/ASK or
+/// CONSTRUCT/DESCRIBE, so both need to be recognized here).
+const SPARQL_RESULTS_MEDIA_TYPES: &[&str] = &[
+    "application/sparql-results+json",
+    "application/sparql-results+xml",
+    "text/csv",
+    "text/tab-separated-values",
+];
+
+/// Splits the `Accept` header into an ordered list of media types, most preferred first,
+/// keeping only entries this endpoint actually negotiates (see [`SPARQL_RESULTS_MEDIA_TYPES`]
+/// and `dcat::rdf_response::RDF_MEDIA_TYPES`) — matched as an *allowlist*, not "pass everything
+/// through". An earlier version of this function did exactly that, which broke on a real
+/// browser: a plain `fetch()`/XHR call with no explicit `Accept` header gets Chrome's default
+/// `Accept: application/json, text/plain, */*`, and `sparesults::QueryResultsFormat::from_media_type`
+/// treats bare `text/plain` as a legacy alias for CSV — so that default header silently
+/// negotiated CSV instead of the JSON a client expecting `application/sparql-results+json`
+/// would get. Same failure mode `dcat::rdf_response::accepted_rdf_media_types` had (see its own
+/// doc comment) — found there via a live Playwright browser session, fixed here proactively
+/// before `fair-data-point-client`'s SPARQL search UI could hit it too. This is a simple
+/// first-listed-first-matched preference order, not full RFC 9110 quality-value negotiation.
 fn accepted_media_types(headers: &HeaderMap) -> Vec<&str> {
     headers
         .get(ACCEPT)
         .and_then(|value| value.to_str().ok())
-        .map(|value| value.split(',').map(str::trim).collect())
+        .map(|value| {
+            value
+                .split(',')
+                .map(str::trim)
+                .filter(|media_type| {
+                    let base = media_type.split(';').next().unwrap_or("").trim();
+                    SPARQL_RESULTS_MEDIA_TYPES
+                        .iter()
+                        .chain(dcat::rdf_response::RDF_MEDIA_TYPES)
+                        .any(|candidate| base.eq_ignore_ascii_case(candidate))
+                })
+                .collect()
+        })
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::accepted_media_types;
+    use axum::http::HeaderMap;
+    use axum::http::header::ACCEPT;
+
+    fn headers_with_accept(value: &str) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        headers.insert(ACCEPT, value.parse().expect("valid header value"));
+        headers
+    }
+
+    #[test]
+    fn excludes_a_browsers_default_accept_header() {
+        let headers = headers_with_accept("application/json, text/plain, */*");
+        assert!(accepted_media_types(&headers).is_empty());
+    }
+
+    #[test]
+    fn keeps_an_explicit_sparql_results_json_request() {
+        let headers = headers_with_accept("application/sparql-results+json");
+        assert_eq!(
+            accepted_media_types(&headers),
+            vec!["application/sparql-results+json"]
+        );
+    }
+
+    #[test]
+    fn keeps_an_rdf_graph_format_request_for_construct_describe_queries() {
+        let headers = headers_with_accept("text/turtle");
+        assert_eq!(accepted_media_types(&headers), vec!["text/turtle"]);
+    }
 }

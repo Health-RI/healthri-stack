@@ -1,0 +1,52 @@
+<h1>SPARQL search</h1>
+
+<div class="search-page__form">
+  <textarea
+    class="search-page__query"
+    rows="10"
+    [value]="queryText()"
+    (input)="onQueryInput($event)"
+  ></textarea>
+  <button type="button" [disabled]="rawResult.isLoading()" (click)="runQuery()">
+    Run query
+  </button>
+</div>
+
+@if (rawResult.error()) {
+  <fdp-error-banner message="Unable to run this SPARQL query." />
+} @else if (rawResult.isLoading()) {
+  <p>Running query…</p>
+} @else if (parsed(); as result) {
+  @switch (result.kind) {
+    @case ('bindings') {
+      @if (result.bindings.length === 0) {
+        <p>No results.</p>
+      } @else {
+        <table class="search-page__results">
+          <thead>
+            <tr>
+              @for (variable of result.vars; track variable) {
+                <th>{{ variable }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of result.bindings; track $index) {
+              <tr>
+                @for (variable of result.vars; track variable) {
+                  <td>{{ row[variable]?.value }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+    @case ('boolean') {
+      <p>Result: {{ result.value }}</p>
+    }
+    @case ('raw') {
+      <pre class="search-page__raw">{{ result.text }}</pre>
+    }
+  }
+}

@@ -11,19 +11,26 @@ use axum::http::header::{ACCEPT, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 
-/// The concrete RDF media types [`shacl_validation::negotiate_rdf`] actually offers. Matched as
-/// an *allowlist*, not "everything except `application/json`" — an earlier version of this
-/// function excluded only the literal `application/json` entry and treated every other listed
-/// type as an affirmative request for RDF, which broke on a real browser: a plain `fetch()`/XHR
-/// call that sets no explicit `Accept` header (every "give me the JSON summary" call this
-/// server's own Angular clients make) gets Chrome's default `Accept: application/json,
-/// text/plain, */*` — and `oxrdfio::RdfFormat::from_media_type` treats bare `text/plain` as a
-/// legacy alias for N-Triples, so that default header silently negotiated N-Triples RDF instead
-/// of falling back to JSON. Caught via a live Playwright browser session, not curl or a
-/// hand-written unit test — neither sends a real browser's default `Accept` header. An allowlist
-/// of the formats we actually document supporting isn't vulnerable to a library alias like that
-/// one resurfacing the same failure mode for some other generic-sounding media type later.
-const RDF_MEDIA_TYPES: &[&str] = &[
+/// The concrete RDF media types [`shacl_validation::negotiate_rdf`] actually offers, matched as
+/// an allowlist rather than "everything except `application/json`".
+///
+/// An earlier version of this excluded only the literal `application/json` entry and treated
+/// every other listed type as an affirmative request for RDF, which broke on a real browser: a
+/// plain `fetch()`/XHR call that sets no explicit `Accept` header (every "give me the JSON
+/// summary" call this server's own Angular clients make) gets Chrome's default `Accept:
+/// application/json, text/plain, */*` — and `oxrdfio::RdfFormat::from_media_type` treats bare
+/// `text/plain` as a legacy alias for N-Triples, so that default header silently negotiated
+/// N-Triples RDF instead of falling back to JSON. Caught via a live Playwright browser session,
+/// not curl or a hand-written unit test — neither sends a real browser's default `Accept`
+/// header. An allowlist of the formats we actually document supporting isn't vulnerable to a
+/// library alias like that one resurfacing the same failure mode for some other
+/// generic-sounding media type later.
+///
+/// `pub` so `fair-data-point-server`'s `sparql.rs` can fold this list into its own allowlist —
+/// `sparesults::QueryResultsFormat::from_media_type` has the identical `text/plain` legacy-alias
+/// trap (to CSV, there), so that endpoint needs the same fix and shouldn't hand-maintain a
+/// second copy of the RDF-format half of its own allowlist.
+pub const RDF_MEDIA_TYPES: &[&str] = &[
     "text/turtle",
     "application/rdf+xml",
     "application/ld+json",

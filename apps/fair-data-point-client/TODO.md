@@ -58,7 +58,9 @@ Still read-only. `GET /metadata-schemas/{id}/resources` (list) and `GET /resourc
       the API in `e2e/support/api-client.ts`, since there's no create-schema/submit-resource UI
       yet to arrange it through) and an unknown-id error banner.
 
-## Milestone 3 — resource submission + edit (raw Turtle textarea)
+## Milestone 3 — resource submission + edit (raw Turtle textarea) — deferred
+
+**Skipped for now**, deliberately, in favor of milestone 5 — not started.
 
 First write path. Deliberately *not* a generated form yet — a plain Turtle textarea plus a
 "Validate & submit" button against `POST /metadata-schemas/{id}/resources` and
@@ -72,7 +74,9 @@ opaque error banner.
 - [ ] Edit gated client-side on `owner_subject === me().sub || 'admin' in me().roles` (the
       server enforces this too via `authorize_edit` — the client check is UX, not security).
 
-## Milestone 4 — schema creation (raw Turtle textarea)
+## Milestone 4 — schema creation (raw Turtle textarea) — deferred
+
+**Skipped for now**, deliberately, in favor of milestone 5 — not started.
 
 Same raw-Turtle-textarea approach, this time for `shacl_document`, plus `label`,
 `abstract_schema`, and `extend_schema_ids` (a multi-select over the existing schema list from
@@ -80,13 +84,34 @@ milestone 1). `POST /metadata-schemas`.
 
 - [ ] `schemas/schema-editor` (create only for now — draft *editing* is milestone 6).
 
-## Milestone 5 — SPARQL search
+## Milestone 5 — SPARQL search ✅
 
-`GET`/`POST /search/sparql`. A single query textarea (can reuse the plain-textarea component
-built for milestones 3–4) and a results view. Much simpler than the reference client's
-segmented/fixed-prefix SPARQL editor — no saved-query concept exists server-side to preserve.
+Built ahead of milestones 3/4 (deferred above) at explicit request. `GET /search/sparql` — a
+single query textarea and a results view, much simpler than the reference client's
+segmented/fixed-prefix SPARQL editor since no saved-query concept exists server-side to
+preserve. No "plain-textarea component" to share with 3/4 after all, since those don't exist
+yet — `search-page` owns its own textarea directly.
 
-- [ ] `search/search.service.ts` + `search/search-page`.
+- [x] `core/sparql-media-type.ts`: the `Accept: application/sparql-results+json` constant —
+      **always sent explicitly**, never left to a browser's default `Accept` header. Along the
+      way, found and fixed the exact same content-negotiation bug this session already hit once
+      in `dcat::rdf_response` (see `REFERENCE-FDP-COMPARISON.md`'s neighbor, or just
+      `apps/fair-data-point-server/src/sparql.rs`'s own doc comment): its
+      `accepted_media_types` had zero filtering, and `sparesults::QueryResultsFormat::from_media_type`
+      treats bare `text/plain` — part of Chrome's default `Accept` header — as a legacy alias
+      for CSV. Fixed with the same allowlist approach, sharing `dcat::rdf_response::RDF_MEDIA_TYPES`
+      (now `pub`) for the RDF-graph half of its own allowlist rather than duplicating it.
+- [x] `search/sparql-result.model.ts`: interprets a response as SELECT bindings, an ASK
+      boolean, or — if it isn't JSON at all — falls back to displaying it as raw text (a
+      CONSTRUCT/DESCRIBE query's RDF graph response, not a results-JSON body). Pure function,
+      unit-tested directly with no HTTP mocking needed.
+- [x] `search/search.service.ts` + `search/search-page`: a signal-driven `rxResource` keyed on
+      a fresh object per submit (not the query string itself) so re-running an unchanged query
+      still retriggers a request.
+- [x] Route `/search`, guarded, linked from the header nav.
+- [x] Verified live via Playwright against the real server for all three result shapes (SELECT,
+      ASK, CONSTRUCT) — not just the unit tests, given how the last content-negotiation bug
+      only surfaced in a real browser.
 
 ## Milestone 6 — draft/version lifecycle (admin)
 
