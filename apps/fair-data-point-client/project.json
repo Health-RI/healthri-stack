@@ -84,6 +84,15 @@
         "staticFilePath": "dist/apps/fair-data-point-client/browser",
         "spa": true
       }
+    },
+    "generate-types": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec openapi-typescript apps/fair-data-point-server/openapi.json -o apps/fair-data-point-client/src/app/core/api-types.ts",
+        "cwd": "{workspaceRoot}"
+      },
+      "dependsOn": ["fair-data-point-server:generate-openapi"],
+      "outputs": ["{projectRoot}/src/app/core/api-types.ts"]
     }
   }
 }

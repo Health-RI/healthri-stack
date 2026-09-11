@@ -17,6 +17,7 @@ use shacl::ir::IRSchema;
 use shacl::validator::ShaclValidationMode;
 use shacl::validator::processor::{GraphValidation, ShaclProcessor};
 use shacl::validator::store::{Graph, ShaclDataManager};
+use utoipa::ToSchema;
 
 const SH_TARGET_CLASS: &str = "http://www.w3.org/ns/shacl#targetClass";
 
@@ -33,14 +34,14 @@ pub enum ShaclError {
     InvalidRdf(String),
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct Violation {
     pub focus_node: String,
     pub result_path: Option<String>,
     pub message: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ValidationReport {
     pub conforms: bool,
     pub violations: Vec<Violation>,

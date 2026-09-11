@@ -5,9 +5,11 @@ use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use shacl_validation::ShaclValidator;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::dto::CreatedId;
 use crate::error::AppError;
 use crate::schema_composition;
 use dcat::rdf_response;
@@ -23,7 +25,7 @@ struct MetadataSchemaRow {
     created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct MetadataSchemaSummary {
     id: Uuid,
     label: String,
@@ -51,7 +53,7 @@ const LATEST_VERSION_JOIN: &str = "SELECT ms.id, msv.label, msv.version, msv.sha
      FROM metadata_schemas ms \
      JOIN metadata_schema_versions msv ON msv.schema_id = ms.id AND msv.latest";
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateMetadataSchemaRequest {
     label: String,
     shacl_document: String,
@@ -65,6 +67,13 @@ pub struct CreateMetadataSchemaRequest {
 /// server, this takes a JSON body rather than a raw-Turtle body plus query params — there are now
 /// more structured fields than a single label, and the reference implementation's own equivalent
 /// endpoint is JSON-in too.
+#[utoipa::path(
+    post,
+    path = "/metadata-schemas",
+    operation_id = "create_metadata_schema",
+    request_body = CreateMetadataSchemaRequest,
+    responses((status = StatusCode::CREATED, body = CreatedId))
+)]
 pub async fn create(
     State(state): State<AppState>,
     Json(request): Json<CreateMetadataSchemaRequest>,
@@ -98,12 +107,15 @@ pub async fn create(
     .await?;
     tx.commit().await?;
 
-    Ok((
-        StatusCode::CREATED,
-        Json(serde_json::json!({ "id": schema_id })),
-    ))
+    Ok((StatusCode::CREATED, Json(CreatedId { id: schema_id })))
 }
 
+#[utoipa::path(
+    get,
+    path = "/metadata-schemas",
+    operation_id = "list_metadata_schemas",
+    responses((status = StatusCode::OK, body = Vec<MetadataSchemaSummary>))
+)]
 pub async fn list(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<MetadataSchemaSummary>>, AppError> {
@@ -114,6 +126,12 @@ pub async fn list(
     Ok(Json(rows.iter().map(MetadataSchemaSummary::from).collect()))
 }
 
+#[utoipa::path(
+    get,
+    path = "/metadata-schemas/{id}",
+    operation_id = "get_metadata_schema",
+    responses((status = StatusCode::OK, body = MetadataSchemaSummary, content_type = "application/json"))
+)]
 pub async fn get_one(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,

@@ -87,6 +87,15 @@
         "staticFilePath": "dist/apps/catalog-client/browser",
         "spa": true
       }
+    },
+    "generate-types": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec openapi-typescript apps/catalog-server/openapi.json -o apps/catalog-client/src/app/core/api-types.ts",
+        "cwd": "{workspaceRoot}"
+      },
+      "dependsOn": ["catalog-server:generate-openapi"],
+      "outputs": ["{projectRoot}/src/app/core/api-types.ts"]
     }
   }
 }

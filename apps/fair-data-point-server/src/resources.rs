@@ -7,9 +7,11 @@ use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use shacl_validation::ShaclValidator;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::dto::CreatedId;
 use crate::error::AppError;
 use crate::rdf_index;
 use crate::schema_composition;
@@ -25,7 +27,7 @@ struct ResourceRow {
     created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ResourceSummary {
     id: Uuid,
     metadata_schema_version_id: Uuid,
@@ -65,6 +67,16 @@ fn authorize_edit(principal: &Principal, resource: &ResourceRow) -> Result<(), A
     }
 }
 
+#[utoipa::path(
+    post,
+    path = "/metadata-schemas/{schema_id}/resources",
+    operation_id = "submit_resource",
+    request_body(content = String, content_type = "text/turtle"),
+    responses(
+        (status = StatusCode::CREATED, body = CreatedId),
+        (status = StatusCode::UNPROCESSABLE_ENTITY, body = shacl_validation::ValidationReport),
+    )
+)]
 pub async fn submit(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
@@ -105,9 +117,19 @@ pub async fn submit(
     }
     tx.commit().await?;
 
-    Ok((StatusCode::CREATED, Json(serde_json::json!({ "id": id }))).into_response())
+    Ok((StatusCode::CREATED, Json(CreatedId { id })).into_response())
 }
 
+#[utoipa::path(
+    put,
+    path = "/resources/{id}",
+    operation_id = "update_resource",
+    request_body(content = String, content_type = "text/turtle"),
+    responses(
+        (status = StatusCode::NO_CONTENT),
+        (status = StatusCode::UNPROCESSABLE_ENTITY, body = shacl_validation::ValidationReport),
+    )
+)]
 pub async fn update(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -164,6 +186,12 @@ pub async fn update(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+#[utoipa::path(
+    get,
+    path = "/metadata-schemas/{schema_id}/resources",
+    operation_id = "list_resources_for_schema",
+    responses((status = StatusCode::OK, body = Vec<ResourceSummary>))
+)]
 pub async fn list_for_schema(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
@@ -179,6 +207,12 @@ pub async fn list_for_schema(
     Ok(Json(rows.iter().map(ResourceSummary::from).collect()))
 }
 
+#[utoipa::path(
+    get,
+    path = "/resources/{id}",
+    operation_id = "get_resource",
+    responses((status = StatusCode::OK, body = ResourceSummary, content_type = "application/json"))
+)]
 pub async fn get_one(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,

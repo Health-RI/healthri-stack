@@ -83,6 +83,14 @@ the Keycloak wiring), use the `angular-keycloak-app` and `rust-axum-sqlx-service
 resolved once in this repo. For e2e testing and interactively driving a running app's UI, use
 the `e2e-playwright-testing` skill.
 
+Every JSON DTO a server sends or accepts is defined once, in Rust — the paired client never
+hand-writes a TypeScript mirror. Each server derives an `OpenAPI` document from its own structs
+and handlers (`utoipa`/`utoipa-axum`) and each client generates its types from that document
+(`openapi-typescript`); see the "Sharing DTOs" section of both the `rust-axum-sqlx-service` and
+`angular-keycloak-app` skills for the full pattern (the `lib.rs`/`main.rs`/`export_openapi`-bin
+split, the `generate-openapi`/`generate-types` Nx targets, and a real Nx caching gotcha already
+hit and fixed once).
+
 ## Engineering philosophy
 
 This repo is deliberately strict, security-first, and privacy-by-design. When in doubt, pick

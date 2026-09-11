@@ -53,6 +53,16 @@
         "command": "cargo fmt -p fair-data-point-server -- --check",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "generate-openapi": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo run -p fair-data-point-server --bin fair-data-point-server-export-openapi -- apps/fair-data-point-server/openapi.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
+      "outputs": ["{projectRoot}/openapi.json"],
+      "cache": true
     }
   }
 }

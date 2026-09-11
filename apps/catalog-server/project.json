@@ -53,6 +53,16 @@
         "command": "cargo fmt -p catalog-server -- --check",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "generate-openapi": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo run -p catalog-server --bin catalog-server-export-openapi -- apps/catalog-server/openapi.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
+      "outputs": ["{projectRoot}/openapi.json"],
+      "cache": true
     }
   }
 }

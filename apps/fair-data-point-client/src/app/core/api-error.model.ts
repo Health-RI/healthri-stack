@@ -1,13 +1,13 @@
+import type { components } from './api-types';
+
 /**
- * Mirrors `AppError`'s JSON shape verbatim (`{ "error": "<message>" }` — see
- * `fair-data-point-server`'s `error.rs`), which every error response from this server uses
- * *except* a resource submission's `422`, which carries a structured `ValidationReport` instead
- * (see `resources/validation-report.model.ts`). Narrowing rather than assuming keeps a caller
- * from rendering garbage as if it were the server's own message.
+ * Every error response from this server uses this shape (`{ "error": "<message>" }`, see
+ * `fair-data-point-server`'s `error.rs`), *except* a resource submission's `422`, which carries a
+ * structured `ValidationReport` instead (see `resources/validation-report.model.ts`). Narrowing
+ * rather than assuming keeps a caller from rendering garbage as if it were the server's own
+ * message. Generated from the server's `OpenAPI` document — see `core/api-types.ts`.
  */
-export interface ApiErrorBody {
-  error: string;
-}
+export type ApiErrorBody = components['schemas']['ApiErrorBody'];
 
 export function isApiErrorBody(value: unknown): value is ApiErrorBody {
   return (

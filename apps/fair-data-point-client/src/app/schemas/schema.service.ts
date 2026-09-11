@@ -3,7 +3,7 @@ import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
-import type { CreateMetadataSchemaRequest, MetadataSchemaSummary } from './schema.model';
+import type { CreateMetadataSchemaRequest, CreatedId, MetadataSchemaSummary } from './schema.model';
 
 @Service()
 export class SchemaService {
@@ -24,8 +24,8 @@ export class SchemaService {
    * client-facing draft view yet (that's milestone 6), so the returned id can't be navigated to
    * via `schema-detail` until it's released through `POST .../versions`.
    */
-  create(request: CreateMetadataSchemaRequest): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>(this.baseUrl, request);
+  create(request: CreateMetadataSchemaRequest): Observable<CreatedId> {
+    return this.http.post<CreatedId>(this.baseUrl, request);
   }
 
   /**

@@ -1,7 +1,8 @@
-//! The DCAT-aware layer on top of the generic [`crate::federation`] engine: builds this
-//! instance's one flattened `dcat:Catalog` (RDF, `GET /api/catalog`) and its JSON search view
-//! (`GET /api/search`) from live federated queries against every registered source — never from
-//! locally stored data.
+//! The DCAT-aware layer on top of the generic [`crate::federation`] engine.
+//!
+//! Builds this instance's one flattened `dcat:Catalog` (RDF, `GET /api/catalog`) and its JSON
+//! search view (`GET /api/search`) from live federated queries against every registered source —
+//! never from locally stored data.
 //!
 //! Both endpoints share [`federated_catalog_turtle`], which fans out a per-source CONSTRUCT query
 //! (tagging each dataset with `dct:source` before anything is merged, since that tagging needs to
@@ -22,12 +23,13 @@ use oxigraph::sparql::results::{
 };
 use serde::{Deserialize, Serialize};
 use triple_store::TripleStore;
+use utoipa::{IntoParams, ToSchema};
 
 use crate::AppState;
 use crate::error::AppError;
 use crate::federation::FederationContext;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, IntoParams)]
 pub struct SearchQuery {
     text: Option<String>,
     theme: Option<String>,
@@ -61,7 +63,7 @@ impl CatalogCacheKey {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct DatasetSummary {
     id: String,
     title: String,
@@ -123,6 +125,11 @@ async fn federated_catalog_turtle(
 
 /// `GET /api/catalog` — this node's aggregated, flattened `dcat:Catalog`, RDF content-negotiated
 /// (defaulting to Turtle, same as `fair-data-point-server`'s own resource endpoints).
+///
+/// # Errors
+///
+/// Returns an error if any registered source fails to answer, or if the merged federated result
+/// fails to reserialize into the negotiated RDF format.
 pub async fn get_catalog(
     State(state): State<AppState>,
     Query(query): Query<SearchQuery>,
@@ -136,6 +143,18 @@ pub async fn get_catalog(
 
 /// `GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for
 /// `catalog-client` rather than raw RDF or SPARQL-results JSON.
+///
+/// # Errors
+///
+/// Returns an error if any registered source fails to answer, or if the merged federated result
+/// fails to parse back out as dataset rows.
+#[utoipa::path(
+    get,
+    path = "/search",
+    operation_id = "search_catalog",
+    params(SearchQuery),
+    responses((status = axum::http::StatusCode::OK, body = Vec<DatasetSummary>))
+)]
 pub async fn search(
     State(state): State<AppState>,
     Query(query): Query<SearchQuery>,

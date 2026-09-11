@@ -6,6 +6,7 @@ use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use shacl_validation::ShaclValidator;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
@@ -27,7 +28,7 @@ pub struct DraftRow {
 const DRAFT_COLUMNS: &str = "schema_id, label, shacl_document, abstract_schema, \
      extend_schema_ids, created_at, updated_at";
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 struct DraftSummary {
     schema_id: Uuid,
     label: String,
@@ -58,7 +59,7 @@ pub async fn fetch(state: &AppState, schema_id: Uuid) -> Result<Option<DraftRow>
         .await?)
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct DraftRequest {
     label: String,
     shacl_document: String,
@@ -68,6 +69,12 @@ pub struct DraftRequest {
     extend_schema_ids: Vec<Uuid>,
 }
 
+#[utoipa::path(
+    get,
+    path = "/metadata-schemas/{schema_id}/draft",
+    operation_id = "get_metadata_schema_draft",
+    responses((status = StatusCode::OK, body = DraftSummary, content_type = "application/json"))
+)]
 pub async fn get_one(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
@@ -85,6 +92,13 @@ pub async fn get_one(
 
 /// Opens a new draft for an existing family, to prepare its next version. `409` if one's already
 /// open (a bare `schema_id` primary key on `metadata_schema_drafts` enforces at most one).
+#[utoipa::path(
+    post,
+    path = "/metadata-schemas/{schema_id}/draft",
+    operation_id = "create_metadata_schema_draft",
+    request_body = DraftRequest,
+    responses((status = StatusCode::CREATED))
+)]
 pub async fn create(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
@@ -130,6 +144,13 @@ pub async fn create(
     }
 }
 
+#[utoipa::path(
+    put,
+    path = "/metadata-schemas/{schema_id}/draft",
+    operation_id = "update_metadata_schema_draft",
+    request_body = DraftRequest,
+    responses((status = StatusCode::NO_CONTENT))
+)]
 pub async fn update(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
@@ -161,6 +182,12 @@ pub async fn update(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    delete,
+    path = "/metadata-schemas/{schema_id}/draft",
+    operation_id = "delete_metadata_schema_draft",
+    responses((status = StatusCode::NO_CONTENT))
+)]
 pub async fn delete(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
@@ -175,13 +202,13 @@ pub async fn delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct Regression {
     resource_id: Uuid,
     violations: Vec<shacl_validation::Violation>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct CompatibilityReport {
     checked_against_version_id: Option<Uuid>,
     total_checked: usize,
@@ -197,6 +224,12 @@ pub struct CompatibilityReport {
 /// version only — not resources already stale from an earlier release (a different, existing
 /// concern), and not other families that transitively extend this one (would need a
 /// reverse-dependency index this server doesn't have).
+#[utoipa::path(
+    get,
+    path = "/metadata-schemas/{schema_id}/draft/compatibility",
+    operation_id = "get_metadata_schema_draft_compatibility",
+    responses((status = StatusCode::OK, body = CompatibilityReport))
+)]
 pub async fn compatibility(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,

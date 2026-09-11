@@ -1,18 +1,14 @@
-/**
- * Mirrors `shacl_validation::{ValidationReport,Violation}`'s wire shape verbatim (returned as
- * the body of a `422` from `POST .../resources` or `PUT /resources/{id}`) — snake_case, no
- * renaming.
- */
-export interface ResourceViolation {
-  focus_node: string;
-  result_path: string | null;
-  message: string | null;
-}
+import type { components } from '../core/api-types';
 
-export interface ValidationReport {
-  conforms: boolean;
-  violations: ResourceViolation[];
-}
+/**
+ * Mirrors `shacl_validation::Violation`'s wire shape (returned as part of the body of a `422`
+ * from `POST .../resources` or `PUT /resources/{id}`), generated from the server's `OpenAPI`
+ * document — see `core/api-types.ts`. Named `ResourceViolation` here (rather than `Violation`)
+ * since this is the only place this client sees it.
+ */
+export type ResourceViolation = components['schemas']['Violation'];
+
+export type ValidationReport = components['schemas']['ValidationReport'];
 
 /**
  * A `422` response body is only a `ValidationReport` if the request actually reached SHACL

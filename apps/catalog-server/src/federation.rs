@@ -1,8 +1,10 @@
-//! The generic SPARQL fan-out engine: given any SPARQL query, relays it to every registered,
-//! reachable `fdp_sources` row and merges the responses. Deliberately has no DCAT awareness — it
-//! doesn't know or care whether the query it's asked to run is the canonical dataset-search
-//! CONSTRUCT template from `dcat::query`, or an ad hoc query from an operator — that DCAT-specific
-//! shaping happens one layer up, in `catalog.rs`.
+//! The generic SPARQL fan-out engine.
+//!
+//! Given any SPARQL query, relays it to every registered, reachable `fdp_sources` row and merges
+//! the responses. Deliberately has no DCAT awareness — it doesn't know or care whether the query
+//! it's asked to run is the canonical dataset-search CONSTRUCT template from `dcat::query`, or an
+//! ad hoc query from an operator — that DCAT-specific shaping happens one layer up, in
+//! `catalog.rs`.
 //!
 //! This is also what makes recursion free: a parent `catalog-server` registers *this* instance as
 //! one of its own sources and sends it the exact same query it would send any leaf FDP. This
@@ -47,10 +49,11 @@ pub enum FederationError {
     ClientBuildFailed(String),
 }
 
-/// Cycle-prevention state carried on a federated request: see the module-level "Cycle
-/// prevention" note. Parsed from inbound headers, defaulting to a fresh top-of-chain query
-/// (`FEDERATION_MAX_HOPS`, no visited nodes yet) when a caller — `catalog-client`, `curl`, or any
-/// other non-federating client — sends none of this.
+/// Cycle-prevention state carried on a federated request.
+///
+/// See the module-level "Cycle prevention" note. Parsed from inbound headers, defaulting to a
+/// fresh top-of-chain query (`FEDERATION_MAX_HOPS`, no visited nodes yet) when a caller —
+/// `catalog-client`, `curl`, or any other non-federating client — sends none of this.
 #[derive(Debug, Clone)]
 pub struct FederationContext {
     ttl: u32,
@@ -58,6 +61,7 @@ pub struct FederationContext {
 }
 
 impl FederationContext {
+    #[must_use]
     pub fn from_headers(headers: &HeaderMap, default_ttl: u32) -> Self {
         let ttl = headers
             .get(FEDERATION_TTL_HEADER)
@@ -123,6 +127,10 @@ pub struct FederationEngine {
 }
 
 impl FederationEngine {
+    /// # Errors
+    ///
+    /// Returns [`FederationError::ClientBuildFailed`] if the underlying HTTP client fails to
+    /// build.
     pub fn new(request_timeout: Duration, cache_ttl: Duration) -> Result<Self, FederationError> {
         let client = reqwest::Client::builder()
             .build()
@@ -435,6 +443,10 @@ pub struct SparqlQueryParams {
 
 /// Handles `GET /api/search/sparql?query=...` — see [`query_post`] for the request-shape
 /// handling this mirrors from `fair-data-point-server`'s own `/api/search/sparql`.
+///
+/// # Errors
+///
+/// Returns an error if the query fails to fan out or the merged results fail to serialize.
 pub async fn query_get(
     State(state): State<AppState>,
     Query(params): Query<SparqlQueryParams>,
@@ -444,6 +456,11 @@ pub async fn query_get(
 }
 
 /// Handles `POST /api/search/sparql`, dispatching on `Content-Type` per the SPARQL 1.1 Protocol.
+///
+/// # Errors
+///
+/// Returns an error if the request body doesn't carry a recognized SPARQL request shape, or if
+/// the query fails to fan out or the merged results fail to serialize.
 pub async fn query_post(
     State(state): State<AppState>,
     headers: HeaderMap,

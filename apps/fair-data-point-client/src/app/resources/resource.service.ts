@@ -3,7 +3,7 @@ import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
-import type { ResourceSummary } from './resource.model';
+import type { CreatedId, ResourceSummary } from './resource.model';
 
 @Service()
 export class ResourceService {
@@ -38,8 +38,8 @@ export class ResourceService {
    * doesn't conform — `ResourceEditor` is responsible for telling that apart from a genuine
    * request failure, not this service.
    */
-  submit(schemaId: string, turtle: string): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>(
+  submit(schemaId: string, turtle: string): Observable<CreatedId> {
+    return this.http.post<CreatedId>(
       `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources`,
       turtle,
       { headers: { 'Content-Type': RdfMediaType.turtle } },

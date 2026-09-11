@@ -76,7 +76,9 @@ service:
   `<issuer_url>/protocol/openid-connect/certs`.
 - Mount `keycloak_auth::auth_middleware` via `middleware::from_fn_with_state` on whichever
   `Router` you want protected — see `apps/fair-data-point-server/src/main.rs` for the pattern
-  of a public `/health` route plus an `/api` sub-router behind auth.
+  of a public `/health` route plus an `/api` sub-router behind auth (the route *topology* itself
+  lives in `src/lib.rs`'s `protected_router()`/`health_router()` — see "Sharing DTOs with the
+  Angular client" below for why).
 - Handlers pull the authenticated user via the `Claims` extractor
   (`async fn handler(claims: Claims) -> ...`), not by reaching into request extensions manually.
 - `issuer_url` must match the token's `iss` claim byte-for-byte (including scheme and port);
@@ -85,6 +87,61 @@ service:
 - Audience validation is opt-in (`KeycloakConfig.audience: Option<String>`). If you set it,
   the corresponding Keycloak client needs an `oidc-audience-mapper` protocol mapper including
   its own client ID in the token's `aud` claim — Keycloak does not do this by default.
+
+## Sharing DTOs with the Angular client (OpenAPI)
+
+Every JSON request/response struct is the single source of truth for its TypeScript mirror on
+the paired client — see the `angular-keycloak-app` skill's matching section for the client half.
+This is wired via `utoipa` + `utoipa-axum` (deriving an `OpenAPI` document straight from the
+existing handlers/structs) and `openapi-typescript` (turning that document into a generated
+`.ts` file the client imports from). Both `fair-data-point-server` and `catalog-server` already
+have this fully wired; a **new** server should copy the same shape from day one rather than
+retrofit it later:
+
+- **`src/lib.rs` + thin `src/main.rs` + `src/bin/export_openapi.rs`.** The route topology
+  (`health_router()`, `protected_router()`, both returning `OpenApiRouter<AppState>`) lives in
+  `lib.rs` so a second binary can build the identical `OpenApi` document via
+  `.split_for_parts()` *without ever needing a real `AppState` value* — `split_for_parts()` only
+  needs the `AppState` **type**, not an instance, so the export binary needs no `DATABASE_URL`,
+  no Keycloak config, nothing. `main.rs` stays thin: load env, build the real `AppState`, apply
+  the Keycloak `route_layer` around `protected_router()` specifically (never around
+  `health_router()` — `/health` must stay public), `.with_state(state)`, serve. Give the two
+  binaries distinct `[[bin]]` names in `Cargo.toml` (e.g. `<name>-server` and
+  `<name>-server-export-openapi`) — otherwise `cargo build --workspace` warns about an output
+  filename collision once a second server does the same.
+- **Every JSON-bearing struct gets `#[derive(utoipa::ToSchema)]`** alongside its existing
+  `Serialize`/`Deserialize`, and every handler with a real JSON request/response gets
+  `#[utoipa::path(...)]` (switching its registration from plain `.route(...)` to
+  `utoipa_axum::routes!(...)` in the router-building function). Endpoints with no JSON contract
+  at all — RDF-content-negotiated responses, the SPARQL-protocol endpoints — stay as plain,
+  unannotated `.route(...)` calls; OpenAPI has nothing useful to say about an arbitrary
+  content-negotiated string body, and the client doesn't need generated types for those either.
+  For an endpoint that's content-negotiated between RDF and a JSON summary, document only the
+  JSON variant (`content_type = "application/json"` on that one `responses(...)` entry).
+- **Always give `#[utoipa::path]` an explicit `operation_id`.** Without one, utoipa defaults to
+  the Rust function's own name — and this codebase reuses names like `get_one`/`create`/`list`
+  across modules (`metadata_schemas::get_one`, `resources::get_one`, ...), which collide into a
+  single, silently-overwritten TypeScript type once `openapi-typescript` generates its
+  `operations` interface. Pick a name unique across the *whole* server, e.g.
+  `operation_id = "get_metadata_schema_draft"`.
+- **Use named `StatusCode` constants, never a bare integer**, per this repo's "no magic
+  numbers" rule (see CLAUDE.md's Engineering philosophy) — `utoipa` parses `status = <path>` by
+  matching the path's *last segment name* against its own internal status-code table, so
+  `status = StatusCode::CREATED` (or fully-qualified `axum::http::StatusCode::CREATED` if
+  nothing else in the file already imports it — importing it *only* for this would itself be an
+  unused-import error, since the macro consumes the tokens syntactically and never emits a real
+  reference to the type) works exactly like `status = 201`, with no change to the emitted spec.
+- **Ad hoc `serde_json::json!({...})` bodies need a real named struct first** — `utoipa` can only
+  describe a concrete type. `dto.rs` is the place for a response shape shared by more than one
+  handler module (e.g. a `CreatedId { id: Uuid }` reused by two different `201 Created` routes);
+  anything used by only one module belongs next to that module instead.
+- **New Nx target `generate-openapi`** (`nx:run-commands`, same shape as every other Rust
+  target here): `cargo run -p <name>-server --bin <name>-server-export-openapi --
+  apps/<name>-server/openapi.json`. Keep `"cache": true` on this one (its inputs are the
+  server's own source tree) — but see the client-side skill for why the *consuming* target
+  must NOT be cached the same way.
+- **`openapi.json` is committed to git**, like `Cargo.lock` — a diff to it is a reviewable part
+  of whatever change produced it, not a build artifact to gitignore.
 
 ## Local dev loop
 

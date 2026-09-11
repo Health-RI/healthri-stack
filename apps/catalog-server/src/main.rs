@@ -1,30 +1,13 @@
-mod catalog;
-mod error;
-mod federation;
-mod sources;
-
 use std::{env, net::SocketAddr, time::Duration};
 
 use anyhow::Context;
-use auth_core::Principal;
-use axum::{Router, extract::State, middleware, response::Json, routing::get};
-use federation::FederationEngine;
+use axum::middleware;
+use catalog_server::federation::FederationEngine;
+use catalog_server::{AppState, health_router, protected_router};
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
 use moka::future::Cache;
-use serde_json::{Value, json};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
-
-#[derive(Debug, Clone)]
-pub struct AppState {
-    pub db: sqlx::PgPool,
-    pub federation: std::sync::Arc<FederationEngine>,
-    pub catalog_cache: Cache<catalog::CatalogCacheKey, String>,
-    /// This instance's own externally-reachable base URL: the fixed catalog IRI embedded in
-    /// every federated query, and this node's own identity when detecting federation cycles.
-    pub public_base_url: String,
-    pub federation_max_hops: u32,
-}
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -77,31 +60,17 @@ async fn main() -> anyhow::Result<()> {
         federation_max_hops,
     };
 
-    let protected = Router::new()
-        .route("/me", get(me))
-        .route("/sources", get(sources::list).post(sources::create))
-        .route(
-            "/sources/{id}",
-            axum::routing::put(sources::update).delete(sources::delete),
-        )
-        .route("/catalog", get(catalog::get_catalog))
-        .route("/search", get(catalog::search))
-        .route(
-            "/search/sparql",
-            get(federation::query_get).post(federation::query_post),
-        )
-        .route_layer(middleware::from_fn_with_state(
-            keycloak.clone(),
-            auth_middleware,
-        ))
-        .with_state(state.clone());
+    let protected =
+        protected_router().route_layer(middleware::from_fn_with_state(keycloak, auth_middleware));
 
-    let app = Router::new()
-        .route("/health", get(health))
+    let (router, _openapi) = health_router()
         .nest("/api", protected)
+        .with_state(state)
+        .split_for_parts();
+
+    let app = router
         .layer(TraceLayer::new_for_http())
-        .layer(CorsLayer::permissive())
-        .with_state(state);
+        .layer(CorsLayer::permissive());
 
     let port: u16 = env::var("PORT")
         .context("PORT must be set")?
@@ -112,20 +81,4 @@ async fn main() -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app).await?;
     Ok(())
-}
-
-async fn health(State(state): State<AppState>) -> Json<Value> {
-    let db_ok = sqlx::query("SELECT 1").execute(&state.db).await.is_ok();
-    Json(json!({ "status": if db_ok { "ok" } else { "degraded" } }))
-}
-
-async fn me(principal: Principal) -> Json<Value> {
-    let mut roles: Vec<&String> = principal.roles.iter().collect();
-    roles.sort_unstable();
-    Json(json!({
-        "sub": principal.subject,
-        "preferred_username": principal.display_name,
-        "email": principal.email,
-        "roles": roles,
-    }))
 }

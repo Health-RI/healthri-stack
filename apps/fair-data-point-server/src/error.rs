@@ -1,7 +1,15 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use serde_json::json;
+use serde::Serialize;
+use utoipa::ToSchema;
+
+/// Every non-2xx JSON response from this server uses this shape, *except* a resource
+/// submission's `422`, which carries a structured [`shacl_validation::ValidationReport`] instead.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ApiErrorBody {
+    pub error: String,
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
@@ -61,6 +69,12 @@ impl IntoResponse for AppError {
             Self::Conflict(_) => StatusCode::CONFLICT,
         };
         tracing::warn!(error = %self, "request failed");
-        (status, Json(json!({ "error": self.to_string() }))).into_response()
+        (
+            status,
+            Json(ApiErrorBody {
+                error: self.to_string(),
+            }),
+        )
+            .into_response()
     }
 }

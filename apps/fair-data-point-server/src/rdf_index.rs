@@ -9,10 +9,12 @@ use sqlx::PgPool;
 use triple_store::TripleStore;
 use uuid::Uuid;
 
+#[must_use]
 pub fn metadata_schema_graph_iri(id: Uuid) -> String {
     format!("urn:fair-data-point:metadata-schemas:{id}")
 }
 
+#[must_use]
 pub fn resource_graph_iri(id: Uuid) -> String {
     format!("urn:fair-data-point:resources:{id}")
 }
@@ -22,6 +24,11 @@ pub fn resource_graph_iri(id: Uuid) -> String {
 /// Only called at startup, and only when the store is empty (a fresh volume, or one that was
 /// wiped) — an intact store is assumed to already be in sync, since every write goes through
 /// both [`crate::resources::submit`]/[`crate::schema_versions::release`] and this store together.
+///
+/// # Errors
+///
+/// Returns an error if a database query fails or a stored document fails to load into the triple
+/// store.
 pub async fn reindex_all(triple_store: &TripleStore, db: &PgPool) -> Result<(), anyhow::Error> {
     let schemas: Vec<(Uuid, String)> = sqlx::query_as(
         "SELECT schema_id, shacl_document FROM metadata_schema_versions WHERE latest",
@@ -42,11 +49,16 @@ pub async fn reindex_all(triple_store: &TripleStore, db: &PgPool) -> Result<(), 
     Ok(())
 }
 
-/// Computes `target_classes` for any `metadata_schema_versions` row that doesn't have it yet
-/// (i.e. rows backfilled by the `0004_metadata_schema_versioning` migration from before this
-/// column existed, which can't be computed from raw SQL). Safe to run on every boot — rows
+/// Computes `target_classes` for any `metadata_schema_versions` row that doesn't have it yet.
+///
+/// These are rows backfilled by the `0004_metadata_schema_versioning` migration from before this
+/// column existed, which can't be computed from raw SQL. Safe to run on every boot — rows
 /// already correctly computed (a non-empty array) are left untouched — unlike `reindex_all`,
 /// which only runs against a fully empty store.
+///
+/// # Errors
+///
+/// Returns an error if a database query fails or a stored `shacl_document` fails to parse.
 pub async fn backfill_target_classes(db: &PgPool) -> Result<(), anyhow::Error> {
     let rows: Vec<(Uuid, String)> = sqlx::query_as(
         "SELECT id, shacl_document FROM metadata_schema_versions WHERE target_classes = '{}'",

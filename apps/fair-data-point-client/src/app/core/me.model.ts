@@ -1,10 +1,8 @@
+import type { components } from './api-types';
+
 /**
- * Mirrors `GET /api/me`'s response verbatim (see `fair-data-point-server`'s `main.rs::me`) —
- * plain serde field names, no camelCase renaming on the wire.
+ * `GET /api/me`'s response shape, generated from `fair-data-point-server`'s `OpenAPI` document
+ * (see `core/api-types.ts` — regenerate via `pnpm nx run fair-data-point-client:generate-types`
+ * after changing the server's `Me` struct).
  */
-export interface Me {
-  sub: string;
-  preferred_username: string | null;
-  email: string | null;
-  roles: string[];
-}
+export type Me = components['schemas']['Me'];

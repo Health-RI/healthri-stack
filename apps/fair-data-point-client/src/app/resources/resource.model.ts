@@ -1,10 +1,10 @@
+import type { components } from '../core/api-types';
+
 /**
- * Mirrors `ResourceSummary`'s wire shape verbatim (see `fair-data-point-server`'s
- * `resources.rs`) — plain serde field names (snake_case), no camelCase renaming.
+ * Mirrors `ResourceSummary`'s wire shape (see `fair-data-point-server`'s `resources.rs`),
+ * generated from the server's `OpenAPI` document — see `core/api-types.ts`.
  */
-export interface ResourceSummary {
-  id: string;
-  metadata_schema_version_id: string;
-  owner_subject: string;
-  created_at: string;
-}
+export type ResourceSummary = components['schemas']['ResourceSummary'];
+
+/** The `201 Created` response of `ResourceService.submit` (see `resource.service.ts`). */
+export type CreatedId = components['schemas']['CreatedId'];

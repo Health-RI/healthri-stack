@@ -4,6 +4,7 @@ import { RouterOutlet } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import Keycloak from 'keycloak-js';
 import { environment } from '../environments/environment';
+import type { Me } from './core/me.model';
 
 @Component({
   standalone: true,
@@ -15,7 +16,7 @@ import { environment } from '../environments/environment';
 export class App {
   protected readonly title = 'catalog-client';
   protected readonly keycloak = inject(Keycloak);
-  protected readonly me = signal<unknown>(null);
+  protected readonly me = signal<Me | null>(null);
 
   private readonly http = inject(HttpClient);
 
@@ -29,7 +30,7 @@ export class App {
 
   protected callMe(): void {
     this.http
-      .get(`${environment.apiBaseUrl}/api/me`)
+      .get<Me>(`${environment.apiBaseUrl}/api/me`)
       .subscribe((response) => this.me.set(response));
   }
 }

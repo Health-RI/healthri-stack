@@ -1,6 +1,8 @@
 //! Admin-managed registry of the FAIR Data Points (or other `catalog-server` instances) this
-//! catalog federates queries to. The only durable state this service owns — no dataset data is
-//! ever stored here, only source endpoints to query live.
+//! catalog federates queries to.
+//!
+//! The only durable state this service owns — no dataset data is ever stored here, only source
+//! endpoints to query live.
 
 use auth_core::{AuthzError, Principal};
 use axum::extract::{Path, State};
@@ -9,12 +11,13 @@ use axum::{Json, response::IntoResponse, response::Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use url::Url;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
 
-#[derive(Debug, Clone, sqlx::FromRow, Serialize)]
+#[derive(Debug, Clone, sqlx::FromRow, Serialize, ToSchema)]
 pub struct FdpSource {
     pub id: Uuid,
     pub label: String,
@@ -30,7 +33,7 @@ pub struct FdpSource {
 const SOURCE_COLUMNS: &str = "id, label, base_url, sparql_endpoint_url, active, \
      last_health_check_at, last_health_status, created_at, updated_at";
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct SourcePayload {
     label: String,
     base_url: String,
@@ -90,6 +93,17 @@ fn validate_source_urls(
     Ok(())
 }
 
+/// # Errors
+///
+/// Returns [`AppError::Forbidden`] if the caller isn't an admin, [`AppError::InvalidRequest`] if
+/// the source's URLs are malformed or self-referential, or [`AppError::Database`] on failure.
+#[utoipa::path(
+    post,
+    path = "/sources",
+    operation_id = "create_source",
+    request_body = SourcePayload,
+    responses((status = StatusCode::CREATED, body = FdpSource))
+)]
 pub async fn create(
     State(state): State<AppState>,
     principal: Principal,
@@ -116,6 +130,16 @@ pub async fn create(
     Ok((StatusCode::CREATED, Json(row)).into_response())
 }
 
+/// # Errors
+///
+/// Returns [`AppError::Forbidden`] if the caller isn't an admin, or [`AppError::Database`] on
+/// failure.
+#[utoipa::path(
+    get,
+    path = "/sources",
+    operation_id = "list_sources",
+    responses((status = StatusCode::OK, body = Vec<FdpSource>))
+)]
 pub async fn list(
     State(state): State<AppState>,
     principal: Principal,
@@ -129,6 +153,18 @@ pub async fn list(
     Ok(Json(rows))
 }
 
+/// # Errors
+///
+/// Returns [`AppError::Forbidden`] if the caller isn't an admin, [`AppError::InvalidRequest`] if
+/// the source's URLs are malformed or self-referential, [`AppError::NotFound`] if `id` doesn't
+/// exist, or [`AppError::Database`] on failure.
+#[utoipa::path(
+    put,
+    path = "/sources/{id}",
+    operation_id = "update_source",
+    request_body = SourcePayload,
+    responses((status = StatusCode::NO_CONTENT))
+)]
 pub async fn update(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -160,6 +196,16 @@ pub async fn update(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// # Errors
+///
+/// Returns [`AppError::Forbidden`] if the caller isn't an admin, [`AppError::NotFound`] if `id`
+/// doesn't exist, or [`AppError::Database`] on failure.
+#[utoipa::path(
+    delete,
+    path = "/sources/{id}",
+    operation_id = "delete_source",
+    responses((status = StatusCode::NO_CONTENT))
+)]
 pub async fn delete(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -180,6 +226,10 @@ pub async fn delete(
 /// The active sources a federated query should be fanned out to. Kept as a free function (not an
 /// `AppState` method) so `federation.rs` and `catalog.rs` can both call it without either owning
 /// the other.
+///
+/// # Errors
+///
+/// Returns an error if the underlying query fails.
 pub async fn list_active(db: &sqlx::PgPool) -> Result<Vec<FdpSource>, sqlx::Error> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {SOURCE_COLUMNS} FROM fdp_sources WHERE active = true ORDER BY label"

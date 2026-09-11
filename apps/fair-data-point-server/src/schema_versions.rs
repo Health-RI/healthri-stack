@@ -6,16 +6,18 @@ use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use shacl_validation::ShaclValidator;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::dto::ReleasedVersion;
 use crate::error::AppError;
 use crate::rdf_index;
 use crate::schema_composition::{self, SchemaVersionRow};
 use crate::schema_drafts;
 use dcat::rdf_response;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct VersionSummary {
     id: Uuid,
     schema_id: Uuid,
@@ -46,6 +48,12 @@ const VERSION_ROW_COLUMNS: &str = "id, schema_id, version, label, shacl_document
      target_classes, abstract_schema, extend_schema_ids, resolved_extend_version_ids, latest, \
      created_at";
 
+#[utoipa::path(
+    get,
+    path = "/metadata-schemas/{schema_id}/versions",
+    operation_id = "list_metadata_schema_versions",
+    responses((status = StatusCode::OK, body = Vec<VersionSummary>))
+)]
 pub async fn list(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
@@ -61,6 +69,12 @@ pub async fn list(
     Ok(Json(rows.iter().map(VersionSummary::from).collect()))
 }
 
+#[utoipa::path(
+    get,
+    path = "/metadata-schemas/{schema_id}/versions/{version}",
+    operation_id = "get_metadata_schema_version",
+    responses((status = StatusCode::OK, body = VersionSummary, content_type = "application/json"))
+)]
 pub async fn get_one(
     State(state): State<AppState>,
     Path((schema_id, version)): Path<(Uuid, String)>,
@@ -85,12 +99,19 @@ pub async fn get_one(
     )
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct ReleaseRequest {
     version: String,
 }
 
 /// Releases the family's open draft as a new immutable version.
+#[utoipa::path(
+    post,
+    path = "/metadata-schemas/{schema_id}/versions",
+    operation_id = "release_metadata_schema_version",
+    request_body = ReleaseRequest,
+    responses((status = StatusCode::CREATED, body = ReleasedVersion))
+)]
 pub async fn release(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
@@ -179,6 +200,9 @@ pub async fn release(
 
     Ok((
         StatusCode::CREATED,
-        Json(serde_json::json!({ "id": new_version_id, "version": new_version.to_string() })),
+        Json(ReleasedVersion {
+            id: new_version_id,
+            version: new_version.to_string(),
+        }),
     ))
 }

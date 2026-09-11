@@ -1,0 +1,110 @@
+//! Library crate for `catalog-server`, split out from `main.rs` so a second binary
+//! (`src/bin/export_openapi.rs`) can build the exact same route topology — and derive its
+//! `OpenAPI` document from it — without needing a database connection, Keycloak config, or any
+//! other piece of runtime state that only `main.rs` actually has.
+
+pub mod catalog;
+pub mod error;
+pub mod federation;
+pub mod sources;
+
+use auth_core::Principal;
+use axum::Json;
+use axum::extract::State;
+use axum::routing::get;
+use moka::future::Cache;
+use serde::Serialize;
+use utoipa::{OpenApi, ToSchema};
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+
+use error::ApiErrorBody;
+
+#[derive(Debug, Clone)]
+pub struct AppState {
+    pub db: sqlx::PgPool,
+    pub federation: std::sync::Arc<federation::FederationEngine>,
+    pub catalog_cache: Cache<catalog::CatalogCacheKey, String>,
+    /// This instance's own externally-reachable base URL: the fixed catalog IRI embedded in
+    /// every federated query, and this node's own identity when detecting federation cycles.
+    pub public_base_url: String,
+    pub federation_max_hops: u32,
+}
+
+/// `GET /api/me`'s response shape.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Me {
+    sub: String,
+    preferred_username: Option<String>,
+    email: Option<String>,
+    roles: Vec<String>,
+}
+
+/// `GET /health`'s response shape.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HealthStatus {
+    Ok,
+    Degraded,
+}
+
+#[derive(OpenApi)]
+#[openapi(components(schemas(ApiErrorBody)))]
+struct ApiDoc;
+
+/// The public `/health` route, documented and merged separately from [`protected_router`] so the
+/// Keycloak auth middleware (applied only in `main.rs`, around `protected_router`) never covers
+/// it.
+pub fn health_router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::with_openapi(ApiDoc::openapi()).routes(routes!(health))
+}
+
+/// Every route this server exposes under `/api`.
+///
+/// Built once and shared verbatim by `main.rs` (which wraps it with the Keycloak auth middleware
+/// and real `AppState` before serving it) and `src/bin/export_openapi.rs` (which only needs the
+/// `OpenApi` half, never the `AppState` value).
+pub fn protected_router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(me))
+        .routes(routes!(sources::list, sources::create))
+        .routes(routes!(sources::update, sources::delete))
+        .route("/catalog", get(catalog::get_catalog))
+        .routes(routes!(catalog::search))
+        .route(
+            "/search/sparql",
+            get(federation::query_get).post(federation::query_post),
+        )
+}
+
+#[utoipa::path(
+    get,
+    path = "/health",
+    operation_id = "health",
+    responses((status = axum::http::StatusCode::OK, body = HealthStatus))
+)]
+async fn health(State(state): State<AppState>) -> Json<HealthStatus> {
+    let db_ok = sqlx::query("SELECT 1").execute(&state.db).await.is_ok();
+    Json(if db_ok {
+        HealthStatus::Ok
+    } else {
+        HealthStatus::Degraded
+    })
+}
+
+#[utoipa::path(
+    get,
+    path = "/me",
+    operation_id = "me",
+    responses((status = axum::http::StatusCode::OK, body = Me))
+)]
+async fn me(principal: Principal) -> Json<Me> {
+    let mut roles: Vec<String> = principal.roles.into_iter().collect();
+    roles.sort_unstable();
+    Json(Me {
+        sub: principal.subject,
+        preferred_username: principal.display_name,
+        email: principal.email,
+        roles,
+    })
+}
