@@ -36,6 +36,7 @@ export default defineConfig({
         KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/healthri',
         KEYCLOAK_AUDIENCE: 'fair-data-point-client',
         PORT: '8081',
+        TRIPLE_STORE_DIR: './data/triple-store',
       },
     },
     {

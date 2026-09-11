@@ -1,0 +1,41 @@
+.schema-editor__field {
+  display: block;
+  max-width: 60rem;
+  margin-bottom: 0.75rem;
+
+  input[type='text'],
+  select,
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+}
+
+.schema-editor__field--checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input[type='checkbox'] {
+    margin: 0;
+  }
+}
+
+.schema-editor__turtle {
+  font-family: monospace;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.schema-editor__success {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #2f7a3d;
+  border-radius: 4px;
+  background: #eaf7ec;
+  color: #1f5c2a;
+}

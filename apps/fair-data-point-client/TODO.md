@@ -87,15 +87,29 @@ error banner.
       — entirely through the browser's own session, not the API-fixture helper, so ownership is
       genuinely exercised end to end rather than incidentally true.
 
-## Milestone 4 — schema creation (raw Turtle textarea) — deferred
+## Milestone 4 — schema creation (raw Turtle textarea) ✅
 
-**Skipped for now**, deliberately, in favor of milestone 5 — not started.
-
-Same raw-Turtle-textarea approach, this time for `shacl_document`, plus `label`,
+Same raw-Turtle-textarea approach as milestone 3, this time for `shacl_document`, plus `label`,
 `abstract_schema`, and `extend_schema_ids` (a multi-select over the existing schema list from
-milestone 1). `POST /metadata-schemas`.
+milestone 1 — only currently-released schemas are valid extend targets server-side anyway, so
+that list is exactly right). `POST /metadata-schemas`.
 
-- [ ] `schemas/schema-editor` (create only for now — draft *editing* is milestone 6).
+- [x] `schemas/schema-editor` (create only for now — draft *editing* is milestone 6). Creating a
+      schema only opens its initial **draft** — no `metadata_schema_versions` row exists yet, so
+      `schema-list`/`schema-detail` (which only ever show a schema's *latest released version*)
+      won't show it until a later release step. There's no client-facing draft view until
+      milestone 6, so the editor shows an inline success message with the new id instead of
+      navigating anywhere.
+- [x] `core/api-error.model.ts` (+ `isApiErrorBody` type guard): schema creation has no
+      `ValidationReport` path like resource submission does — a `400` here is `AppError`'s plain
+      `{ "error": "<message>" }` shape (invalid SHACL/Turtle syntax, or a bad
+      `extend_schema_ids` reference), specific enough to surface directly rather than behind a
+      generic fallback.
+- [x] Route `/schemas/create`, registered before `/schemas/:id` (same param-ordering reason as
+      the resources routes), linked from `schema-list`.
+- [x] `e2e/schema-editor.spec.ts`: create → inline success message, confirms the new schema
+      isn't in the published list yet, and an invalid-SHACL submission's error banner rendering
+      inline without navigating.
 
 ## Milestone 5 — SPARQL search ✅
 

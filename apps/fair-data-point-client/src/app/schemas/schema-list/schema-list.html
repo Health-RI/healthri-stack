@@ -1,5 +1,7 @@
 <h1>Metadata schemas</h1>
 
+<p><a routerLink="/schemas/create">Create schema</a></p>
+
 @if (schemas.error()) {
   <fdp-error-banner message="Unable to load metadata schemas." />
 } @else if (schemas.isLoading()) {

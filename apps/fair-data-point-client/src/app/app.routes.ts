@@ -4,12 +4,16 @@ import { ResourceDetail } from './resources/resource-detail/resource-detail';
 import { ResourceEditor } from './resources/resource-editor/resource-editor';
 import { ResourceList } from './resources/resource-list/resource-list';
 import { SchemaDetail } from './schemas/schema-detail/schema-detail';
+import { SchemaEditor } from './schemas/schema-editor/schema-editor';
 import { SchemaList } from './schemas/schema-list/schema-list';
 import { SearchPage } from './search/search-page/search-page';
 
 export const appRoutes: Route[] = [
   { path: '', redirectTo: 'schemas', pathMatch: 'full' },
   { path: 'schemas', component: SchemaList, canActivate: [authGuard] },
+  // Must be registered before 'schemas/:id' below - same ordering reason as the resources
+  // routes further down: ':id' is a param and would otherwise swallow the literal 'create'.
+  { path: 'schemas/create', component: SchemaEditor, canActivate: [authGuard] },
   { path: 'schemas/:id', component: SchemaDetail, canActivate: [authGuard] },
   { path: 'schemas/:schemaId/resources', component: ResourceList, canActivate: [authGuard] },
   // 'create' and ':id/edit' must be registered before ':id' below - Angular matches routes in
