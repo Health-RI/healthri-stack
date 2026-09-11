@@ -31,6 +31,12 @@ services:
     ports:
       - '8080:8080'
     volumes:
+      # No named volume here deliberately: start-dev's embedded database lives only in the
+      # container's own filesystem, so any `docker compose down` (even without -v) discards it
+      # and the next `up` re-runs --import-realm from scratch, against healthri-realm.json below.
+      # That file sets ssoSessionIdleTimeout/ssoSessionMaxLifespan to a year - this is a local
+      # dev/test realm, not a production security posture, so we'd rather never see a surprise
+      # logout mid-session than mirror a real deployment's short-lived sessions.
       - ./tools/docker/keycloak:/opt/keycloak/data/import
 
 volumes:
