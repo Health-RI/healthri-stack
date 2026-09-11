@@ -1,6 +1,7 @@
 import type { Route } from '@angular/router';
 import { authGuard } from './core/auth.guard';
 import { ResourceDetail } from './resources/resource-detail/resource-detail';
+import { ResourceEditor } from './resources/resource-editor/resource-editor';
 import { ResourceList } from './resources/resource-list/resource-list';
 import { SchemaDetail } from './schemas/schema-detail/schema-detail';
 import { SchemaList } from './schemas/schema-list/schema-list';
@@ -11,6 +12,18 @@ export const appRoutes: Route[] = [
   { path: 'schemas', component: SchemaList, canActivate: [authGuard] },
   { path: 'schemas/:id', component: SchemaDetail, canActivate: [authGuard] },
   { path: 'schemas/:schemaId/resources', component: ResourceList, canActivate: [authGuard] },
+  // 'create' and ':id/edit' must be registered before ':id' below - Angular matches routes in
+  // array order, and ':id' (a param) would otherwise capture the literal segment 'create' too.
+  {
+    path: 'schemas/:schemaId/resources/create',
+    component: ResourceEditor,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'schemas/:schemaId/resources/:id/edit',
+    component: ResourceEditor,
+    canActivate: [authGuard],
+  },
   {
     path: 'schemas/:schemaId/resources/:id',
     component: ResourceDetail,

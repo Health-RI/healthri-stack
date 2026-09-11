@@ -58,21 +58,34 @@ Still read-only. `GET /metadata-schemas/{id}/resources` (list) and `GET /resourc
       the API in `e2e/support/api-client.ts`, since there's no create-schema/submit-resource UI
       yet to arrange it through) and an unknown-id error banner.
 
-## Milestone 3 — resource submission + edit (raw Turtle textarea) — deferred
-
-**Skipped for now**, deliberately, in favor of milestone 5 — not started.
+## Milestone 3 — resource submission + edit (raw Turtle textarea) ✅
 
 First write path. Deliberately *not* a generated form yet — a plain Turtle textarea plus a
-"Validate & submit" button against `POST /metadata-schemas/{id}/resources` and
+"Submit"/"Save changes" button against `POST /metadata-schemas/{id}/resources` and
 `PUT /resources/{id}`. Both endpoints run the body through `ShaclValidator` server-side and
 return `422` with a `ValidationReport` (`{ conforms, violations: [{ focus_node, result_path,
-message }] }`) on failure — that report needs to render inline, per-violation, not as a single
-opaque error banner.
+message }] }`) on failure — that report renders inline, per-violation, not as a single opaque
+error banner.
 
-- [ ] `resources/resource-editor`: shared between create and edit.
-- [ ] `resources/validation-report.model.ts` + rendering of violations against the textarea.
-- [ ] Edit gated client-side on `owner_subject === me().sub || 'admin' in me().roles` (the
-      server enforces this too via `authorize_edit` — the client check is UX, not security).
+- [x] `resources/resource-editor`: shared between create and edit — an absent (optional, not
+      `.required()`) `id` input means create, present means edit; `withComponentInputBinding`
+      just doesn't set it at all on the `create` route rather than needing two components.
+      `linkedSignal` prefills the textarea from the loaded resource in edit mode once, while
+      staying writable for the user's own edits afterwards.
+- [x] `resources/validation-report.model.ts` (+ an `isValidationReport` type guard, since a
+      `422` isn't necessarily a validation report — narrowing rather than assuming) and
+      per-violation rendering against the textarea.
+- [x] Edit gated client-side on `me().sub === resource.owner_subject || 'admin' in me().roles`
+      (the server enforces this too via `authorize_edit` — the client check is UX, not
+      security; the role name constant lives next to this one check, per AGENTS.md's
+      "Authorization is generic RBAC" note).
+- [x] Routes `/schemas/:schemaId/resources/create` and `/schemas/:schemaId/resources/:id/edit`
+      — registered *before* the existing `.../resources/:id` detail route, since Angular
+      matches route order and `:id` would otherwise swallow the literal `create` segment too.
+- [x] `e2e/resource-editor.spec.ts`: submit → view, a non-conforming submission's validation
+      report rendering inline without navigating, and a full submit → edit → re-view round trip
+      — entirely through the browser's own session, not the API-fixture helper, so ownership is
+      genuinely exercised end to end rather than incidentally true.
 
 ## Milestone 4 — schema creation (raw Turtle textarea) — deferred
 

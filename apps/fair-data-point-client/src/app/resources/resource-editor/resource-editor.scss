@@ -1,0 +1,31 @@
+.resource-editor__turtle {
+  display: block;
+  width: 100%;
+  max-width: 60rem;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.resource-editor__validation {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #d33;
+  border-radius: 4px;
+  background: #fdecea;
+  color: #7a1f1f;
+
+  ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+  }
+}
+
+.resource-editor__validation-node {
+  color: #9c4a4a;
+  font-size: 0.85rem;
+}

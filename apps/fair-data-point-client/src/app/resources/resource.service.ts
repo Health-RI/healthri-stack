@@ -30,4 +30,30 @@ export class ResourceService {
       responseType: 'text',
     });
   }
+
+  /**
+   * Submits a new resource's raw Turtle body against `schemaId`. The server validates it with
+   * `ShaclValidator` before storing anything; a `422` (structured `ValidationReport` body, see
+   * `validation-report.model.ts`) means the request reached the server fine but the RDF itself
+   * doesn't conform — `ResourceEditor` is responsible for telling that apart from a genuine
+   * request failure, not this service.
+   */
+  submit(schemaId: string, turtle: string): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(
+      `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources`,
+      turtle,
+      { headers: { 'Content-Type': RdfMediaType.turtle } },
+    );
+  }
+
+  /**
+   * Replaces an existing resource's raw Turtle body. Same validation contract as `submit`.
+   * `null`, not `void` — a `204 No Content` response body is genuinely `null`, not "nothing to
+   * type" (`void` isn't valid as an explicit type argument here anyway).
+   */
+  update(id: string, turtle: string): Observable<null> {
+    return this.http.put<null>(`${this.config.apiBaseUrl}/api/resources/${id}`, turtle, {
+      headers: { 'Content-Type': RdfMediaType.turtle },
+    });
+  }
 }

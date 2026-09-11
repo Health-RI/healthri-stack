@@ -1,0 +1,41 @@
+@if (existingResource.error()) {
+  <fdp-error-banner message="Unable to load this resource." />
+} @else if (existingResource.isLoading()) {
+  <p>Loading…</p>
+} @else {
+  <p><a [routerLink]="['/schemas', schemaId(), 'resources']">&laquo; All resources</a></p>
+
+  <h1>{{ isEditMode() ? 'Edit resource' : 'Submit new resource' }}</h1>
+
+  @if (submitError(); as message) {
+    <fdp-error-banner [message]="message" />
+  }
+
+  @if (validationReport(); as report) {
+    <div class="resource-editor__validation" role="alert">
+      <p>This resource does not conform to the schema:</p>
+      <ul>
+        @for (violation of report.violations; track $index) {
+          <li>
+            @if (violation.result_path) {
+              <code>{{ violation.result_path }}</code>:
+            }
+            {{ violation.message ?? 'Constraint violated' }}
+            <span class="resource-editor__validation-node">(on {{ violation.focus_node }})</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <textarea
+    class="resource-editor__turtle"
+    rows="20"
+    [value]="turtleText()"
+    (input)="onTurtleInput($event)"
+  ></textarea>
+
+  <button type="button" [disabled]="isSubmitting()" (click)="submit()">
+    {{ isEditMode() ? 'Save changes' : 'Submit' }}
+  </button>
+}
