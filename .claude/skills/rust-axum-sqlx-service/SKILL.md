@@ -108,7 +108,13 @@ retrofit it later:
   `health_router()` — `/health` must stay public), `.with_state(state)`, serve. Give the two
   binaries distinct `[[bin]]` names in `Cargo.toml` (e.g. `<name>-server` and
   `<name>-server-export-openapi`) — otherwise `cargo build --workspace` warns about an output
-  filename collision once a second server does the same.
+  filename collision once a second server does the same. **Also add `default-run =
+  "<name>-server"` to `[package]`** — without it, a crate with more than one `[[bin]]` makes
+  bare `cargo run -p <name>-server` (no `--bin` flag) ambiguous and it refuses to run at all,
+  which breaks the existing `serve` Nx target (`cargo run -p <name>-server`) outright. This is
+  easy to miss because `cargo build`/`cargo test`/`cargo clippy` all still succeed — only `cargo
+  run` (and therefore `nx serve`) breaks, so build/lint/test passing is not enough to catch it;
+  actually running the server is what caught this here.
 - **Every JSON-bearing struct gets `#[derive(utoipa::ToSchema)]`** alongside its existing
   `Serialize`/`Deserialize`, and every handler with a real JSON request/response gets
   `#[utoipa::path(...)]` (switching its registration from plain `.route(...)` to
@@ -134,7 +140,13 @@ retrofit it later:
 - **Ad hoc `serde_json::json!({...})` bodies need a real named struct first** — `utoipa` can only
   describe a concrete type. `dto.rs` is the place for a response shape shared by more than one
   handler module (e.g. a `CreatedId { id: Uuid }` reused by two different `201 Created` routes);
-  anything used by only one module belongs next to that module instead.
+  anything used by only one module belongs next to that module instead. **Preserve the exact
+  wire shape when replacing a `json!()` body** — a fieldless enum (`enum Status { Ok, Degraded
+  }`) serializes as a bare string (`"ok"`), not an object, so replacing `json!({"status": "ok"})`
+  needs a wrapper struct (`struct HealthStatus { status: Status }`) to keep the same
+  `{"status": "ok"}` shape. This is a silent behavior change, not a compile error — `cargo
+  build`/`clippy`/`test` all pass either way, and it was only caught by actually curling the
+  running endpoint.
 - **New Nx target `generate-openapi`** (`nx:run-commands`, same shape as every other Rust
   target here): `cargo run -p <name>-server --bin <name>-server-export-openapi --
   apps/<name>-server/openapi.json`. Keep `"cache": true` on this one (its inputs are the
