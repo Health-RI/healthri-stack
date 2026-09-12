@@ -1,0 +1,113 @@
+import { DataFactory, Parser, Store } from 'n3';
+import type { Term } from 'n3';
+
+const { namedNode } = DataFactory;
+
+const SH = 'http://www.w3.org/ns/shacl#';
+const DASH = 'http://datashapes.org/dash#';
+
+/**
+ * One SHACL `sh:property` block, flattened for form rendering.
+ *
+ * Deliberately flat — this does not represent `sh:node`/`sh:class` sub-shapes, `sh:group`
+ * grouping, `sh:and` composition, or language-tagged literals. A property using one of those
+ * constructs still gets a row here (with `datatype`/`nodeKind` left `null`), so a form built
+ * from it falls back to a plain text field for that property rather than dropping it — see
+ * this package's README for why these are deferred rather than unsupported by omission.
+ */
+export interface PropertyShape {
+  path: string;
+  name: string | null;
+  datatype: string | null;
+  /** The `sh:nodeKind` local name (e.g. `"IRI"`, `"Literal"`), if present. */
+  nodeKind: string | null;
+  /** Resolved values of `sh:in`, if present. */
+  in: string[] | null;
+  minCount: number | null;
+  maxCount: number | null;
+  order: number | null;
+  /** The `dash:editor` hint's local name (e.g. `"TextFieldEditor"`), if present. */
+  editor: string | null;
+}
+
+function localName(iri: string): string {
+  const splitIndex = Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/'));
+  return iri.slice(splitIndex + 1);
+}
+
+function parseIntOrNull(value: string | null): number | null {
+  if (value === null) {
+    return null;
+  }
+  const parsed = Number.parseInt(value, 10);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function singleValue(store: Store, subject: Term, predicate: string): string | null {
+  const quads = store.getQuads(subject, namedNode(predicate), null, null);
+  return quads.length > 0 ? quads[0].object.value : null;
+}
+
+function parseOnePropertyShape(
+  store: Store,
+  lists: Record<string, { value: string }[]>,
+  property: Term,
+): PropertyShape {
+  const inQuads = store.getQuads(property, namedNode(`${SH}in`), null, null);
+  // `Store.extractLists()` keys its result by the list head's plain `.value` (a blank node's
+  // label without the `_:` prefix `termToId` would add), not by `termToId(head)`.
+  const inValues =
+    inQuads.length > 0 ? (lists[inQuads[0].object.value] ?? []).map((term) => term.value) : null;
+
+  const nodeKindIri = singleValue(store, property, `${SH}nodeKind`);
+  const editorIri = singleValue(store, property, `${DASH}editor`);
+
+  return {
+    path: singleValue(store, property, `${SH}path`) ?? '',
+    name: singleValue(store, property, `${SH}name`),
+    datatype: singleValue(store, property, `${SH}datatype`),
+    nodeKind: nodeKindIri ? localName(nodeKindIri) : null,
+    in: inValues,
+    minCount: parseIntOrNull(singleValue(store, property, `${SH}minCount`)),
+    maxCount: parseIntOrNull(singleValue(store, property, `${SH}maxCount`)),
+    order: parseIntOrNull(singleValue(store, property, `${SH}order`)),
+    editor: editorIri ? localName(editorIri) : null,
+  };
+}
+
+/**
+ * Parses a SHACL Turtle document into a flat list of property shapes: the `sh:property` blocks
+ * of every `sh:NodeShape` whose `sh:targetClass` is in `targetClasses` (a schema's own
+ * `target_classes`, already known to the caller — see `SchemaService`/`MetadataSchemaSummary` in
+ * `fair-data-point-client`). Sorted by `sh:order` (properties without one sort last, in document
+ * order among themselves).
+ */
+export function parsePropertyShapes(
+  shaclTurtle: string,
+  targetClasses: readonly string[],
+): PropertyShape[] {
+  const store = new Store(new Parser().parse(shaclTurtle));
+  const lists = store.extractLists();
+  const targetSet = new Set(targetClasses);
+
+  const shapeSubjects = store
+    .getQuads(null, namedNode(`${SH}targetClass`), null, null)
+    .filter((candidate) => targetSet.has(candidate.object.value))
+    .map((candidate) => candidate.subject);
+
+  const shapes: PropertyShape[] = [];
+  for (const shapeSubject of shapeSubjects) {
+    for (const propertyQuad of store.getQuads(
+      shapeSubject,
+      namedNode(`${SH}property`),
+      null,
+      null,
+    )) {
+      shapes.push(parseOnePropertyShape(store, lists, propertyQuad.object));
+    }
+  }
+
+  return shapes.sort(
+    (a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER),
+  );
+}

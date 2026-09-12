@@ -1,0 +1,80 @@
+import { DataFactory, Parser, Store, Writer } from 'n3';
+import type { Literal, NamedNode } from 'n3';
+import type { PropertyShape } from './property-shape';
+
+const { namedNode, literal, quad } = DataFactory;
+
+const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+
+/** One property path's current value(s), keyed by `PropertyShape.path`. */
+export type PropertyValues = Record<string, string[]>;
+
+/**
+ * Parses an existing resource's Turtle document and reads one value array per property path —
+ * the prefill path for editing an existing resource. `null` (not an error) if no subject with
+ * `rdf:type targetClass` exists in the document yet, the same "degrade, don't throw" approach
+ * `PropertyShape` parsing uses for constructs it doesn't fully support.
+ */
+export function valuesFromRdf(
+  turtle: string,
+  targetClass: string,
+  shapes: readonly PropertyShape[],
+): { subject: string; values: PropertyValues } | null {
+  const store = new Store(new Parser().parse(turtle));
+  const subjectQuad = store.getQuads(null, namedNode(RDF_TYPE), namedNode(targetClass), null)[0];
+  if (subjectQuad === undefined) {
+    return null;
+  }
+
+  const values: PropertyValues = {};
+  for (const shape of shapes) {
+    const propertyQuads = store.getQuads(subjectQuad.subject, namedNode(shape.path), null, null);
+    if (propertyQuads.length > 0) {
+      values[shape.path] = propertyQuads.map((propertyQuad) => propertyQuad.object.value);
+    }
+  }
+
+  return { subject: subjectQuad.subject.value, values };
+}
+
+function toObjectTerm(value: string, shape: PropertyShape): NamedNode | Literal {
+  if (shape.nodeKind === 'IRI') {
+    return namedNode(value);
+  }
+  return shape.datatype !== null ? literal(value, namedNode(shape.datatype)) : literal(value);
+}
+
+/**
+ * Serializes the form's current values into a fresh Turtle document: the `rdf:type` triple plus
+ * one triple per non-empty value. `subjectIri` is minted fresh (`urn:uuid:...`, see
+ * `crypto.randomUUID()` at the call site) for a new resource, or the subject `valuesFromRdf`
+ * found when editing an existing one, so a partial edit doesn't invent a new identity each save.
+ */
+export function valuesToRdf(
+  subjectIri: string,
+  targetClass: string,
+  shapes: readonly PropertyShape[],
+  values: PropertyValues,
+): string {
+  const writer = new Writer({ format: 'text/turtle' });
+  const subject = namedNode(subjectIri);
+  writer.addQuad(quad(subject, namedNode(RDF_TYPE), namedNode(targetClass)));
+
+  for (const shape of shapes) {
+    for (const value of values[shape.path] ?? []) {
+      if (value.trim().length === 0) {
+        continue;
+      }
+      writer.addQuad(quad(subject, namedNode(shape.path), toObjectTerm(value, shape)));
+    }
+  }
+
+  let result = '';
+  writer.end((error: Error | null, output: string) => {
+    if (error) {
+      throw error;
+    }
+    result = output;
+  });
+  return result;
+}
