@@ -83,10 +83,16 @@ describe('SchemaVersions', () => {
       updated_at: '2026-01-01T00:00:00Z',
     });
     httpMock.expectOne((request) => request.url === draftUrl).flush('[] a <urn:Thing> .');
-    // Not `await fixture.whenStable()` here - the compatibility request this now triggers isn't
-    // flushed yet, and whenStable() would wait on it forever (see the `angular-keycloak-app`
-    // skill's rxResource/HttpClientTesting testing gotcha). A microtask tick is still needed
-    // before that dependent resource's own HTTP request is actually dispatched.
+    // `compatibility`'s params read `existingDraft.value()`, so it only re-fires through
+    // Angular's real microtask-scheduled effect queue once that value settles - not
+    // synchronously here. This app has no zone.js (confirmed: no dependency, no polyfill, and
+    // `fakeAsync`/`tick()` fail outright with "zone-testing.js... could not be found"), so
+    // `TestBed.tick()` (checked first - it only flushes template/view-rendering effects, not
+    // this) and `await fixture.whenStable()` (checked first too - it deadlocks: the compatibility
+    // request registers as a pending task *during* the wait, and whenStable() then also waits on
+    // that, which we can only flush *after* the await returns) are both unusable here. A real
+    // microtask turn is the correct, minimal primitive for this - see the
+    // `angular-keycloak-app` skill's testing gotcha note for the general pattern.
     await Promise.resolve();
     fixture.detectChanges();
 

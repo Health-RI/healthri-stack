@@ -98,8 +98,15 @@ describe('SchemaDraftEditor', () => {
     });
     request.flush(null, { status: 201, statusText: 'Created' });
 
-    // `existingDraft.reload()` (called from the save's `next` callback) doesn't dispatch its new
-    // HTTP request synchronously within that same callback - it needs a microtask tick first.
+    // `existingDraft.reload()` (called from the save's `next` callback) re-evaluates the
+    // resource through Angular's real microtask-scheduled effect queue, not synchronously within
+    // that callback. This app has no zone.js (confirmed: no dependency, no polyfill, and
+    // `fakeAsync`/`tick()` fail outright with "zone-testing.js... could not be found"), so
+    // `TestBed.tick()` (checked first - it only flushes template/view-rendering effects, not
+    // this) and `await fixture.whenStable()` (checked first too - it deadlocks: the reload's new
+    // HTTP request registers as a pending task *during* the wait, and whenStable() then also
+    // waits on that, which we can only flush *after* the await returns) are both unusable here.
+    // A real microtask turn is the correct, minimal primitive for this.
     await Promise.resolve();
     fixture.detectChanges();
 

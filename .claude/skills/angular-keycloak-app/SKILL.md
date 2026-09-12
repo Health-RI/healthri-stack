@@ -197,6 +197,30 @@ stability first deadlocks the test until Jest's timeout. `await fixture.whenStab
 another `detectChanges()`) belongs *after* the `.flush(...)` call, to let the resource settle
 before asserting on the rendered DOM.
 
+**One `rxResource` whose `params` reads another `rxResource`'s `.value()`** (e.g.
+`schema-versions.ts`'s `compatibility` resource, fetched only once `existingDraft` has resolved),
+or a resource re-triggered via `.reload()` from inside another request's success callback (e.g.
+`schema-draft-editor.ts` reloading `existingDraft` after a save), needs one extra step beyond the
+rule above: after flushing the *first* resource's request(s) (or the mutating request, for
+`.reload()`), a bare `fixture.detectChanges()` is not enough to make the dependent resource
+actually dispatch its own new HTTP request — that re-evaluation runs through a real
+microtask-scheduled effect queue, not synchronously within the callback that triggered it. The
+fix is one real microtask turn: `await Promise.resolve();` *then* `fixture.detectChanges();`,
+*not* `await fixture.whenStable()` (it would deadlock exactly as in the rule above — the new
+request registers as a pending task *during* the wait, which can only be flushed *after* the
+`await` returns).
+
+This app has **no zone.js at all** (no dependency, no polyfill file, and `provideRouter`/
+`app.config.ts` never opts into it either) and this is not incidental — confirmed by
+`fakeAsync`/`tick()` (from `@angular/core/testing`) failing outright with "zone-testing.js...
+could not be found" when tried here, so they are not an option for this or any other spec in
+this workspace. `TestBed.tick()` (the public replacement for the deprecated `flushEffects()`)
+was also tried first and does **not** help with this specific case — it flushes template/view
+effects, not whatever internal scheduling `rxResource` uses to react to a dependency change or a
+`.reload()` call, so the request still doesn't appear even after calling it. A bare
+`await Promise.resolve()` is the correct, minimal, zoneless-compatible primitive for this — not
+a workaround to be replaced with something more "proper" if you hit this again.
+
 ## Local Keycloak, for testing without a browser
 
 ```
