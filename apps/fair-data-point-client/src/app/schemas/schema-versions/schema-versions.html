@@ -23,7 +23,9 @@
         @for (version of versionList; track version.id) {
           <tr>
             <td>
-              {{ version.version }}
+              <a [routerLink]="['/schemas', schemaId(), 'versions', version.version]">{{
+                version.version
+              }}</a>
               @if (version.latest) {
                 <span class="schema-versions__badge">latest</span>
               }

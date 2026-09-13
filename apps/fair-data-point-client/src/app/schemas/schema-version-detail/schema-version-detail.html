@@ -1,0 +1,41 @@
+@if (summary.error()) {
+  <fdp-error-banner message="Unable to load this schema version." />
+} @else if (summary.isLoading()) {
+  <p>Loading…</p>
+} @else if (summary.value(); as data) {
+  <p><a [routerLink]="['/schemas', schemaId(), 'versions']">&laquo; All versions</a></p>
+
+  <h1>
+    {{ data.version }}
+    @if (data.latest) {
+      <span class="schema-version-detail__badge">latest</span>
+    }
+    @if (data.abstract_schema) {
+      <span class="schema-version-detail__badge">abstract</span>
+    }
+  </h1>
+
+  <dl class="schema-version-detail__meta">
+    <dt>Label</dt>
+    <dd>{{ data.label }}</dd>
+    <dt>Target classes</dt>
+    <dd>
+      @for (targetClass of data.target_classes; track targetClass) {
+        <code>{{ targetClass }}</code>
+      }
+    </dd>
+    <dt>Created</dt>
+    <dd>{{ data.created_at | date: 'medium' }}</dd>
+  </dl>
+
+  <h2>SHACL shape</h2>
+  @if (shaclDocument.error()) {
+    <p>Unable to load the SHACL shape.</p>
+  } @else if (shaclDocument.isLoading()) {
+    <p>Loading SHACL shape…</p>
+  } @else {
+    <!-- Not "value(); as document" - see resource-detail.html's identical note for why an
+         empty-but-loaded string must not be read as "still loading". -->
+    <pre class="schema-version-detail__turtle">{{ shaclDocument.value() }}</pre>
+  }
+}

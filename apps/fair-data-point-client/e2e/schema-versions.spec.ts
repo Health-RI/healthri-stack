@@ -37,3 +37,43 @@ ex:Shape a sh:NodeShape ;
   await page.goto('/schemas');
   await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
 });
+
+test('inspects a released version from the versions list', async ({ page }) => {
+  const suffix = Date.now();
+  const label = `E2E Inspected Schema ${suffix}`;
+
+  await page.goto('/schemas/create');
+  await page.getByLabel('Label').fill(label);
+  await page.getByLabel('SHACL document').fill(`
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:InspectedThing ;
+    sh:property [ sh:path dct:title ; sh:name "Title" ] .
+`);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
+
+  await page.getByRole('link', { name: 'View versions' }).click();
+  await page.getByLabel('New version').fill('1.0.0');
+  await page.getByRole('button', { name: 'Release version' }).click();
+  await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
+
+  await page.getByRole('link', { name: '1.0.0' }).click();
+
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions\/1\.0\.0$/);
+  await expect(page.getByRole('heading', { name: '1.0.0' })).toBeVisible();
+  await expect(page.getByText('latest')).toBeVisible();
+  await expect(page.getByText(label)).toBeVisible();
+  // The JSON summary's target_classes field is the fully-expanded IRI (no prefix survives
+  // server-side JSON serialization), but the raw SHACL panel below is the stored Turtle
+  // returned verbatim - see `shacl_validation::negotiate_rdf`'s Turtle-to-Turtle short-circuit -
+  // so it keeps this test's own `ex:` prefix.
+  await expect(page.getByText('urn:e2e:InspectedThing')).toBeVisible();
+  await expect(page.locator('pre')).toContainText('ex:InspectedThing');
+
+  await page.getByRole('link', { name: 'All versions' }).click();
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions$/);
+});

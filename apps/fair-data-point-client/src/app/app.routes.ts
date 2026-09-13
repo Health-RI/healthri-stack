@@ -7,6 +7,7 @@ import { SchemaDetail } from './schemas/schema-detail/schema-detail';
 import { SchemaDraftEditor } from './schemas/schema-draft-editor/schema-draft-editor';
 import { SchemaEditor } from './schemas/schema-editor/schema-editor';
 import { SchemaList } from './schemas/schema-list/schema-list';
+import { SchemaVersionDetail } from './schemas/schema-version-detail/schema-version-detail';
 import { SchemaVersions } from './schemas/schema-versions/schema-versions';
 import { SearchPage } from './search/search-page/search-page';
 
@@ -19,6 +20,11 @@ export const appRoutes: Route[] = [
   { path: 'schemas/:id', component: SchemaDetail, canActivate: [authGuard] },
   { path: 'schemas/:schemaId/draft', component: SchemaDraftEditor, canActivate: [authGuard] },
   { path: 'schemas/:schemaId/versions', component: SchemaVersions, canActivate: [authGuard] },
+  {
+    path: 'schemas/:schemaId/versions/:version',
+    component: SchemaVersionDetail,
+    canActivate: [authGuard],
+  },
   { path: 'schemas/:schemaId/resources', component: ResourceList, canActivate: [authGuard] },
   // 'create' and ':id/edit' must be registered before ':id' below - Angular matches routes in
   // array order, and ':id' (a param) would otherwise capture the literal segment 'create' too.

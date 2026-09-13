@@ -112,6 +112,23 @@ export class SchemaService {
     return this.http.get<VersionSummary[]>(`${this.baseUrl}/${schemaId}/versions`);
   }
 
+  /** Fetches one specific released version's JSON summary — `schema-version-detail`'s use. */
+  getVersion(schemaId: string, version: string): Observable<VersionSummary> {
+    return this.http.get<VersionSummary>(`${this.baseUrl}/${schemaId}/versions/${version}`);
+  }
+
+  /**
+   * Fetches that same version's raw SHACL shapes graph via the same content-negotiation trick
+   * as `getShaclDocument` — this version's own declared shape as it was at release time, not
+   * the family's current one (which may have since moved on to a newer version).
+   */
+  getVersionShaclDocument(schemaId: string, version: string): Observable<string> {
+    return this.http.get(`${this.baseUrl}/${schemaId}/versions/${version}`, {
+      headers: { Accept: RdfMediaType.turtle },
+      responseType: 'text',
+    });
+  }
+
   /**
    * Read-only preview: which of this family's resources (pinned to its current-latest version)
    * would stop conforming if the open draft were released right now. Nothing persisted, no
