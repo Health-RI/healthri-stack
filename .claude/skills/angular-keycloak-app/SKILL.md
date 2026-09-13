@@ -187,6 +187,26 @@ have this wired; a **new** client copies the same shape:
   content-negotiated bodies and the raw SPARQL-protocol endpoints stay hand-modeled (or
   unmodeled) exactly as before; see the server-side skill's scope note for why.
 
+## Shared styling
+
+`packages/health-ri-theme` (`@health-ri/theme`) is the shared visual theme both client apps use —
+CSS custom-property tokens (colors, font, radii) plus a few reusable primitives
+(`.btn`/`.btn--primary`/`.btn--outline`, `.banner`/`.banner--danger`/`.banner--success`,
+`.badge`). Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path
+alias), this package ships pure Sass with no runtime logic, so a new consumer wires it up
+differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`
+to the app's `project.json` `build.options`, then `@use 'health-ri-theme';` in that app's own
+`styles.scss` (see that package's README for the two ways a different party can reskin this —
+overriding the CSS custom properties, or forking the package outright).
+
+A running `nx serve` dev server does **not** pick up a change to `stylePreprocessorOptions` (or
+to `styles.scss` gaining a brand-new top-level `@use`) via its own file-watcher/HMR — confirmed
+directly: the page kept rendering with zero theme styles applied until the dev server process was
+killed and restarted. Component-scoped `.scss` edits and template/TS changes hot-reload fine as
+usual; it's specifically a workspace/build-config-level style change that needs a fresh `nx serve`
+to actually take effect. If a style change isn't showing up live and it isn't a browser cache
+issue, restart the dev server before assuming the CSS itself is wrong.
+
 ## Staying current
 
 Angular, keycloak-angular, and keycloak-js should track their latest major (CLAUDE.md's

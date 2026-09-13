@@ -64,16 +64,23 @@ independently deployable projects:
 
 Both halves of every pair authenticate against the same Keycloak realm (`healthri`). There is
 currently one shared Rust library, `crates/keycloak-auth`, that both servers depend on for
-validating Keycloak-issued JWTs, and one shared TS/JS library so far, `packages/shacl-form`
+validating Keycloak-issued JWTs, and two shared TS/JS libraries so far: `packages/shacl-form`
 (framework-agnostic SHACL parsing/widget-derivation/serialization, used by
-`fair-data-point-client`'s `resource-editor`).
+`fair-data-point-client`'s `resource-editor`) and `packages/health-ri-theme` (the shared
+CSS-custom-property theme + a few reusable UI primitives both client apps use — see the
+`angular-keycloak-app` skill's "Shared styling" section for how an app wires itself up to it).
 
 Shared TS/JS libraries live under `packages/*` (per `pnpm-workspace.yaml`'s `packages: ['packages/*']`
-glob) and are scaffolded with `pnpm nx g @nx/js:library packages/<name> --unitTestRunner=jest
---bundler=none --linter=eslint --no-interactive` rather than hand-rolled. The root `package.json`'s
-`name` (`@health-ri/source`) sets the workspace's npm scope, which `@nx/js:library` reads to
-derive each new package's import path — so a freshly generated library comes out as
-`@health-ri/<name>` automatically; don't rename it to something else per-package.
+glob). A library with actual TypeScript/runtime logic is scaffolded with `pnpm nx g @nx/js:library
+packages/<name> --unitTestRunner=jest --bundler=none --linter=eslint --no-interactive` rather than
+hand-rolled — the root `package.json`'s `name` (`@health-ri/source`) sets the workspace's npm
+scope, which `@nx/js:library` reads to derive each new package's import path, so a freshly
+generated library comes out as `@health-ri/<name>` automatically; don't rename it to something
+else per-package. A package that's pure Sass/CSS with no runtime logic (like
+`packages/health-ri-theme`) doesn't fit that generator — there's no per-package `package.json`
+either, since it's consumed through Sass's own module system (`stylePreprocessorOptions`), not JS
+import resolution — so it gets a hand-authored `project.json` instead, the same "no generator
+fits this artifact type, so hand-write it" precedent this repo already uses for Rust crates.
 
 Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
 `catalog-client`/`catalog-server`.
