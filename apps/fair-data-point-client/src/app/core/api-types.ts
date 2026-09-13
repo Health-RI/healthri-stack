@@ -274,6 +274,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             label: string;
+            /**
+             * Format: int64
+             * @description How many resources have ever been submitted against this schema family (any of its
+             *     released versions) — not just its current-latest one.
+             */
+            resource_count: number;
             target_classes: string[];
             version: string;
         };

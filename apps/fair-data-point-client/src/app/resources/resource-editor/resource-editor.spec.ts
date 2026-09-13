@@ -51,6 +51,7 @@ const schemaSummaryFixture = {
   target_classes: [TARGET_CLASS],
   abstract_schema: false,
   created_at: '2026-01-01T00:00:00Z',
+  resource_count: 0,
 };
 
 function titleInput(fixture: ComponentFixture<ResourceEditor>): HTMLInputElement {

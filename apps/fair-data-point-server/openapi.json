@@ -576,7 +576,8 @@
           "version",
           "target_classes",
           "abstract_schema",
-          "created_at"
+          "created_at",
+          "resource_count"
         ],
         "properties": {
           "abstract_schema": {
@@ -592,6 +593,11 @@
           },
           "label": {
             "type": "string"
+          },
+          "resource_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many resources have ever been submitted against this schema family (any of its\nreleased versions) — not just its current-latest one."
           },
           "target_classes": {
             "type": "array",

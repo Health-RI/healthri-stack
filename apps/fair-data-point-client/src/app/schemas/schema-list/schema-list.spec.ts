@@ -32,6 +32,7 @@ describe('SchemaList', () => {
         target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
         abstract_schema: false,
         created_at: '2026-01-01T00:00:00Z',
+        resource_count: 3,
       },
     ]);
 
@@ -43,6 +44,11 @@ describe('SchemaList', () => {
     expect(
       compiled.querySelector('a[href="/schemas/11111111-1111-1111-1111-111111111111"]'),
     ).toBeTruthy();
+
+    const resourcesLink = compiled.querySelector(
+      'a[href="/schemas/11111111-1111-1111-1111-111111111111/resources"]',
+    );
+    expect(resourcesLink?.textContent?.trim()).toBe('3');
   });
 
   it('shows a message when there are no schemas yet', async () => {

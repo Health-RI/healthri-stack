@@ -16,6 +16,7 @@
           <th>Label</th>
           <th>Version</th>
           <th>Target classes</th>
+          <th>Resources</th>
           <th>Created</th>
         </tr>
       </thead>
@@ -33,6 +34,9 @@
               @for (targetClass of schema.target_classes; track targetClass) {
                 <code>{{ targetClass }}</code>
               }
+            </td>
+            <td>
+              <a [routerLink]="['/schemas', schema.id, 'resources']">{{ schema.resource_count }}</a>
             </td>
             <td>{{ schema.created_at | date: 'medium' }}</td>
           </tr>

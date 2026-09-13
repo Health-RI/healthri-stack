@@ -23,6 +23,7 @@ struct MetadataSchemaRow {
     target_classes: Vec<String>,
     abstract_schema: bool,
     created_at: DateTime<Utc>,
+    resource_count: i64,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -33,6 +34,9 @@ pub struct MetadataSchemaSummary {
     target_classes: Vec<String>,
     abstract_schema: bool,
     created_at: DateTime<Utc>,
+    /// How many resources have ever been submitted against this schema family (any of its
+    /// released versions) — not just its current-latest one.
+    resource_count: i64,
 }
 
 impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
@@ -44,14 +48,25 @@ impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
             target_classes: row.target_classes.clone(),
             abstract_schema: row.abstract_schema,
             created_at: row.created_at,
+            resource_count: row.resource_count,
         }
     }
 }
 
+// Ends right before any `WHERE` a caller adds - `GROUP_BY` below (needed once `resource_count`
+// is an aggregate) comes after that, so this can't include it up front the way a plain filter
+// clause could.
 const LATEST_VERSION_JOIN: &str = "SELECT ms.id, msv.label, msv.version, msv.shacl_document, \
-     msv.target_classes, msv.abstract_schema, ms.created_at \
+     msv.target_classes, msv.abstract_schema, ms.created_at, COUNT(r.id) AS resource_count \
      FROM metadata_schemas ms \
-     JOIN metadata_schema_versions msv ON msv.schema_id = ms.id AND msv.latest";
+     JOIN metadata_schema_versions msv ON msv.schema_id = ms.id AND msv.latest \
+     LEFT JOIN resources r ON r.metadata_schema_id = ms.id";
+
+// `COUNT(r.id)`, not `COUNT(*)`, in the SELECT above is what makes a schema with zero resources
+// correctly count as 0 rather than 1 (from the outer-joined null row) - this GROUP BY just needs
+// every other selected column so that COUNT is the only aggregate.
+const GROUP_BY: &str = " GROUP BY ms.id, msv.label, msv.version, msv.shacl_document, \
+     msv.target_classes, msv.abstract_schema, ms.created_at";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateMetadataSchemaRequest {
@@ -119,7 +134,7 @@ pub async fn create(
 pub async fn list(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<MetadataSchemaSummary>>, AppError> {
-    let query = format!("{LATEST_VERSION_JOIN} ORDER BY ms.created_at");
+    let query = format!("{LATEST_VERSION_JOIN}{GROUP_BY} ORDER BY ms.created_at");
     let rows: Vec<MetadataSchemaRow> = sqlx::query_as(sqlx::AssertSqlSafe(query))
         .fetch_all(&state.db)
         .await?;
@@ -137,7 +152,7 @@ pub async fn get_one(
     Path(id): Path<Uuid>,
     headers: axum::http::HeaderMap,
 ) -> Result<Response, AppError> {
-    let query = format!("{LATEST_VERSION_JOIN} WHERE ms.id = $1");
+    let query = format!("{LATEST_VERSION_JOIN} WHERE ms.id = $1{GROUP_BY}");
     let row: MetadataSchemaRow = sqlx::query_as(sqlx::AssertSqlSafe(query))
         .bind(id)
         .fetch_optional(&state.db)

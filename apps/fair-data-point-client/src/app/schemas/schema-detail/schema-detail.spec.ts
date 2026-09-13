@@ -38,6 +38,7 @@ describe('SchemaDetail', () => {
         target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
         abstract_schema: false,
         created_at: '2026-01-01T00:00:00Z',
+        resource_count: 0,
       });
     httpMock
       .expectOne(
@@ -68,6 +69,7 @@ describe('SchemaDetail', () => {
         target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
         abstract_schema: false,
         created_at: '2026-01-01T00:00:00Z',
+        resource_count: 0,
       });
     httpMock
       .expectOne(
