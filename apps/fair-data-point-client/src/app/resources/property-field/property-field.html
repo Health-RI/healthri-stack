@@ -1,0 +1,74 @@
+<div class="property-field">
+  <span class="property-field__label">{{ shape().name ?? shape().path }}</span>
+
+  @for (value of values(); track $index) {
+    <div class="property-field__row">
+      @switch (widget()) {
+        @case ('textarea') {
+          <textarea
+            [attr.aria-label]="shape().name ?? shape().path"
+            [value]="value"
+            (input)="onValueChange($index, $event)"
+          ></textarea>
+        }
+        @case ('boolean') {
+          <!-- Selection is set per-option (`[selected]`), not via `[value]` on the `<select>`
+               itself: a `<select>`'s `value` property binding only "sticks" if the matching
+               `<option>` is already in the DOM when it's applied, which native <select> +
+               same-pass rendered <option>s doesn't reliably guarantee - `[selected]` has no such
+               ordering dependency. -->
+          <select
+            [attr.aria-label]="shape().name ?? shape().path"
+            (change)="onValueChange($index, $event)"
+          >
+            <option value="" [selected]="value === ''">&mdash;</option>
+            <option value="true" [selected]="value === 'true'">Yes</option>
+            <option value="false" [selected]="value === 'false'">No</option>
+          </select>
+        }
+        @case ('select') {
+          <select
+            [attr.aria-label]="shape().name ?? shape().path"
+            (change)="onValueChange($index, $event)"
+          >
+            <option value="" [selected]="value === ''"></option>
+            @for (option of options(); track option) {
+              <option [value]="option" [selected]="option === value">{{ option }}</option>
+            }
+          </select>
+        }
+        @case ('date') {
+          <input
+            type="date"
+            [attr.aria-label]="shape().name ?? shape().path"
+            [value]="value"
+            (input)="onValueChange($index, $event)"
+          />
+        }
+        @case ('uri') {
+          <input
+            type="url"
+            [attr.aria-label]="shape().name ?? shape().path"
+            [value]="value"
+            (input)="onValueChange($index, $event)"
+          />
+        }
+        @default {
+          <input
+            type="text"
+            [attr.aria-label]="shape().name ?? shape().path"
+            [value]="value"
+            (input)="onValueChange($index, $event)"
+          />
+        }
+      }
+      @if (multiple()) {
+        <button type="button" (click)="removeRow($index)">Remove</button>
+      }
+    </div>
+  }
+
+  @if (multiple()) {
+    <button type="button" (click)="addRow()">Add another</button>
+  }
+</div>

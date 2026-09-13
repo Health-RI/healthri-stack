@@ -64,7 +64,16 @@ independently deployable projects:
 
 Both halves of every pair authenticate against the same Keycloak realm (`healthri`). There is
 currently one shared Rust library, `crates/keycloak-auth`, that both servers depend on for
-validating Keycloak-issued JWTs; there is no shared code between the Angular apps yet.
+validating Keycloak-issued JWTs, and one shared TS/JS library so far, `packages/shacl-form`
+(framework-agnostic SHACL parsing/widget-derivation/serialization, used by
+`fair-data-point-client`'s `resource-editor`).
+
+Shared TS/JS libraries live under `packages/*` (per `pnpm-workspace.yaml`'s `packages: ['packages/*']`
+glob) and are scaffolded with `pnpm nx g @nx/js:library packages/<name> --unitTestRunner=jest
+--bundler=none --linter=eslint --no-interactive` rather than hand-rolled. The root `package.json`'s
+`name` (`@health-ri/source`) sets the workspace's npm scope, which `@nx/js:library` reads to
+derive each new package's import path — so a freshly generated library comes out as
+`@health-ri/<name>` automatically; don't rename it to something else per-package.
 
 Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
 `catalog-client`/`catalog-server`.

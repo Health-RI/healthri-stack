@@ -43,12 +43,31 @@ export class SchemaService {
   }
 
   /**
-   * Fetches the schema's raw SHACL shapes graph by asking the server's content-negotiated
+   * Fetches the schema's own raw SHACL shapes graph by asking the server's content-negotiated
    * endpoint for Turtle instead of its default JSON summary — the same `Accept`-header trick
    * (`dcat::rdf_response::negotiate`) that every RDF-or-JSON endpoint on this server shares.
+   * Deliberately just this schema's *own* declared shape, not what it inherits via
+   * `extend_schema_ids` — see `schema-detail`, which shows a family's own contribution on its
+   * detail page. For the fully composed shape a submission is actually validated against, use
+   * `getEffectiveShaclDocument` instead.
    */
   getShaclDocument(id: string): Observable<string> {
     return this.http.get(`${this.baseUrl}/${id}`, {
+      headers: { Accept: RdfMediaType.turtle },
+      responseType: 'text',
+    });
+  }
+
+  /**
+   * Fetches the shapes a *new* submission to this schema is actually validated against right
+   * now: its current latest version merged with whatever it extends (server-side:
+   * `schema_composition::resolve_validation_shacl`). `resource-editor`'s generated form uses
+   * this — not `getShaclDocument` — so a field for an inherited required property (e.g. a base
+   * shape's `dct:title`) actually appears, instead of only surfacing as an opaque validation
+   * failure on submit.
+   */
+  getEffectiveShaclDocument(id: string): Observable<string> {
+    return this.http.get(`${this.baseUrl}/${id}/effective-shacl`, {
       headers: { Accept: RdfMediaType.turtle },
       responseType: 'text',
     });

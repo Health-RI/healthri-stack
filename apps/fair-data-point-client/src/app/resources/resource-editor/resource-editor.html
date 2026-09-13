@@ -1,6 +1,10 @@
-@if (existingResource.error()) {
+@if (schemaSummary.error() || shaclDocument.error()) {
+  <fdp-error-banner message="Unable to load this schema." />
+} @else if (schemaSummary.isLoading() || shaclDocument.isLoading()) {
+  <p>Loading…</p>
+} @else if (isEditMode() && existingResource.error()) {
   <fdp-error-banner message="Unable to load this resource." />
-} @else if (existingResource.isLoading()) {
+} @else if (isEditMode() && existingResource.isLoading()) {
   <p>Loading…</p>
 } @else {
   <p><a [routerLink]="['/schemas', schemaId(), 'resources']">&laquo; All resources</a></p>
@@ -28,12 +32,27 @@
     </div>
   }
 
-  <textarea
-    class="resource-editor__turtle"
-    rows="20"
-    [value]="turtleText()"
-    (input)="onTurtleInput($event)"
-  ></textarea>
+  @if (useRawTurtle()) {
+    <textarea
+      class="resource-editor__turtle"
+      rows="20"
+      aria-label="Raw Turtle"
+      [value]="rawTurtleText()"
+      (input)="onRawTurtleInput($event)"
+    ></textarea>
+  } @else {
+    @for (shape of propertyShapes() ?? []; track shape.path) {
+      <fdp-property-field
+        [shape]="shape"
+        [values]="values()[shape.path] ?? ['']"
+        (valuesChange)="onFieldValuesChange(shape.path, $event)"
+      />
+    }
+
+    <p>
+      <button type="button" (click)="switchToRawTurtle()">Edit raw Turtle instead</button>
+    </p>
+  }
 
   <button type="button" [disabled]="isSubmitting()" (click)="submit()">
     {{ isEditMode() ? 'Save changes' : 'Submit' }}

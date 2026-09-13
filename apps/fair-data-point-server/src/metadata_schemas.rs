@@ -152,6 +152,25 @@ pub async fn get_one(
     )
 }
 
+/// The shapes a *new* submission to `schema_id` is actually validated against right now: the
+/// family's current latest version merged with whatever it extends (see
+/// [`schema_composition::resolve_validation_shacl`]). Deliberately a separate endpoint from
+/// `get_one`'s Turtle representation, which returns only this schema's *own* declared shape (so
+/// an extending schema's detail page shows just its own contribution, not what it inherits) —
+/// this one is what `fair-data-point-client`'s generated resource form fetches, so fields for
+/// inherited properties (e.g. a base shape's required `dct:title`) actually appear instead of
+/// only surfacing as an opaque validation failure on submit. No fixed JSON body (there's no
+/// single schema for "arbitrary merged shapes"), so registered as a plain route rather than
+/// through `routes!()`/`utoipa::path`, matching `preview`'s existing precedent below.
+pub async fn get_effective_shacl(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    headers: axum::http::HeaderMap,
+) -> Result<Response, AppError> {
+    let (_version_id, merged) = schema_composition::resolve_validation_shacl(&state, id).await?;
+    rdf_response::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
+}
+
 #[derive(Debug, Deserialize)]
 pub struct PreviewRequest {
     schema_ids: Vec<Uuid>,

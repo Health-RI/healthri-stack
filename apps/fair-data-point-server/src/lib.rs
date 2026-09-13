@@ -78,6 +78,10 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(metadata_schemas::create, metadata_schemas::list))
         .routes(routes!(metadata_schemas::get_one))
         .route("/metadata-schemas/preview", post(metadata_schemas::preview))
+        .route(
+            "/metadata-schemas/{id}/effective-shacl",
+            get(metadata_schemas::get_effective_shacl),
+        )
         .routes(routes!(
             schema_drafts::get_one,
             schema_drafts::create,

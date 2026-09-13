@@ -1,0 +1,90 @@
+import { TestBed } from '@angular/core/testing';
+import type { PropertyShape } from '@health-ri/shacl-form';
+import { PropertyField } from './property-field';
+
+function shapeOf(overrides: Partial<PropertyShape>): PropertyShape {
+  return {
+    path: 'http://purl.org/dc/terms/title',
+    name: 'Title',
+    datatype: 'http://www.w3.org/2001/XMLSchema#string',
+    nodeKind: null,
+    in: null,
+    minCount: null,
+    maxCount: 1,
+    order: null,
+    editor: null,
+    ...overrides,
+  };
+}
+
+describe('PropertyField', () => {
+  it('renders a single text input for a single-valued text property', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({}));
+    fixture.componentRef.setInput('values', ['Existing title']);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Title');
+    const input = compiled.querySelector('input[type="text"]') as HTMLInputElement;
+    expect(input.value).toBe('Existing title');
+    expect(compiled.querySelector('button')).toBeNull();
+  });
+
+  it('updates the values model on input', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({}));
+    fixture.componentRef.setInput('values', ['']);
+    fixture.detectChanges();
+
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      'input[type="text"]',
+    ) as HTMLInputElement;
+    input.value = 'New title';
+    input.dispatchEvent(new Event('input'));
+
+    expect(fixture.componentInstance.values()).toEqual(['New title']);
+  });
+
+  it('renders add/remove controls and a row per value for a multiple property', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({ maxCount: null }));
+    fixture.componentRef.setInput('values', ['a', 'b']);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelectorAll('.property-field__row')).toHaveLength(2);
+    expect(compiled.textContent).toContain('Add another');
+
+    // The first "Remove" button belongs to the first row ('a').
+    (compiled.querySelector('button') as HTMLButtonElement).click();
+    expect(fixture.componentInstance.values()).toEqual(['b']);
+  });
+
+  it('renders a select with the sh:in options', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput(
+      'shape',
+      shapeOf({ datatype: null, in: ['public', 'restricted'] }),
+    );
+    fixture.componentRef.setInput('values', ['public']);
+    fixture.detectChanges();
+
+    const select = (fixture.nativeElement as HTMLElement).querySelector('select');
+    expect(select).not.toBeNull();
+    expect(select?.querySelectorAll('option')).toHaveLength(3); // blank + 2 options
+  });
+
+  it('renders a tri-state select for a boolean property', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput(
+      'shape',
+      shapeOf({ datatype: 'http://www.w3.org/2001/XMLSchema#boolean' }),
+    );
+    fixture.componentRef.setInput('values', ['']);
+    fixture.detectChanges();
+
+    const select = (fixture.nativeElement as HTMLElement).querySelector('select');
+    expect(select?.querySelectorAll('option')).toHaveLength(3); // —, Yes, No
+  });
+});

@@ -6,8 +6,13 @@ const { namedNode, literal, quad } = DataFactory;
 
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 
-/** One property path's current value(s), keyed by `PropertyShape.path`. */
-export type PropertyValues = Record<string, string[]>;
+/**
+ * One property path's current value(s), keyed by `PropertyShape.path`. `Partial` because a path
+ * with no values yet (or never touched) is genuinely absent, not an empty array — callers
+ * already read it as `values[path] ?? []`/`?? ['']`, so this makes that fallback type-checked
+ * rather than merely defensive.
+ */
+export type PropertyValues = Partial<Record<string, string[]>>;
 
 /**
  * Parses an existing resource's Turtle document and reads one value array per property path —

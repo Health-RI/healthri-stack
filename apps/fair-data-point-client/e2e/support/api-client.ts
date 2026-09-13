@@ -50,11 +50,15 @@ export interface CreatedSchema {
  * its id for the test to navigate to. Each call should pass a label unique to that test run
  * (e.g. suffixed with `Date.now()`) — schemas persist in Postgres across runs, and tests assert
  * by searching for their own created label rather than assuming the list is otherwise empty.
+ * `extendSchemaIds` composes this schema on top of already-released ones (e.g. an abstract base
+ * shape) the same way `schema-editor`'s real UI does — see `resource-editor.spec.ts`'s
+ * composition test for why this matters for the generated form specifically.
  */
 export async function createReleasedSchema(
   request: APIRequestContext,
   label: string,
   shaclDocument: string,
+  extendSchemaIds: string[] = [],
 ): Promise<CreatedSchema> {
   const token = await fetchTestUserToken(request);
   const headers = { Authorization: `Bearer ${token}` };
@@ -65,7 +69,7 @@ export async function createReleasedSchema(
       label,
       shacl_document: shaclDocument,
       abstract_schema: false,
-      extend_schema_ids: [],
+      extend_schema_ids: extendSchemaIds,
     },
   });
   const { id } = (await createResponse.json()) as { id: string };

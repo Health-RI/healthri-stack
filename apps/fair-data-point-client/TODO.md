@@ -169,18 +169,47 @@ as schema creation (milestone 4).
 - [x] `e2e/schema-draft-editor.spec.ts` + `e2e/schema-versions.spec.ts`, plus updated assertions
       in `e2e/schema-editor.spec.ts` for the new navigation.
 
-## Milestone 7 — replace raw-Turtle textareas with generated SHACL forms
+## Milestone 7 — replace raw-Turtle textareas with generated SHACL forms ✅
 
-Only once the raw-Turtle authoring loop (milestone 3) has proven the validation round-trip
-works end-to-end. This is the one piece worth adapting from the reference Vue client: its
-`SHACLFormParser` walks `dash:editor`-annotated SHACL property shapes into typed form fields
-(text/textarea/URI/enum-select/boolean-select/date-picker/autocomplete). Our server doesn't
-emit `dash:editor` annotations in stored SHACL yet — that annotation needs to either come from
-schema authors or get a sane default-editor-per-datatype fallback before this is worth building.
+Built once the raw-Turtle authoring loop (milestone 3) had proven the validation round-trip
+works end-to-end. Ports the reference Vue client's `SHACLFormParser` idea, but as a *hybrid*
+widget-derivation policy modeled on `Health-RI/fairdata-form`'s `derive_widget` instead of that
+client's strict `dash:editor`-required approach (which silently drops any property without one
+— and this repo's schemas don't carry that annotation yet, so porting it as-is would render
+every existing schema's form empty today): a `dash:editor` hint is honored when present, else a
+fallback chain reads the plain SHACL constraints (`sh:in` → select, `xsd:boolean` → boolean,
+`xsd:date`/`xsd:dateTime` → date, `sh:nodeKind sh:IRI` alone → uri, else text) so a form field
+never just vanishes.
 
-- [ ] Decide the `dash:editor` annotation story (author-provided vs. inferred defaults).
-- [ ] Port/rewrite the SHACL-shape-walking parser as framework-agnostic TypeScript.
-- [ ] Editor components per field type, replacing `resource-editor`'s textarea.
+- [x] `packages/shacl-form` (`@health-ri/shacl-form`): a new, framework-agnostic Nx package —
+      not a folder inside this app — since this logic has no Angular dependency and is the
+      first shared TS/JS library in the workspace. `parsePropertyShapes` (SHACL Turtle → flat
+      `PropertyShape[]`, via `n3`), `deriveWidget`/`isMultiple` (the widget-selection policy
+      above), and `valuesFromRdf`/`valuesToRdf` (existing-resource prefill and form-values →
+      Turtle serialization).
+- [x] `resources/property-field`: one generic `PropertyField` component — not one per widget
+      key — `@switch`-ing on `deriveWidget` to render the right native input, with a plain
+      add/remove repeater for multi-valued properties.
+- [x] `resources/resource-editor` now fetches the owning schema's *effective* (fully composed,
+      inherited-properties-included) SHACL and renders a `PropertyField` per parsed shape in
+      place of the milestone-3 textarea, with a same-page "Edit raw Turtle instead" escape hatch
+      (pre-filled from the generated document) for whatever a real schema does that this parser
+      doesn't yet handle. New server endpoint, `GET /metadata-schemas/{id}/effective-shacl`,
+      backs this — the existing `GET /metadata-schemas/{id}` Turtle representation deliberately
+      stays scoped to a schema's *own* declared shape (what `schema-detail` shows), not what it
+      inherits via `extend_schema_ids`, so a separate endpoint was needed for the form to see
+      the same merged shapes a submission is actually validated against.
+- [x] Deliberately deferred (not silently dropped — called out in `@health-ri/shacl-form`'s
+      README and still represented in `PropertyShape`'s raw fields for a later milestone to pick
+      up): `sh:node`/`sh:class` nested sub-form fields, `sh:group` section grouping, `sh:and`
+      composition, per-language literal tagging. None of these appear in any schema this repo
+      has today.
+- [x] `e2e/resource-editor.spec.ts` rewritten for the generated-form flow (fill by field label
+      instead of one big textarea fill), plus new cases for the `sh:in`/boolean/date widget
+      fallback chain, the raw-Turtle escape hatch, and — the regression this milestone's own
+      manual verification pass caught — a schema composed via `extend_schema_ids`, proving an
+      inherited required field (e.g. a base shape's `dct:title`) actually appears in the form
+      instead of only surfacing as an opaque validation failure on submit.
 
 ## Known gaps / deliberately out of scope for now
 

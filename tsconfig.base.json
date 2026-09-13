@@ -15,7 +15,7 @@
     "skipDefaultLibCheck": true,
     "strict": true,
     "paths": {
-      "@org/shacl-form": ["./packages/shacl-form/src/index.ts"]
+      "@health-ri/shacl-form": ["./packages/shacl-form/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]
