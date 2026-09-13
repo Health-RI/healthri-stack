@@ -36,6 +36,13 @@ export default defineConfig({
         KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/healthri',
         KEYCLOAK_AUDIENCE: 'catalog-client',
         PORT: '8082',
+        // Added after catalog-server grew its federation config (see its .env.example) - this
+        // block predates that and was never updated, so the server failed to start under e2e at
+        // all until these were added.
+        PUBLIC_BASE_URL: 'http://localhost:8082',
+        DCAT_CACHE_TTL_SECS: '60',
+        FEDERATION_REQUEST_TIMEOUT_SECS: '10',
+        FEDERATION_MAX_HOPS: '6',
       },
     },
     {

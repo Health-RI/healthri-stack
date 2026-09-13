@@ -1,0 +1,47 @@
+// Design tokens, as CSS custom properties rather than Sass variables — deliberately, so any
+// consumer can adapt this theme to their own brand just by redeclaring these on `:root` in
+// their own stylesheet (loaded after this one), with no Sass tooling or rebuild of this package
+// required. See this package's README for the two documented ways to adapt it.
+//
+// Values below are Health-RI's own brand, read directly off health-ri.nl and
+// catalogus.healthdata.nl (computed styles, not guessed): a deep navy for header/footer-style
+// surfaces, a slightly lighter blue for filled buttons, a mid blue for links/outline buttons, a
+// gold/amber accent, and Lato as the typeface.
+:root {
+  // Brand colors
+  --color-primary: #051949;
+  --color-primary-dark: #0b2456;
+  --color-accent: #183d76;
+  --color-link: #295ba6;
+  --color-highlight: #f8af00;
+
+  // Neutral surfaces
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2f7ff;
+  --color-surface-alt: #eeeeee;
+  --color-border: #d8d8d8;
+
+  // Text
+  --color-text: #1a1a1a;
+  --color-text-muted: #4a4a4a;
+  --color-text-on-primary: #ffffff;
+
+  // Semantic - conformant/non-conformant states (validation reports, form feedback, etc.)
+  --color-danger-bg: #fdecea;
+  --color-danger-border: #d33;
+  --color-danger-text: #7a1f1f;
+  --color-success-bg: #eaf6ec;
+  --color-success-border: #2f7a3d;
+  --color-success-text: #1e5228;
+
+  // Typography - a real fallback stack, so the app never looks broken before (or without) the
+  // Lato web font loading - see each app's index.html for the actual font <link>.
+  --font-family-base:
+    'Lato', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-weight-bold: 700;
+
+  // Shape
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+}

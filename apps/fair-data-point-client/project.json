@@ -15,6 +15,9 @@
         "browser": "apps/fair-data-point-client/src/main.ts",
         "tsConfig": "apps/fair-data-point-client/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
+        "stylePreprocessorOptions": {
+          "includePaths": ["packages/health-ri-theme/src"]
+        },
         "assets": [
           {
             "glob": "**/*",

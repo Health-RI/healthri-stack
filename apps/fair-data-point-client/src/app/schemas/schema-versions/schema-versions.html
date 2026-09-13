@@ -27,7 +27,7 @@
                 version.version
               }}</a>
               @if (version.latest) {
-                <span class="schema-versions__badge">latest</span>
+                <span class="badge">latest</span>
               }
             </td>
             <td>{{ version.label }}</td>
@@ -90,6 +90,7 @@
     </label>
 
     <button
+      class="btn btn--primary"
       type="button"
       [disabled]="isReleasing() || compatibility.isLoading()"
       (click)="release()"

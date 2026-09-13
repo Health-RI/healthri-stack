@@ -1,6 +1,6 @@
 <h1>Metadata schemas</h1>
 
-<p><a routerLink="/schemas/create">Create schema</a></p>
+<p><a class="btn btn--primary" routerLink="/schemas/create">Create schema</a></p>
 
 @if (schemas.error()) {
   <fdp-error-banner message="Unable to load metadata schemas." />
@@ -25,7 +25,7 @@
             <td>
               <a [routerLink]="['/schemas', schema.id]">{{ schema.label }}</a>
               @if (schema.abstract_schema) {
-                <span class="schema-list__badge">abstract</span>
+                <span class="badge">abstract</span>
               }
             </td>
             <td>{{ schema.version }}</td>

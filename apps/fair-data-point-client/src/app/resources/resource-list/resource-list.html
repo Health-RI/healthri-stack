@@ -3,7 +3,9 @@
 <h1>Resources</h1>
 
 <p>
-  <a [routerLink]="['/schemas', schemaId(), 'resources', 'create']">Submit new resource</a>
+  <a class="btn btn--primary" [routerLink]="['/schemas', schemaId(), 'resources', 'create']">
+    Submit new resource
+  </a>
 </p>
 
 @if (resources.error()) {

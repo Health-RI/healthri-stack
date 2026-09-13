@@ -7,7 +7,12 @@
     [value]="queryText()"
     (input)="onQueryInput($event)"
   ></textarea>
-  <button type="button" [disabled]="rawResult.isLoading()" (click)="runQuery()">
+  <button
+    class="btn btn--primary"
+    type="button"
+    [disabled]="rawResult.isLoading()"
+    (click)="runQuery()"
+  >
     Run query
   </button>
 </div>

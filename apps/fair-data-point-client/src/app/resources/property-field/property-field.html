@@ -63,13 +63,13 @@
         }
       }
       @if (multiple()) {
-        <button type="button" (click)="removeRow($index)">Remove</button>
+        <button class="btn btn--outline" type="button" (click)="removeRow($index)">Remove</button>
       }
     </div>
   }
 
   @if (multiple()) {
-    <button type="button" (click)="addRow()">Add another</button>
+    <button class="btn btn--outline" type="button" (click)="addRow()">Add another</button>
   }
 
   @if (hasViolations()) {

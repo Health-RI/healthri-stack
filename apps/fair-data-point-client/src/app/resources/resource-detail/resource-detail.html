@@ -10,7 +10,9 @@
 
   @if (canEdit()) {
     <p>
-      <a [routerLink]="['/schemas', schemaId(), 'resources', data.id, 'edit']">Edit</a>
+      <a class="btn btn--outline" [routerLink]="['/schemas', schemaId(), 'resources', data.id, 'edit']">
+        Edit
+      </a>
     </p>
   }
 

@@ -1,0 +1,7 @@
+{
+  "name": "health-ri-theme",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/health-ri-theme/src",
+  "projectType": "library",
+  "tags": []
+}

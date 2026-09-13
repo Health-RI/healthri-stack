@@ -4,36 +4,17 @@
   max-width: 60rem;
   padding: 0.75rem;
   margin-bottom: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   font-family: monospace;
   font-size: 0.9rem;
   resize: vertical;
 }
 
-.resource-editor__validation {
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  border: 1px solid #d33;
-  border-radius: 4px;
-  background: #fdecea;
-  color: #7a1f1f;
-
-  ul {
-    margin: 0.5rem 0 0;
-    padding-left: 1.25rem;
-  }
-}
-
 .resource-editor__validation-node {
-  color: #9c4a4a;
+  color: var(--color-danger-text);
+  opacity: 0.8;
   font-size: 0.85rem;
-}
-
-.resource-editor__validation--ok {
-  border-color: #2f7a3d;
-  background: #eaf6ec;
-  color: #1e5228;
 }
 
 .resource-editor__layout {
@@ -53,10 +34,10 @@
 
 .resource-editor__error-sidebar {
   padding: 0.75rem 1rem;
-  border: 1px solid #d33;
-  border-radius: 4px;
-  background: #fdecea;
-  color: #7a1f1f;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
 
   @media (min-width: 60rem) {
     position: sticky;
@@ -65,6 +46,7 @@
 
   h2 {
     margin: 0 0 0.5rem;
+    color: inherit;
     font-size: 1rem;
   }
 
@@ -96,7 +78,7 @@
   width: 100%;
   padding: 0.4rem 0.5rem;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;

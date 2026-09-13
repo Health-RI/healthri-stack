@@ -21,20 +21,21 @@
   textarea {
     flex: 1;
     padding: 0.5rem;
-    border: 1px solid #ddd;
-    border-radius: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-family-base);
   }
 }
 
 .property-field--invalid {
   padding-left: 0.75rem;
-  border-left: 3px solid #d33;
+  border-left: 3px solid var(--color-danger-border);
 }
 
 .property-field__errors {
   margin: 0.25rem 0 0;
   padding-left: 0;
   list-style: none;
-  color: #7a1f1f;
+  color: var(--color-danger-text);
   font-size: 0.85rem;
 }

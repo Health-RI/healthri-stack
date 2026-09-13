@@ -1,0 +1,86 @@
+# health-ri-theme
+
+Health-RI's default visual theme for this workspace's Angular client apps — colors, typography,
+and a handful of reusable UI primitives (buttons, banners, badges), built so another party can
+adapt it to their own brand without touching any component code.
+
+Health-RI's own colors and typeface here were read directly off <https://www.health-ri.nl> and
+<https://catalogus.healthdata.nl> (real computed styles, not a guess): a deep navy for
+header/footer-style surfaces, a slightly lighter blue for filled buttons, a mid blue for
+links/outline buttons, a gold/amber accent, and `Lato` as the typeface. The distinctive dot-grid
+motif in Health-RI's own logo isn't reproduced here — only an original CSS accent inspired by it —
+since that logo image itself isn't this package's to redistribute.
+
+## Using it in an app
+
+1. Add this package's `src` directory as a Sass include path, in that app's `project.json` build
+   target:
+
+   ```json
+   "options": {
+     "stylePreprocessorOptions": {
+       "includePaths": ["packages/health-ri-theme/src"]
+     }
+   }
+   ```
+
+2. In the app's own `styles.scss`:
+
+   ```scss
+   @use 'health-ri-theme';
+   ```
+
+3. Load the `Lato` web font in the app's `index.html` `<head>` (this package doesn't bundle a
+   font file or `@import` one itself, so it stays usable regardless of a consumer's own build
+   setup — every color/shape token still works without it, just falling back to the system sans
+   font stack):
+
+   ```html
+   <link rel="preconnect" href="https://fonts.googleapis.com" />
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+   <link
+     href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+     rel="stylesheet"
+   />
+   ```
+
+## Adapting this to a different brand
+
+Two ways, depending on how much you want to change:
+
+- **Easiest — override the tokens.** Every color, the font stack, and the corner-radius scale are
+  CSS custom properties defined in `src/_tokens.scss`, not Sass variables — so redeclaring them
+  in your own app's stylesheet, *after* `@use 'health-ri-theme';`, overrides them with no Sass
+  tooling and no changes to this package at all:
+
+  ```scss
+  @use 'health-ri-theme';
+
+  :root {
+    --color-primary: #1a3a2e;
+    --color-accent: #2f7a4f;
+    --font-family-base: 'Inter', sans-serif;
+  }
+  ```
+
+  This is enough to reskin every component that already uses `.btn`/`.banner`/`.badge` or reads
+  these tokens directly.
+
+- **Deeper — fork the package.** For structural changes (different corner-radius language,
+  different button padding/shape, a second font), copy this directory to your own package with
+  the same file names (`health-ri-theme.scss` plus the four partials) and point each app's
+  `includePaths` at your copy instead. This package intentionally has no build step and no
+  compile-time `@use ... with (...)` configuration — the token-override path above covers the
+  common case with less machinery to maintain; forking is the honest answer for anything beyond
+  that.
+
+## What's here
+
+| File | Contents |
+| --- | --- |
+| `_tokens.scss` | Every adaptable value, as `:root` custom properties. |
+| `_base.scss` | Box-sizing reset, body/heading/link defaults. |
+| `_buttons.scss` | `.btn`, `.btn--primary`, `.btn--outline` — pill-shaped, bold. |
+| `_banners.scss` | `.banner`, `.banner--danger`, `.banner--success`. |
+| `_badges.scss` | `.badge` — small inline status pill (e.g. "latest", "abstract"). |
+| `health-ri-theme.scss` | Public entry point — `@forward`s the above. |

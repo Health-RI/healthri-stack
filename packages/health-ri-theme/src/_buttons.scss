@@ -1,0 +1,48 @@
+// Pill-shaped, bold buttons - matches both the filled and outline button treatments observed on
+// catalogus.healthdata.nl (border-radius ~22px, font-weight 700, ~15px, generous padding).
+// `.btn` alone is the shared shape/typography; `--primary`/`--outline` are the two fills this
+// workspace's apps actually need today (a plain filled button and a plain outline one) - a third
+// variant is easy to add here later if a real need for one shows up.
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-bold);
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.btn--primary {
+  background: var(--color-accent);
+  color: var(--color-text-on-primary);
+
+  &:hover:not(:disabled),
+  &:focus-visible:not(:disabled) {
+    background: var(--color-primary-dark);
+  }
+}
+
+.btn--outline {
+  background: transparent;
+  border-color: var(--color-link);
+  color: var(--color-link);
+
+  &:hover:not(:disabled),
+  &:focus-visible:not(:disabled) {
+    background: var(--color-surface-muted);
+  }
+}

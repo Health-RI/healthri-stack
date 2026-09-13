@@ -19,11 +19,11 @@
     <div class="resource-editor__main">
       @if (validationReport(); as report) {
         @if (report.conforms) {
-          <div class="resource-editor__validation resource-editor__validation--ok" role="status">
+          <div class="banner banner--success" role="status">
             <p>This resource conforms to the schema.</p>
           </div>
         } @else {
-          <div class="resource-editor__validation" role="alert">
+          <div class="banner banner--danger" role="alert">
             <p>This resource does not conform to the schema. See the issue list for details.</p>
           </div>
         }
@@ -58,18 +58,26 @@
           }
 
           <p>
-            <button type="button" (click)="switchToRawTurtle()">Edit raw Turtle instead</button>
+            <button class="btn btn--outline" type="button" (click)="switchToRawTurtle()">
+              Edit raw Turtle instead
+            </button>
           </p>
         }
 
         <button
+          class="btn btn--outline"
           type="button"
           [disabled]="isSubmitting() || isValidating()"
           (click)="checkValidity()"
         >
           {{ isValidating() ? 'Checking…' : 'Check' }}
         </button>
-        <button type="button" [disabled]="isSubmitting() || isValidating()" (click)="submit()">
+        <button
+          class="btn btn--primary"
+          type="button"
+          [disabled]="isSubmitting() || isValidating()"
+          (click)="submit()"
+        >
           {{ isEditMode() ? 'Save changes' : 'Submit' }}
         </button>
       </form>

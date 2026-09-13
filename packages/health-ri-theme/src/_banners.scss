@@ -1,0 +1,32 @@
+// Replaces the bespoke, duplicated banner CSS previously copy-pasted across
+// shared/error-banner/error-banner.scss and resource-editor.scss's own
+// .resource-editor__validation/--ok rules - same shape, driven by the shared danger/success
+// tokens instead of each component's own hardcoded hex literals.
+
+.banner {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+
+  p {
+    margin: 0;
+  }
+
+  ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+  }
+}
+
+.banner--danger {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.banner--success {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}

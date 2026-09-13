@@ -15,6 +15,9 @@
         "browser": "apps/catalog-client/src/main.ts",
         "tsConfig": "apps/catalog-client/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
+        "stylePreprocessorOptions": {
+          "includePaths": ["packages/health-ri-theme/src"]
+        },
         "assets": [
           {
             "glob": "**/*",

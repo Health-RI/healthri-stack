@@ -1,0 +1,16 @@
+// Small inline status pills - replaces schema-versions.scss's own .schema-versions__badge
+// ("latest") and schema-detail.scss's .schema-detail__badge ("abstract"), which had near-identical
+// hand-rolled CSS.
+
+.badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  vertical-align: middle;
+}

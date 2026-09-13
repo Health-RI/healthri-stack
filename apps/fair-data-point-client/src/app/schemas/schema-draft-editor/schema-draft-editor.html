@@ -53,12 +53,19 @@
       ></textarea>
     </label>
 
-    <button type="button" [disabled]="isSubmitting()" (click)="submit()">
+    <button class="btn btn--primary" type="button" [disabled]="isSubmitting()" (click)="submit()">
       {{ isEditMode() ? 'Save changes' : 'Open draft' }}
     </button>
 
     @if (isEditMode()) {
-      <button type="button" [disabled]="isDeleting()" (click)="deleteDraft()">Delete draft</button>
+      <button
+        class="btn btn--outline"
+        type="button"
+        [disabled]="isDeleting()"
+        (click)="deleteDraft()"
+      >
+        Delete draft
+      </button>
     }
   }
 }

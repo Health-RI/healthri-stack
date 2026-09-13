@@ -1,0 +1,36 @@
+// Minimal global reset + defaults, applied once wherever this package is `@use`d - see
+// `health-ri-theme.scss`. Everything here reads from `_tokens.scss`'s custom properties, never a
+// literal color/font, so overriding a token in a consuming app's own stylesheet is enough to
+// restyle these too.
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family-base);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+a {
+  color: var(--color-link);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--color-highlight);
+  }
+}

@@ -1,0 +1,7 @@
+// Public entry point - consuming apps `@use 'health-ri-theme';` from their own styles.scss (see
+// this package's README for the required per-app `stylePreprocessorOptions.includePaths` wiring).
+@forward 'tokens';
+@forward 'base';
+@forward 'buttons';
+@forward 'banners';
+@forward 'badges';

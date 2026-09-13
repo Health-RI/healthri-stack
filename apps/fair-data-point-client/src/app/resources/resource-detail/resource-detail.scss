@@ -15,9 +15,9 @@
 .resource-detail__turtle {
   padding: 1rem;
   overflow-x: auto;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  background: #f7f7f7;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
   font-family: monospace;
   white-space: pre-wrap;
 }
