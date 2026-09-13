@@ -95,6 +95,29 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
   `input()` instead of injecting `ActivatedRoute`). Note `resource.value()` throws if the
   resource is in its error state, so always check `.error()` first in the same `@if`/`@else if`
   chain rather than after it.
+- `viewChild<T>('templateRefVar')` with a *string* locator always resolves to
+  `Signal<ElementRef<T> | undefined>`, never `Signal<T | undefined>` — this holds even for a
+  template variable on a plain native element (e.g. `<form #resourceForm>`), not just on a
+  component/directive instance. Read `.nativeElement` to get the actual DOM element; a type
+  parameter of `viewChild<HTMLFormElement>('resourceForm')` type-checks but is a lie about the
+  *signal's* value, not the element you eventually get to by unwrapping it — confirmed by
+  `resource-editor.ts`'s `resourceForm` (added for `reportValidity()`, see the next bullet)
+  throwing `reportValidity is not a function` until fixed to
+  `viewChild<ElementRef<HTMLFormElement>>(...)` + `.nativeElement.reportValidity()`.
+- Native HTML constraint validation (`required`, `type="url"`/`"email"`, `pattern`, etc.) only
+  ever actually *runs* via a `<form>` element's `checkValidity()`/`reportValidity()` — setting
+  `type="url"` on an `<input>` alone does nothing by itself unless something calls one of those.
+  Wrap the relevant fields in a plain `<form #someForm>` (no `FormsModule`/`ngForm` needed for
+  this), get it via `viewChild<ElementRef<HTMLFormElement>>('someForm')` (see the bullet above),
+  and call `.nativeElement.reportValidity()` before proceeding — it reports and focuses the
+  first invalid control itself via the browser's own accessible UI, so there's nothing further
+  to build. Since none of this app's buttons are `type="submit"`, add
+  `(submit)="$event.preventDefault()"` on the `<form>` too — pressing Enter in a lone text input
+  inside a real `<form>` still triggers a native submit event even with no submit button, which
+  with no `action` set would otherwise reload the page. `resource-editor.ts`'s "uri" widget
+  (`type="url"`, already present since milestone 7) was silently unchecked until this pattern
+  was added in milestone 8 — jsdom implements the full constraint-validation API correctly
+  (confirmed directly), so this is exercised by Jest specs too, not just real-browser e2e.
 
 Not lint-enforceable, so watch for it in review: once a UI element (button, checkbox, divider,
 etc.) is used in two places, extract it into its own small standalone component rather than
