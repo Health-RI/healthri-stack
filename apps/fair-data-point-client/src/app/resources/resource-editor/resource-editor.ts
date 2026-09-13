@@ -8,6 +8,7 @@ import {
   linkedSignal,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -18,7 +19,11 @@ import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { SchemaService } from '../../schemas/schema.service';
 import { PropertyField } from '../property-field/property-field';
 import { ResourceService } from '../resource.service';
-import { type ValidationReport, isValidationReport } from '../validation-report.model';
+import {
+  type ResourceViolation,
+  type ValidationReport,
+  isValidationReport,
+} from '../validation-report.model';
 
 @Component({
   selector: 'fdp-resource-editor',
@@ -109,10 +114,75 @@ export class ResourceEditor {
   // of the type parameter given.
   private readonly resourceForm = viewChild<ElementRef<HTMLFormElement>>('resourceForm');
 
+  // Every currently rendered `PropertyField`, for `jumpToViolation` to find the one matching a
+  // clicked error-sidebar entry - a live signal query, not a one-off lookup, since which fields
+  // exist changes whenever `propertyShapes()` does.
+  protected readonly propertyFields = viewChildren(PropertyField);
+
   protected readonly isSubmitting = signal(false);
   protected readonly isValidating = signal(false);
   protected readonly validationReport = signal<ValidationReport | null>(null);
   protected readonly submitError = signal<string | null>(null);
+
+  /**
+   * The current report's violations grouped by the property path they're against, so each
+   * `PropertyField` can be given only the ones relevant to it (see its `[violations]` binding)
+   * instead of every field re-filtering the same flat list itself. A `Map`, not a plain object -
+   * `result_path` is an arbitrary IRI, not a fixed set of keys, so a `Map`'s `.get`/`.set` avoids
+   * the dynamic-property-access lint concern a plain object would raise here.
+   */
+  protected readonly violationsByPath = computed(() => {
+    const byPath = new Map<string, ResourceViolation[]>();
+    for (const violation of this.validationReport()?.violations ?? []) {
+      if (!violation.result_path) {
+        continue;
+      }
+      const existing = byPath.get(violation.result_path) ?? [];
+      existing.push(violation);
+      byPath.set(violation.result_path, existing);
+    }
+    return byPath;
+  });
+
+  private readonly knownPaths = computed(
+    () => new Set((this.propertyShapes() ?? []).map((shape) => shape.path)),
+  );
+
+  /**
+   * Whether clicking this violation in the error sidebar can actually jump anywhere: `false`
+   * while showing raw Turtle (no `PropertyField`s are rendered to jump to) or for a violation
+   * with no `result_path` (a node-level constraint, not about one property) or one that isn't
+   * among the fields currently rendered.
+   */
+  protected canJumpTo(violation: ResourceViolation): boolean {
+    return (
+      !this.useRawTurtle() &&
+      !!violation.result_path &&
+      this.knownPaths().has(violation.result_path)
+    );
+  }
+
+  /** Scrolls to and focuses the field a sidebar violation entry is about, per `canJumpTo`. */
+  protected jumpToViolation(violation: ResourceViolation): void {
+    const path = violation.result_path;
+    if (!path) {
+      return;
+    }
+    this.propertyFields()
+      .find((field) => field.shape().path === path)
+      ?.focusAndScrollIntoView();
+  }
+
+  /** A violation's matching property's human-readable name, for the sidebar entry's heading. */
+  protected shapeNameFor(violation: ResourceViolation): string {
+    if (!violation.result_path) {
+      return 'General';
+    }
+    const shape = this.propertyShapes()?.find(
+      (candidate) => candidate.path === violation.result_path,
+    );
+    return shape?.name ?? violation.result_path;
+  }
 
   protected onFieldValuesChange(path: string, next: string[]): void {
     this.values.set({ ...this.values(), [path]: next });

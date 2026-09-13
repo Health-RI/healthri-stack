@@ -10,6 +10,7 @@ const schemaId = '11111111-1111-1111-1111-111111111111';
 const resourceId = '22222222-2222-2222-2222-222222222222';
 const TARGET_CLASS = 'urn:e2e:Thing';
 const TITLE_PATH = 'http://purl.org/dc/terms/title';
+const DESCRIPTION_PATH = 'http://purl.org/dc/terms/description';
 
 const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
 const schemaUrl = `${schemasUrl}/${schemaId}`;
@@ -27,6 +28,20 @@ const shaclFixture = `
 <urn:test:shape> a sh:NodeShape ;
   sh:targetClass ex:Thing ;
   sh:property [ sh:path dct:title ; sh:name "Title" ; sh:datatype xsd:string ; sh:order 0 ] .
+`;
+
+// Two properties, not one - proves a violation's inline error and sidebar "jump" land on the
+// *specific* right field among several, not just the only field a trivial schema would offer.
+const twoFieldShaclFixture = `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:test:shape> a sh:NodeShape ;
+  sh:targetClass ex:Thing ;
+  sh:property [ sh:path dct:title ; sh:name "Title" ; sh:datatype xsd:string ; sh:order 0 ] ;
+  sh:property [ sh:path dct:description ; sh:name "Description" ; sh:datatype xsd:string ; sh:order 1 ] .
 `;
 
 const schemaSummaryFixture = {
@@ -54,6 +69,32 @@ function clickButton(fixture: ComponentFixture<ResourceEditor>, name: string): v
     (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
   ) as HTMLButtonElement[];
   const button = buttons.find((candidate) => candidate.textContent?.trim() === name);
+  button?.click();
+}
+
+function propertyFieldByLabel(
+  fixture: ComponentFixture<ResourceEditor>,
+  label: string,
+): HTMLElement {
+  const fields = Array.from(
+    (fixture.nativeElement as HTMLElement).querySelectorAll('.property-field'),
+  ) as HTMLElement[];
+  const field = fields.find(
+    (candidate) => candidate.querySelector('.property-field__label')?.textContent?.trim() === label,
+  );
+  if (field === undefined) {
+    throw new Error(`No property field found for label "${label}"`);
+  }
+  return field;
+}
+
+/** Clicks the error sidebar's entry whose heading matches `label` (e.g. a shape's name). */
+function clickSidebarEntry(fixture: ComponentFixture<ResourceEditor>, label: string): void {
+  const sidebar = (fixture.nativeElement as HTMLElement).querySelector(
+    '.resource-editor__error-sidebar',
+  );
+  const buttons = Array.from(sidebar?.querySelectorAll('button') ?? []) as HTMLButtonElement[];
+  const button = buttons.find((candidate) => candidate.textContent?.includes(label));
   button?.click();
 }
 
@@ -89,6 +130,20 @@ describe('ResourceEditor', () => {
     fixture.detectChanges();
 
     await flushSchemaAndShacl(fixture);
+    return fixture;
+  }
+
+  async function createComponentWithTwoFields(): Promise<ComponentFixture<ResourceEditor>> {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
+    httpMock
+      .expectOne(effectiveShaclUrl)
+      .flush(twoFieldShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
+    await Promise.resolve();
+    fixture.detectChanges();
     return fixture;
   }
 
@@ -218,6 +273,74 @@ describe('ResourceEditor', () => {
 
     httpMock.expectNone(submitUrl);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('too long');
+  });
+
+  it('shows a violation inline on only the matching field, and as a clickable sidebar entry', async () => {
+    const fixture = await createComponentWithTwoFields();
+
+    clickButton(fixture, 'Check');
+    httpMock.expectOne(validateUrl).flush({
+      conforms: false,
+      violations: [{ focus_node: 'urn:x', result_path: TITLE_PATH, message: 'too long' }],
+    });
+    fixture.detectChanges();
+
+    const titleField = propertyFieldByLabel(fixture, 'Title');
+    const descriptionField = propertyFieldByLabel(fixture, 'Description');
+    expect(titleField.classList.contains('property-field--invalid')).toBe(true);
+    expect(titleField.textContent).toContain('too long');
+    expect(descriptionField.classList.contains('property-field--invalid')).toBe(false);
+    expect(descriptionField.textContent).not.toContain('too long');
+
+    const sidebar = (fixture.nativeElement as HTMLElement).querySelector(
+      '.resource-editor__error-sidebar',
+    );
+    expect(sidebar?.textContent).toContain('Title');
+    expect(sidebar?.textContent).toContain('too long');
+    expect(sidebar?.querySelector('button')).not.toBeNull();
+  });
+
+  it('clicking a sidebar violation focuses the matching field, not any other field', async () => {
+    const fixture = await createComponentWithTwoFields();
+
+    clickButton(fixture, 'Check');
+    httpMock.expectOne(validateUrl).flush({
+      conforms: false,
+      violations: [{ focus_node: 'urn:x', result_path: DESCRIPTION_PATH, message: 'too long' }],
+    });
+    fixture.detectChanges();
+
+    const titleInputEl = propertyFieldByLabel(fixture, 'Title').querySelector(
+      'input',
+    ) as HTMLInputElement;
+    const descriptionInputEl = propertyFieldByLabel(fixture, 'Description').querySelector(
+      'input',
+    ) as HTMLInputElement;
+    const titleFocusSpy = jest.spyOn(titleInputEl, 'focus');
+    const descriptionFocusSpy = jest.spyOn(descriptionInputEl, 'focus');
+
+    clickSidebarEntry(fixture, 'Description');
+
+    expect(descriptionFocusSpy).toHaveBeenCalled();
+    expect(titleFocusSpy).not.toHaveBeenCalled();
+  });
+
+  it('renders a violation with no result_path in the sidebar as plain, non-clickable text', async () => {
+    const fixture = await createComponentWithTwoFields();
+
+    clickButton(fixture, 'Check');
+    httpMock.expectOne(validateUrl).flush({
+      conforms: false,
+      violations: [{ focus_node: 'urn:x', result_path: null, message: 'shape-level problem' }],
+    });
+    fixture.detectChanges();
+
+    const sidebar = (fixture.nativeElement as HTMLElement).querySelector(
+      '.resource-editor__error-sidebar',
+    );
+    expect(sidebar?.textContent).toContain('shape-level problem');
+    expect(sidebar?.textContent).toContain('General');
+    expect(sidebar?.querySelector('button')).toBeNull();
   });
 
   it('blocks submission client-side for a non-URL value in a uri field, via native form validation', async () => {

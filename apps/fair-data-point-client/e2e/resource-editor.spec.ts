@@ -91,7 +91,7 @@ test('shows a validation report inline for a missing required field, without nav
   // Leave the required Title field blank.
   await page.getByRole('button', { name: 'Submit' }).click();
 
-  await expect(page.getByText('This resource does not conform to the schema:')).toBeVisible();
+  await expect(page.getByText('This resource does not conform to the schema.')).toBeVisible();
   await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
 });
 
@@ -151,6 +151,37 @@ test('renders and round-trips the sh:in/boolean/date widget fallback chain', asy
   await expect(page.getByLabel('Status')).toHaveValue('published');
   await expect(page.getByLabel('Active')).toHaveValue('true');
   await expect(page.getByLabel('Published on')).toHaveValue('2026-01-15');
+});
+
+test('labels the offending field inline and jumps to it from the error sidebar', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(
+    request,
+    `E2E Rich Schema ${suffix}`,
+    richShaclFor(`urn:e2e:rich-schema:${suffix}`),
+  );
+
+  await page.goto(`/schemas/${schema.id}/resources/create`);
+  // Leave Title (the only required field) blank, but fill the others - only Title should be
+  // flagged, both inline and in the sidebar, and only Title should be focused on click.
+  await page.getByLabel('Status').selectOption('published');
+  await page.getByLabel('Active').selectOption('true');
+  await page.getByLabel('Published on').fill('2026-01-15');
+  await page.getByRole('button', { name: 'Check' }).click();
+
+  const sidebar = page.locator('.resource-editor__error-sidebar');
+  await expect(sidebar).toBeVisible();
+  const titleField = page.locator('.property-field', { hasText: 'Title' });
+  await expect(titleField).toHaveClass(/property-field--invalid/);
+
+  await sidebar.getByRole('button', { name: 'Title' }).click();
+
+  await expect(page.getByLabel('Title')).toBeFocused();
+  await expect(page.getByLabel('Status')).not.toBeFocused();
+  await expect(page.getByLabel('Active')).not.toBeFocused();
 });
 
 test('includes fields inherited from an extended base schema, not just its own', async ({
@@ -250,7 +281,7 @@ test('checks validity without navigating or persisting anything', async ({ page,
   // would, but without navigating or creating a resource.
   await page.getByRole('button', { name: 'Check' }).click();
 
-  await expect(page.getByText('This resource does not conform to the schema:')).toBeVisible();
+  await expect(page.getByText('This resource does not conform to the schema.')).toBeVisible();
   await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
 
   await page.getByLabel('Title').fill(`E2E Checked Resource ${suffix}`);

@@ -1,4 +1,4 @@
-<div class="property-field">
+<div class="property-field" [class.property-field--invalid]="hasViolations()">
   <span class="property-field__label">{{ shape().name ?? shape().path }}</span>
 
   @for (value of values(); track $index) {
@@ -70,5 +70,13 @@
 
   @if (multiple()) {
     <button type="button" (click)="addRow()">Add another</button>
+  }
+
+  @if (hasViolations()) {
+    <ul class="property-field__errors">
+      @for (violation of violations(); track $index) {
+        <li>{{ violation.message ?? 'Constraint violated' }}</li>
+      }
+    </ul>
   }
 </div>

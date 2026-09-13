@@ -25,3 +25,16 @@
     border-radius: 4px;
   }
 }
+
+.property-field--invalid {
+  padding-left: 0.75rem;
+  border-left: 3px solid #d33;
+}
+
+.property-field__errors {
+  margin: 0.25rem 0 0;
+  padding-left: 0;
+  list-style: none;
+  color: #7a1f1f;
+  font-size: 0.85rem;
+}

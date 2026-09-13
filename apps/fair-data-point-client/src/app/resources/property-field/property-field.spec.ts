@@ -87,4 +87,46 @@ describe('PropertyField', () => {
     const select = (fixture.nativeElement as HTMLElement).querySelector('select');
     expect(select?.querySelectorAll('option')).toHaveLength(3); // —, Yes, No
   });
+
+  it('renders no inline errors and no invalid styling when violations is empty', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({}));
+    fixture.componentRef.setInput('values', ['']);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.property-field--invalid')).toBeNull();
+    expect(compiled.querySelector('.property-field__errors')).toBeNull();
+  });
+
+  it('renders each violation inline and marks itself invalid', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({}));
+    fixture.componentRef.setInput('values', ['']);
+    fixture.componentRef.setInput('violations', [
+      { focus_node: 'urn:x', result_path: 'http://purl.org/dc/terms/title', message: 'too long' },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.property-field--invalid')).not.toBeNull();
+    const errors = compiled.querySelectorAll('.property-field__errors li');
+    expect(errors).toHaveLength(1);
+    expect(errors[0].textContent).toContain('too long');
+  });
+
+  it('focusAndScrollIntoView focuses its first control without throwing despite jsdom lacking scrollIntoView', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({}));
+    fixture.componentRef.setInput('values', ['']);
+    fixture.detectChanges();
+
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      'input[type="text"]',
+    ) as HTMLInputElement;
+    const focusSpy = jest.spyOn(input, 'focus');
+
+    expect(() => fixture.componentInstance.focusAndScrollIntoView()).not.toThrow();
+    expect(focusSpy).toHaveBeenCalled();
+  });
 });

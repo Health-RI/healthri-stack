@@ -118,6 +118,21 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
   (`type="url"`, already present since milestone 7) was silently unchecked until this pattern
   was added in milestone 8 — jsdom implements the full constraint-validation API correctly
   (confirmed directly), so this is exercised by Jest specs too, not just real-browser e2e.
+- Unlike the constraint-validation API above, jsdom has **no `scrollIntoView` implementation at
+  all** (confirmed directly: `element.scrollIntoView` is `undefined`, not a no-op) — a method
+  that scrolls an element into view (e.g. `PropertyField.focusAndScrollIntoView`, used to jump
+  to a field from `resource-editor`'s error sidebar) must call it as
+  `element.scrollIntoView?.(...)`, or every Jest spec that exercises it throws. Don't assume a
+  DOM API jsdom is missing for one thing (constraint validation) is also missing for another
+  (scrolling) — check each one directly rather than pattern-matching from the last surprise.
+- `inject(ElementRef<HTMLElement>)` (a generic type argument on the value passed to `inject`,
+  not on the field) type-checks under `ts-jest` but fails the real production build with
+  `TS2347: Untyped function calls may not accept type arguments` under the Angular/esbuild
+  compiler — `nx test` alone won't catch this. Annotate the field's own type instead and call
+  `inject` with no type argument: `private readonly elementRef: ElementRef<HTMLElement> =
+  inject(ElementRef);`. More generally: always run `nx build`, not just `nx test`, before calling
+  an Angular change done — this app's Jest transform is measurably more lenient about some type
+  errors than the real AOT/esbuild compiler is.
 
 Not lint-enforceable, so watch for it in review: once a UI element (button, checkbox, divider,
 etc.) is used in two places, extract it into its own small standalone component rather than
