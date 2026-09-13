@@ -1,5 +1,14 @@
 import type { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  Component,
+  type ElementRef,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import type { PropertyValues } from '@health-ri/shacl-form';
@@ -92,7 +101,16 @@ export class ResourceEditor {
   protected readonly useRawTurtle = signal(false);
   protected readonly rawTurtleText = signal('');
 
+  // The `<form>` wrapping every field - see its own template comment for why this exists
+  // (native constraint validation, e.g. the "uri" widget's `type="url"`, only ever runs via a
+  // form's `reportValidity()`, and there's no other convenient way to check every field's
+  // constraint at once). A *string* template-variable locator - unlike a component/directive
+  // locator - always resolves to an `ElementRef`, never the native element directly, regardless
+  // of the type parameter given.
+  private readonly resourceForm = viewChild<ElementRef<HTMLFormElement>>('resourceForm');
+
   protected readonly isSubmitting = signal(false);
+  protected readonly isValidating = signal(false);
   protected readonly validationReport = signal<ValidationReport | null>(null);
   protected readonly submitError = signal<string | null>(null);
 
@@ -131,32 +149,72 @@ export class ResourceEditor {
     return valuesToRdf(prefill.subject, targetClass, shapes, this.values());
   }
 
-  protected submit(): void {
-    this.submitError.set(null);
-    this.validationReport.set(null);
-
-    let turtle: string;
+  /**
+   * The Turtle either mode would actually submit right now, or `null` if it can't be built yet
+   * (or fails the form's own native constraint validation - e.g. the "uri" widget's `type="url"`,
+   * see `reportValidity`'s doc comment on the template) - shared by `submit` and `checkValidity`
+   * so neither the raw-vs-generated branching nor this guard is duplicated between a real
+   * submission and a dry-run check of the exact same content.
+   */
+  private resolveTurtle(): string | null {
+    // Reports (and focuses) the first invalid control itself via the browser's own accessible
+    // UI - nothing further to surface here beyond bailing out before any request is made.
+    if (this.resourceForm()?.nativeElement.reportValidity() === false) {
+      return null;
+    }
     if (this.useRawTurtle()) {
       // Empty (or whitespace-only) Turtle has zero triples, so it vacuously satisfies any SHACL
       // shape - the server has nothing to check it against, not "nothing wrong with it".
       const rawTurtle = this.rawTurtleText();
       if (rawTurtle.trim().length === 0) {
         this.submitError.set('Enter some Turtle before submitting.');
-        return;
+        return null;
       }
-      turtle = rawTurtle;
-    } else {
-      const generated = this.currentGeneratedTurtle();
-      if (generated === null) {
-        // Shapes/target class not loaded yet - the submit button is disabled until they are.
-        return;
-      }
-      // Unlike raw Turtle, the generated document always has at least the `rdf:type` triple, so
-      // there's no equivalent "reject a vacuously empty submission" check to make here - a
-      // required property left blank is now something the server's real SHACL validation (with
-      // per-field `sh:minCount`) reports precisely via a `ValidationReport`, which is more useful
-      // than a generic client-side guess.
-      turtle = generated;
+      return rawTurtle;
+    }
+    // Unlike raw Turtle, the generated document always has at least the `rdf:type` triple, so
+    // there's no equivalent "reject a vacuously empty submission" check to make here - a
+    // required property left blank is something the server's real SHACL validation (with
+    // per-field `sh:minCount`) reports precisely via a `ValidationReport`, which is more useful
+    // than a generic client-side guess.
+    return this.currentGeneratedTurtle();
+  }
+
+  /**
+   * Dry-runs the same SHACL check `submit`/`update` perform server-side, with no side effect -
+   * nothing is persisted or indexed either way, and a non-conforming result renders the exact
+   * same violations list a failed real submission would, just without leaving the user to
+   * guess by actually submitting first.
+   */
+  protected checkValidity(): void {
+    this.submitError.set(null);
+    this.validationReport.set(null);
+
+    const turtle = this.resolveTurtle();
+    if (turtle === null) {
+      return;
+    }
+
+    this.isValidating.set(true);
+    this.resourceService.validate(this.schemaId(), turtle).subscribe({
+      next: (report) => {
+        this.isValidating.set(false);
+        this.validationReport.set(report);
+      },
+      error: () => {
+        this.isValidating.set(false);
+        this.submitError.set('Unable to check this resource.');
+      },
+    });
+  }
+
+  protected submit(): void {
+    this.submitError.set(null);
+    this.validationReport.set(null);
+
+    const turtle = this.resolveTurtle();
+    if (turtle === null) {
+      return;
     }
 
     this.isSubmitting.set(true);

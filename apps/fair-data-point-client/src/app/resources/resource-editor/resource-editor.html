@@ -16,45 +16,67 @@
   }
 
   @if (validationReport(); as report) {
-    <div class="resource-editor__validation" role="alert">
-      <p>This resource does not conform to the schema:</p>
-      <ul>
-        @for (violation of report.violations; track $index) {
-          <li>
-            @if (violation.result_path) {
-              <code>{{ violation.result_path }}</code>:
-            }
-            {{ violation.message ?? 'Constraint violated' }}
-            <span class="resource-editor__validation-node">(on {{ violation.focus_node }})</span>
-          </li>
-        }
-      </ul>
-    </div>
+    @if (report.conforms) {
+      <div class="resource-editor__validation resource-editor__validation--ok" role="status">
+        <p>This resource conforms to the schema.</p>
+      </div>
+    } @else {
+      <div class="resource-editor__validation" role="alert">
+        <p>This resource does not conform to the schema:</p>
+        <ul>
+          @for (violation of report.violations; track $index) {
+            <li>
+              @if (violation.result_path) {
+                <code>{{ violation.result_path }}</code>:
+              }
+              {{ violation.message ?? 'Constraint violated' }}
+              <span class="resource-editor__validation-node"
+                >(on {{ violation.focus_node }})</span
+              >
+            </li>
+          }
+        </ul>
+      </div>
+    }
   }
 
-  @if (useRawTurtle()) {
-    <textarea
-      class="resource-editor__turtle"
-      rows="20"
-      aria-label="Raw Turtle"
-      [value]="rawTurtleText()"
-      (input)="onRawTurtleInput($event)"
-    ></textarea>
-  } @else {
-    @for (shape of propertyShapes() ?? []; track shape.path) {
-      <fdp-property-field
-        [shape]="shape"
-        [values]="values()[shape.path] ?? ['']"
-        (valuesChange)="onFieldValuesChange(shape.path, $event)"
-      />
+  <!-- Native constraint validation (e.g. the "uri" widget's `type="url"`) only ever *runs* via a
+       `<form>`'s `reportValidity()` - `submit`/`checkValidity` call it on this via `resourceForm`
+       before doing anything else, so a value like "Health-RI" typed into a URI field is caught
+       right here (with the browser's own accessible inline error) instead of only surfacing as a
+       confusing, unhelpful 400 once the server fails to parse the resulting malformed IRI.
+       `(submit)` still needs its own `preventDefault()` - an Angular `(click)` handler on a plain
+       `type="button"` never triggers the form's native submit event, but pressing Enter inside a
+       lone text input inside a real `<form>` does, and with no `action` that would otherwise
+       reload the page. -->
+  <form #resourceForm (submit)="$event.preventDefault()">
+    @if (useRawTurtle()) {
+      <textarea
+        class="resource-editor__turtle"
+        rows="20"
+        aria-label="Raw Turtle"
+        [value]="rawTurtleText()"
+        (input)="onRawTurtleInput($event)"
+      ></textarea>
+    } @else {
+      @for (shape of propertyShapes() ?? []; track shape.path) {
+        <fdp-property-field
+          [shape]="shape"
+          [values]="values()[shape.path] ?? ['']"
+          (valuesChange)="onFieldValuesChange(shape.path, $event)"
+        />
+      }
+
+      <p>
+        <button type="button" (click)="switchToRawTurtle()">Edit raw Turtle instead</button>
+      </p>
     }
 
-    <p>
-      <button type="button" (click)="switchToRawTurtle()">Edit raw Turtle instead</button>
-    </p>
-  }
-
-  <button type="button" [disabled]="isSubmitting()" (click)="submit()">
-    {{ isEditMode() ? 'Save changes' : 'Submit' }}
-  </button>
+    <button type="button" [disabled]="isSubmitting() || isValidating()" (click)="checkValidity()">
+      {{ isValidating() ? 'Checking…' : 'Check' }}
+    </button>
+    <button type="button" [disabled]="isSubmitting() || isValidating()" (click)="submit()">
+      {{ isEditMode() ? 'Save changes' : 'Submit' }}
+    </button>
+  </form>
 }

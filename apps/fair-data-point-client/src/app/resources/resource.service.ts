@@ -4,6 +4,7 @@ import type { Observable } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
 import type { CreatedId, ResourceSummary } from './resource.model';
+import type { ValidationReport } from './validation-report.model';
 
 @Service()
 export class ResourceService {
@@ -55,5 +56,20 @@ export class ResourceService {
     return this.http.put<null>(`${this.config.apiBaseUrl}/api/resources/${id}`, turtle, {
       headers: { 'Content-Type': RdfMediaType.turtle },
     });
+  }
+
+  /**
+   * Dry-runs `submit`'s own SHACL check against `schemaId` with no side effect — nothing is
+   * persisted or indexed either way. Always resolves with a `ValidationReport` (never a `422`,
+   * unlike `submit`/`update`): a non-conforming document isn't this request failing, it's the
+   * check succeeding at reporting that. Lets the generated form in `resource-editor` validate
+   * as the user fills it in, not only when they actually submit.
+   */
+  validate(schemaId: string, turtle: string): Observable<ValidationReport> {
+    return this.http.post<ValidationReport>(
+      `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources/validate`,
+      turtle,
+      { headers: { 'Content-Type': RdfMediaType.turtle } },
+    );
   }
 }

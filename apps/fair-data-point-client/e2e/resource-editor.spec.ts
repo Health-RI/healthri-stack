@@ -201,6 +201,67 @@ test('includes fields inherited from an extended base schema, not just its own',
   await expect(page.locator('pre')).toContainText(title);
 });
 
+test('blocks a non-URL value in a uri field client-side, via native browser validation', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const homepageShacl = `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix ex: <urn:e2e:> .
+
+<urn:e2e:uri-schema:${suffix}> a sh:NodeShape ;
+    sh:targetClass ex:UriThing ;
+    sh:property [ sh:path ex:homepage ; sh:name "Homepage" ; sh:nodeKind sh:IRI ] .
+`;
+  const schema = await createReleasedSchema(
+    request,
+    `E2E URI Schema ${suffix}`,
+    homepageShacl,
+  );
+
+  await page.goto(`/schemas/${schema.id}/resources/create`);
+  await page.getByLabel('Homepage').fill('not-a-url');
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  // The browser's own native constraint validation blocks this before any request is even
+  // made - still on the create page, and no server-side ValidationReport ever rendered.
+  await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
+  await expect(page.getByText('This resource does not conform to the schema:')).toHaveCount(0);
+
+  await page.getByLabel('Homepage').fill('https://example.org/');
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  // eslint-disable-next-line security/detect-non-literal-regexp -- schema.id is a UUID this test itself just created via the API helper, never external/attacker input.
+  await expect(page).toHaveURL(new RegExp(`/schemas/${schema.id}/resources/[0-9a-f-]+$`));
+  await expect(page.locator('pre')).toContainText('https://example.org/');
+});
+
+test('checks validity without navigating or persisting anything', async ({ page, request }) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(
+    request,
+    `E2E Editor Schema ${suffix}`,
+    shaclFor(`urn:e2e:editor-schema:${suffix}`),
+  );
+
+  await page.goto(`/schemas/${schema.id}/resources/create`);
+  // Leave the required Title field blank - "Check" should report the same violation "Submit"
+  // would, but without navigating or creating a resource.
+  await page.getByRole('button', { name: 'Check' }).click();
+
+  await expect(page.getByText('This resource does not conform to the schema:')).toBeVisible();
+  await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
+
+  await page.getByLabel('Title').fill(`E2E Checked Resource ${suffix}`);
+  await page.getByRole('button', { name: 'Check' }).click();
+
+  await expect(page.getByText('This resource conforms to the schema.')).toBeVisible();
+  // Still on the create page - "Check" never submits, unlike "Submit".
+  await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
+  await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
+});
+
 test('falls back to raw Turtle for whatever the generated form cannot yet express', async ({
   page,
   request,

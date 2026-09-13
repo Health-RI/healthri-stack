@@ -119,6 +119,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metadata-schemas/{schema_id}/resources/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A dry run of `submit`'s own SHACL check, with no side effect either way: nothing is
+         *     persisted or indexed regardless of whether `rdf_document` conforms. Always `200 OK` (unlike
+         *     `submit`/`update`'s `422`) — a non-conforming document isn't this request *failing*, it's the
+         *     check succeeding at telling the caller that. Lets `resource-editor`'s generated form validate
+         *     as the user fills it in, instead of only finding out on the real submit.
+         */
+        post: operations["validate_resource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/metadata-schemas/{schema_id}/versions": {
         parameters: {
             query?: never;
@@ -531,6 +554,29 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationReport"];
+                };
+            };
+        };
+    };
+    validate_resource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

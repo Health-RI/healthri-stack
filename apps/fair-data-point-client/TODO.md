@@ -211,6 +211,60 @@ never just vanishes.
       inherited required field (e.g. a base shape's `dct:title`) actually appears in the form
       instead of only surfacing as an opaque validation failure on submit.
 
+## Milestone 8 — client-side dry-run validation + native IRI-format checking ✅
+
+Both items came directly out of using the generated form live once milestone 7 landed: typing a
+plain string (not a real IRI) into a `uri` widget silently produced malformed Turtle, surfaced
+only as an opaque `400` once the server failed to parse it — and there was no way to check
+whether a resource conforms *before* actually submitting it.
+
+- [x] `POST /metadata-schemas/{schema_id}/resources/validate` (server): the exact same
+      `ShaclValidator` check `submit`/`update` run, with no side effect either way — nothing is
+      persisted or indexed regardless of the result. Always `200 OK` with a `ValidationReport`
+      body (never `422`), since a non-conforming result isn't this request *failing*, it's the
+      check succeeding at reporting that. `resources.rs`'s three validation call sites (`submit`,
+      `update`, this) now share one `build_validator` helper instead of each re-deriving the
+      effective shapes.
+- [x] `resource-editor` gains a "Check" button next to "Submit"/"Save changes" — calls the new
+      endpoint and renders the same violations list a failed real submission would (or a plain
+      "This resource conforms to the schema." message), without navigating or persisting
+      anything.
+- [x] The generated form's fields now sit inside a real `<form>`, and `submit`/`checkValidity`
+      call its `reportValidity()` before doing anything else — this is what actually turns the
+      `uri` widget's pre-existing (but previously unchecked) `type="url"` into a real guard: a
+      non-URL value like `"Health-RI"` is now caught by the browser's own accessible native
+      validation UI, before any request is made, instead of round-tripping to the server first.
+      A typeahead/autocomplete against known vocabularies (e.g. SPDX license IRIs) would be a
+      fuller version of this same idea — not attempted here, deliberately narrower in scope.
+- [x] `e2e/resource-editor.spec.ts`: the native-validation block-then-fix flow, and "Check"
+      reporting both a conforming and a non-conforming result without navigating or persisting.
+
+## Backlog (prioritized, not yet built)
+
+Roughly in order of impact vs. effort, given what's built so far:
+
+1. **Search/filter across resources and schemas.** The single biggest gap between "browse a
+   list" and "actually use this as a catalog" — `search/search-page` (milestone 5) already
+   covers raw SPARQL; a filter bar could generate SPARQL under the hood rather than needing a
+   second, parallel query mechanism.
+2. **Draft resources.** Schemas already have a draft → compatibility-check → release lifecycle
+   (milestone 6); resources go straight from nothing to published, which is more an
+   inconsistency than a deliberate design choice.
+3. **Export a resource as Turtle/JSON-LD/CSV**, not just the raw-Turtle view `resource-detail`
+   already renders — `dcat::rdf_response`'s content negotiation already does this for other
+   endpoints, so this is mostly wiring, not new design.
+4. **Schema version diff** ("what changed between 1.0.0 and 1.1.0") — genuinely useful once
+   there are enough versions per family to compare; low urgency while most are still on 1.0.0.
+5. **Audit trail** (who edited what, when) — no existing precedent in this codebase's data
+   model; needs its own design pass, not just a new table bolted onto an existing one.
+6. **Comments/annotations** on a resource, schema, or version — no natural owner yet among
+   those three, so this needs a scoping decision before implementation, not just UI work.
+7. **API keys for programmatic access** — Keycloak already covers interactive auth; this is a
+   second auth mode alongside it, a bigger lift than it looks from the client side alone.
+8. **Surfacing `catalog-server`'s cross-instance federation** from this client — changes what
+   this app *is* (single-FDP browser vs. federated search client), a product decision more than
+   a feature to just add.
+
 ## Known gaps / deliberately out of scope for now
 
 - **No anonymous browsing.** Every route above needs `authGuard` because every `/api` route

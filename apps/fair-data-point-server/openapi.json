@@ -225,6 +225,34 @@
         }
       }
     },
+    "/api/metadata-schemas/{schema_id}/resources/validate": {
+      "post": {
+        "summary": "A dry run of `submit`'s own SHACL check, with no side effect either way: nothing is\npersisted or indexed regardless of whether `rdf_document` conforms. Always `200 OK` (unlike\n`submit`/`update`'s `422`) — a non-conforming document isn't this request *failing*, it's the\ncheck succeeding at telling the caller that. Lets `resource-editor`'s generated form validate\nas the user fills it in, instead of only finding out on the real submit.",
+        "operationId": "validate_resource",
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/metadata-schemas/{schema_id}/versions": {
       "get": {
         "operationId": "list_metadata_schema_versions",

@@ -15,6 +15,7 @@ const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
 const schemaUrl = `${schemasUrl}/${schemaId}`;
 const effectiveShaclUrl = `${schemaUrl}/effective-shacl`;
 const submitUrl = `${schemasUrl}/${schemaId}/resources`;
+const validateUrl = `${submitUrl}/validate`;
 const resourceUrl = `${environment.apiBaseUrl}/api/resources/${resourceId}`;
 
 const shaclFixture = `
@@ -181,6 +182,81 @@ describe('ResourceEditor', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
 
     expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId, 'resources', resourceId]);
+  });
+
+  it('checks validity without navigating or persisting, showing a conforms message', async () => {
+    const fixture = await createComponentForCreate();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    setInputValue(titleInput(fixture), 'My Thing');
+    fixture.detectChanges();
+    clickButton(fixture, 'Check');
+
+    const request = httpMock.expectOne(validateUrl);
+    expect(request.request.headers.get('Content-Type')).toBe(RdfMediaType.turtle);
+    expect(request.request.body as string).toContain('My Thing');
+    request.flush({ conforms: true, violations: [] });
+    fixture.detectChanges();
+
+    httpMock.expectNone(submitUrl);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'This resource conforms to the schema.',
+    );
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('checks validity and renders violations inline, without navigating or persisting', async () => {
+    const fixture = await createComponentForCreate();
+
+    clickButton(fixture, 'Check');
+
+    httpMock.expectOne(validateUrl).flush({
+      conforms: false,
+      violations: [{ focus_node: 'urn:x', result_path: TITLE_PATH, message: 'too long' }],
+    });
+    fixture.detectChanges();
+
+    httpMock.expectNone(submitUrl);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('too long');
+  });
+
+  it('blocks submission client-side for a non-URL value in a uri field, via native form validation', async () => {
+    const uriShaclFixture = `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+<urn:test:shape> a sh:NodeShape ;
+  sh:targetClass ex:Thing ;
+  sh:property [ sh:path ex:homepage ; sh:name "Homepage" ; sh:nodeKind sh:IRI ; sh:order 0 ] .
+`;
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+    httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
+    httpMock
+      .expectOne(effectiveShaclUrl)
+      .flush(uriShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const homepageInput = (fixture.nativeElement as HTMLElement).querySelector(
+      'input[type="url"]',
+    ) as HTMLInputElement;
+    setInputValue(homepageInput, 'not-a-url');
+    fixture.detectChanges();
+
+    clickButton(fixture, 'Submit');
+    httpMock.expectNone(submitUrl);
+
+    clickButton(fixture, 'Check');
+    httpMock.expectNone(validateUrl);
+
+    setInputValue(homepageInput, 'https://example.org/');
+    fixture.detectChanges();
+    clickButton(fixture, 'Check');
+
+    httpMock.expectOne(validateUrl).flush({ conforms: true, violations: [] });
   });
 
   it('switches to raw Turtle and rejects an empty submission client-side, without any request', async () => {

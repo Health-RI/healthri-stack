@@ -92,6 +92,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(schema_versions::list, schema_versions::release))
         .routes(routes!(schema_versions::get_one))
         .routes(routes!(resources::submit, resources::list_for_schema))
+        .routes(routes!(resources::validate))
         .routes(routes!(resources::get_one, resources::update))
         .route(
             "/search/sparql",

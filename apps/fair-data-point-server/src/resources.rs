@@ -67,6 +67,21 @@ fn authorize_edit(principal: &Principal, resource: &ResourceRow) -> Result<(), A
     }
 }
 
+/// Builds the validator a submission to `schema_id` is checked against right now (see
+/// [`schema_composition::resolve_validation_shacl`]), alongside the version id that validation
+/// pins to. Shared by `submit`, `update`, and `validate` so the three don't each re-derive the
+/// same effective shapes their own way.
+async fn build_validator(
+    state: &AppState,
+    schema_id: Uuid,
+) -> Result<(Uuid, ShaclValidator), AppError> {
+    let (version_id, shacl_document) =
+        schema_composition::resolve_validation_shacl(state, schema_id).await?;
+    let validator =
+        ShaclValidator::from_turtle(&shacl_document).map_err(AppError::CorruptStoredSchema)?;
+    Ok((version_id, validator))
+}
+
 #[utoipa::path(
     post,
     path = "/metadata-schemas/{schema_id}/resources",
@@ -83,10 +98,7 @@ pub async fn submit(
     principal: Principal,
     rdf_document: String,
 ) -> Result<Response, AppError> {
-    let (version_id, shacl_document) =
-        schema_composition::resolve_validation_shacl(&state, schema_id).await?;
-    let validator =
-        ShaclValidator::from_turtle(&shacl_document).map_err(AppError::CorruptStoredSchema)?;
+    let (version_id, validator) = build_validator(&state, schema_id).await?;
     let report = validator
         .validate_turtle(&rdf_document)
         .map_err(AppError::InvalidInput)?;
@@ -120,6 +132,30 @@ pub async fn submit(
     Ok((StatusCode::CREATED, Json(CreatedId { id })).into_response())
 }
 
+/// A dry run of `submit`'s own SHACL check, with no side effect either way: nothing is
+/// persisted or indexed regardless of whether `rdf_document` conforms. Always `200 OK` (unlike
+/// `submit`/`update`'s `422`) — a non-conforming document isn't this request *failing*, it's the
+/// check succeeding at telling the caller that. Lets `resource-editor`'s generated form validate
+/// as the user fills it in, instead of only finding out on the real submit.
+#[utoipa::path(
+    post,
+    path = "/metadata-schemas/{schema_id}/resources/validate",
+    operation_id = "validate_resource",
+    request_body(content = String, content_type = "text/turtle"),
+    responses((status = StatusCode::OK, body = shacl_validation::ValidationReport))
+)]
+pub async fn validate(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+    rdf_document: String,
+) -> Result<Json<shacl_validation::ValidationReport>, AppError> {
+    let (_version_id, validator) = build_validator(&state, schema_id).await?;
+    let report = validator
+        .validate_turtle(&rdf_document)
+        .map_err(AppError::InvalidInput)?;
+    Ok(Json(report))
+}
+
 #[utoipa::path(
     put,
     path = "/resources/{id}",
@@ -150,10 +186,7 @@ pub async fn update(
 
     authorize_edit(&principal, &existing)?;
 
-    let (version_id, shacl_document) =
-        schema_composition::resolve_validation_shacl(&state, existing.metadata_schema_id).await?;
-    let validator =
-        ShaclValidator::from_turtle(&shacl_document).map_err(AppError::CorruptStoredSchema)?;
+    let (version_id, validator) = build_validator(&state, existing.metadata_schema_id).await?;
     let report = validator
         .validate_turtle(&rdf_document)
         .map_err(AppError::InvalidInput)?;
