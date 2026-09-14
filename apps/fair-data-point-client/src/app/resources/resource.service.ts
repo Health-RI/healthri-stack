@@ -11,9 +11,18 @@ export class ResourceService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ConfigService);
 
-  listForSchema(schemaId: string): Observable<ResourceSummary[]> {
+  /**
+   * `query`, if given, is a free-text search: only resources with at least one RDF property
+   * whose value contains it (case-insensitive) come back — a SPARQL search the server runs
+   * against the triple store, not a client-side filter over an already-fetched list (property
+   * *values* only ever live in the triple store, never in this app). Omitted (or blank) is
+   * exactly today's unfiltered list.
+   */
+  listForSchema(schemaId: string, query?: string): Observable<ResourceSummary[]> {
+    const trimmed = query?.trim();
     return this.http.get<ResourceSummary[]>(
       `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources`,
+      trimmed ? { params: { q: trimmed } } : {},
     );
   }
 

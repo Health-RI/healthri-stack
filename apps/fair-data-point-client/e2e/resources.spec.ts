@@ -42,6 +42,41 @@ test('lists a submitted resource and shows its RDF document', async ({ page, req
   await expect(page.locator('pre')).toContainText(title);
 });
 
+test('searches resources by an RDF property value, narrowing the list', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(request, `E2E Search Schema ${suffix}`, SHACL);
+  const matchingTitle = `Findable Widget ${suffix}`;
+  const otherTitle = `Unrelated Gadget ${suffix}`;
+  const matchingId = await createResource(
+    request,
+    schema.id,
+    `@prefix dct: <http://purl.org/dc/terms/> . @prefix ex: <urn:e2e:> . ` +
+      `<urn:e2e:resource:matching:${suffix}> a ex:Thing ; dct:title "${matchingTitle}" .`,
+  );
+  const otherId = await createResource(
+    request,
+    schema.id,
+    `@prefix dct: <http://purl.org/dc/terms/> . @prefix ex: <urn:e2e:> . ` +
+      `<urn:e2e:resource:other:${suffix}> a ex:Thing ; dct:title "${otherTitle}" .`,
+  );
+
+  await page.goto(`/schemas/${schema.id}/resources`);
+  await expect(page.getByRole('link', { name: matchingId })).toBeVisible();
+  await expect(page.getByRole('link', { name: otherId })).toBeVisible();
+
+  await page.getByLabel('Search').fill('Findable');
+  await page.getByRole('button', { name: 'Search' }).click();
+
+  await expect(page.getByRole('link', { name: matchingId })).toBeVisible();
+  await expect(page.getByRole('link', { name: otherId })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByRole('link', { name: otherId })).toBeVisible();
+});
+
 test('shows an error banner for a resource id that does not exist', async ({ page }) => {
   await page.goto(
     '/schemas/00000000-0000-0000-0000-000000000000/resources/00000000-0000-0000-0000-000000000000',

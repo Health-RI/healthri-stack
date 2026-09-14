@@ -521,7 +521,14 @@ export interface operations {
     };
     list_resources_for_schema: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Free-text search: only resources with at least one RDF property whose value contains
+                 *     this (case-insensitive) are returned. Absent or blank means "no filtering" — the exact
+                 *     same result `list_for_schema` always returned before this existed.
+                 */
+                q?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

@@ -10,38 +10,51 @@
   @if (list.length === 0) {
     <p>No metadata schemas have been registered yet.</p>
   } @else {
-    <table class="schema-list">
-      <thead>
-        <tr>
-          <th>Label</th>
-          <th>Version</th>
-          <th>Target classes</th>
-          <th>Resources</th>
-          <th>Created</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (schema of list; track schema.id) {
+    <p class="schema-list__filter">
+      <label>
+        Filter
+        <input type="text" [value]="filterText()" (input)="onFilterTextInput($event)" />
+      </label>
+    </p>
+
+    @if (filteredSchemas().length === 0) {
+      <p>No schemas match your filter.</p>
+    } @else {
+      <table class="schema-list">
+        <thead>
           <tr>
-            <td>
-              <a [routerLink]="['/schemas', schema.id]">{{ schema.label }}</a>
-              @if (schema.abstract_schema) {
-                <span class="badge">abstract</span>
-              }
-            </td>
-            <td>{{ schema.version }}</td>
-            <td>
-              @for (targetClass of schema.target_classes; track targetClass) {
-                <code>{{ targetClass }}</code>
-              }
-            </td>
-            <td>
-              <a [routerLink]="['/schemas', schema.id, 'resources']">{{ schema.resource_count }}</a>
-            </td>
-            <td>{{ schema.created_at | date: 'medium' }}</td>
+            <th>Label</th>
+            <th>Version</th>
+            <th>Target classes</th>
+            <th>Resources</th>
+            <th>Created</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (schema of filteredSchemas(); track schema.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/schemas', schema.id]">{{ schema.label }}</a>
+                @if (schema.abstract_schema) {
+                  <span class="badge">abstract</span>
+                }
+              </td>
+              <td>{{ schema.version }}</td>
+              <td>
+                @for (targetClass of schema.target_classes; track targetClass) {
+                  <code>{{ targetClass }}</code>
+                }
+              </td>
+              <td>
+                <a [routerLink]="['/schemas', schema.id, 'resources']">{{
+                  schema.resource_count
+                }}</a>
+              </td>
+              <td>{{ schema.created_at | date: 'medium' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
   }
 }

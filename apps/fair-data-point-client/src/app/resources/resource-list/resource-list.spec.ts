@@ -63,6 +63,65 @@ describe('ResourceList', () => {
     expect(compiled.textContent).toContain('No resources have been submitted against this schema yet.');
   });
 
+  it('searches with a q param and shows a distinct empty state for no matches', async () => {
+    const fixture = TestBed.createComponent(ResourceList);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    httpMock.expectOne(resourcesUrl).flush([
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        metadata_schema_version_id: '33333333-3333-3333-3333-333333333333',
+        owner_subject: 'alice',
+        created_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector('input[type="text"]') as HTMLInputElement;
+    input.value = 'no-such-term';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const buttons = Array.from(compiled.querySelectorAll('button')) as HTMLButtonElement[];
+    buttons.find((button) => button.textContent?.trim() === 'Search')?.click();
+    // A signal change read by rxResource's own `params` callback re-triggers it through a real
+    // microtask-scheduled effect queue, not synchronously within the click handler that changed
+    // it - see the angular-keycloak-app skill's rxResource testing notes.
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const request = httpMock.expectOne(
+      (candidate) => candidate.url === resourcesUrl && candidate.params.get('q') === 'no-such-term',
+    );
+    request.flush([]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.textContent).toContain('No resources match your search.');
+    expect(compiled.textContent).not.toContain(
+      'No resources have been submitted against this schema yet.',
+    );
+
+    // Clearing goes back to the unfiltered list, without a q param.
+    Array.from(compiled.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Clear')
+      ?.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    httpMock.expectOne((candidate) => candidate.url === resourcesUrl && !candidate.params.has('q')).flush([
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        metadata_schema_version_id: '33333333-3333-3333-3333-333333333333',
+        owner_subject: 'alice',
+        created_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+  });
+
   it('shows an error banner when the request fails', async () => {
     const fixture = TestBed.createComponent(ResourceList);
     fixture.componentRef.setInput('schemaId', schemaId);

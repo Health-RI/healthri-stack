@@ -255,18 +255,22 @@ stability first deadlocks the test until Jest's timeout. `await fixture.whenStab
 another `detectChanges()`) belongs *after* the `.flush(...)` call, to let the resource settle
 before asserting on the rendered DOM.
 
-**One `rxResource` whose `params` reads another `rxResource`'s `.value()`** (e.g.
-`schema-versions.ts`'s `compatibility` resource, fetched only once `existingDraft` has resolved),
-or a resource re-triggered via `.reload()` from inside another request's success callback (e.g.
-`schema-draft-editor.ts` reloading `existingDraft` after a save), needs one extra step beyond the
-rule above: after flushing the *first* resource's request(s) (or the mutating request, for
-`.reload()`), a bare `fixture.detectChanges()` is not enough to make the dependent resource
-actually dispatch its own new HTTP request — that re-evaluation runs through a real
-microtask-scheduled effect queue, not synchronously within the callback that triggered it. The
-fix is one real microtask turn: `await Promise.resolve();` *then* `fixture.detectChanges();`,
-*not* `await fixture.whenStable()` (it would deadlock exactly as in the rule above — the new
-request registers as a pending task *during* the wait, which can only be flushed *after* the
-`await` returns).
+**Any `rxResource` re-triggered by a signal write, not just a read of another resource's
+`.value()`**, needs one extra step beyond the rule above. This covers three shapes, all the same
+underlying cause: **one `rxResource` whose `params` reads another `rxResource`'s `.value()`**
+(e.g. `schema-versions.ts`'s `compatibility` resource, fetched only once `existingDraft` has
+resolved); **a resource re-triggered via `.reload()`** from inside another request's success
+callback (e.g. `schema-draft-editor.ts` reloading `existingDraft` after a save); and **a resource
+whose own `params` reads a plain signal a click handler writes to** (e.g. `resource-list.ts`'s
+`resources` resource re-fetching when its `submittedSearch` signal changes on a "Search" button
+click — no second resource involved at all, just the same resource's own params signal). In every
+case, a bare `fixture.detectChanges()` right after the triggering action (the flush, the
+`.reload()` call, or the click) is not enough to make the resource actually dispatch its new HTTP
+request — that re-evaluation runs through a real microtask-scheduled effect queue, not
+synchronously within whatever callback changed the signal. The fix is one real microtask turn:
+`await Promise.resolve();` *then* `fixture.detectChanges();`, *not* `await fixture.whenStable()`
+(it would deadlock exactly as in the rule above — the new request registers as a pending task
+*during* the wait, which can only be flushed *after* the `await` returns).
 
 This app has **no zone.js at all** (no dependency, no polyfill file, and `provideRouter`/
 `app.config.ts` never opts into it either) and this is not incidental — confirmed by

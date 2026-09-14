@@ -1,13 +1,13 @@
 use auth_core::{AuthzError, Principal};
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use shacl_validation::ShaclValidator;
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::AppState;
@@ -48,6 +48,19 @@ impl From<&ResourceRow> for ResourceSummary {
 
 const RESOURCE_COLUMNS: &str = "id, metadata_schema_id, metadata_schema_version_id, \
      owner_subject, rdf_document, created_at";
+
+#[derive(Debug, Deserialize, IntoParams)]
+// Without this, utoipa's `IntoParams` derive defaults every field to a *path* parameter (wrong -
+// this is a query string param) - the same latent bug already present in `catalog-server`'s own
+// `SearchQuery` (its openapi.json shows the identical "in": "path" mislabeling), caught here
+// because it would otherwise generate an incorrect (and incorrectly *required*) TS type for `q`.
+#[into_params(parameter_in = Query)]
+pub struct ListResourcesQuery {
+    /// Free-text search: only resources with at least one RDF property whose value contains
+    /// this (case-insensitive) are returned. Absent or blank means "no filtering" — the exact
+    /// same result `list_for_schema` always returned before this existed.
+    q: Option<String>,
+}
 
 /// This service's own name for its privileged role — not `auth-core`'s concern (see that
 /// crate's module doc): a role name is business policy specific to this service, not part of
@@ -219,21 +232,111 @@ pub async fn update(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+/// Escapes a search term for embedding inside a SPARQL `STRING_LITERAL_QUOTE` — the one place
+/// user input reaches a hand-built SPARQL query string in this module, so it needs real
+/// escaping, not just trusting the input. Backslash must come first, so it doesn't double-escape
+/// the sequences the other replacements introduce.
+fn escape_sparql_string_literal(term: &str) -> String {
+    let mut escaped = String::with_capacity(term.len());
+    for ch in term.chars() {
+        match ch {
+            '\\' => escaped.push_str("\\\\"),
+            '"' => escaped.push_str("\\\""),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            other => escaped.push(other),
+        }
+    }
+    escaped
+}
+
+const RESOURCE_GRAPH_PREFIX: &str = "urn:fair-data-point:resources:";
+
+/// Minimal shape of a `sparql-results+json` body — just enough to read back the `?g` bindings
+/// [`search_resource_ids`]'s own query asks for; nothing else in that format is needed here.
+#[derive(Debug, Deserialize)]
+struct SparqlResultsJson {
+    results: SparqlResultsBindings,
+}
+
+#[derive(Debug, Deserialize)]
+struct SparqlResultsBindings {
+    bindings: Vec<std::collections::HashMap<String, SparqlBindingValue>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SparqlBindingValue {
+    value: String,
+}
+
+/// Parses a `sparql-results+json` body into the resource ids its `?g` (graph) bindings name —
+/// never the RDF *subject*, which (unlike the graph) isn't guaranteed to relate to a resource's
+/// database id at all (a resource's subject is client-minted, or user-chosen via the raw-Turtle
+/// escape hatch — see `resource-editor.ts`). Skips any binding whose graph isn't a resource graph
+/// (e.g. a metadata-schema graph that happened to also match) or that fails to parse as a UUID —
+/// defensive, not a correctness requirement, since this server minted every one of these graph
+/// IRIs itself.
+fn parse_matched_resource_ids(body: &[u8]) -> Result<Vec<Uuid>, AppError> {
+    let parsed: SparqlResultsJson = serde_json::from_slice(body)
+        .map_err(|error| AppError::CorruptSearchIndex(error.to_string()))?;
+    Ok(parsed
+        .results
+        .bindings
+        .into_iter()
+        .filter_map(|mut binding| binding.remove("g"))
+        .filter_map(|graph| {
+            graph
+                .value
+                .strip_prefix(RESOURCE_GRAPH_PREFIX)
+                .and_then(|id| Uuid::parse_str(id).ok())
+        })
+        .collect())
+}
+
+/// Runs `term` as a substring search across every resource's RDF property values (any schema —
+/// scoping to one schema happens afterwards, in SQL, against the ids this returns), via the same
+/// [`triple_store::TripleStore::query`] method `sparql.rs`'s `/search/sparql` endpoint uses
+/// (asking for `application/sparql-results+json` directly, not content-negotiated off this
+/// request's own `Accept` header — this call is internal, not proxying the HTTP response).
+fn search_resource_ids(state: &AppState, term: &str) -> Result<Vec<Uuid>, AppError> {
+    let escaped = escape_sparql_string_literal(term);
+    let sparql = format!(
+        "SELECT DISTINCT ?g WHERE {{ GRAPH ?g {{ ?s ?p ?o . \
+         FILTER(CONTAINS(LCASE(STR(?o)), LCASE(\"{escaped}\"))) }} }}"
+    );
+
+    let outcome = state
+        .triple_store
+        .query(&sparql, &["application/sparql-results+json"])
+        .map_err(AppError::TripleStore)?;
+    parse_matched_resource_ids(&outcome.body)
+}
+
 #[utoipa::path(
     get,
     path = "/metadata-schemas/{schema_id}/resources",
     operation_id = "list_resources_for_schema",
+    params(ListResourcesQuery),
     responses((status = StatusCode::OK, body = Vec<ResourceSummary>))
 )]
 pub async fn list_for_schema(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
+    Query(params): Query<ListResourcesQuery>,
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
+    let matched_ids = match params.q.as_deref().map(str::trim) {
+        Some(term) if !term.is_empty() => Some(search_resource_ids(&state, term)?),
+        _ => None,
+    };
+
     let rows: Vec<ResourceRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {RESOURCE_COLUMNS} FROM resources WHERE metadata_schema_id = $1 \
+        "SELECT {RESOURCE_COLUMNS} FROM resources \
+         WHERE metadata_schema_id = $1 AND ($2::uuid[] IS NULL OR id = ANY($2)) \
          ORDER BY created_at"
     )))
     .bind(schema_id)
+    .bind(matched_ids)
     .fetch_all(&state.db)
     .await?;
 
@@ -270,7 +373,10 @@ pub async fn get_one(
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {
-    use super::{AuthzError, DateTime, Principal, ResourceRow, Utc, authorize_edit};
+    use super::{
+        AuthzError, DateTime, Principal, ResourceRow, Utc, authorize_edit,
+        escape_sparql_string_literal, parse_matched_resource_ids,
+    };
     use std::collections::HashSet;
 
     fn principal(subject: &str, roles: &[&str]) -> Principal {
@@ -318,5 +424,52 @@ mod tests {
             authorize_edit(&bob, &resource),
             Err(AuthzError::Forbidden)
         ));
+    }
+
+    #[test]
+    fn escapes_backslash_before_the_sequences_it_introduces() {
+        // Backslash must escape first: escaping the quote *before* the backslash would turn one
+        // input backslash-quote into a sequence that re-escapes itself incorrectly.
+        assert_eq!(escape_sparql_string_literal("a\\b"), "a\\\\b");
+    }
+
+    #[test]
+    fn escapes_quotes_and_common_whitespace_control_characters() {
+        assert_eq!(
+            escape_sparql_string_literal("say \"hi\"\n\tthere\r"),
+            "say \\\"hi\\\"\\n\\tthere\\r"
+        );
+    }
+
+    #[test]
+    fn leaves_ordinary_text_untouched() {
+        assert_eq!(
+            escape_sparql_string_literal("Ordinary Title 123"),
+            "Ordinary Title 123"
+        );
+    }
+
+    #[test]
+    fn parses_matching_resource_graph_bindings_into_ids() {
+        let id = uuid::Uuid::new_v4();
+        let body = format!(
+            r#"{{"results":{{"bindings":[{{"g":{{"value":"urn:fair-data-point:resources:{id}"}}}}]}}}}"#
+        );
+        assert_eq!(
+            parse_matched_resource_ids(body.as_bytes()).expect("valid JSON"),
+            vec![id]
+        );
+    }
+
+    #[test]
+    fn ignores_non_resource_graphs_and_unparseable_ids() {
+        let body = br#"{"results":{"bindings":[
+            {"g":{"value":"urn:fair-data-point:metadata-schemas:11111111-1111-1111-1111-111111111111"}},
+            {"g":{"value":"urn:fair-data-point:resources:not-a-uuid"}}
+        ]}}"#;
+        assert_eq!(
+            parse_matched_resource_ids(body).expect("valid JSON"),
+            Vec::<uuid::Uuid>::new()
+        );
     }
 }

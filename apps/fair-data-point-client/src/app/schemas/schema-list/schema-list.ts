@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
@@ -17,4 +17,27 @@ export class SchemaList {
   protected readonly schemas = rxResource({
     stream: () => this.schemaService.list(),
   });
+
+  protected readonly filterText = signal('');
+
+  // Purely client-side, unlike resources' search: the whole list is already loaded, every field
+  // worth matching against (label, target classes) is already in memory, and there's no
+  // per-property RDF *value* search to delegate to the server here - see `ResourceList`'s own
+  // `search` for where that distinction actually matters.
+  protected readonly filteredSchemas = computed(() => {
+    const list = this.schemas.value() ?? [];
+    const term = this.filterText().trim().toLowerCase();
+    if (!term) {
+      return list;
+    }
+    return list.filter(
+      (schema) =>
+        schema.label.toLowerCase().includes(term) ||
+        schema.target_classes.some((targetClass) => targetClass.toLowerCase().includes(term)),
+    );
+  });
+
+  protected onFilterTextInput(event: Event): void {
+    this.filterText.set((event.target as HTMLInputElement).value);
+  }
 }

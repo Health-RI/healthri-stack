@@ -44,6 +44,12 @@ pub enum AppError {
     /// [`Self::CorruptStoredSchema`] for that).
     #[error("stored resource is invalid: {0}")]
     CorruptStoredResource(shacl_validation::ShaclError),
+    /// An internally-built `?q=` search query against the triple store returned a
+    /// `sparql-results+json` body this server's own parser couldn't make sense of — a
+    /// server-side invariant violation (the query and the requested format are both ours), not a
+    /// client input error.
+    #[error("resource search index returned malformed results: {0}")]
+    CorruptSearchIndex(String),
 }
 
 impl IntoResponse for AppError {
@@ -53,9 +59,10 @@ impl IntoResponse for AppError {
             Self::InvalidInput(_) | Self::InvalidSparqlRequest(_) | Self::InvalidRequest(_) => {
                 StatusCode::BAD_REQUEST
             }
-            Self::Database(_) | Self::CorruptStoredSchema(_) | Self::CorruptStoredResource(_) => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            Self::Database(_)
+            | Self::CorruptStoredSchema(_)
+            | Self::CorruptStoredResource(_)
+            | Self::CorruptSearchIndex(_) => StatusCode::INTERNAL_SERVER_ERROR,
             Self::TripleStore(inner) => match inner {
                 triple_store::TripleStoreError::InvalidQuery(_) => StatusCode::BAD_REQUEST,
                 triple_store::TripleStoreError::Open(_)

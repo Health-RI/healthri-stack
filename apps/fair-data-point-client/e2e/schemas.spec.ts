@@ -47,6 +47,23 @@ test('links from a schema to its (empty) resources list', async ({ page, request
   ).toBeVisible();
 });
 
+test('filters the schemas list by label, client-side', async ({ page, request }) => {
+  const suffix = Date.now();
+  const findableLabel = `E2E Findable Filter Schema ${suffix}`;
+  const otherLabel = `E2E Unrelated Filter Schema ${suffix}`;
+  await createReleasedSchema(request, findableLabel, shaclFor('FindableThing'));
+  await createReleasedSchema(request, otherLabel, shaclFor('OtherThing'));
+
+  await page.goto('/schemas');
+  await expect(page.getByRole('link', { name: findableLabel, exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: otherLabel, exact: true })).toBeVisible();
+
+  await page.getByLabel('Filter').fill('Findable Filter');
+
+  await expect(page.getByRole('link', { name: findableLabel, exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: otherLabel, exact: true })).toHaveCount(0);
+});
+
 test('shows an error banner for a schema id that does not exist', async ({ page }) => {
   await page.goto('/schemas/00000000-0000-0000-0000-000000000000');
   await expect(page.getByRole('alert')).toHaveText('Unable to load this metadata schema.');

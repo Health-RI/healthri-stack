@@ -8,12 +8,25 @@
   </a>
 </p>
 
+<p class="resource-list__search">
+  <label>
+    Search
+    <input type="text" [value]="searchText()" (input)="onSearchTextInput($event)" />
+  </label>
+  <button class="btn btn--outline" type="button" (click)="search()">Search</button>
+  @if (submittedSearch()) {
+    <button class="btn btn--outline" type="button" (click)="clearSearch()">Clear</button>
+  }
+</p>
+
 @if (resources.error()) {
   <fdp-error-banner message="Unable to load resources for this schema." />
 } @else if (resources.isLoading()) {
   <p>Loading…</p>
 } @else if (resources.value(); as list) {
-  @if (list.length === 0) {
+  @if (list.length === 0 && submittedSearch()) {
+    <p>No resources match your search.</p>
+  } @else if (list.length === 0) {
     <p>No resources have been submitted against this schema yet.</p>
   } @else {
     <table class="resource-list">
