@@ -243,25 +243,28 @@ whether a resource conforms *before* actually submitting it.
 
 Roughly in order of impact vs. effort, given what's built so far:
 
-1. **Search/filter across resources and schemas.** The single biggest gap between "browse a
-   list" and "actually use this as a catalog" — `search/search-page` (milestone 5) already
-   covers raw SPARQL; a filter bar could generate SPARQL under the hood rather than needing a
-   second, parallel query mechanism.
-2. **Draft resources.** Schemas already have a draft → compatibility-check → release lifecycle
+- [x] **Search/filter across resources and schemas.** `resource-list` gets a server-side search
+      box: `GET /metadata-schemas/{id}/resources?q=...` runs a SPARQL query scoped by named
+      graph (`GRAPH ?g { ?s ?p ?o . FILTER(CONTAINS(LCASE(STR(?o)), LCASE("..."))) }`) and maps
+      matches back to resource ids via the graph IRI, since a resource's RDF subject isn't
+      reliably tied to its Postgres id. `schema-list` gets a client-side filter instead, over
+      the already-loaded list — schemas have no per-resource property values worth querying the
+      triple store for.
+1. **Draft resources.** Schemas already have a draft → compatibility-check → release lifecycle
    (milestone 6); resources go straight from nothing to published, which is more an
    inconsistency than a deliberate design choice.
-3. **Export a resource as Turtle/JSON-LD/CSV**, not just the raw-Turtle view `resource-detail`
+2. **Export a resource as Turtle/JSON-LD/CSV**, not just the raw-Turtle view `resource-detail`
    already renders — `dcat::rdf_response`'s content negotiation already does this for other
    endpoints, so this is mostly wiring, not new design.
-4. **Schema version diff** ("what changed between 1.0.0 and 1.1.0") — genuinely useful once
+3. **Schema version diff** ("what changed between 1.0.0 and 1.1.0") — genuinely useful once
    there are enough versions per family to compare; low urgency while most are still on 1.0.0.
-5. **Audit trail** (who edited what, when) — no existing precedent in this codebase's data
+4. **Audit trail** (who edited what, when) — no existing precedent in this codebase's data
    model; needs its own design pass, not just a new table bolted onto an existing one.
-6. **Comments/annotations** on a resource, schema, or version — no natural owner yet among
+5. **Comments/annotations** on a resource, schema, or version — no natural owner yet among
    those three, so this needs a scoping decision before implementation, not just UI work.
-7. **API keys for programmatic access** — Keycloak already covers interactive auth; this is a
+6. **API keys for programmatic access** — Keycloak already covers interactive auth; this is a
    second auth mode alongside it, a bigger lift than it looks from the client side alone.
-8. **Surfacing `catalog-server`'s cross-instance federation** from this client — changes what
+7. **Surfacing `catalog-server`'s cross-instance federation** from this client — changes what
    this app *is* (single-FDP browser vs. federated search client), a product decision more than
    a feature to just add.
 
