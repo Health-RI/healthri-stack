@@ -170,72 +170,6 @@
         }
       }
     },
-    "/api/metadata-schemas/{schema_id}/resources": {
-      "get": {
-        "operationId": "list_resources_for_schema",
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "description": "Free-text search: only resources with at least one RDF property whose value contains\nthis (case-insensitive) are returned. Absent or blank means \"no filtering\" — the exact\nsame result `list_for_schema` always returned before this existed.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ResourceSummary"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "submit_resource",
-        "requestBody": {
-          "content": {
-            "text/turtle": {
-              "schema": {
-                "type": "string"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreatedId"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationReport"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/metadata-schemas/{schema_id}/resources/validate": {
       "post": {
         "summary": "A dry run of `submit`'s own SHACL check, with no side effect either way: nothing is\npersisted or indexed regardless of whether `rdf_document` conforms. Always `200 OK` (unlike\n`submit`/`update`'s `422`) — a non-conforming document isn't this request *failing*, it's the\ncheck succeeding at telling the caller that. Lets `resource-editor`'s generated form validate\nas the user fills it in, instead of only finding out on the real submit.",
@@ -674,6 +608,7 @@
           "id",
           "metadata_schema_version_id",
           "owner_subject",
+          "state",
           "created_at"
         ],
         "properties": {
@@ -690,6 +625,9 @@
             "format": "uuid"
           },
           "owner_subject": {
+            "type": "string"
+          },
+          "state": {
             "type": "string"
           }
         }

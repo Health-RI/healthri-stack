@@ -91,9 +91,18 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(schema_drafts::compatibility))
         .routes(routes!(schema_versions::list, schema_versions::release))
         .routes(routes!(schema_versions::get_one))
-        .routes(routes!(resources::submit, resources::list_for_schema))
+        .route("/metadata-schemas/{schema_id}/resources", post(resources::submit))
+        .route(
+            "/metadata-schemas/{schema_id}/resources/draft",
+            post(resources::create_draft),
+        )
+        .route(
+            "/metadata-schemas/{schema_id}/resources",
+            get(resources::list_for_schema),
+        )
         .routes(routes!(resources::validate))
         .routes(routes!(resources::get_one, resources::update))
+        .route("/resources/{id}/publish", post(resources::publish))
         .route(
             "/search/sparql",
             get(sparql::query_get).post(sparql::query_post),

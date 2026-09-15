@@ -250,9 +250,10 @@ Roughly in order of impact vs. effort, given what's built so far:
       reliably tied to its Postgres id. `schema-list` gets a client-side filter instead, over
       the already-loaded list — schemas have no per-resource property values worth querying the
       triple store for.
-1. **Draft resources.** Schemas already have a draft → compatibility-check → release lifecycle
-   (milestone 6); resources go straight from nothing to published, which is more an
-   inconsistency than a deliberate design choice.
+1. [x] **Draft resources.** Schemas already have a draft → compatibility-check → release
+   lifecycle (milestone 6); resources now have an equivalent draft/publish state, with a draft
+   staying out of the normal list/search results until it is explicitly published, and the
+   server validating the stored RDF before either creating or publishing it.
 2. **Export a resource as Turtle/JSON-LD/CSV**, not just the raw-Turtle view `resource-detail`
    already renders — `dcat::rdf_response`'s content negotiation already does this for other
    endpoints, so this is mostly wiring, not new design.

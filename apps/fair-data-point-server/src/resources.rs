@@ -24,6 +24,7 @@ struct ResourceRow {
     metadata_schema_version_id: Uuid,
     owner_subject: String,
     rdf_document: String,
+    state: String,
     created_at: DateTime<Utc>,
 }
 
@@ -32,6 +33,7 @@ pub struct ResourceSummary {
     id: Uuid,
     metadata_schema_version_id: Uuid,
     owner_subject: String,
+    state: String,
     created_at: DateTime<Utc>,
 }
 
@@ -41,13 +43,14 @@ impl From<&ResourceRow> for ResourceSummary {
             id: row.id,
             metadata_schema_version_id: row.metadata_schema_version_id,
             owner_subject: row.owner_subject.clone(),
+            state: row.state.clone(),
             created_at: row.created_at,
         }
     }
 }
 
 const RESOURCE_COLUMNS: &str = "id, metadata_schema_id, metadata_schema_version_id, \
-     owner_subject, rdf_document, created_at";
+     owner_subject, rdf_document, state, created_at";
 
 #[derive(Debug, Deserialize, IntoParams)]
 // Without this, utoipa's `IntoParams` derive defaults every field to a *path* parameter (wrong -
@@ -123,7 +126,7 @@ pub async fn submit(
     let mut tx = state.db.begin().await?;
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO resources (metadata_schema_id, metadata_schema_version_id, rdf_document, \
-         owner_subject) VALUES ($1, $2, $3, $4) RETURNING id",
+         owner_subject, state) VALUES ($1, $2, $3, $4, 'published') RETURNING id",
     )
     .bind(schema_id)
     .bind(version_id)
@@ -143,6 +146,106 @@ pub async fn submit(
     tx.commit().await?;
 
     Ok((StatusCode::CREATED, Json(CreatedId { id })).into_response())
+}
+
+/// Creates a draft resource against the given schema without making it visible in the public
+/// resource list yet. The draft still undergoes the same SHACL validation as a published submit,
+/// but it isn't indexed or included in list/search results until it is explicitly released.
+#[utoipa::path(
+    post,
+    path = "/metadata-schemas/{schema_id}/resources/draft",
+    operation_id = "create_resource_draft",
+    request_body(content = String, content_type = "text/turtle"),
+    responses(
+        (status = StatusCode::CREATED, body = CreatedId),
+        (status = StatusCode::UNPROCESSABLE_ENTITY, body = shacl_validation::ValidationReport),
+    )
+)]
+pub async fn create_draft(
+    State(state): State<AppState>,
+    Path(schema_id): Path<Uuid>,
+    principal: Principal,
+    rdf_document: String,
+) -> Result<Response, AppError> {
+    let (_version_id, validator) = build_validator(&state, schema_id).await?;
+    let report = validator
+        .validate_turtle(&rdf_document)
+        .map_err(AppError::InvalidInput)?;
+
+    if !report.conforms {
+        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(report)).into_response());
+    }
+
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO resources (metadata_schema_id, metadata_schema_version_id, rdf_document, \
+         owner_subject, state) VALUES ($1, $2, $3, $4, 'draft') RETURNING id",
+    )
+    .bind(schema_id)
+    .bind(_version_id)
+    .bind(&rdf_document)
+    .bind(&principal.subject)
+    .fetch_one(&state.db)
+    .await?;
+
+    Ok((StatusCode::CREATED, Json(CreatedId { id })).into_response())
+}
+
+/// Publishes a draft resource so it is indexed and included in normal list/search results.
+/// A draft still has to pass the same SHACL validation again before it can become visible.
+#[utoipa::path(
+    post,
+    path = "/resources/{id}/publish",
+    operation_id = "publish_resource_draft",
+    responses(
+        (status = StatusCode::NO_CONTENT),
+        (status = StatusCode::UNPROCESSABLE_ENTITY, body = shacl_validation::ValidationReport),
+    )
+)]
+pub async fn publish(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    principal: Principal,
+) -> Result<Response, AppError> {
+    let mut tx = state.db.begin().await?;
+    let resource: ResourceRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {RESOURCE_COLUMNS} FROM resources WHERE id = $1 FOR UPDATE"
+    )))
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+
+    authorize_edit(&principal, &resource)?;
+    if resource.state != "draft" {
+        return Err(AppError::Conflict(format!(
+            "resource {id} is already published and does not need to be released"
+        )));
+    }
+
+    let (version_id, validator) = build_validator(&state, resource.metadata_schema_id).await?;
+    let report = validator
+        .validate_turtle(&resource.rdf_document)
+        .map_err(AppError::InvalidInput)?;
+
+    if !report.conforms {
+        tx.rollback().await?;
+        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(report)).into_response());
+    }
+
+    sqlx::query("UPDATE resources SET state = 'published', metadata_schema_version_id = $2 WHERE id = $1")
+        .bind(id)
+        .bind(version_id)
+        .execute(&mut *tx)
+        .await?;
+
+    let graph_iri = rdf_index::resource_graph_iri(id);
+    if let Err(error) = state.triple_store.load_turtle(&graph_iri, &resource.rdf_document) {
+        tx.rollback().await?;
+        return Err(AppError::TripleStore(error));
+    }
+    tx.commit().await?;
+
+    Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 /// A dry run of `submit`'s own SHACL check, with no side effect either way: nothing is
@@ -332,7 +435,8 @@ pub async fn list_for_schema(
 
     let rows: Vec<ResourceRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {RESOURCE_COLUMNS} FROM resources \
-         WHERE metadata_schema_id = $1 AND ($2::uuid[] IS NULL OR id = ANY($2)) \
+         WHERE metadata_schema_id = $1 AND state = 'published' \
+           AND ($2::uuid[] IS NULL OR id = ANY($2)) \
          ORDER BY created_at"
     )))
     .bind(schema_id)
@@ -398,6 +502,7 @@ mod tests {
             metadata_schema_version_id: uuid::Uuid::nil(),
             owner_subject: owner_subject.to_owned(),
             rdf_document: String::new(),
+            state: "published".to_owned(),
             created_at: DateTime::<Utc>::MIN_UTC,
         }
     }

@@ -57,6 +57,18 @@ export class ResourceService {
   }
 
   /**
+   * Saves a resource as a draft instead of publishing it immediately: it still validates against
+   * the schema, but it stays out of the normal list/search results until `publishDraft` is called.
+   */
+  createDraft(schemaId: string, turtle: string): Observable<CreatedId> {
+    return this.http.post<CreatedId>(
+      `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources/draft`,
+      turtle,
+      { headers: { 'Content-Type': RdfMediaType.turtle } },
+    );
+  }
+
+  /**
    * Replaces an existing resource's raw Turtle body. Same validation contract as `submit`.
    * `null`, not `void` — a `204 No Content` response body is genuinely `null`, not "nothing to
    * type" (`void` isn't valid as an explicit type argument here anyway).
@@ -65,6 +77,11 @@ export class ResourceService {
     return this.http.put<null>(`${this.config.apiBaseUrl}/api/resources/${id}`, turtle, {
       headers: { 'Content-Type': RdfMediaType.turtle },
     });
+  }
+
+  /** Publishes a previously created draft resource so it can be listed and searched normally. */
+  publishDraft(id: string): Observable<null> {
+    return this.http.post<null>(`${this.config.apiBaseUrl}/api/resources/${id}/publish`, null);
   }
 
   /**

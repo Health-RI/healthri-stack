@@ -103,22 +103,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/metadata-schemas/{schema_id}/resources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_resources_for_schema"];
-        put?: never;
-        post: operations["submit_resource"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/metadata-schemas/{schema_id}/resources/validate": {
         parameters: {
             query?: never;
@@ -305,6 +289,7 @@ export interface components {
             /** Format: uuid */
             metadata_schema_version_id: string;
             owner_subject: string;
+            state: string;
         };
         /**
          * @description The value of [`HealthStatus`]'s `status` field.
@@ -515,63 +500,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompatibilityReport"];
-                };
-            };
-        };
-    };
-    list_resources_for_schema: {
-        parameters: {
-            query?: {
-                /**
-                 * @description Free-text search: only resources with at least one RDF property whose value contains
-                 *     this (case-insensitive) are returned. Absent or blank means "no filtering" — the exact
-                 *     same result `list_for_schema` always returned before this existed.
-                 */
-                q?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResourceSummary"][];
-                };
-            };
-        };
-    };
-    submit_resource: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "text/turtle": string;
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedId"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationReport"];
                 };
             };
         };
