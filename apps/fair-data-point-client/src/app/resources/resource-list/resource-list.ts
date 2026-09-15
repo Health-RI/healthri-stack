@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
@@ -13,8 +13,9 @@ import { ResourceSearchService } from '../resource-search.service';
 })
 export class ResourceList {
   // Bound from the `:schemaId` route param via `withComponentInputBinding()` (see
-  // app.config.ts) — same pattern as SchemaDetail's `id`.
-  readonly schemaId = input.required<string>();
+  // app.config.ts) — present on the schema-scoped route, absent on the top-level `/resources`
+  // route, in which case this lists (and lets the user submit) resources across every schema.
+  readonly schemaId = input<string>();
 
   private readonly resourceSearchService = inject(ResourceSearchService);
 
@@ -26,8 +27,24 @@ export class ResourceList {
 
   protected readonly resources = rxResource({
     params: () => ({ schemaId: this.schemaId(), query: this.submittedSearch() }),
-    stream: ({ params }) => this.resourceSearchService.listForSchema(params.schemaId, params.query),
+    stream: ({ params }) => this.resourceSearchService.list(params.schemaId, params.query),
   });
+
+  /** The "submit new resource" link target — schema-scoped when browsing one schema's resources. */
+  protected readonly createLink = computed(() => {
+    const schemaId = this.schemaId();
+    return schemaId === undefined
+      ? ['/resources', 'create']
+      : ['/schemas', schemaId, 'resources', 'create'];
+  });
+
+  /** A given resource's detail link target, consistent with `createLink`'s scoping. */
+  protected resourceLink(resourceId: string): (string | undefined)[] {
+    const schemaId = this.schemaId();
+    return schemaId === undefined
+      ? ['/resources', resourceId]
+      : ['/schemas', schemaId, 'resources', resourceId];
+  }
 
   protected onSearchTextInput(event: Event): void {
     this.searchText.set((event.target as HTMLInputElement).value);

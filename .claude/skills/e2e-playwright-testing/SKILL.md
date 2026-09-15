@@ -102,3 +102,11 @@ To use it: bring up `docker compose up -d` plus `pnpm nx serve <name>-server` an
 then navigate to `http://localhost:4200` (or `4201`) and interact with the page directly. Useful
 for confirming a UI change actually renders/behaves as intended before or instead of writing a
 full test for it.
+
+**Use it sparingly — each snapshot/screenshot round-trip is expensive in tokens.** Reach for it
+only when there's no cheaper way to answer the question at hand (a genuine "does this render
+correctly in a real browser" check, or reproducing a bug that only shows up there). Don't use it
+to re-verify something a unit test, a type check, or reading the code already confirms, and
+don't wander around the UI exploring — navigate directly to the one page/state that matters,
+take the minimum number of snapshots needed to confirm the behavior, and close the session
+instead of leaving it open "just in case" for a follow-up check.

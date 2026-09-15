@@ -1,9 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import type { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MeService } from '../../core/me.service';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
+import { ResourceSchemaLink } from '../resource-schema-link/resource-schema-link';
 import { ResourceService } from '../resource.service';
 
 // This client's own name for the privileged role — see AGENTS.md's "Authorization is generic
@@ -14,15 +16,15 @@ const ROLE_ADMIN = 'admin';
 
 @Component({
   selector: 'fdp-resource-detail',
-  imports: [RouterLink, DatePipe, ErrorBanner],
+  imports: [RouterLink, DatePipe, ErrorBanner, ResourceSchemaLink],
   templateUrl: './resource-detail.html',
   styleUrl: './resource-detail.scss',
 })
 export class ResourceDetail {
-  // Both bound from route params via `withComponentInputBinding()` — `schemaId` only for the
-  // "back to resources" link, `id` to actually fetch the resource (resources are addressed
-  // directly by their own id, independent of which schema they belong to).
-  readonly schemaId = input.required<string>();
+  // `schemaId` bound from the `:schemaId` route param when reached via a schema-scoped route,
+  // only used for the "back to resources" link (a resource is addressed by its own id, not
+  // scoped by which schema it belongs to — it may belong to several, or none).
+  readonly schemaId = input<string>();
   readonly id = input.required<string>();
 
   private readonly resourceService = inject(ResourceService);
@@ -51,4 +53,43 @@ export class ResourceDetail {
       currentUser.sub === currentResource.owner_subject || currentUser.roles.includes(ROLE_ADMIN)
     );
   });
+
+  protected readonly linkSchemaId = signal('');
+  protected readonly linkError = signal<string | null>(null);
+  protected readonly isLinking = signal(false);
+
+  protected onLinkSchemaIdInput(event: Event): void {
+    this.linkSchemaId.set((event.target as HTMLInputElement).value);
+    this.linkError.set(null);
+  }
+
+  /** Attempts to link this resource to the schema id currently typed into the link form. */
+  protected linkSchema(): void {
+    const schemaId = this.linkSchemaId().trim();
+    if (!schemaId) {
+      return;
+    }
+    this.isLinking.set(true);
+    this.linkError.set(null);
+    this.resourceService.linkSchema(this.id(), schemaId).subscribe({
+      next: () => {
+        this.isLinking.set(false);
+        this.linkSchemaId.set('');
+        this.resource.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isLinking.set(false);
+        this.linkError.set(
+          error.status === 422
+            ? 'This resource does not conform to that schema.'
+            : 'Unable to link that schema — check the id is correct.',
+        );
+      },
+    });
+  }
+
+  protected unlinkSchema(schemaId: string): void {
+    this.resourceService.unlinkSchema(this.id(), schemaId).subscribe(() => this.resource.reload());
+  }
 }
+

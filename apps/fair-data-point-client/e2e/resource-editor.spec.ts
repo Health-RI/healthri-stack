@@ -68,8 +68,7 @@ test('submits a new resource through the generated form and shows it on the reso
   await page.getByLabel('Title').fill(title);
   await page.getByRole('button', { name: 'Submit' }).click();
 
-  // eslint-disable-next-line security/detect-non-literal-regexp -- schema.id is a UUID this test itself just created via the API helper, never external/attacker input.
-  await expect(page).toHaveURL(new RegExp(`/schemas/${schema.id}/resources/[0-9a-f-]+$`));
+  await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await expect(page.locator('pre')).toContainText(title);
   // Created through the browser's own authenticated session, so testuser is genuinely the
   // owner - not the API-helper's separate token, unlike schemas.spec.ts/resources.spec.ts.
@@ -107,8 +106,7 @@ test('edits an existing resource as its owner', async ({ page, request }) => {
   await page.goto(`/schemas/${schema.id}/resources/create`);
   await page.getByLabel('Title').fill(originalTitle);
   await page.getByRole('button', { name: 'Submit' }).click();
-  // eslint-disable-next-line security/detect-non-literal-regexp -- schema.id is a UUID this test itself just created via the API helper, never external/attacker input.
-  await expect(page).toHaveURL(new RegExp(`/schemas/${schema.id}/resources/[0-9a-f-]+$`));
+  await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
 
   await page.getByRole('link', { name: 'Edit' }).click();
   await expect(page.getByLabel('Title')).toHaveValue(originalTitle);
@@ -139,8 +137,7 @@ test('renders and round-trips the sh:in/boolean/date widget fallback chain', asy
   await page.getByLabel('Published on').fill('2026-01-15');
   await page.getByRole('button', { name: 'Submit' }).click();
 
-  // eslint-disable-next-line security/detect-non-literal-regexp -- schema.id is a UUID this test itself just created via the API helper, never external/attacker input.
-  await expect(page).toHaveURL(new RegExp(`/schemas/${schema.id}/resources/[0-9a-f-]+$`));
+  await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   const body = page.locator('pre');
   await expect(body).toContainText(title);
   await expect(body).toContainText('published');
@@ -227,8 +224,7 @@ test('includes fields inherited from an extended base schema, not just its own',
   await page.getByLabel('Description').fill('Proves composition reaches the generated form.');
   await page.getByRole('button', { name: 'Submit' }).click();
 
-  // eslint-disable-next-line security/detect-non-literal-regexp -- schema.id is a UUID this test itself just created via the API helper, never external/attacker input.
-  await expect(page).toHaveURL(new RegExp(`/schemas/${schema.id}/resources/[0-9a-f-]+$`));
+  await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await expect(page.locator('pre')).toContainText(title);
 });
 
@@ -263,8 +259,7 @@ test('blocks a non-URL value in a uri field client-side, via native browser vali
   await page.getByLabel('Homepage').fill('https://example.org/');
   await page.getByRole('button', { name: 'Submit' }).click();
 
-  // eslint-disable-next-line security/detect-non-literal-regexp -- schema.id is a UUID this test itself just created via the API helper, never external/attacker input.
-  await expect(page).toHaveURL(new RegExp(`/schemas/${schema.id}/resources/[0-9a-f-]+$`));
+  await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await expect(page.locator('pre')).toContainText('https://example.org/');
 });
 
@@ -314,7 +309,6 @@ test('falls back to raw Turtle for whatever the generated form cannot yet expres
 `);
   await page.getByRole('button', { name: 'Submit' }).click();
 
-  // eslint-disable-next-line security/detect-non-literal-regexp -- schema.id is a UUID this test itself just created via the API helper, never external/attacker input.
-  await expect(page).toHaveURL(new RegExp(`/schemas/${schema.id}/resources/[0-9a-f-]+$`));
+  await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await expect(page.locator('pre')).toContainText(title);
 });

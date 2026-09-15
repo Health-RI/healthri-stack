@@ -6,8 +6,20 @@ import { environment } from '../../../environments/environment';
 import { ResourceList } from './resource-list';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
-const resourcesUrl = `${environment.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources`;
+const resourcesUrl = `${environment.apiBaseUrl}/api/resources`;
 const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
+
+function resourceFixture() {
+  return {
+    id: '22222222-2222-2222-2222-222222222222',
+    owner_subject: 'alice',
+    state: 'published',
+    created_at: '2026-01-01T00:00:00Z',
+    schema_links: [
+      { schema_id: schemaId, metadata_schema_version_id: 'v1', version: '1.0.0', label: 'Thing' },
+    ],
+  };
+}
 
 describe('ResourceList', () => {
   let httpMock: HttpTestingController;
@@ -29,14 +41,7 @@ describe('ResourceList', () => {
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
-    httpMock.expectOne(resourcesUrl).flush([
-      {
-        id: '22222222-2222-2222-2222-222222222222',
-        metadata_schema_version_id: '33333333-3333-3333-3333-333333333333',
-        owner_subject: 'alice',
-        created_at: '2026-01-01T00:00:00Z',
-      },
-    ]);
+    httpMock.expectOne((request) => request.url === resourcesUrl).flush([resourceFixture()]);
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -55,13 +60,13 @@ describe('ResourceList', () => {
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
-    httpMock.expectOne(resourcesUrl).flush([]);
+    httpMock.expectOne((request) => request.url === resourcesUrl).flush([]);
 
     await fixture.whenStable();
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('No resources have been submitted against this schema yet.');
+    expect(compiled.textContent).toContain('No resources have been submitted yet.');
   });
 
   it('searches through SPARQL and shows a distinct empty state for no matches', async () => {
@@ -69,14 +74,7 @@ describe('ResourceList', () => {
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
-    httpMock.expectOne(resourcesUrl).flush([
-      {
-        id: '22222222-2222-2222-2222-222222222222',
-        metadata_schema_version_id: '33333333-3333-3333-3333-333333333333',
-        owner_subject: 'alice',
-        created_at: '2026-01-01T00:00:00Z',
-      },
-    ]);
+    httpMock.expectOne((request) => request.url === resourcesUrl).flush([resourceFixture()]);
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -94,14 +92,7 @@ describe('ResourceList', () => {
     await Promise.resolve();
     fixture.detectChanges();
 
-    httpMock.expectOne((candidate) => candidate.url === resourcesUrl).flush([
-      {
-        id: '22222222-2222-2222-2222-222222222222',
-        metadata_schema_version_id: '33333333-3333-3333-3333-333333333333',
-        owner_subject: 'alice',
-        created_at: '2026-01-01T00:00:00Z',
-      },
-    ]);
+    httpMock.expectOne((candidate) => candidate.url === resourcesUrl).flush([resourceFixture()]);
     const request = httpMock.expectOne(
       (candidate) =>
         candidate.url === searchUrl &&
@@ -112,9 +103,7 @@ describe('ResourceList', () => {
     fixture.detectChanges();
 
     expect(compiled.textContent).toContain('No resources match your search.');
-    expect(compiled.textContent).not.toContain(
-      'No resources have been submitted against this schema yet.',
-    );
+    expect(compiled.textContent).not.toContain('No resources have been submitted yet.');
 
     // Clearing goes back to the unfiltered list without another SPARQL request.
     Array.from(compiled.querySelectorAll('button'))
@@ -123,14 +112,7 @@ describe('ResourceList', () => {
     await Promise.resolve();
     fixture.detectChanges();
 
-    httpMock.expectOne((candidate) => candidate.url === resourcesUrl).flush([
-      {
-        id: '22222222-2222-2222-2222-222222222222',
-        metadata_schema_version_id: '33333333-3333-3333-3333-333333333333',
-        owner_subject: 'alice',
-        created_at: '2026-01-01T00:00:00Z',
-      },
-    ]);
+    httpMock.expectOne((candidate) => candidate.url === resourcesUrl).flush([resourceFixture()]);
   });
 
   it('shows an error banner when the request fails', async () => {
@@ -138,12 +120,14 @@ describe('ResourceList', () => {
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
-    httpMock.expectOne(resourcesUrl).flush('boom', { status: 500, statusText: 'Internal Server Error' });
+    httpMock
+      .expectOne((request) => request.url === resourcesUrl)
+      .flush('boom', { status: 500, statusText: 'Internal Server Error' });
 
     await fixture.whenStable();
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Unable to load resources for this schema.');
+    expect(compiled.textContent).toContain('Unable to load resources.');
   });
 });

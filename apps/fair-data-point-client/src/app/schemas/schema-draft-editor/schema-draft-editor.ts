@@ -1,7 +1,7 @@
 import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { isApiErrorBody } from '../../core/api-error.model';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import type { DraftRequest } from '../schema-draft.model';
@@ -18,6 +18,7 @@ export class SchemaDraftEditor {
   readonly schemaId = input.required<string>();
 
   private readonly schemaService = inject(SchemaService);
+  private readonly router = inject(Router);
 
   protected readonly existingDraft = rxResource({
     params: () => ({ schemaId: this.schemaId() }),
@@ -98,7 +99,7 @@ export class SchemaDraftEditor {
     save$.subscribe({
       next: () => {
         this.isSubmitting.set(false);
-        this.existingDraft.reload();
+        void this.router.navigate(['/schemas', this.schemaId()]);
       },
       error: (error: HttpErrorResponse) => {
         this.isSubmitting.set(false);

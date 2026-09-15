@@ -253,10 +253,10 @@ pub async fn compatibility(
     {
         Some(version) => {
             let rows = sqlx::query_as(
-                "SELECT id, rdf_document FROM resources \
-                     WHERE metadata_schema_id = $1 AND metadata_schema_version_id = $2",
+                "SELECT r.id, r.rdf_document FROM resources r \
+                     JOIN resource_metadata_schemas rms ON rms.resource_id = r.id \
+                     WHERE rms.metadata_schema_version_id = $1",
             )
-            .bind(schema_id)
             .bind(version.id)
             .fetch_all(&state.db)
             .await?;

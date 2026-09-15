@@ -40,8 +40,9 @@ export class ResourceSearchService {
   private readonly resourceService = inject(ResourceService);
   private readonly searchService = inject(SearchService);
 
-  listForSchema(schemaId: string, query?: string): Observable<ResourceSummary[]> {
-    const resources = this.resourceService.listForSchema(schemaId);
+  /** Lists resources (optionally scoped to `schemaId`) matching `query`, or all of them if empty. */
+  list(schemaId?: string, query?: string): Observable<ResourceSummary[]> {
+    const resources = this.resourceService.list(schemaId);
     const term = query?.trim() ?? '';
     if (!term) {
       return resources;

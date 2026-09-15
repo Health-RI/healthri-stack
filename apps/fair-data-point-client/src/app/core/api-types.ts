@@ -103,29 +103,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/metadata-schemas/{schema_id}/resources/validate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * A dry run of `submit`'s own SHACL check, with no side effect either way: nothing is
-         *     persisted or indexed regardless of whether `rdf_document` conforms. Always `200 OK` (unlike
-         *     `submit`/`update`'s `422`) — a non-conforming document isn't this request *failing*, it's the
-         *     check succeeding at telling the caller that. Lets `resource-editor`'s generated form validate
-         *     as the user fills it in, instead of only finding out on the real submit.
-         */
-        post: operations["validate_resource"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/metadata-schemas/{schema_id}/versions": {
         parameters: {
             query?: never;
@@ -159,6 +136,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists every published resource, optionally filtered to only those currently linked to
+         *     `schema_id` (any of that family's released versions, not just its current-latest one).
+         */
+        get: operations["list_resources"];
+        put?: never;
+        /**
+         * Creates a resource, optionally checked against zero or more metadata schemas at once. The
+         *     resource is always persisted (even with zero schemas, or with `force` overriding failures) —
+         *     only schemas the document actually conforms to are ever linked; a non-conforming schema is
+         *     simply left unlinked rather than stored as a false claim. Without `force`, any requested
+         *     schema failing to conform blocks the whole request (nothing persisted, `422`).
+         */
+        post: operations["create_resource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resources/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Creates a draft resource without indexing it into the triple store or making it visible in
+         *     list results yet. Same validate/link semantics as [`create`] otherwise.
+         */
+        post: operations["create_resource_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resources/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A dry run of `create`'s own SHACL checks, with no side effect either way: nothing is
+         *     persisted or indexed regardless of conformance. Lets `resource-editor`'s generated form
+         *     validate as the user fills it in, instead of only finding out on the real submit.
+         */
+        post: operations["validate_resource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resources/{id}": {
         parameters: {
             query?: never;
@@ -167,9 +212,65 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_resource"];
+        /**
+         * Replaces an existing resource's raw Turtle body. `schema_ids` absent means "re-check exactly
+         *     the schemas currently linked" (an edit shouldn't silently touch associations nobody asked
+         *     about); `schema_ids` present (even as an empty string) replaces the linked set outright — an
+         *     explicitly empty set is a normal, valid "this resource has no schema" state, not an error.
+         *     Without `force`, any schema that would stop conforming blocks the whole edit; with `force`,
+         *     the edit is saved and the broken link is simply dropped.
+         */
         put: operations["update_resource"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resources/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publishes a draft resource so it is indexed and included in normal list/search results. Every
+         *     schema currently linked to the draft is re-checked against that family's current-latest
+         *     version (which may have moved on since the draft was created); without `force`, a regression
+         *     blocks publishing entirely, otherwise the broken link is dropped and the rest re-pinned to
+         *     their fresh versions.
+         */
+        post: operations["publish_resource_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resources/{id}/schema-links/{schema_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attempts to link `resource_id` to `schema_id`'s current-latest version. A link is only ever
+         *     created when the resource's stored document actually conforms — there is no way to force a
+         *     false link, unlike `create`/`update`'s override of a resource's own persistence.
+         */
+        post: operations["link_resource_schema"];
+        /**
+         * Removes `resource_id`'s link to `schema_id` (any version), if one exists. Always succeeds
+         *     (idempotent) — a resource not linked to that schema is already the state being asked for.
+         */
+        delete: operations["unlink_resource_schema"];
         options?: never;
         head?: never;
         patch?: never;
@@ -286,10 +387,33 @@ export interface components {
             created_at: string;
             /** Format: uuid */
             id: string;
+            owner_subject: string;
+            schema_links: components["schemas"]["SchemaLink"][];
+            state: string;
+        };
+        ResourceWriteResult: {
+            /** Format: uuid */
+            id: string;
+            results: components["schemas"]["SchemaValidationResult"][];
+        };
+        /**
+         * @description One schema family a resource is currently linked to — only ever present here because the
+         *     resource's document conformed to `metadata_schema_version_id` the moment the link was made
+         *     (see the `resource_metadata_schemas` migration's module doc).
+         */
+        SchemaLink: {
+            label: string;
             /** Format: uuid */
             metadata_schema_version_id: string;
-            owner_subject: string;
-            state: string;
+            /** Format: uuid */
+            schema_id: string;
+            version: string;
+        };
+        SchemaValidationResult: {
+            conforms: boolean;
+            report: components["schemas"]["ValidationReport"];
+            /** Format: uuid */
+            schema_id: string;
         };
         /**
          * @description The value of [`HealthStatus`]'s `status` field.
@@ -504,29 +628,6 @@ export interface operations {
             };
         };
     };
-    validate_resource: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "text/turtle": string;
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationReport"];
-                };
-            };
-        };
-    };
     list_metadata_schema_versions: {
         parameters: {
             query?: never;
@@ -588,6 +689,136 @@ export interface operations {
             };
         };
     };
+    list_resources: {
+        parameters: {
+            query?: {
+                schema_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSummary"][];
+                };
+            };
+        };
+    };
+    create_resource: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceWriteResult"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
+    };
+    create_resource_draft: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceWriteResult"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
+    };
+    validate_resource: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
+    };
     get_resource: {
         parameters: {
             query?: never;
@@ -609,7 +840,15 @@ export interface operations {
     };
     update_resource: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -631,8 +870,77 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
+    };
+    publish_resource_draft: {
+        parameters: {
+            query?: {
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
+    };
+    link_resource_schema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["ValidationReport"];
                 };
+            };
+        };
+    };
+    unlink_resource_schema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

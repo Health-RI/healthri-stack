@@ -1,20 +1,35 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
-import type { CreatedId, ResourceSummary } from './resource.model';
-import type { ValidationReport } from './validation-report.model';
+import type { ResourceSummary, ResourceWriteResult, SchemaValidationResult } from './resource.model';
+
+/**
+ * `undefined` schema ids means "don't send `schema_ids` at all" (the server treats an absent
+ * param differently from an explicitly empty one on `update` — see `ResourceService.update`'s
+ * own doc comment), so this only ever sets the param when a real list was given, never as `''`.
+ */
+function schemaLinkParams(schemaIds: string[] | undefined, force = false): HttpParams {
+  let params = new HttpParams();
+  if (schemaIds !== undefined) {
+    params = params.set('schema_ids', schemaIds.join(','));
+  }
+  if (force) {
+    params = params.set('force', 'true');
+  }
+  return params;
+}
 
 @Service()
 export class ResourceService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ConfigService);
 
-  listForSchema(schemaId: string): Observable<ResourceSummary[]> {
-    return this.http.get<ResourceSummary[]>(
-      `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources`,
-    );
+  /** Lists every published resource, optionally filtered to those linked to `schemaId`. */
+  list(schemaId?: string): Observable<ResourceSummary[]> {
+    const params = schemaId === undefined ? undefined : new HttpParams().set('schema_id', schemaId);
+    return this.http.get<ResourceSummary[]>(`${this.config.apiBaseUrl}/api/resources`, { params });
   }
 
   get(id: string): Observable<ResourceSummary> {
@@ -33,60 +48,82 @@ export class ResourceService {
   }
 
   /**
-   * Submits a new resource's raw Turtle body against `schemaId`. The server validates it with
-   * `ShaclValidator` before storing anything; a `422` (structured `ValidationReport` body, see
-   * `validation-report.model.ts`) means the request reached the server fine but the RDF itself
-   * doesn't conform — `ResourceEditor` is responsible for telling that apart from a genuine
-   * request failure, not this service.
+   * Submits a new resource's raw Turtle body, optionally checked against `schemaIds` at once.
+   * The resource is always created — only schemas it actually conforms to end up linked. Without
+   * `force`, any requested schema failing to conform blocks the whole request (`422`, body is a
+   * `SchemaValidationResult[]`, one entry per requested schema).
    */
-  submit(schemaId: string, turtle: string): Observable<CreatedId> {
-    return this.http.post<CreatedId>(
-      `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources`,
-      turtle,
-      { headers: { 'Content-Type': RdfMediaType.turtle } },
-    );
+  submit(schemaIds: string[], turtle: string, force = false): Observable<ResourceWriteResult> {
+    return this.http.post<ResourceWriteResult>(`${this.config.apiBaseUrl}/api/resources`, turtle, {
+      headers: { 'Content-Type': RdfMediaType.turtle },
+      params: schemaLinkParams(schemaIds, force),
+    });
   }
 
   /**
    * Saves a resource as a draft instead of publishing it immediately: it still validates against
-   * the schema, but it stays out of the normal list/search results until `publishDraft` is called.
+   * `schemaIds`, but it stays out of the normal list/search results until `publishDraft` is called.
    */
-  createDraft(schemaId: string, turtle: string): Observable<CreatedId> {
-    return this.http.post<CreatedId>(
-      `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources/draft`,
+  createDraft(schemaIds: string[], turtle: string, force = false): Observable<ResourceWriteResult> {
+    return this.http.post<ResourceWriteResult>(
+      `${this.config.apiBaseUrl}/api/resources/draft`,
       turtle,
-      { headers: { 'Content-Type': RdfMediaType.turtle } },
+      { headers: { 'Content-Type': RdfMediaType.turtle }, params: schemaLinkParams(schemaIds, force) },
     );
   }
 
   /**
-   * Replaces an existing resource's raw Turtle body. Same validation contract as `submit`.
-   * `null`, not `void` — a `204 No Content` response body is genuinely `null`, not "nothing to
-   * type" (`void` isn't valid as an explicit type argument here anyway).
+   * Replaces an existing resource's raw Turtle body. `schemaIds` omitted re-checks exactly the
+   * schemas already linked (an edit shouldn't silently touch associations nobody asked about —
+   * use `linkSchema`/`unlinkSchema` for that); an explicit (possibly empty) list replaces the
+   * linked set outright. Same `force`/`422` contract as `submit`.
    */
-  update(id: string, turtle: string): Observable<null> {
+  update(id: string, turtle: string, schemaIds?: string[], force = false): Observable<null> {
     return this.http.put<null>(`${this.config.apiBaseUrl}/api/resources/${id}`, turtle, {
       headers: { 'Content-Type': RdfMediaType.turtle },
+      params: schemaLinkParams(schemaIds, force),
     });
   }
 
   /** Publishes a previously created draft resource so it can be listed and searched normally. */
-  publishDraft(id: string): Observable<null> {
-    return this.http.post<null>(`${this.config.apiBaseUrl}/api/resources/${id}/publish`, null);
+  publishDraft(id: string, force = false): Observable<null> {
+    const params = force ? new HttpParams().set('force', 'true') : undefined;
+    return this.http.post<null>(`${this.config.apiBaseUrl}/api/resources/${id}/publish`, null, {
+      params,
+    });
   }
 
   /**
-   * Dry-runs `submit`'s own SHACL check against `schemaId` with no side effect — nothing is
-   * persisted or indexed either way. Always resolves with a `ValidationReport` (never a `422`,
-   * unlike `submit`/`update`): a non-conforming document isn't this request failing, it's the
-   * check succeeding at reporting that. Lets the generated form in `resource-editor` validate
-   * as the user fills it in, not only when they actually submit.
+   * Dry-runs `submit`'s own SHACL checks against `schemaIds` with no side effect — nothing is
+   * persisted or indexed either way. Always resolves with one `SchemaValidationResult` per
+   * requested schema (never a `422`, unlike `submit`/`update`): a non-conforming document isn't
+   * this request failing, it's the check succeeding at reporting that.
    */
-  validate(schemaId: string, turtle: string): Observable<ValidationReport> {
-    return this.http.post<ValidationReport>(
-      `${this.config.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources/validate`,
+  validate(schemaIds: string[], turtle: string): Observable<SchemaValidationResult[]> {
+    return this.http.post<SchemaValidationResult[]>(
+      `${this.config.apiBaseUrl}/api/resources/validate`,
       turtle,
-      { headers: { 'Content-Type': RdfMediaType.turtle } },
+      { headers: { 'Content-Type': RdfMediaType.turtle }, params: schemaLinkParams(schemaIds) },
+    );
+  }
+
+  /**
+   * Attempts to link `resourceId` to `schemaId`'s current-latest version. Only ever succeeds when
+   * the resource's stored document actually conforms — there's no `force` here, unlike
+   * `submit`/`update`'s override of a resource's own persistence.
+   */
+  linkSchema(resourceId: string, schemaId: string): Observable<null> {
+    return this.http.post<null>(
+      `${this.config.apiBaseUrl}/api/resources/${resourceId}/schema-links/${schemaId}`,
+      null,
+    );
+  }
+
+  /** Removes `resourceId`'s link to `schemaId`, if one exists. Always succeeds. */
+  unlinkSchema(resourceId: string, schemaId: string): Observable<null> {
+    return this.http.delete<null>(
+      `${this.config.apiBaseUrl}/api/resources/${resourceId}/schema-links/${schemaId}`,
     );
   }
 }
+

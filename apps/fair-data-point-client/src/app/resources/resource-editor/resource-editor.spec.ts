@@ -15,7 +15,7 @@ const DESCRIPTION_PATH = 'http://purl.org/dc/terms/description';
 const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
 const schemaUrl = `${schemasUrl}/${schemaId}`;
 const effectiveShaclUrl = `${schemaUrl}/effective-shacl`;
-const submitUrl = `${schemasUrl}/${schemaId}/resources`;
+const submitUrl = `${environment.apiBaseUrl}/api/resources`;
 const validateUrl = `${submitUrl}/validate`;
 const resourceUrl = `${environment.apiBaseUrl}/api/resources/${resourceId}`;
 
@@ -156,13 +156,19 @@ describe('ResourceEditor', () => {
     fixture.detectChanges();
     clickButton(fixture, 'Submit');
 
-    const request = httpMock.expectOne(submitUrl);
+    const request = httpMock.expectOne((req) => req.url === submitUrl);
     expect(request.request.headers.get('Content-Type')).toBe(RdfMediaType.turtle);
     expect(request.request.body as string).toContain('My Thing');
     expect(request.request.body as string).toMatch(/urn:uuid:[0-9a-f-]+/);
-    request.flush({ id: resourceId }, { status: 201, statusText: 'Created' });
+    request.flush(
+      {
+        id: resourceId,
+        results: [{ schema_id: schemaId, conforms: true, report: { conforms: true, violations: [] } }],
+      },
+      { status: 201, statusText: 'Created' },
+    );
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId, 'resources', resourceId]);
+    expect(navigateSpy).toHaveBeenCalledWith(['/resources', resourceId]);
   });
 
   it('renders a 422 validation report inline instead of navigating', async () => {
@@ -173,13 +179,17 @@ describe('ResourceEditor', () => {
     fixture.detectChanges();
     clickButton(fixture, 'Submit');
 
-    httpMock.expectOne(submitUrl).flush(
-      {
-        conforms: false,
-        violations: [
-          { focus_node: 'urn:x', result_path: TITLE_PATH, message: 'too long' },
-        ],
-      },
+    httpMock.expectOne((req) => req.url === submitUrl).flush(
+      [
+        {
+          schema_id: schemaId,
+          conforms: false,
+          report: {
+            conforms: false,
+            violations: [{ focus_node: 'urn:x', result_path: TITLE_PATH, message: 'too long' }],
+          },
+        },
+      ],
       { status: 422, statusText: 'Unprocessable Entity' },
     );
     fixture.detectChanges();
@@ -197,7 +207,7 @@ describe('ResourceEditor', () => {
     clickButton(fixture, 'Submit');
 
     httpMock
-      .expectOne(submitUrl)
+      .expectOne((req) => req.url === submitUrl)
       .flush('boom', { status: 500, statusText: 'Internal Server Error' });
     fixture.detectChanges();
 
@@ -213,6 +223,19 @@ describe('ResourceEditor', () => {
     fixture.detectChanges();
 
     await flushSchemaAndShacl(fixture);
+    httpMock
+      .expectOne(
+        (request) => request.url === resourceUrl && request.headers.get('Accept') !== RdfMediaType.turtle,
+      )
+      .flush({
+        id: resourceId,
+        owner_subject: 'alice',
+        state: 'published',
+        created_at: '2026-01-01T00:00:00Z',
+        schema_links: [
+          { schema_id: schemaId, metadata_schema_version_id: 'v1', version: '1.0.0', label: 'Thing Schema' },
+        ],
+      });
     httpMock
       .expectOne(
         (request) => request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
@@ -237,7 +260,7 @@ describe('ResourceEditor', () => {
     expect(request.request.body as string).toContain('urn:test:existing');
     request.flush(null, { status: 204, statusText: 'No Content' });
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId, 'resources', resourceId]);
+    expect(navigateSpy).toHaveBeenCalledWith(['/resources', resourceId]);
   });
 
   it('checks validity without navigating or persisting, showing a conforms message', async () => {
@@ -248,10 +271,10 @@ describe('ResourceEditor', () => {
     fixture.detectChanges();
     clickButton(fixture, 'Check');
 
-    const request = httpMock.expectOne(validateUrl);
+    const request = httpMock.expectOne((req) => req.url === validateUrl);
     expect(request.request.headers.get('Content-Type')).toBe(RdfMediaType.turtle);
     expect(request.request.body as string).toContain('My Thing');
-    request.flush({ conforms: true, violations: [] });
+    request.flush([{ schema_id: schemaId, conforms: true, report: { conforms: true, violations: [] } }]);
     fixture.detectChanges();
 
     httpMock.expectNone(submitUrl);
@@ -266,10 +289,16 @@ describe('ResourceEditor', () => {
 
     clickButton(fixture, 'Check');
 
-    httpMock.expectOne(validateUrl).flush({
-      conforms: false,
-      violations: [{ focus_node: 'urn:x', result_path: TITLE_PATH, message: 'too long' }],
-    });
+    httpMock.expectOne((req) => req.url === validateUrl).flush([
+      {
+        schema_id: schemaId,
+        conforms: false,
+        report: {
+          conforms: false,
+          violations: [{ focus_node: 'urn:x', result_path: TITLE_PATH, message: 'too long' }],
+        },
+      },
+    ]);
     fixture.detectChanges();
 
     httpMock.expectNone(submitUrl);
@@ -280,10 +309,16 @@ describe('ResourceEditor', () => {
     const fixture = await createComponentWithTwoFields();
 
     clickButton(fixture, 'Check');
-    httpMock.expectOne(validateUrl).flush({
-      conforms: false,
-      violations: [{ focus_node: 'urn:x', result_path: TITLE_PATH, message: 'too long' }],
-    });
+    httpMock.expectOne((req) => req.url === validateUrl).flush([
+      {
+        schema_id: schemaId,
+        conforms: false,
+        report: {
+          conforms: false,
+          violations: [{ focus_node: 'urn:x', result_path: TITLE_PATH, message: 'too long' }],
+        },
+      },
+    ]);
     fixture.detectChanges();
 
     const titleField = propertyFieldByLabel(fixture, 'Title');
@@ -305,10 +340,16 @@ describe('ResourceEditor', () => {
     const fixture = await createComponentWithTwoFields();
 
     clickButton(fixture, 'Check');
-    httpMock.expectOne(validateUrl).flush({
-      conforms: false,
-      violations: [{ focus_node: 'urn:x', result_path: DESCRIPTION_PATH, message: 'too long' }],
-    });
+    httpMock.expectOne((req) => req.url === validateUrl).flush([
+      {
+        schema_id: schemaId,
+        conforms: false,
+        report: {
+          conforms: false,
+          violations: [{ focus_node: 'urn:x', result_path: DESCRIPTION_PATH, message: 'too long' }],
+        },
+      },
+    ]);
     fixture.detectChanges();
 
     const titleInputEl = propertyFieldByLabel(fixture, 'Title').querySelector(
@@ -330,10 +371,16 @@ describe('ResourceEditor', () => {
     const fixture = await createComponentWithTwoFields();
 
     clickButton(fixture, 'Check');
-    httpMock.expectOne(validateUrl).flush({
-      conforms: false,
-      violations: [{ focus_node: 'urn:x', result_path: null, message: 'shape-level problem' }],
-    });
+    httpMock.expectOne((req) => req.url === validateUrl).flush([
+      {
+        schema_id: schemaId,
+        conforms: false,
+        report: {
+          conforms: false,
+          violations: [{ focus_node: 'urn:x', result_path: null, message: 'shape-level problem' }],
+        },
+      },
+    ]);
     fixture.detectChanges();
 
     const sidebar = (fixture.nativeElement as HTMLElement).querySelector(
@@ -380,7 +427,9 @@ describe('ResourceEditor', () => {
     fixture.detectChanges();
     clickButton(fixture, 'Check');
 
-    httpMock.expectOne(validateUrl).flush({ conforms: true, violations: [] });
+    httpMock
+      .expectOne((req) => req.url === validateUrl)
+      .flush([{ schema_id: schemaId, conforms: true, report: { conforms: true, violations: [] } }]);
   });
 
   it('switches to raw Turtle and rejects an empty submission client-side, without any request', async () => {

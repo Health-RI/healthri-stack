@@ -110,6 +110,11 @@ describe('SchemaVersions', () => {
     expect(text).toContain('1 of 2 existing resources would still conform');
     expect(text).toContain('1 resource(s) would stop conforming');
 
+    const editDraftLink = fixture.nativeElement.querySelector(
+      `a[href="/schemas/${schemaId}/draft"]`,
+    );
+    expect(editDraftLink?.textContent?.trim()).toBe('Edit draft');
+
     setNewVersion(fixture, '1.1.0');
     fixture.detectChanges();
     clickButton(fixture, 'Release version');

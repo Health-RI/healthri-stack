@@ -57,14 +57,17 @@ impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
 // is an aggregate) comes after that, so this can't include it up front the way a plain filter
 // clause could.
 const LATEST_VERSION_JOIN: &str = "SELECT ms.id, msv.label, msv.version, msv.shacl_document, \
-     msv.target_classes, msv.abstract_schema, ms.created_at, COUNT(r.id) AS resource_count \
+     msv.target_classes, msv.abstract_schema, ms.created_at, \
+     COUNT(DISTINCT rms.resource_id) AS resource_count \
      FROM metadata_schemas ms \
      JOIN metadata_schema_versions msv ON msv.schema_id = ms.id AND msv.latest \
-     LEFT JOIN resources r ON r.metadata_schema_id = ms.id";
+     LEFT JOIN metadata_schema_versions all_msv ON all_msv.schema_id = ms.id \
+     LEFT JOIN resource_metadata_schemas rms ON rms.metadata_schema_version_id = all_msv.id";
 
-// `COUNT(r.id)`, not `COUNT(*)`, in the SELECT above is what makes a schema with zero resources
-// correctly count as 0 rather than 1 (from the outer-joined null row) - this GROUP BY just needs
-// every other selected column so that COUNT is the only aggregate.
+// `COUNT(DISTINCT rms.resource_id)`, not `COUNT(*)`, in the SELECT above is what makes a schema
+// with zero resources correctly count as 0 rather than 1 (from the outer-joined null row), and
+// avoids double-counting a resource linked to more than one of the family's released versions -
+// this GROUP BY just needs every other selected column so that COUNT is the only aggregate.
 const GROUP_BY: &str = " GROUP BY ms.id, msv.label, msv.version, msv.shacl_document, \
      msv.target_classes, msv.abstract_schema, ms.created_at";
 

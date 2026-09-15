@@ -89,7 +89,7 @@ export async function createResource(
   turtle: string,
 ): Promise<string> {
   const token = await fetchTestUserToken(request);
-  const response = await request.post(`${API_BASE_URL}/metadata-schemas/${schemaId}/resources`, {
+  const response = await request.post(`${API_BASE_URL}/resources?schema_ids=${schemaId}`, {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'text/turtle' },
     data: turtle,
   });

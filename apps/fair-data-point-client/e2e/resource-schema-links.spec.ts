@@ -1,0 +1,84 @@
+import { test, expect } from '@playwright/test';
+import { createReleasedSchema } from './support/api-client';
+
+const SHACL = `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <urn:e2e:> .
+
+ex:LinkShape a sh:NodeShape ;
+    sh:targetClass ex:Thing ;
+    sh:property [
+        sh:path dct:title ;
+        sh:name "Title" ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+    ] .
+`;
+
+// Exercises the many-to-many resource/schema relationship end-to-end: a resource created with no
+// schema at all, overriding a non-conforming submission, and adding/removing a schema link after
+// the fact - see resources.rs's module doc for why a link is only ever created once it's true.
+test('submits a resource with no schema via the top-level create route', async ({ page }) => {
+  const suffix = Date.now();
+  const title = `E2E Schemaless Resource ${suffix}`;
+
+  await page.goto('/resources/create');
+  await page.getByRole('button', { name: 'Edit raw Turtle instead' }).click();
+  await page.getByLabel('Raw Turtle').fill(`
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+<urn:e2e:schemaless:${suffix}> a ex:Thing ; dct:title "${title}" .
+`);
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
+  await expect(page.locator('pre')).toContainText(title);
+  await expect(page.getByText("isn't linked to any metadata schema")).toBeVisible();
+});
+
+test('overrides a non-conforming submission and saves it anyway, unlinked from the schema', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(request, `E2E Override Schema ${suffix}`, SHACL);
+
+  await page.goto(`/schemas/${schema.id}/resources/create`);
+  // Leave the required Title field blank - a real conformance failure.
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByText('This resource does not conform to the schema.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save anyway (without marking it as conforming)' }).click();
+
+  await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
+  await expect(page.getByText("isn't linked to any metadata schema")).toBeVisible();
+});
+
+test('links and unlinks an existing resource to a schema from its detail page', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(request, `E2E Manage Links Schema ${suffix}`, SHACL);
+  const title = `E2E Linkable Resource ${suffix}`;
+
+  await page.goto('/resources/create');
+  await page.getByRole('button', { name: 'Edit raw Turtle instead' }).click();
+  await page.getByLabel('Raw Turtle').fill(`
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+<urn:e2e:linkable:${suffix}> a ex:Thing ; dct:title "${title}" .
+`);
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
+
+  await page.getByLabel('Link to another schema (id)').fill(schema.id);
+  await page.getByRole('button', { name: 'Link' }).click();
+
+  await expect(page.getByRole('link', { name: `E2E Manage Links Schema ${suffix}` })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Unlink' }).click();
+  await expect(page.getByText("isn't linked to any metadata schema")).toBeVisible();
+});

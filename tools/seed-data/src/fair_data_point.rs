@@ -229,7 +229,7 @@ async fn submit_resource(
     turtle: &str,
 ) -> anyhow::Result<()> {
     let url = format!(
-        "{}/api/metadata-schemas/{schema_id}/resources",
+        "{}/api/resources?schema_ids={schema_id}",
         config.fdp_base_url
     );
     let response = client

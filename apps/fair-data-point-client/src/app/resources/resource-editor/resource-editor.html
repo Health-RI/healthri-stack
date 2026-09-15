@@ -2,14 +2,33 @@
   <fdp-error-banner message="Unable to load this schema." />
 } @else if (schemaSummary.isLoading() || shaclDocument.isLoading()) {
   <p>Loading…</p>
-} @else if (isEditMode() && existingResource.error()) {
+} @else if (isEditMode() && existingResourceTurtle.error()) {
   <fdp-error-banner message="Unable to load this resource." />
-} @else if (isEditMode() && existingResource.isLoading()) {
+} @else if (isEditMode() && existingResourceTurtle.isLoading()) {
   <p>Loading…</p>
 } @else {
-  <p><a [routerLink]="['/schemas', schemaId(), 'resources']">&laquo; All resources</a></p>
+  @if (schemaId(); as currentSchemaId) {
+    <p><a [routerLink]="['/schemas', currentSchemaId, 'resources']">&laquo; All resources</a></p>
+  } @else {
+    <p><a routerLink="/resources">&laquo; All resources</a></p>
+  }
 
   <h1>{{ isEditMode() ? 'Edit resource' : 'Submit new resource' }}</h1>
+
+  @if (isEditMode() && existingResourceSummary.value(); as existing) {
+    @if (existing.schema_links.length > 0) {
+      <p>
+        <label>
+          Form based on
+          <select [value]="selectedSchemaId()" (change)="onSchemaSelectChange($event)">
+            @for (link of existing.schema_links; track link.schema_id) {
+              <option [value]="link.schema_id">{{ link.label }} v{{ link.version }}</option>
+            }
+          </select>
+        </label>
+      </p>
+    }
+  }
 
   @if (submitError(); as message) {
     <fdp-error-banner [message]="message" />
@@ -25,6 +44,13 @@
         } @else {
           <div class="banner banner--danger" role="alert">
             <p>This resource does not conform to the schema. See the issue list for details.</p>
+            @if (canOverride()) {
+              <p>
+                <button class="btn btn--outline" type="button" (click)="submit(true)">
+                  Save anyway (without marking it as conforming)
+                </button>
+              </p>
+            }
           </div>
         }
       }
@@ -39,7 +65,7 @@
            submit event, but pressing Enter inside a lone text input inside a real `<form>` does,
            and with no `action` that would otherwise reload the page. -->
       <form #resourceForm (submit)="$event.preventDefault()">
-        @if (useRawTurtle()) {
+        @if (useRawTurtle() || !formAvailable()) {
           <textarea
             class="resource-editor__turtle"
             rows="20"
@@ -67,7 +93,7 @@
         <button
           class="btn btn--outline"
           type="button"
-          [disabled]="isSubmitting() || isValidating()"
+          [disabled]="isSubmitting() || isValidating() || !formAvailable()"
           (click)="checkValidity()"
         >
           {{ isValidating() ? 'Checking…' : 'Check' }}
@@ -109,3 +135,4 @@
     }
   </div>
 }
+

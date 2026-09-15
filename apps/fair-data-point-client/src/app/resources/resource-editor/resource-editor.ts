@@ -22,7 +22,7 @@ import { ResourceService } from '../resource.service';
 import {
   type ResourceViolation,
   type ValidationReport,
-  isValidationReport,
+  isSchemaValidationResults,
 } from '../validation-report.model';
 
 @Component({
@@ -32,7 +32,10 @@ import {
   styleUrl: './resource-editor.scss',
 })
 export class ResourceEditor {
-  readonly schemaId = input.required<string>();
+  // Present when reached via a schema-scoped create route (preselects that schema's form);
+  // absent on the top-level create/edit routes, in which case the resource has no schema at
+  // all (create) or the editor falls back to one of its already-linked schemas (edit, below).
+  readonly schemaId = input<string>();
   // Absent on the 'create' route, present on the 'edit' route (withComponentInputBinding only
   // sets an input when the matched route actually has that param) - this is what tells the two
   // modes apart, not a separate flag.
@@ -44,17 +47,43 @@ export class ResourceEditor {
 
   protected readonly isEditMode = computed(() => this.id() !== undefined);
 
+  protected readonly existingResourceSummary = rxResource({
+    params: () => {
+      const id = this.id();
+      return id === undefined ? null : { id };
+    },
+    stream: ({ params }) => (params === null ? of(null) : this.resourceService.get(params.id)),
+  });
+
+  /**
+   * Which schema's shape to render a form for right now: the route's own `schemaId` when given
+   * (schema-scoped create), otherwise the edited resource's first currently-linked schema, if
+   * any - editing never *requires* a schema (see [`ResourceService.update`]'s doc comment), this
+   * only picks a convenient default form to show. A `linkedSignal`, not a plain `computed`, so a
+   * later explicit choice from the schema-picker (edit mode) can override this default.
+   */
+  protected readonly selectedSchemaId = linkedSignal<string | undefined>(
+    () => this.schemaId() ?? this.existingResourceSummary.value()?.schema_links[0]?.schema_id,
+  );
+
   protected readonly schemaSummary = rxResource({
-    params: () => ({ schemaId: this.schemaId() }),
-    stream: ({ params }) => this.schemaService.get(params.schemaId),
+    params: () => {
+      const schemaId = this.selectedSchemaId();
+      return schemaId === undefined ? null : { schemaId };
+    },
+    stream: ({ params }) => (params === null ? of(null) : this.schemaService.get(params.schemaId)),
   });
 
   protected readonly shaclDocument = rxResource({
-    params: () => ({ schemaId: this.schemaId() }),
-    stream: ({ params }) => this.schemaService.getEffectiveShaclDocument(params.schemaId),
+    params: () => {
+      const schemaId = this.selectedSchemaId();
+      return schemaId === undefined ? null : { schemaId };
+    },
+    stream: ({ params }) =>
+      params === null ? of(null) : this.schemaService.getEffectiveShaclDocument(params.schemaId),
   });
 
-  protected readonly existingResource = rxResource({
+  protected readonly existingResourceTurtle = rxResource({
     params: () => {
       const id = this.id();
       return id === undefined ? null : { id };
@@ -72,7 +101,7 @@ export class ResourceEditor {
   protected readonly propertyShapes = computed(() => {
     const shacl = this.shaclDocument.value();
     const targetClass = this.targetClass();
-    return shacl === undefined || targetClass === null
+    return shacl === undefined || shacl === null || targetClass === null
       ? undefined
       : parsePropertyShapes(shacl, [targetClass]);
   });
@@ -90,7 +119,7 @@ export class ResourceEditor {
     if (!this.isEditMode()) {
       return { subject: this.newSubjectIri, values: {} as PropertyValues };
     }
-    const turtle = this.existingResource.value();
+    const turtle = this.existingResourceTurtle.value();
     if (turtle === undefined || turtle === null) {
       return undefined;
     }
@@ -105,6 +134,9 @@ export class ResourceEditor {
 
   protected readonly useRawTurtle = signal(false);
   protected readonly rawTurtleText = signal('');
+
+  /** No schema selected means there's no shape to generate a form from - raw Turtle is all there is. */
+  protected readonly formAvailable = computed(() => this.selectedSchemaId() !== undefined);
 
   // The `<form>` wrapping every field - see its own template comment for why this exists
   // (native constraint validation, e.g. the "uri" widget's `type="url"`, only ever runs via a
@@ -123,6 +155,9 @@ export class ResourceEditor {
   protected readonly isValidating = signal(false);
   protected readonly validationReport = signal<ValidationReport | null>(null);
   protected readonly submitError = signal<string | null>(null);
+  // Set once a submit is rejected for non-conformance without `force` - offers a "save anyway"
+  // action rather than silently making that the only path forward.
+  protected readonly canOverride = signal(false);
 
   /**
    * The current report's violations grouped by the property path they're against, so each
@@ -188,12 +223,18 @@ export class ResourceEditor {
     this.values.set({ ...this.values(), [path]: next });
     this.validationReport.set(null);
     this.submitError.set(null);
+    this.canOverride.set(false);
   }
 
   protected onRawTurtleInput(event: Event): void {
     this.rawTurtleText.set((event.target as HTMLTextAreaElement).value);
     this.validationReport.set(null);
     this.submitError.set(null);
+    this.canOverride.set(false);
+  }
+
+  protected onSchemaSelectChange(event: Event): void {
+    this.selectedSchemaId.set((event.target as HTMLSelectElement).value);
   }
 
   /**
@@ -232,7 +273,7 @@ export class ResourceEditor {
     if (this.resourceForm()?.nativeElement.reportValidity() === false) {
       return null;
     }
-    if (this.useRawTurtle()) {
+    if (this.useRawTurtle() || !this.formAvailable()) {
       // Empty (or whitespace-only) Turtle has zero triples, so it vacuously satisfies any SHACL
       // shape - the server has nothing to check it against, not "nothing wrong with it".
       const rawTurtle = this.rawTurtleText();
@@ -250,6 +291,12 @@ export class ResourceEditor {
     return this.currentGeneratedTurtle();
   }
 
+  /** The schema (if any) the real submit/update call should be checked against right now. */
+  private requestedSchemaIds(): string[] {
+    const schemaId = this.selectedSchemaId();
+    return schemaId === undefined ? [] : [schemaId];
+  }
+
   /**
    * Dry-runs the same SHACL check `submit`/`update` perform server-side, with no side effect -
    * nothing is persisted or indexed either way, and a non-conforming result renders the exact
@@ -259,17 +306,23 @@ export class ResourceEditor {
   protected checkValidity(): void {
     this.submitError.set(null);
     this.validationReport.set(null);
+    this.canOverride.set(false);
 
     const turtle = this.resolveTurtle();
     if (turtle === null) {
       return;
     }
+    const schemaIds = this.requestedSchemaIds();
+    if (schemaIds.length === 0) {
+      this.submitError.set('No schema selected - nothing to check this against.');
+      return;
+    }
 
     this.isValidating.set(true);
-    this.resourceService.validate(this.schemaId(), turtle).subscribe({
-      next: (report) => {
+    this.resourceService.validate(schemaIds, turtle).subscribe({
+      next: (results) => {
         this.isValidating.set(false);
-        this.validationReport.set(report);
+        this.validationReport.set(results[0]?.report ?? null);
       },
       error: () => {
         this.isValidating.set(false);
@@ -278,9 +331,16 @@ export class ResourceEditor {
     });
   }
 
-  protected submit(): void {
+  /**
+   * Submits (or saves an edit to) the resource. Without `force`, a schema the content doesn't
+   * conform to blocks the request entirely (see `onSubmitError`, which offers a "save anyway"
+   * follow-up); with `force`, the resource is saved regardless, and simply isn't linked to a
+   * schema it doesn't actually conform to.
+   */
+  protected submit(force = false): void {
     this.submitError.set(null);
     this.validationReport.set(null);
+    this.canOverride.set(false);
 
     const turtle = this.resolveTurtle();
     if (turtle === null) {
@@ -289,15 +349,19 @@ export class ResourceEditor {
 
     this.isSubmitting.set(true);
     const existingId = this.id();
+    const schemaIds = this.requestedSchemaIds();
 
     if (existingId !== undefined) {
-      this.resourceService.update(existingId, turtle).subscribe({
+      // `schemaIds` is intentionally not passed here - editing content shouldn't silently touch
+      // which schemas this resource is linked to (see `ResourceService.update`'s doc comment);
+      // only the currently-linked ones are re-checked.
+      this.resourceService.update(existingId, turtle, undefined, force).subscribe({
         next: () => this.onSubmitSuccess(existingId),
         error: (error: HttpErrorResponse) =>
           this.onSubmitError(error, 'Unable to update this resource.'),
       });
     } else {
-      this.resourceService.submit(this.schemaId(), turtle).subscribe({
+      this.resourceService.submit(schemaIds, turtle, force).subscribe({
         next: ({ id }) => this.onSubmitSuccess(id),
         error: (error: HttpErrorResponse) =>
           this.onSubmitError(error, 'Unable to submit this resource.'),
@@ -307,15 +371,17 @@ export class ResourceEditor {
 
   private onSubmitSuccess(resourceId: string): void {
     this.isSubmitting.set(false);
-    void this.router.navigate(['/schemas', this.schemaId(), 'resources', resourceId]);
+    void this.router.navigate(['/resources', resourceId]);
   }
 
   private onSubmitError(error: HttpErrorResponse, fallbackMessage: string): void {
     this.isSubmitting.set(false);
-    if (error.status === 422 && isValidationReport(error.error)) {
-      this.validationReport.set(error.error);
+    if (error.status === 422 && isSchemaValidationResults(error.error)) {
+      this.validationReport.set(error.error[0]?.report ?? null);
+      this.canOverride.set(true);
     } else {
       this.submitError.set(fallbackMessage);
     }
   }
 }
+

@@ -1,11 +1,11 @@
-<p><a [routerLink]="['/schemas', schemaId()]">&laquo; Schema</a></p>
+@if (schemaId(); as currentSchemaId) {
+  <p><a [routerLink]="['/schemas', currentSchemaId]">&laquo; Schema</a></p>
+}
 
 <h1>Resources</h1>
 
 <p>
-  <a class="btn btn--primary" [routerLink]="['/schemas', schemaId(), 'resources', 'create']">
-    Submit new resource
-  </a>
+  <a class="btn btn--primary" [routerLink]="createLink()"> Submit new resource </a>
 </p>
 
 <p class="resource-list__search">
@@ -20,20 +20,21 @@
 </p>
 
 @if (resources.error()) {
-  <fdp-error-banner message="Unable to load resources for this schema." />
+  <fdp-error-banner message="Unable to load resources." />
 } @else if (resources.isLoading()) {
   <p>Loading…</p>
 } @else if (resources.value(); as list) {
   @if (list.length === 0 && submittedSearch()) {
     <p>No resources match your search.</p>
   } @else if (list.length === 0) {
-    <p>No resources have been submitted against this schema yet.</p>
+    <p>No resources have been submitted yet.</p>
   } @else {
     <table class="resource-list">
       <thead>
         <tr>
           <th>Id</th>
           <th>Owner</th>
+          <th>Schemas</th>
           <th>Created</th>
         </tr>
       </thead>
@@ -41,9 +42,18 @@
         @for (resource of list; track resource.id) {
           <tr>
             <td>
-              <a [routerLink]="['/schemas', schemaId(), 'resources', resource.id]">{{ resource.id }}</a>
+              <a [routerLink]="resourceLink(resource.id)">{{ resource.id }}</a>
             </td>
             <td>{{ resource.owner_subject }}</td>
+            <td>
+              @if (resource.schema_links.length === 0) {
+                <span class="resource-list__no-schema">none</span>
+              } @else {
+                @for (link of resource.schema_links; track link.schema_id) {
+                  <span class="badge">{{ link.label }} v{{ link.version }}</span>
+                }
+              }
+            </td>
             <td>{{ resource.created_at | date: 'medium' }}</td>
           </tr>
         }

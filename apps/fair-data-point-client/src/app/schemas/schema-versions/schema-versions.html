@@ -50,6 +50,8 @@
   } @else if (existingDraft.isLoading()) {
     <p>Loading…</p>
   } @else if (existingDraft.value()) {
+    <p><a [routerLink]="['/schemas', schemaId(), 'draft']">Edit draft</a></p>
+
     @if (compatibility.error()) {
       <fdp-error-banner message="Unable to check this draft's compatibility." />
     } @else if (compatibility.isLoading()) {

@@ -34,14 +34,16 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard],
   },
   {
-    path: 'schemas/:schemaId/resources/:id/edit',
-    component: ResourceEditor,
-    canActivate: [authGuard],
-  },
-  {
     path: 'schemas/:schemaId/resources/:id',
     component: ResourceDetail,
     canActivate: [authGuard],
   },
+  // Resources are a top-level concept (a resource may conform to zero, one, or several schemas,
+  // not just the one it happens to be browsed under) - these routes are the primary way to
+  // reach one directly; the schema-scoped routes above are a filtered view over the same data.
+  { path: 'resources', component: ResourceList, canActivate: [authGuard] },
+  { path: 'resources/create', component: ResourceEditor, canActivate: [authGuard] },
+  { path: 'resources/:id/edit', component: ResourceEditor, canActivate: [authGuard] },
+  { path: 'resources/:id', component: ResourceDetail, canActivate: [authGuard] },
   { path: 'search', component: SearchPage, canActivate: [authGuard] },
 ];

@@ -170,34 +170,6 @@
         }
       }
     },
-    "/api/metadata-schemas/{schema_id}/resources/validate": {
-      "post": {
-        "summary": "A dry run of `submit`'s own SHACL check, with no side effect either way: nothing is\npersisted or indexed regardless of whether `rdf_document` conforms. Always `200 OK` (unlike\n`submit`/`update`'s `422`) — a non-conforming document isn't this request *failing*, it's the\ncheck succeeding at telling the caller that. Lets `resource-editor`'s generated form validate\nas the user fills it in, instead of only finding out on the real submit.",
-        "operationId": "validate_resource",
-        "requestBody": {
-          "content": {
-            "text/turtle": {
-              "schema": {
-                "type": "string"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationReport"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/metadata-schemas/{schema_id}/versions": {
       "get": {
         "operationId": "list_metadata_schema_versions",
@@ -261,6 +233,206 @@
         }
       }
     },
+    "/api/resources": {
+      "get": {
+        "summary": "Lists every published resource, optionally filtered to only those currently linked to\n`schema_id` (any of that family's released versions, not just its current-latest one).",
+        "operationId": "list_resources",
+        "parameters": [
+          {
+            "name": "schema_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResourceSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Creates a resource, optionally checked against zero or more metadata schemas at once. The\nresource is always persisted (even with zero schemas, or with `force` overriding failures) —\nonly schemas the document actually conforms to are ever linked; a non-conforming schema is\nsimply left unlinked rather than stored as a false claim. Without `force`, any requested\nschema failing to conform blocks the whole request (nothing persisted, `422`).",
+        "operationId": "create_resource",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceWriteResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/draft": {
+      "post": {
+        "summary": "Creates a draft resource without indexing it into the triple store or making it visible in\nlist results yet. Same validate/link semantics as [`create`] otherwise.",
+        "operationId": "create_resource_draft",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceWriteResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/validate": {
+      "post": {
+        "summary": "A dry run of `create`'s own SHACL checks, with no side effect either way: nothing is\npersisted or indexed regardless of conformance. Lets `resource-editor`'s generated form\nvalidate as the user fills it in, instead of only finding out on the real submit.",
+        "operationId": "validate_resource",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/resources/{id}": {
       "get": {
         "operationId": "get_resource",
@@ -278,7 +450,27 @@
         }
       },
       "put": {
+        "summary": "Replaces an existing resource's raw Turtle body. `schema_ids` absent means \"re-check exactly\nthe schemas currently linked\" (an edit shouldn't silently touch associations nobody asked\nabout); `schema_ids` present (even as an empty string) replaces the linked set outright — an\nexplicitly empty set is a normal, valid \"this resource has no schema\" state, not an error.\nWithout `force`, any schema that would stop conforming blocks the whole edit; with `force`,\nthe edit is saved and the broken link is simply dropped.",
         "operationId": "update_resource",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "text/turtle": {
@@ -298,10 +490,77 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/{id}/publish": {
+      "post": {
+        "summary": "Publishes a draft resource so it is indexed and included in normal list/search results. Every\nschema currently linked to the draft is re-checked against that family's current-latest\nversion (which may have moved on since the draft was created); without `force`, a regression\nblocks publishing entirely, otherwise the broken link is dropped and the rest re-pinned to\ntheir fresh versions.",
+        "operationId": "publish_resource_draft",
+        "parameters": [
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/{id}/schema-links/{schema_id}": {
+      "post": {
+        "summary": "Attempts to link `resource_id` to `schema_id`'s current-latest version. A link is only ever\ncreated when the resource's stored document actually conforms — there is no way to force a\nfalse link, unlike `create`/`update`'s override of a resource's own persistence.",
+        "operationId": "link_resource_schema",
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
                   "$ref": "#/components/schemas/ValidationReport"
                 }
               }
             }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Removes `resource_id`'s link to `schema_id` (any version), if one exists. Always succeeds\n(idempotent) — a resource not linked to that schema is already the state being asked for.",
+        "operationId": "unlink_resource_schema",
+        "responses": {
+          "204": {
+            "description": ""
           }
         }
       }
@@ -606,10 +865,10 @@
         "type": "object",
         "required": [
           "id",
-          "metadata_schema_version_id",
           "owner_subject",
           "state",
-          "created_at"
+          "created_at",
+          "schema_links"
         ],
         "properties": {
           "created_at": {
@@ -620,15 +879,82 @@
             "type": "string",
             "format": "uuid"
           },
+          "owner_subject": {
+            "type": "string"
+          },
+          "schema_links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemaLink"
+            }
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "ResourceWriteResult": {
+        "type": "object",
+        "required": [
+          "id",
+          "results"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemaValidationResult"
+            }
+          }
+        }
+      },
+      "SchemaLink": {
+        "type": "object",
+        "description": "One schema family a resource is currently linked to — only ever present here because the\nresource's document conformed to `metadata_schema_version_id` the moment the link was made\n(see the `resource_metadata_schemas` migration's module doc).",
+        "required": [
+          "schema_id",
+          "metadata_schema_version_id",
+          "version",
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
           "metadata_schema_version_id": {
             "type": "string",
             "format": "uuid"
           },
-          "owner_subject": {
-            "type": "string"
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
           },
-          "state": {
+          "version": {
             "type": "string"
+          }
+        }
+      },
+      "SchemaValidationResult": {
+        "type": "object",
+        "required": [
+          "schema_id",
+          "conforms",
+          "report"
+        ],
+        "properties": {
+          "conforms": {
+            "type": "boolean"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

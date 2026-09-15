@@ -6,5 +6,11 @@ import type { components } from '../core/api-types';
  */
 export type ResourceSummary = components['schemas']['ResourceSummary'];
 
-/** The `201 Created` response of `ResourceService.submit` (see `resource.service.ts`). */
-export type CreatedId = components['schemas']['CreatedId'];
+/** One metadata schema a resource currently, actually conforms to — see `SchemaLink` server-side. */
+export type SchemaLink = components['schemas']['SchemaLink'];
+
+/** One schema's outcome from a `create`/`update`/`validate` call — see `resources.rs`. */
+export type SchemaValidationResult = components['schemas']['SchemaValidationResult'];
+
+/** The `201 Created` response of `ResourceService.submit`/`createDraft` (see `resource.service.ts`). */
+export type ResourceWriteResult = components['schemas']['ResourceWriteResult'];

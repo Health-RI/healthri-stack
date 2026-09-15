@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { SchemaDraftEditor } from './schema-draft-editor';
 
@@ -78,8 +78,9 @@ describe('SchemaDraftEditor', () => {
     return fixture;
   }
 
-  it('opens a new draft when none exists yet', async () => {
+  it('opens a new draft when none exists yet, then navigates back to the schema', async () => {
     const fixture = await createComponentWithNoDraft();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Start a new draft');
 
@@ -98,36 +99,12 @@ describe('SchemaDraftEditor', () => {
     });
     request.flush(null, { status: 201, statusText: 'Created' });
 
-    // `existingDraft.reload()` (called from the save's `next` callback) re-evaluates the
-    // resource through Angular's real microtask-scheduled effect queue, not synchronously within
-    // that callback. This app has no zone.js (confirmed: no dependency, no polyfill, and
-    // `fakeAsync`/`tick()` fail outright with "zone-testing.js... could not be found"), so
-    // `TestBed.tick()` (checked first - it only flushes template/view-rendering effects, not
-    // this) and `await fixture.whenStable()` (checked first too - it deadlocks: the reload's new
-    // HTTP request registers as a pending task *during* the wait, and whenStable() then also
-    // waits on that, which we can only flush *after* the await returns) are both unusable here.
-    // A real microtask turn is the correct, minimal primitive for this.
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    // Reloads the draft after a successful save.
-    httpMock.expectOne(draftUrl).flush({
-      schema_id: schemaId,
-      label: 'My Draft',
-      abstract_schema: false,
-      extend_schema_ids: [],
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-    });
-    httpMock.expectOne((request) => request.url === draftUrl).flush('[] a <urn:Thing> .');
-
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Edit draft');
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId]);
   });
 
-  it('prefills the form from an existing draft and PUTs changes on save', async () => {
+  it('prefills the form from an existing draft, PUTs changes on save, and navigates back to the schema', async () => {
     const fixture = await createComponentWithExistingDraft();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const textarea = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
     expect(textarea.value).toBe('<urn:existing> a <urn:Thing> .');
@@ -150,23 +127,7 @@ describe('SchemaDraftEditor', () => {
     });
     request.flush(null, { status: 204, statusText: 'No Content' });
 
-    // See the identical note in the previous test - a microtask tick is needed before the
-    // reload's own HTTP request is actually dispatched.
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    // Reloads the draft after a successful save.
-    httpMock.expectOne(draftUrl).flush({
-      schema_id: schemaId,
-      label: 'Updated Draft',
-      abstract_schema: false,
-      extend_schema_ids: [],
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-    });
-    httpMock.expectOne((request) => request.url === draftUrl).flush('<urn:existing> a <urn:Thing> .');
-
-    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId]);
   });
 
   it('deletes the open draft and returns to the empty create state', async () => {

@@ -1,0 +1,44 @@
+<li>
+  <a [routerLink]="['/schemas', link().schema_id]">{{ link().label }}</a>
+  v{{ link().version }}
+  @if (canEdit()) {
+    <button type="button" (click)="unlink.emit(link().schema_id)">Unlink</button>
+  }
+
+  @if (newerVersionAvailable()) {
+    <div class="resource-schema-link__upgrade">
+      <p>
+        Version {{ latestSchema.value()?.version }} of {{ latestSchema.value()?.label }} is now
+        available.
+      </p>
+
+      @if (conformance.isLoading()) {
+        <p>Checking whether this resource still conforms…</p>
+      } @else if (conformance.error()) {
+        <p>Unable to check conformance against the new version.</p>
+      } @else if (conformance.value(); as result) {
+        @if (result.conforms) {
+          <p>This resource still conforms to the new version.</p>
+          @if (canEdit()) {
+            <button type="button" [disabled]="isUpgrading()" (click)="upgrade()">
+              {{ isUpgrading() ? 'Upgrading…' : 'Upgrade to v' + latestSchema.value()?.version }}
+            </button>
+          }
+        } @else {
+          <p class="resource-schema-link__warning">
+            This resource no longer conforms to the new version:
+          </p>
+          <ul>
+            @for (violation of result.report.violations; track $index) {
+              <li>{{ violation.message ?? 'Constraint violated' }}</li>
+            }
+          </ul>
+        }
+      }
+
+      @if (upgradeError(); as message) {
+        <fdp-error-banner [message]="message" />
+      }
+    </div>
+  }
+</li>

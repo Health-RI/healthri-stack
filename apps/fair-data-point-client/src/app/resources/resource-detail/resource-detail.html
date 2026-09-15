@@ -3,27 +3,60 @@
 } @else if (resource.isLoading()) {
   <p>Loading…</p>
 } @else if (resource.value(); as data) {
-  <p><a [routerLink]="['/schemas', schemaId(), 'resources']">&laquo; All resources</a></p>
+  @if (schemaId(); as currentSchemaId) {
+    <p><a [routerLink]="['/schemas', currentSchemaId, 'resources']">&laquo; All resources</a></p>
+  } @else {
+    <p><a routerLink="/resources">&laquo; All resources</a></p>
+  }
 
   <h1>Resource</h1>
   <p class="resource-detail__id"><code>{{ data.id }}</code></p>
 
   @if (canEdit()) {
     <p>
-      <a class="btn btn--outline" [routerLink]="['/schemas', schemaId(), 'resources', data.id, 'edit']">
-        Edit
-      </a>
+      <a class="btn btn--outline" [routerLink]="['/resources', data.id, 'edit']"> Edit </a>
     </p>
   }
 
   <dl class="resource-detail__meta">
     <dt>Owner</dt>
     <dd>{{ data.owner_subject }}</dd>
-    <dt>Schema version</dt>
-    <dd><code>{{ data.metadata_schema_version_id }}</code></dd>
     <dt>Created</dt>
     <dd>{{ data.created_at | date: 'medium' }}</dd>
   </dl>
+
+  <h2>Conforms to</h2>
+  @if (data.schema_links.length === 0) {
+    <p>This resource isn't linked to any metadata schema.</p>
+  } @else {
+    <ul class="resource-detail__schema-links">
+      @for (link of data.schema_links; track link.schema_id) {
+        <fdp-resource-schema-link
+          [resourceId]="data.id"
+          [link]="link"
+          [rdfDocument]="rdfDocument.value()"
+          [canEdit]="canEdit()"
+          (unlink)="unlinkSchema($event)"
+          (upgraded)="resource.reload()"
+        />
+      }
+    </ul>
+  }
+
+  @if (canEdit()) {
+    <p class="resource-detail__link-form">
+      <label>
+        Link to another schema (id)
+        <input type="text" [value]="linkSchemaId()" (input)="onLinkSchemaIdInput($event)" />
+      </label>
+      <button class="btn btn--outline" type="button" [disabled]="isLinking()" (click)="linkSchema()">
+        {{ isLinking() ? 'Checking…' : 'Link' }}
+      </button>
+    </p>
+    @if (linkError(); as message) {
+      <fdp-error-banner [message]="message" />
+    }
+  }
 
   <h2>RDF document</h2>
   @if (rdfDocument.error()) {
@@ -39,3 +72,4 @@
     <pre class="resource-detail__turtle">{{ rdfDocument.value() }}</pre>
   }
 }
+
