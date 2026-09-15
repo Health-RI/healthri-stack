@@ -3,7 +3,7 @@ import { Component, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
-import { ResourceService } from '../resource.service';
+import { ResourceSearchService } from '../resource-search.service';
 
 @Component({
   selector: 'fdp-resource-list',
@@ -16,7 +16,7 @@ export class ResourceList {
   // app.config.ts) — same pattern as SchemaDetail's `id`.
   readonly schemaId = input.required<string>();
 
-  private readonly resourceService = inject(ResourceService);
+  private readonly resourceSearchService = inject(ResourceSearchService);
 
   protected readonly searchText = signal('');
   // Only set on an explicit "Search"/"Clear" action - matches `search-page`'s own explicit-submit
@@ -26,7 +26,7 @@ export class ResourceList {
 
   protected readonly resources = rxResource({
     params: () => ({ schemaId: this.schemaId(), query: this.submittedSearch() }),
-    stream: ({ params }) => this.resourceService.listForSchema(params.schemaId, params.query),
+    stream: ({ params }) => this.resourceSearchService.listForSchema(params.schemaId, params.query),
   });
 
   protected onSearchTextInput(event: Event): void {

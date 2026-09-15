@@ -7,6 +7,7 @@ import { ResourceList } from './resource-list';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
 const resourcesUrl = `${environment.apiBaseUrl}/api/metadata-schemas/${schemaId}/resources`;
+const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
 
 describe('ResourceList', () => {
   let httpMock: HttpTestingController;
@@ -63,7 +64,7 @@ describe('ResourceList', () => {
     expect(compiled.textContent).toContain('No resources have been submitted against this schema yet.');
   });
 
-  it('searches with a q param and shows a distinct empty state for no matches', async () => {
+  it('searches through SPARQL and shows a distinct empty state for no matches', async () => {
     const fixture = TestBed.createComponent(ResourceList);
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
@@ -93,10 +94,20 @@ describe('ResourceList', () => {
     await Promise.resolve();
     fixture.detectChanges();
 
+    httpMock.expectOne((candidate) => candidate.url === resourcesUrl).flush([
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        metadata_schema_version_id: '33333333-3333-3333-3333-333333333333',
+        owner_subject: 'alice',
+        created_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
     const request = httpMock.expectOne(
-      (candidate) => candidate.url === resourcesUrl && candidate.params.get('q') === 'no-such-term',
+      (candidate) =>
+        candidate.url === searchUrl &&
+        candidate.params.get('query')?.includes('no-such-term') === true,
     );
-    request.flush([]);
+    request.flush('{"head":{"vars":["g"]},"results":{"bindings":[]}}');
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -105,14 +116,14 @@ describe('ResourceList', () => {
       'No resources have been submitted against this schema yet.',
     );
 
-    // Clearing goes back to the unfiltered list, without a q param.
+    // Clearing goes back to the unfiltered list without another SPARQL request.
     Array.from(compiled.querySelectorAll('button'))
       .find((button) => button.textContent?.trim() === 'Clear')
       ?.click();
     await Promise.resolve();
     fixture.detectChanges();
 
-    httpMock.expectOne((candidate) => candidate.url === resourcesUrl && !candidate.params.has('q')).flush([
+    httpMock.expectOne((candidate) => candidate.url === resourcesUrl).flush([
       {
         id: '22222222-2222-2222-2222-222222222222',
         metadata_schema_version_id: '33333333-3333-3333-3333-333333333333',

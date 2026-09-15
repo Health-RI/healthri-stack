@@ -242,6 +242,11 @@ equally to Rust code, not just TypeScript.
   `signal.set(...)`; for HTTP-loaded data specifically, prefer `rxResource`
   (`@angular/core/rxjs-interop`) over plain `toSignal` — it gives `.value()`, `.error()`, and
   `.isLoading()` for free instead of hand-rolled loading/error state.
+- Keep components focused on presentation and interaction state. Business logic such as query
+  construction, response parsing, filtering, validation, and orchestration of multiple data
+  sources belongs in an injected `@Service()` and must have direct service unit tests; a component
+  should call that service and expose its results to the template, not implement those rules in
+  private functions or RxJS pipelines.
 - Extract repeated UI (buttons, checkboxes, dividers, etc.) into small standalone components
   instead of duplicating markup — this one is a code-review convention, not lint-enforceable.
 - Never use `window.alert()`/`confirm()`/`prompt()` (`no-alert`, core ESLint, denies all three)

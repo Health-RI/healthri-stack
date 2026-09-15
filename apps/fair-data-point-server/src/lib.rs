@@ -91,7 +91,10 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(schema_drafts::compatibility))
         .routes(routes!(schema_versions::list, schema_versions::release))
         .routes(routes!(schema_versions::get_one))
-        .route("/metadata-schemas/{schema_id}/resources", post(resources::submit))
+        .route(
+            "/metadata-schemas/{schema_id}/resources",
+            post(resources::submit),
+        )
         .route(
             "/metadata-schemas/{schema_id}/resources/draft",
             post(resources::create_draft),
