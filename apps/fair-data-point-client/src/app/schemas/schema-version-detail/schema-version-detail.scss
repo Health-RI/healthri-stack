@@ -16,6 +16,16 @@
   overflow-wrap: anywhere;
 }
 
+.schema-version-detail__section {
+  margin-bottom: 1rem;
+
+  summary {
+    padding: 0.5rem 0;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+  }
+}
+
 .schema-version-detail__turtle {
   padding: 1rem;
   overflow-x: auto;

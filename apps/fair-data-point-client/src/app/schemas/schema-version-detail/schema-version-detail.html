@@ -39,11 +39,17 @@
     <p>Loading SHACL shape…</p>
   } @else {
     <!-- Not "value(); as document" - see resource-detail.html's identical note for why an
-         empty-but-loaded string must not be read as "still loading". -->
-    <h3>Diagram</h3>
-    <fdp-schema-shape-diagram [shaclTurtle]="shaclDocument.value() ?? ''" />
+         empty-but-loaded string must not be read as "still loading". Collapsed by default -
+         a large schema's diagram/raw text otherwise dominates the page before the user has
+         asked to see either. -->
+    <details class="schema-version-detail__section">
+      <summary>Diagram</summary>
+      <fdp-schema-shape-diagram [shaclTurtle]="shaclDocument.value() ?? ''" />
+    </details>
 
-    <h3>Raw Turtle</h3>
-    <pre class="schema-version-detail__turtle">{{ shaclDocument.value() }}</pre>
+    <details class="schema-version-detail__section">
+      <summary>Raw Turtle</summary>
+      <pre class="schema-version-detail__turtle">{{ shaclDocument.value() }}</pre>
+    </details>
   }
 }

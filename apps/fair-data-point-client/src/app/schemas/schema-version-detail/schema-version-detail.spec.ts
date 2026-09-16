@@ -62,6 +62,44 @@ describe('SchemaVersionDetail', () => {
     expect(compiled.textContent).toContain('sha256:abc123');
   });
 
+  it('collapses the diagram and raw Turtle sections by default, so a large schema does not dominate the page on load', async () => {
+    const fixture = TestBed.createComponent(SchemaVersionDetail);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.componentRef.setInput('version', version);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((request) => request.url === versionUrl && !request.headers.has('Accept'))
+      .flush({
+        id: '22222222-2222-2222-2222-222222222222',
+        schema_id: schemaId,
+        version,
+        label: 'Dataset',
+        target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
+        content_hash: 'sha256:abc123',
+        abstract_schema: false,
+        latest: true,
+        created_at: '2026-01-01T00:00:00Z',
+      });
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === versionUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+      )
+      .flush('@prefix sh: <http://www.w3.org/ns/shacl#> .');
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const sections: HTMLDetailsElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('details.schema-version-detail__section'),
+    );
+    expect(sections.length).toBe(2);
+    for (const section of sections) {
+      expect(section.open).toBe(false);
+    }
+  });
+
   it('renders an empty SHACL document instead of hanging on "Loading SHACL shape…"', async () => {
     const fixture = TestBed.createComponent(SchemaVersionDetail);
     fixture.componentRef.setInput('schemaId', schemaId);

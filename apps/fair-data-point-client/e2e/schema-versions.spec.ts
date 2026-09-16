@@ -123,7 +123,6 @@ ex:Shape a sh:NodeShape ;
   // returned verbatim - see `shacl_validation::negotiate_rdf`'s Turtle-to-Turtle short-circuit -
   // so it keeps this test's own `ex:` prefix.
   await expect(page.getByText('urn:e2e:InspectedThing')).toBeVisible();
-  await expect(page.locator('pre')).toContainText('ex:InspectedThing');
 
   // Computed server-side at release time via RDF Dataset Canonicalization - see
   // shacl_validation::canonical_hash.
@@ -132,12 +131,21 @@ ex:Shape a sh:NodeShape ;
     /^sha256:[0-9a-f]{64}$/,
   );
 
+  // Both the diagram and raw Turtle sections are collapsed by default - a large schema's
+  // content would otherwise dominate the page before either is even asked for.
+  await expect(page.locator('.schema-shape-diagram')).not.toBeVisible();
+  await expect(page.locator('pre')).not.toBeVisible();
+
   // The shape diagram (see @health-ri/shacl-viewer) parses this same stored document into a
   // box-and-line diagram: one box for ex:Shape (no sh:name of its own, so its local name "Shape"
   // is the box heading) with dct:title as a property row inside it.
+  await page.getByText('Diagram', { exact: true }).click();
   await expect(page.locator('.schema-shape-diagram')).toBeVisible();
   await expect(page.locator('.schema-shape-diagram__title')).toHaveText('Shape');
   await expect(page.locator('.schema-shape-diagram__property')).toHaveText('title');
+
+  await page.getByText('Raw Turtle', { exact: true }).click();
+  await expect(page.locator('pre')).toContainText('ex:InspectedThing');
 
   await page.getByRole('link', { name: 'All versions' }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions$/);
