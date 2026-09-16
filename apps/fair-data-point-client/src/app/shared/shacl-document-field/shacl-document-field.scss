@@ -1,0 +1,61 @@
+.shacl-document-field__label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.shacl-document-field {
+  padding: 0.75rem;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: border-color 0.15s ease-in-out, background 0.15s ease-in-out;
+
+  &--active {
+    border-color: var(--color-link);
+    background: var(--color-surface-muted);
+  }
+}
+
+.shacl-document-field__hint {
+  margin: 0 0 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.shacl-document-field__browse {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// Not `display: none` - a visually-hidden-but-focusable file input keeps it keyboard/screen
+// reader reachable, matching how `openFilePicker()` is only one way to reach it (the other being
+// direct Tab focus), rather than making it exclusively mouse-driven via the button above.
+.shacl-document-field__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.shacl-document-field__turtle {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: monospace;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.shacl-document-field__error {
+  margin: 0.5rem 0 0;
+  color: var(--color-danger-text);
+  font-size: 0.9rem;
+}

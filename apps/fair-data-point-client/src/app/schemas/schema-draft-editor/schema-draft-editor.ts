@@ -4,12 +4,13 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { isApiErrorBody } from '../../core/api-error.model';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
+import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
 import type { DraftRequest } from '../schema-draft.model';
 import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-draft-editor',
-  imports: [RouterLink, ErrorBanner],
+  imports: [RouterLink, ErrorBanner, ShaclDocumentField],
   templateUrl: './schema-draft-editor.html',
   styleUrl: './schema-draft-editor.scss',
 })
@@ -59,10 +60,6 @@ export class SchemaDraftEditor {
 
   protected onLabelInput(event: Event): void {
     this.label.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onShaclDocumentInput(event: Event): void {
-    this.shaclDocument.set((event.target as HTMLTextAreaElement).value);
   }
 
   protected onAbstractSchemaChange(event: Event): void {

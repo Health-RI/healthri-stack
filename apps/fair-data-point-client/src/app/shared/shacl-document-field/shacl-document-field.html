@@ -1,0 +1,33 @@
+<label [for]="textareaId" class="shacl-document-field__label">SHACL document</label>
+<div
+  class="shacl-document-field"
+  [class.shacl-document-field--active]="isDraggingOver()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave()"
+  (drop)="onDrop($event)"
+>
+  <p class="shacl-document-field__hint">
+    Drag and drop a <code>.ttl</code> file here,
+    <button type="button" class="shacl-document-field__browse" (click)="openFilePicker()">
+      choose a file
+    </button>
+    , or paste the Turtle text below.
+  </p>
+  <input
+    #fileInput
+    type="file"
+    class="shacl-document-field__file-input"
+    accept=".ttl,.turtle,text/turtle,text/plain"
+    (change)="onFileInputChange($event)"
+  />
+  <textarea
+    [id]="textareaId"
+    class="shacl-document-field__turtle"
+    rows="20"
+    [value]="value()"
+    (input)="onTextareaInput($event)"
+  ></textarea>
+</div>
+@if (fileError(); as message) {
+  <p class="shacl-document-field__error">{{ message }}</p>
+}

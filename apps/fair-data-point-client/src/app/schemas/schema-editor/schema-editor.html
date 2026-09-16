@@ -30,15 +30,9 @@
     </select>
   </label>
 
-  <label class="schema-editor__field">
-    SHACL document
-    <textarea
-      class="schema-editor__turtle"
-      rows="20"
-      [value]="shaclDocument()"
-      (input)="onShaclDocumentInput($event)"
-    ></textarea>
-  </label>
+  <div class="schema-editor__field">
+    <fdp-shacl-document-field [(value)]="shaclDocument" />
+  </div>
 
   <button class="btn btn--primary" type="button" [disabled]="isSubmitting()" (click)="submit()">
     Create

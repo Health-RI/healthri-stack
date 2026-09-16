@@ -43,15 +43,9 @@
       </select>
     </label>
 
-    <label class="schema-draft-editor__field">
-      SHACL document
-      <textarea
-        class="schema-draft-editor__turtle"
-        rows="20"
-        [value]="shaclDocument()"
-        (input)="onShaclDocumentInput($event)"
-      ></textarea>
-    </label>
+    <div class="schema-draft-editor__field">
+      <fdp-shacl-document-field [(value)]="shaclDocument" />
+    </div>
 
     <button class="btn btn--primary" type="button" [disabled]="isSubmitting()" (click)="submit()">
       {{ isEditMode() ? 'Save changes' : 'Open draft' }}

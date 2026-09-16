@@ -19,8 +19,12 @@ function fillShaclDocument(fixture: { nativeElement: HTMLElement }, value: strin
   textarea.dispatchEvent(new Event('input'));
 }
 
+// Not "the first button on the page" - `ShaclDocumentField`'s own "choose a file" button now
+// precedes this one in the DOM.
 function click(fixture: { nativeElement: HTMLElement }): void {
-  (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+  const buttons = Array.from(fixture.nativeElement.querySelectorAll('button'));
+  const submitButton = buttons.find((candidate) => candidate.textContent?.trim() === 'Create');
+  (submitButton as HTMLButtonElement).click();
 }
 
 describe('SchemaEditor', () => {
