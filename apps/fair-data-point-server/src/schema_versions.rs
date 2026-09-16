@@ -15,7 +15,6 @@ use crate::error::AppError;
 use crate::rdf_index;
 use crate::schema_composition::{self, SchemaVersionRow};
 use crate::schema_drafts;
-use dcat::rdf_response;
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct VersionSummary {
@@ -91,7 +90,7 @@ pub async fn get_one(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    rdf_response::negotiate(
+    rdf_negotiation::negotiate(
         &headers,
         &row.shacl_document,
         || VersionSummary::from(&row),

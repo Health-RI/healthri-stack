@@ -6,6 +6,7 @@ members = [
     "crates/auth-core",
     "crates/dcat",
     "crates/keycloak-auth",
+    "crates/rdf-negotiation",
     "crates/shacl-validation",
     "crates/triple-store",
     "tools/seed-data",

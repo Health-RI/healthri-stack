@@ -1,10 +1,10 @@
-//! Shared DCAT-AP building blocks for FDP-shaped servers.
+//! DCAT-AP vocabulary and federated dataset-search query building for `catalog-server`.
 //!
-//! Used by both `fair-data-point-server` (a leaf FAIR Data Point) and `catalog-server` (a
-//! federating aggregate that behaves like one): RDF/JSON content negotiation
-//! ([`rdf_response`]), DCAT-AP vocabulary IRIs ([`vocab`]), and the canonical federated
-//! dataset-search query template ([`query`]).
+//! `catalog-server` is the sole consumer: DCAT-AP/DCTERMS vocabulary IRIs ([`vocab`]) and the
+//! canonical federated dataset-search CONSTRUCT query template ([`query`]) it uses to build and
+//! search its aggregated catalog. Generic RDF/JSON `Accept`-header content negotiation (shared
+//! with `fair-data-point-server`, which has no DCAT-specific need) lives in the separate
+//! `rdf-negotiation` crate instead, not here.
 
 pub mod query;
-pub mod rdf_response;
 pub mod vocab;

@@ -136,7 +136,7 @@ pub async fn get_catalog(
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
     let merged = federated_catalog_turtle(&state, &query.into_search_params()).await?;
-    dcat::rdf_response::negotiate_rdf_only(&headers, &merged, |error| {
+    rdf_negotiation::negotiate_rdf_only(&headers, &merged, |error| {
         AppError::MergeFailed(error.to_string())
     })
 }

@@ -12,7 +12,6 @@ use crate::AppState;
 use crate::dto::CreatedId;
 use crate::error::AppError;
 use crate::schema_composition;
-use dcat::rdf_response;
 
 #[derive(sqlx::FromRow)]
 struct MetadataSchemaRow {
@@ -162,7 +161,7 @@ pub async fn get_one(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    rdf_response::negotiate(
+    rdf_negotiation::negotiate(
         &headers,
         &row.shacl_document,
         || MetadataSchemaSummary::from(&row),
@@ -186,7 +185,7 @@ pub async fn get_effective_shacl(
     headers: axum::http::HeaderMap,
 ) -> Result<Response, AppError> {
     let (_version_id, merged) = schema_composition::resolve_validation_shacl(&state, id).await?;
-    rdf_response::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
+    rdf_negotiation::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
 }
 
 #[derive(Debug, Deserialize)]
@@ -205,5 +204,5 @@ pub async fn preview(
     let resolved =
         schema_composition::resolve_current_extends(&state, &request.schema_ids, None).await?;
     let merged = schema_composition::merge_versions(&state, &resolved).await?;
-    rdf_response::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
+    rdf_negotiation::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
 }

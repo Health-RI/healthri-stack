@@ -70,7 +70,7 @@ fn run_query(state: &AppState, query: &str, headers: &HeaderMap) -> Result<Respo
 }
 
 /// SPARQL 1.1 tabular results formats — the other half of this endpoint's negotiable media
-/// types, alongside the RDF graph formats `dcat::rdf_response::RDF_MEDIA_TYPES` already lists
+/// types, alongside the RDF graph formats `rdf_negotiation::RDF_MEDIA_TYPES` already lists
 /// (a query can return either shape, depending on whether it's SELECT/ASK or
 /// CONSTRUCT/DESCRIBE, so both need to be recognized here).
 const SPARQL_RESULTS_MEDIA_TYPES: &[&str] = &[
@@ -82,13 +82,13 @@ const SPARQL_RESULTS_MEDIA_TYPES: &[&str] = &[
 
 /// Splits the `Accept` header into an ordered list of media types, most preferred first,
 /// keeping only entries this endpoint actually negotiates (see [`SPARQL_RESULTS_MEDIA_TYPES`]
-/// and `dcat::rdf_response::RDF_MEDIA_TYPES`) — matched as an *allowlist*, not "pass everything
+/// and `rdf_negotiation::RDF_MEDIA_TYPES`) — matched as an *allowlist*, not "pass everything
 /// through". An earlier version of this function did exactly that, which broke on a real
 /// browser: a plain `fetch()`/XHR call with no explicit `Accept` header gets Chrome's default
 /// `Accept: application/json, text/plain, */*`, and `sparesults::QueryResultsFormat::from_media_type`
 /// treats bare `text/plain` as a legacy alias for CSV — so that default header silently
 /// negotiated CSV instead of the JSON a client expecting `application/sparql-results+json`
-/// would get. Same failure mode `dcat::rdf_response::accepted_rdf_media_types` had (see its own
+/// would get. Same failure mode `rdf_negotiation`'s own `accepted_rdf_media_types` had (see its
 /// doc comment) — found there via a live Playwright browser session, fixed here proactively
 /// before `fair-data-point-client`'s SPARQL search UI could hit it too. This is a simple
 /// first-listed-first-matched preference order, not full RFC 9110 quality-value negotiation.
@@ -104,7 +104,7 @@ fn accepted_media_types(headers: &HeaderMap) -> Vec<&str> {
                     let base = media_type.split(';').next().unwrap_or("").trim();
                     SPARQL_RESULTS_MEDIA_TYPES
                         .iter()
-                        .chain(dcat::rdf_response::RDF_MEDIA_TYPES)
+                        .chain(rdf_negotiation::RDF_MEDIA_TYPES)
                         .any(|candidate| base.eq_ignore_ascii_case(candidate))
                 })
                 .collect()

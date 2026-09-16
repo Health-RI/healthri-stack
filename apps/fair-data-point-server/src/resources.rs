@@ -16,7 +16,6 @@ use crate::AppState;
 use crate::error::AppError;
 use crate::rdf_index;
 use crate::schema_composition;
-use dcat::rdf_response;
 
 #[derive(sqlx::FromRow, Clone)]
 struct ResourceRow {
@@ -707,7 +706,7 @@ pub async fn get_one(
     .ok_or(AppError::NotFound)?;
     let links = fetch_links_for_one(&state, id).await?;
 
-    rdf_response::negotiate(
+    rdf_negotiation::negotiate(
         &headers,
         &row.rdf_document,
         || to_summary(&row, links),

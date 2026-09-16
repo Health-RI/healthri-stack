@@ -12,7 +12,6 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::AppError;
 use crate::schema_composition;
-use dcat::rdf_response;
 
 #[derive(sqlx::FromRow, Clone)]
 pub struct DraftRow {
@@ -82,7 +81,7 @@ pub async fn get_one(
 ) -> Result<Response, AppError> {
     let draft = fetch(&state, schema_id).await?.ok_or(AppError::NotFound)?;
 
-    rdf_response::negotiate(
+    rdf_negotiation::negotiate(
         &headers,
         &draft.shacl_document,
         || DraftSummary::from(&draft),

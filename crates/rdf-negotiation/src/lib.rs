@@ -3,7 +3,9 @@
 //!
 //! Mirrors the reference FAIR Data Point's split between its JSON and RDF-serialization response
 //! mappings. Generic over the caller's own error type so both `fair-data-point-server` and
-//! `catalog-server` can share this without either depending on the other's `AppError`.
+//! `catalog-server` can share this without either depending on the other's `AppError`. Has no
+//! DCAT-specific content of its own — it's plain HTTP content negotiation, which is why it's a
+//! separate crate from `dcat` rather than a module inside it.
 
 use axum::Json;
 use axum::http::HeaderMap;
