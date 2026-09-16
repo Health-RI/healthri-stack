@@ -10,9 +10,12 @@ use std::io::Cursor;
 use oxigraph::io::{RdfFormat, RdfParser, RdfSerializer};
 use oxigraph::model::{Term, Triple};
 use oxigraph::store::Store;
+use oxrdf::Graph as RdfGraph;
+use oxrdf::graph::{CanonicalizationAlgorithm, CanonicalizationHashAlgorithm};
 use rudof_rdf::rdf_core::RDFFormat as RudofRdfFormat;
 use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use shacl::ir::IRSchema;
 use shacl::validator::ShaclValidationMode;
 use shacl::validator::processor::{GraphValidation, ShaclProcessor};
@@ -124,6 +127,42 @@ pub fn target_classes(shacl_turtle: &str) -> Result<Vec<String>, ShaclError> {
         }
     }
     Ok(classes.into_iter().collect())
+}
+
+/// A structure-invariant content hash of `shacl_turtle`'s RDF graph.
+///
+/// Computed via [RDF Dataset Canonicalization](https://www.w3.org/TR/rdf-canon/) (RDFC-1.0), so
+/// it depends only on the graph's actual triples: invariant to whitespace, comments, prefix
+/// choice, triple order, and blank node labeling. Two SHACL documents that are graph-isomorphic
+/// — the same shapes, however they happen to be formatted — always hash identically, which is
+/// what lets two FAIR Data Points compare their configured schemas for true equality instead of
+/// diffing raw text. The result is formatted as `sha256:<hex>`.
+///
+/// RDFC-1.0 itself only defines a canonical *labeling* for blank nodes, not a serialization
+/// order for the resulting triples (`oxrdf`'s in-memory `Graph` has no stable iteration order)
+/// — so after canonicalizing, each triple is serialized independently and the resulting lines
+/// are sorted before hashing, giving a fully deterministic byte string either way.
+///
+/// # Errors
+///
+/// Returns [`ShaclError::InvalidShapesGraph`] if `shacl_turtle` isn't valid Turtle.
+pub fn canonical_hash(shacl_turtle: &str) -> Result<String, ShaclError> {
+    let mut graph = RdfGraph::new();
+    for quad in RdfParser::from_format(RdfFormat::Turtle).for_slice(shacl_turtle.as_bytes()) {
+        let quad = quad.map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+        graph.insert(&Triple::new(quad.subject, quad.predicate, quad.object));
+    }
+
+    graph.canonicalize(CanonicalizationAlgorithm::Rdfc10 {
+        hash_algorithm: CanonicalizationHashAlgorithm::Sha256,
+    });
+
+    let mut lines: Vec<String> = graph.iter().map(|triple| triple.to_string()).collect();
+    lines.sort_unstable();
+
+    let mut hasher = Sha256::new();
+    hasher.update(lines.join("\n"));
+    Ok(format!("sha256:{:x}", hasher.finalize()))
 }
 
 /// Merges several SHACL (or any RDF) Turtle documents into one.
@@ -299,6 +338,78 @@ mod tests {
             "blank nodes from separate documents must stay distinct after merging, not alias \
              onto one node"
         );
+    }
+
+    #[test]
+    fn canonical_hash_is_stable_under_whitespace_and_prefix_changes() {
+        let compact = r#"@prefix ex:<http://example.org/>.ex:a ex:p "1".ex:a ex:q "2"."#;
+        let spread = r#"
+            @prefix ex: <http://example.org/> .
+
+            ex:a
+                ex:p "1" ;
+                ex:q "2" .
+        "#;
+
+        assert_eq!(
+            canonical_hash(compact).expect("compact form parses"),
+            canonical_hash(spread).expect("spread form parses"),
+        );
+    }
+
+    #[test]
+    fn canonical_hash_is_stable_under_triple_reordering() {
+        let first = r#"
+            @prefix ex: <http://example.org/> .
+            ex:a ex:p "1" .
+            ex:b ex:p "2" .
+        "#;
+        let reordered = r#"
+            @prefix ex: <http://example.org/> .
+            ex:b ex:p "2" .
+            ex:a ex:p "1" .
+        "#;
+
+        assert_eq!(
+            canonical_hash(first).expect("first order parses"),
+            canonical_hash(reordered).expect("reordered form parses"),
+        );
+    }
+
+    #[test]
+    fn canonical_hash_is_stable_under_blank_node_relabeling() {
+        let labeled_b0 = r#"
+            @prefix ex: <http://example.org/> .
+            ex:a ex:p _:b0 .
+            _:b0 ex:q "1" .
+        "#;
+        let labeled_x = r#"
+            @prefix ex: <http://example.org/> .
+            ex:a ex:p _:x .
+            _:x ex:q "1" .
+        "#;
+
+        assert_eq!(
+            canonical_hash(labeled_b0).expect("first labeling parses"),
+            canonical_hash(labeled_x).expect("second labeling parses"),
+        );
+    }
+
+    #[test]
+    fn canonical_hash_differs_for_different_shapes() {
+        let doc_a = r#"@prefix ex: <http://example.org/> . ex:a ex:p "1" ."#;
+        let doc_b = r#"@prefix ex: <http://example.org/> . ex:a ex:p "2" ."#;
+
+        assert_ne!(
+            canonical_hash(doc_a).expect("first document parses"),
+            canonical_hash(doc_b).expect("second document parses"),
+        );
+    }
+
+    #[test]
+    fn canonical_hash_is_prefixed_with_algorithm_name() {
+        let hash = canonical_hash(PERSON_SHAPE).expect("shape parses");
+        assert!(hash.starts_with("sha256:"));
     }
 
     #[test]

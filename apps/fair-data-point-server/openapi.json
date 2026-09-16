@@ -992,6 +992,7 @@
           "version",
           "label",
           "target_classes",
+          "content_hash",
           "abstract_schema",
           "latest",
           "created_at"
@@ -999,6 +1000,9 @@
         "properties": {
           "abstract_schema": {
             "type": "boolean"
+          },
+          "content_hash": {
+            "type": "string"
           },
           "created_at": {
             "type": "string",

@@ -39,6 +39,7 @@ describe('SchemaVersionDetail', () => {
         version,
         label: 'Dataset',
         target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
+        content_hash: 'sha256:abc123',
         abstract_schema: false,
         latest: true,
         created_at: '2026-01-01T00:00:00Z',
@@ -58,6 +59,7 @@ describe('SchemaVersionDetail', () => {
     expect(compiled.textContent).toContain('Dataset');
     expect(compiled.textContent).toContain('latest');
     expect(compiled.textContent).toContain('sh:');
+    expect(compiled.textContent).toContain('sha256:abc123');
   });
 
   it('renders an empty SHACL document instead of hanging on "Loading SHACL shape…"', async () => {
@@ -74,6 +76,7 @@ describe('SchemaVersionDetail', () => {
         version,
         label: 'Dataset',
         target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
+        content_hash: 'sha256:abc123',
         abstract_schema: false,
         latest: false,
         created_at: '2026-01-01T00:00:00Z',

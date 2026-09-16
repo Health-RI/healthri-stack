@@ -69,6 +69,7 @@ describe('SchemaVersions', () => {
         version: '1.0.0',
         label: 'Base',
         target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
+        content_hash: 'sha256:abc123',
         abstract_schema: false,
         latest: true,
         created_at: '2026-01-01T00:00:00Z',

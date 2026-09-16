@@ -426,6 +426,7 @@ export interface components {
         };
         VersionSummary: {
             abstract_schema: boolean;
+            content_hash: string;
             /** Format: date-time */
             created_at: string;
             /** Format: uuid */

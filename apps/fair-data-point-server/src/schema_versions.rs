@@ -23,6 +23,7 @@ pub struct VersionSummary {
     version: String,
     label: String,
     target_classes: Vec<String>,
+    content_hash: String,
     abstract_schema: bool,
     latest: bool,
     created_at: DateTime<Utc>,
@@ -36,6 +37,7 @@ impl From<&SchemaVersionRow> for VersionSummary {
             version: row.version.clone(),
             label: row.label.clone(),
             target_classes: row.target_classes.clone(),
+            content_hash: row.content_hash.clone(),
             abstract_schema: row.abstract_schema,
             latest: row.latest,
             created_at: row.created_at,
@@ -44,8 +46,8 @@ impl From<&SchemaVersionRow> for VersionSummary {
 }
 
 const VERSION_ROW_COLUMNS: &str = "id, schema_id, version, label, shacl_document, \
-     target_classes, abstract_schema, extend_schema_ids, resolved_extend_version_ids, latest, \
-     created_at";
+     target_classes, content_hash, abstract_schema, extend_schema_ids, \
+     resolved_extend_version_ids, latest, created_at";
 
 #[utoipa::path(
     get,
@@ -157,6 +159,8 @@ pub async fn release(
     .await?;
     let target_classes =
         shacl_validation::target_classes(&draft.shacl_document).map_err(AppError::InvalidInput)?;
+    let content_hash =
+        shacl_validation::canonical_hash(&draft.shacl_document).map_err(AppError::InvalidInput)?;
 
     sqlx::query(
         "UPDATE metadata_schema_versions SET latest = false WHERE schema_id = $1 AND latest",
@@ -167,15 +171,16 @@ pub async fn release(
 
     let new_version_id: Uuid = sqlx::query_scalar(
         "INSERT INTO metadata_schema_versions \
-         (schema_id, version, label, shacl_document, target_classes, abstract_schema, \
-          extend_schema_ids, resolved_extend_version_ids) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
+         (schema_id, version, label, shacl_document, target_classes, content_hash, \
+          abstract_schema, extend_schema_ids, resolved_extend_version_ids) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id",
     )
     .bind(schema_id)
     .bind(new_version.to_string())
     .bind(&draft.label)
     .bind(&draft.shacl_document)
     .bind(&target_classes)
+    .bind(&content_hash)
     .bind(draft.abstract_schema)
     .bind(&draft.extend_schema_ids)
     .bind(&resolved_extend_version_ids)

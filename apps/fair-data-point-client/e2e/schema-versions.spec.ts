@@ -74,6 +74,13 @@ ex:Shape a sh:NodeShape ;
   await expect(page.getByText('urn:e2e:InspectedThing')).toBeVisible();
   await expect(page.locator('pre')).toContainText('ex:InspectedThing');
 
+  // Computed server-side at release time via RDF Dataset Canonicalization - see
+  // shacl_validation::canonical_hash.
+  await expect(page.getByText('Content hash')).toBeVisible();
+  await expect(page.locator('code.schema-version-detail__content-hash')).toContainText(
+    /^sha256:[0-9a-f]{64}$/,
+  );
+
   await page.getByRole('link', { name: 'All versions' }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions$/);
 });

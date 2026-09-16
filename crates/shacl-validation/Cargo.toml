@@ -6,9 +6,15 @@ publish = false
 
 [dependencies]
 oxigraph = { version = "=0.5.11", default-features = false }
+# Pinned to the exact version oxigraph itself depends on (see its own Cargo.toml) so Cargo
+# resolves a single shared copy, rather than a separate incompatible oxrdf in the tree — the
+# `rdfc-10` feature (RDF Dataset Canonicalization, needed by `canonical_hash`) isn't re-exported
+# through `oxigraph::model`, so it's pulled in directly here instead.
+oxrdf = { version = "=0.3.4", features = ["rdfc-10"] }
 rudof_rdf = { version = "=0.3.16", default-features = false }
 serde = { version = "=1.0.229", features = ["derive"] }
 shacl = { version = "=0.3.16", default-features = false }
+sha2 = "=0.10.9"
 thiserror = "=2.0.20"
 utoipa = "=5.5.0"
 

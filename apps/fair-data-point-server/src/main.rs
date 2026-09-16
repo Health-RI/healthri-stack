@@ -22,6 +22,7 @@ async fn main() -> anyhow::Result<()> {
         .await?;
     sqlx::migrate!("./migrations").run(&db).await?;
     rdf_index::backfill_target_classes(&db).await?;
+    rdf_index::backfill_content_hash(&db).await?;
 
     let triple_store_dir = env::var("TRIPLE_STORE_DIR").context("TRIPLE_STORE_DIR must be set")?;
     // RocksDB's own "create if missing" only creates the final path component, not its

@@ -24,6 +24,7 @@ pub struct SchemaVersionRow {
     pub label: String,
     pub shacl_document: String,
     pub target_classes: Vec<String>,
+    pub content_hash: String,
     pub abstract_schema: bool,
     pub extend_schema_ids: Vec<Uuid>,
     pub resolved_extend_version_ids: Vec<Uuid>,
@@ -33,7 +34,8 @@ pub struct SchemaVersionRow {
 }
 
 const VERSION_COLUMNS: &str = "id, schema_id, version, label, shacl_document, target_classes, \
-     abstract_schema, extend_schema_ids, resolved_extend_version_ids, latest, created_at";
+     content_hash, abstract_schema, extend_schema_ids, resolved_extend_version_ids, latest, \
+     created_at";
 
 pub async fn fetch_latest_version(
     state: &AppState,

@@ -12,6 +12,10 @@
   }
 }
 
+.schema-version-detail__content-hash {
+  overflow-wrap: anywhere;
+}
+
 .schema-version-detail__turtle {
   padding: 1rem;
   overflow-x: auto;

@@ -75,3 +75,30 @@ pub async fn backfill_target_classes(db: &PgPool) -> Result<(), anyhow::Error> {
     }
     Ok(())
 }
+
+/// Computes `content_hash` for any `metadata_schema_versions` row that doesn't have it yet.
+///
+/// These are rows backfilled by the `0007_metadata_schema_version_content_hash` migration from
+/// before this column existed, which can't be computed from raw SQL — same reasoning and pattern
+/// as [`backfill_target_classes`], just keyed on the empty-string sentinel instead of `'{}'`
+/// since an empty string can never be a real hash (always `sha256:<hex>`).
+///
+/// # Errors
+///
+/// Returns an error if a database query fails or a stored `shacl_document` fails to parse.
+pub async fn backfill_content_hash(db: &PgPool) -> Result<(), anyhow::Error> {
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, shacl_document FROM metadata_schema_versions WHERE content_hash = ''",
+    )
+    .fetch_all(db)
+    .await?;
+    for (id, document) in rows {
+        let content_hash = shacl_validation::canonical_hash(&document)?;
+        sqlx::query("UPDATE metadata_schema_versions SET content_hash = $1 WHERE id = $2")
+            .bind(content_hash)
+            .bind(id)
+            .execute(db)
+            .await?;
+    }
+    Ok(())
+}
