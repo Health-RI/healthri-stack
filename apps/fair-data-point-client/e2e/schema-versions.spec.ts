@@ -135,3 +135,58 @@ ex:Shape a sh:NodeShape ;
   await page.getByRole('link', { name: 'All versions' }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions$/);
 });
+
+test('compares any two of a schema family releases', async ({ page }) => {
+  const suffix = Date.now();
+  const label = `E2E Comparable Schema ${suffix}`;
+
+  await page.goto('/schemas/create');
+  await page.getByLabel('Label').fill(label);
+  await page.getByLabel('SHACL document').fill(`
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:ComparableThing ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+`);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
+
+  await page.getByRole('link', { name: 'View versions' }).click();
+  await page.getByLabel('New version').fill('1.0.0');
+  await page.getByRole('button', { name: 'Release version' }).click();
+  await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Start one' }).click();
+  await page.getByLabel('Label').fill(label);
+  await page.getByLabel('SHACL document').fill(`
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:ComparableThing ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] ;
+    sh:property [ sh:path dct:description ; sh:minCount 1 ] .
+`);
+  await page.getByRole('button', { name: 'Open draft' }).click();
+  await page.getByRole('link', { name: 'Versions' }).click();
+  await page.getByLabel('New version').fill('1.1.0');
+  await page.getByRole('button', { name: 'Release version' }).click();
+  await expect(page.getByRole('cell', { name: '1.1.0' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Compare versions' }).click();
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions\/compare$/);
+
+  // Defaults to the two most recent (only) versions: 1.0.0 -> 1.1.0.
+  await expect(page.getByText('purl.org/dc/terms/description')).toBeVisible();
+  await expect(page.getByText('No changes.')).toHaveCount(0);
+
+  // Picking the same version on both sides is a legitimate (if trivial) comparison, and updates
+  // the URL so the exact comparison shown stays bookmarkable.
+  await page.getByLabel('To').selectOption('1.0.0');
+  await expect(page).toHaveURL(/[?&]to=1\.0\.0(&|$)/);
+  await expect(page.getByText('No changes.')).toBeVisible();
+});

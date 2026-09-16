@@ -1,0 +1,40 @@
+<p><a [routerLink]="['/schemas', schemaId(), 'versions']">&laquo; All versions</a></p>
+
+<h1>Compare versions</h1>
+
+@if (versions.error()) {
+  <fdp-error-banner message="Unable to load this schema's versions." />
+} @else if (versions.isLoading()) {
+  <p>Loading…</p>
+} @else if (versions.value(); as versionList) {
+  @if (versionList.length < 2) {
+    <p>At least two released versions are needed to compare.</p>
+  } @else {
+    <div class="schema-version-compare__pickers">
+      <label>
+        From
+        <select [value]="fromVersion()" (change)="onFromChange($event)">
+          @for (version of versionsDescending(); track version.id) {
+            <option [value]="version.version">{{ version.version }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        To
+        <select [value]="toVersion()" (change)="onToChange($event)">
+          @for (version of versionsDescending(); track version.id) {
+            <option [value]="version.version">{{ version.version }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (diff.error()) {
+      <fdp-error-banner message="Unable to compute this diff." />
+    } @else if (diff.isLoading()) {
+      <p>Loading diff…</p>
+    } @else if (diff.value(); as result) {
+      <fdp-graph-diff-view [diff]="result" />
+    }
+  }
+}

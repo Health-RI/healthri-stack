@@ -2,12 +2,13 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { catchError, map, of, switchMap, throwError } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
 import type { DraftRequest, DraftSummary } from './schema-draft.model';
 import type {
   CompatibilityReport,
+  GraphDiff,
   ReleaseRequest,
   ReleasedVersion,
   VersionSummary,
@@ -141,5 +142,21 @@ export class SchemaService {
   /** Releases the schema family's open draft as a new immutable version. */
   releaseVersion(schemaId: string, request: ReleaseRequest): Observable<ReleasedVersion> {
     return this.http.post<ReleasedVersion>(`${this.baseUrl}/${schemaId}/versions`, request);
+  }
+
+  /**
+   * Structural diff between any two of this family's released versions. The server's own compare
+   * endpoint (`GET /schema-version-diff`) addresses versions by their own row id, not by
+   * `schema_id`+version string, since it isn't restricted to comparing within one family — so
+   * this resolves both version strings to their ids first, then calls it.
+   */
+  compareVersions(schemaId: string, from: string, to: string): Observable<GraphDiff> {
+    return forkJoin([this.getVersion(schemaId, from), this.getVersion(schemaId, to)]).pipe(
+      switchMap(([fromVersion, toVersion]) =>
+        this.http.get<GraphDiff>(`${this.config.apiBaseUrl}/api/schema-version-diff`, {
+          params: { from: fromVersion.id, to: toVersion.id },
+        }),
+      ),
+    );
   }
 }

@@ -7,6 +7,7 @@ import { SchemaDetail } from './schemas/schema-detail/schema-detail';
 import { SchemaDraftEditor } from './schemas/schema-draft-editor/schema-draft-editor';
 import { SchemaEditor } from './schemas/schema-editor/schema-editor';
 import { SchemaList } from './schemas/schema-list/schema-list';
+import { SchemaVersionCompare } from './schemas/schema-version-compare/schema-version-compare';
 import { SchemaVersionDetail } from './schemas/schema-version-detail/schema-version-detail';
 import { SchemaVersions } from './schemas/schema-versions/schema-versions';
 import { SearchPage } from './search/search-page/search-page';
@@ -20,6 +21,14 @@ export const appRoutes: Route[] = [
   { path: 'schemas/:id', component: SchemaDetail, canActivate: [authGuard] },
   { path: 'schemas/:schemaId/draft', component: SchemaDraftEditor, canActivate: [authGuard] },
   { path: 'schemas/:schemaId/versions', component: SchemaVersions, canActivate: [authGuard] },
+  // Must be registered before 'schemas/:schemaId/versions/:version' below - same ordering reason
+  // as 'schemas/create' above: ':version' is a param and would otherwise swallow the literal
+  // 'compare' segment.
+  {
+    path: 'schemas/:schemaId/versions/compare',
+    component: SchemaVersionCompare,
+    canActivate: [authGuard],
+  },
   {
     path: 'schemas/:schemaId/versions/:version',
     component: SchemaVersionDetail,

@@ -10,6 +10,11 @@
   @if (versionList.length === 0) {
     <p>No versions have been released yet.</p>
   } @else {
+    @if (versionList.length > 1) {
+      <p>
+        <a [routerLink]="['/schemas', schemaId(), 'versions', 'compare']">Compare versions</a>
+      </p>
+    }
     <table class="schema-versions__table">
       <thead>
         <tr>
