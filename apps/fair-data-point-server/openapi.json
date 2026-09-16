@@ -565,6 +565,44 @@
         }
       }
     },
+    "/api/schema-version-diff": {
+      "get": {
+        "summary": "A structural diff between any two released schema versions' SHACL documents, identified by\ntheir own row ids rather than nested under a `schema_id` — `from` and `to` need not belong to\nthe same schema family. See [`shacl_validation::diff`] for what \"structural\" means here and\nits blank-node caveat.",
+        "operationId": "diff_metadata_schema_versions",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphDiff"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health",
@@ -611,6 +649,17 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "diff": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GraphDiff",
+                "description": "What would change in the family's *own* shapes (not the merged composition validation\nabove runs against) if this draft were released now, relative to the current latest\nversion — `None` when there is no latest version yet to diff against (this family's first\nrelease). See [`shacl_validation::diff`] for what \"structural\" means and its blank-node\ncaveat."
+              }
+            ]
           },
           "regressions": {
             "type": "array",
@@ -726,6 +775,30 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "GraphDiff": {
+        "type": "object",
+        "description": "A canonicalized triple present in one graph but not the other, from [`diff`].",
+        "required": [
+          "added",
+          "removed"
+        ],
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Canonical triple lines present in `to` but not `from`."
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Canonical triple lines present in `from` but not `to`."
           }
         }
       },

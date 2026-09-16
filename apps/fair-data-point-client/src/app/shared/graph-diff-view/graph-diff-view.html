@@ -1,0 +1,12 @@
+@if (hasChanges()) {
+  <ul class="graph-diff-view">
+    @for (line of diff().removed; track line) {
+      <li class="graph-diff-view__line graph-diff-view__line--removed">&minus; {{ line }}</li>
+    }
+    @for (line of diff().added; track line) {
+      <li class="graph-diff-view__line graph-diff-view__line--added">+ {{ line }}</li>
+    }
+  </ul>
+} @else {
+  <p class="graph-diff-view__no-changes">No changes.</p>
+}

@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -98,6 +98,34 @@ pub async fn get_one(
         || VersionSummary::from(&row),
         AppError::CorruptStoredSchema,
     )
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct DiffQuery {
+    from: Uuid,
+    to: Uuid,
+}
+
+/// A structural diff between any two released schema versions' SHACL documents, identified by
+/// their own row ids rather than nested under a `schema_id` — `from` and `to` need not belong to
+/// the same schema family. See [`shacl_validation::diff`] for what "structural" means here and
+/// its blank-node caveat.
+#[utoipa::path(
+    get,
+    path = "/schema-version-diff",
+    operation_id = "diff_metadata_schema_versions",
+    params(DiffQuery),
+    responses((status = StatusCode::OK, body = shacl_validation::GraphDiff))
+)]
+pub async fn diff(
+    State(state): State<AppState>,
+    Query(query): Query<DiffQuery>,
+) -> Result<Json<shacl_validation::GraphDiff>, AppError> {
+    let documents = schema_composition::fetch_documents(&state, &[query.from, query.to]).await?;
+    let result = shacl_validation::diff(&documents[0], &documents[1])
+        .map_err(AppError::CorruptStoredSchema)?;
+    Ok(Json(result))
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

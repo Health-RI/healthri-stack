@@ -102,6 +102,7 @@ describe('SchemaVersions', () => {
       total_checked: 2,
       still_conforming: 1,
       regressions: [{ resource_id: '33333333-3333-3333-3333-333333333333', violations: [] }],
+      diff: { added: ['<urn:a> <urn:p> "new" .'], removed: ['<urn:a> <urn:p> "old" .'] },
     });
 
     await fixture.whenStable();
@@ -110,6 +111,9 @@ describe('SchemaVersions', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('1 of 2 existing resources would still conform');
     expect(text).toContain('1 resource(s) would stop conforming');
+    expect(text).toContain('Changes since the current latest version');
+    expect(text).toContain('"new"');
+    expect(text).toContain('"old"');
 
     const editDraftLink = fixture.nativeElement.querySelector(
       `a[href="/schemas/${schemaId}/draft"]`,

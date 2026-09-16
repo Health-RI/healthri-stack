@@ -129,24 +129,15 @@ pub fn target_classes(shacl_turtle: &str) -> Result<Vec<String>, ShaclError> {
     Ok(classes.into_iter().collect())
 }
 
-/// A structure-invariant content hash of `shacl_turtle`'s RDF graph.
-///
-/// Computed via [RDF Dataset Canonicalization](https://www.w3.org/TR/rdf-canon/) (RDFC-1.0), so
-/// it depends only on the graph's actual triples: invariant to whitespace, comments, prefix
-/// choice, triple order, and blank node labeling. Two SHACL documents that are graph-isomorphic
-/// — the same shapes, however they happen to be formatted — always hash identically, which is
-/// what lets two FAIR Data Points compare their configured schemas for true equality instead of
-/// diffing raw text. The result is formatted as `sha256:<hex>`.
-///
-/// RDFC-1.0 itself only defines a canonical *labeling* for blank nodes, not a serialization
-/// order for the resulting triples (`oxrdf`'s in-memory `Graph` has no stable iteration order)
-/// — so after canonicalizing, each triple is serialized independently and the resulting lines
-/// are sorted before hashing, giving a fully deterministic byte string either way.
+/// Parses `shacl_turtle` and canonicalizes its blank node labels via RDFC-1.0, returning each
+/// resulting triple serialized on its own line. Shared groundwork for [`canonical_hash`] and
+/// [`diff`] — both need the same graph-isomorphism-invariant representation, one to hash it, the
+/// other to line-diff it.
 ///
 /// # Errors
 ///
 /// Returns [`ShaclError::InvalidShapesGraph`] if `shacl_turtle` isn't valid Turtle.
-pub fn canonical_hash(shacl_turtle: &str) -> Result<String, ShaclError> {
+fn canonical_lines(shacl_turtle: &str) -> Result<BTreeSet<String>, ShaclError> {
     let mut graph = RdfGraph::new();
     for quad in RdfParser::from_format(RdfFormat::Turtle).for_slice(shacl_turtle.as_bytes()) {
         let quad = quad.map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
@@ -157,12 +148,72 @@ pub fn canonical_hash(shacl_turtle: &str) -> Result<String, ShaclError> {
         hash_algorithm: CanonicalizationHashAlgorithm::Sha256,
     });
 
-    let mut lines: Vec<String> = graph.iter().map(|triple| triple.to_string()).collect();
-    lines.sort_unstable();
+    // A `BTreeSet` rather than the plain sorted `Vec` a hash alone would need: `diff` below reads
+    // this as a set (RDFC-1.0 only defines canonical *labeling*, not a serialization order, so
+    // there's no ordering to preserve beyond "sorted, for a deterministic join"), and Graph is
+    // already triple-deduplicated, so no information is lost going through a set.
+    Ok(graph.iter().map(|triple| triple.to_string()).collect())
+}
 
+/// A structure-invariant content hash of `shacl_turtle`'s RDF graph.
+///
+/// Computed via [RDF Dataset Canonicalization](https://www.w3.org/TR/rdf-canon/) (RDFC-1.0), so
+/// it depends only on the graph's actual triples: invariant to whitespace, comments, prefix
+/// choice, triple order, and blank node labeling. Two SHACL documents that are graph-isomorphic
+/// — the same shapes, however they happen to be formatted — always hash identically, which is
+/// what lets two FAIR Data Points compare their configured schemas for true equality instead of
+/// diffing raw text. The result is formatted as `sha256:<hex>`.
+///
+/// # Errors
+///
+/// Returns [`ShaclError::InvalidShapesGraph`] if `shacl_turtle` isn't valid Turtle.
+pub fn canonical_hash(shacl_turtle: &str) -> Result<String, ShaclError> {
+    let lines = canonical_lines(shacl_turtle)?;
     let mut hasher = Sha256::new();
-    hasher.update(lines.join("\n"));
+    hasher.update(lines.into_iter().collect::<Vec<_>>().join("\n"));
     Ok(format!("sha256:{:x}", hasher.finalize()))
+}
+
+/// A canonicalized triple present in one graph but not the other, from [`diff`].
+#[derive(Debug, Serialize, ToSchema)]
+pub struct GraphDiff {
+    /// Canonical triple lines present in `to` but not `from`.
+    pub added: Vec<String>,
+    /// Canonical triple lines present in `from` but not `to`.
+    pub removed: Vec<String>,
+}
+
+/// A structural diff between two SHACL (or any RDF) Turtle documents.
+///
+/// Invariant to the same things [`canonical_hash`] is: whitespace, comments, prefix choice,
+/// triple order, and blank node labeling *within each document*. Each line is one canonicalized
+/// triple — the same representation `canonical_hash` hashes, just diffed instead of hashed.
+///
+/// <div class="warning">
+///
+/// RDFC-1.0 canonicalizes blank node labels *within a single graph*, not *across* two separately
+/// canonicalized graphs — it gives no guarantee that "the same" blank node (structurally
+/// unchanged) keeps the same canonical label between `from` and `to` if the graph around it
+/// changed elsewhere. SHACL leans on blank nodes heavily for nested constraints
+/// (`sh:property [ ... ]`), so a small, localized edit near one blank-node-rooted shape can shift
+/// canonical labels for *other*, otherwise-unchanged blank-node shapes too, making them appear as
+/// a coincidental removed+added pair here rather than not showing up at all. Diffs are precise
+/// for triples anchored on IRI-named shapes/properties (the common case: `ex:PersonShape a
+/// sh:NodeShape`, `sh:targetClass`, etc.), and coarser for deeply nested blank-node constraint
+/// trees.
+///
+/// </div>
+///
+/// # Errors
+///
+/// Returns [`ShaclError::InvalidShapesGraph`] if either document isn't valid Turtle.
+pub fn diff(from_turtle: &str, to_turtle: &str) -> Result<GraphDiff, ShaclError> {
+    let from = canonical_lines(from_turtle)?;
+    let to = canonical_lines(to_turtle)?;
+    Ok(GraphDiff {
+        added: to.difference(&from).cloned().collect(),
+        removed: from.difference(&to).cloned().collect(),
+    })
 }
 
 /// Merges several SHACL (or any RDF) Turtle documents into one.
@@ -410,6 +461,136 @@ mod tests {
     fn canonical_hash_is_prefixed_with_algorithm_name() {
         let hash = canonical_hash(PERSON_SHAPE).expect("shape parses");
         assert!(hash.starts_with("sha256:"));
+    }
+
+    #[test]
+    fn diff_is_empty_for_isomorphic_documents() {
+        let compact = r#"@prefix ex:<http://example.org/>.ex:a ex:p "1"."#;
+        let spread = r#"
+            @prefix ex: <http://example.org/> .
+            ex:a ex:p "1" .
+        "#;
+
+        let result = diff(compact, spread).expect("both documents parse");
+        assert!(result.added.is_empty());
+        assert!(result.removed.is_empty());
+    }
+
+    #[test]
+    fn diff_reports_an_added_triple_on_an_iri_named_subject() {
+        let before = r#"@prefix ex: <http://example.org/> . ex:a ex:p "1" ."#;
+        let after = r#"
+            @prefix ex: <http://example.org/> .
+            ex:a ex:p "1" ;
+                 ex:q "2" .
+        "#;
+
+        let result = diff(before, after).expect("both documents parse");
+        assert_eq!(result.removed, Vec::<String>::new());
+        assert_eq!(result.added.len(), 1);
+        assert!(result.added[0].contains("\"2\""));
+    }
+
+    #[test]
+    fn diff_reports_a_removed_triple_on_an_iri_named_subject() {
+        let before = r#"
+            @prefix ex: <http://example.org/> .
+            ex:a ex:p "1" ;
+                 ex:q "2" .
+        "#;
+        let after = r#"@prefix ex: <http://example.org/> . ex:a ex:p "1" ."#;
+
+        let result = diff(before, after).expect("both documents parse");
+        assert_eq!(result.added, Vec::<String>::new());
+        assert_eq!(result.removed.len(), 1);
+        assert!(result.removed[0].contains("\"2\""));
+    }
+
+    /// A single blank-node property shape, isolated (only one blank node in the whole graph):
+    /// adding an unrelated IRI-named shape elsewhere shouldn't perturb its canonical label, since
+    /// there's no other blank node to tie-break against.
+    #[test]
+    fn diff_of_isolated_blank_node_shape_is_precise_when_unrelated_shapes_are_added() {
+        let before = r"
+            @prefix ex: <http://example.org/> .
+            @prefix sh: <http://www.w3.org/ns/shacl#> .
+            @prefix dct: <http://purl.org/dc/terms/> .
+
+            ex:PersonShape a sh:NodeShape ;
+                sh:targetClass ex:Person ;
+                sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+        ";
+        let after = r"
+            @prefix ex: <http://example.org/> .
+            @prefix sh: <http://www.w3.org/ns/shacl#> .
+            @prefix dct: <http://purl.org/dc/terms/> .
+
+            ex:PersonShape a sh:NodeShape ;
+                sh:targetClass ex:Person ;
+                sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+
+            ex:OrganizationShape a sh:NodeShape ;
+                sh:targetClass ex:Organization .
+        ";
+
+        let result = diff(before, after).expect("both documents parse");
+        assert_eq!(result.removed, Vec::<String>::new());
+        // Exactly the new shape's two triples - the untouched PersonShape property blank node
+        // doesn't show up as spurious churn.
+        assert_eq!(result.added.len(), 2);
+    }
+
+    /// The documented coarse case: several *structurally similar* blank-node property shapes
+    /// (differing only in their `sh:path`) under the same subject. Editing just one of them can
+    /// still perturb RDFC-1.0's canonical labeling/tie-breaking for the *other*, untouched ones,
+    /// since their relative identity depends on their shared neighborhood, not just their own
+    /// content. This test asserts the diff stays *correct* (a superset containing the real edit)
+    /// even when it isn't minimal, and documents the actual amount of churn observed today rather
+    /// than an assumed one.
+    #[test]
+    fn diff_of_similar_sibling_blank_node_shapes_may_show_extra_churn() {
+        let before = r"
+            @prefix ex: <http://example.org/> .
+            @prefix sh: <http://www.w3.org/ns/shacl#> .
+            @prefix dct: <http://purl.org/dc/terms/> .
+
+            ex:DatasetShape a sh:NodeShape ;
+                sh:targetClass ex:Dataset ;
+                sh:property [ sh:path dct:title ; sh:minCount 1 ] ;
+                sh:property [ sh:path dct:description ; sh:minCount 1 ] ;
+                sh:property [ sh:path dct:publisher ; sh:minCount 1 ] .
+        ";
+        let after = r"
+            @prefix ex: <http://example.org/> .
+            @prefix sh: <http://www.w3.org/ns/shacl#> .
+            @prefix dct: <http://purl.org/dc/terms/> .
+
+            ex:DatasetShape a sh:NodeShape ;
+                sh:targetClass ex:Dataset ;
+                sh:property [ sh:path dct:title ; sh:minCount 1 ] ;
+                sh:property [ sh:path dct:description ; sh:minCount 2 ] ;
+                sh:property [ sh:path dct:publisher ; sh:minCount 1 ] .
+        ";
+
+        let result = diff(before, after).expect("both documents parse");
+        // The real edit (dct:description's sh:minCount 1 -> 2) must always be present - "2" as a
+        // sh:minCount value never appears anywhere in `before`, so this is unambiguous.
+        assert!(
+            result
+                .added
+                .iter()
+                .any(|line| line.contains("shacl#minCount") && line.contains("\"2\""))
+        );
+        // Exactly how much of the other two (untouched) sibling shapes gets reported alongside it
+        // is an implementation detail of RDFC-1.0's tie-breaking amongst structurally-similar
+        // blank nodes, not a guarantee this crate makes - documenting what actually happens today
+        // (as of this oxrdf version) rather than asserting an exact count either way.
+        eprintln!(
+            "sibling-blank-node diff churn: {} added, {} removed (of 3 sibling property shapes, \
+             only 1 truly changed)",
+            result.added.len(),
+            result.removed.len()
+        );
     }
 
     #[test]

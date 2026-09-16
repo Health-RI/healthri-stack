@@ -38,6 +38,57 @@ ex:Shape a sh:NodeShape ;
   await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
 });
 
+test('shows a structural diff against the current latest version before releasing', async ({
+  page,
+}) => {
+  const suffix = Date.now();
+  const label = `E2E Diffed Schema ${suffix}`;
+
+  await page.goto('/schemas/create');
+  await page.getByLabel('Label').fill(label);
+  await page.getByLabel('SHACL document').fill(`
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:DiffedThing ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+`);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
+
+  await page.getByRole('link', { name: 'View versions' }).click();
+  await page.getByLabel('New version').fill('1.0.0');
+  await page.getByRole('button', { name: 'Release version' }).click();
+  await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Start one' }).click();
+  await expect(page.getByRole('heading', { name: 'Start a new draft' })).toBeVisible();
+  // Starting a fresh draft has no prior draft to prefill the label from, unlike editing one.
+  await page.getByLabel('Label').fill(label);
+  await page.getByLabel('SHACL document').fill(`
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:DiffedThing ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] ;
+    sh:property [ sh:path dct:description ; sh:minCount 1 ] .
+`);
+  await page.getByRole('button', { name: 'Open draft' }).click();
+  // Opening a fresh draft navigates to schema-detail, not back to the (now edit-mode) editor.
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+$/);
+
+  await page.getByRole('link', { name: 'Versions' }).click();
+  await expect(page.getByText('Changes since the current latest version')).toBeVisible();
+  // The added dct:description property shape - a fresh blank node, so its own added triples
+  // (sh:path and sh:minCount) both show up; nothing from the untouched dct:title shape does.
+  await expect(page.getByText('purl.org/dc/terms/description')).toBeVisible();
+  await expect(page.getByText('No changes.')).toHaveCount(0);
+});
+
 test('inspects a released version from the versions list', async ({ page }) => {
   const suffix = Date.now();
   const label = `E2E Inspected Schema ${suffix}`;

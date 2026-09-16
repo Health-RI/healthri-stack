@@ -60,6 +60,10 @@
           {{ report.still_conforming }} of {{ report.total_checked }} existing resources would
           still conform if this draft were released now.
         </p>
+        @if (report.diff; as diff) {
+          <h3>Changes since the current latest version</h3>
+          <fdp-graph-diff-view [diff]="diff" />
+        }
         @if (report.regressions.length > 0) {
           <p class="schema-versions__warning">
             {{ report.regressions.length }} resource(s) would stop conforming:

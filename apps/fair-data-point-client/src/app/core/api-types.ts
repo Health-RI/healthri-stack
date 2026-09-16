@@ -276,6 +276,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schema-version-diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A structural diff between any two released schema versions' SHACL documents, identified by
+         *     their own row ids rather than nested under a `schema_id` — `from` and `to` need not belong to
+         *     the same schema family. See [`shacl_validation::diff`] for what "structural" means here and
+         *     its blank-node caveat.
+         */
+        get: operations["diff_metadata_schema_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -306,6 +328,7 @@ export interface components {
         CompatibilityReport: {
             /** Format: uuid */
             checked_against_version_id?: string | null;
+            diff?: null | components["schemas"]["GraphDiff"];
             regressions: components["schemas"]["Regression"][];
             still_conforming: number;
             total_checked: number;
@@ -340,6 +363,13 @@ export interface components {
             schema_id: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description A canonicalized triple present in one graph but not the other, from [`diff`]. */
+        GraphDiff: {
+            /** @description Canonical triple lines present in `to` but not `from`. */
+            added: string[];
+            /** @description Canonical triple lines present in `from` but not `to`. */
+            removed: string[];
         };
         /** @description `GET /health`'s response shape. */
         HealthStatus: {
@@ -942,6 +972,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    diff_metadata_schema_versions: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphDiff"];
+                };
             };
         };
     };

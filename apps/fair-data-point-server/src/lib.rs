@@ -66,6 +66,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(schema_drafts::compatibility))
         .routes(routes!(schema_versions::list, schema_versions::release))
         .routes(routes!(schema_versions::get_one))
+        .routes(routes!(schema_versions::diff))
         .routes(routes!(resources::create))
         .routes(routes!(resources::create_draft))
         .routes(routes!(resources::validate))

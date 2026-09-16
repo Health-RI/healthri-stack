@@ -1,0 +1,30 @@
+.graph-diff-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: monospace;
+  font-size: 0.85rem;
+}
+
+.graph-diff-view__line {
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.graph-diff-view__line--removed {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.graph-diff-view__line--added {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.graph-diff-view__no-changes {
+  color: var(--color-text-muted);
+}

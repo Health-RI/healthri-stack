@@ -25,3 +25,11 @@ export type Regression = components['schemas']['Regression'];
 
 /** Mirrors `CompatibilityReport`'s wire shape — a read-only preview, nothing persisted. */
 export type CompatibilityReport = components['schemas']['CompatibilityReport'];
+
+/**
+ * Mirrors `GraphDiff`'s wire shape (see `shacl_validation::diff` on the server) — a structural
+ * diff between two SHACL documents' canonicalized graphs, invariant to whitespace, triple order,
+ * and blank node labeling *within each document*. Each `added`/`removed` entry is one
+ * canonicalized triple line, not a line of the original Turtle source.
+ */
+export type GraphDiff = components['schemas']['GraphDiff'];

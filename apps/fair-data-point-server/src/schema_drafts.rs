@@ -213,6 +213,12 @@ pub struct CompatibilityReport {
     total_checked: usize,
     still_conforming: usize,
     regressions: Vec<Regression>,
+    /// What would change in the family's *own* shapes (not the merged composition validation
+    /// above runs against) if this draft were released now, relative to the current latest
+    /// version — `None` when there is no latest version yet to diff against (this family's first
+    /// release). See [`shacl_validation::diff`] for what "structural" means and its blank-node
+    /// caveat.
+    diff: Option<shacl_validation::GraphDiff>,
 }
 
 /// Pure read-only impact preview: if the open draft were released right now, which of the
@@ -248,8 +254,11 @@ pub async fn compatibility(
     let validator = ShaclValidator::from_turtle(&merged).map_err(AppError::CorruptStoredSchema)?;
 
     let latest = schema_composition::fetch_latest_version(&state, schema_id).await?;
-    let (checked_against_version_id, resources): (Option<Uuid>, Vec<(Uuid, String)>) = match latest
-    {
+    let (checked_against_version_id, resources, diff): (
+        Option<Uuid>,
+        Vec<(Uuid, String)>,
+        Option<shacl_validation::GraphDiff>,
+    ) = match latest {
         Some(version) => {
             let rows = sqlx::query_as(
                 "SELECT r.id, r.rdf_document FROM resources r \
@@ -259,9 +268,11 @@ pub async fn compatibility(
             .bind(version.id)
             .fetch_all(&state.db)
             .await?;
-            (Some(version.id), rows)
+            let diff = shacl_validation::diff(&version.shacl_document, &documents[0])
+                .map_err(AppError::CorruptStoredSchema)?;
+            (Some(version.id), rows, Some(diff))
         }
-        None => (None, Vec::new()),
+        None => (None, Vec::new(), None),
     };
 
     let mut still_conforming = 0;
@@ -285,5 +296,6 @@ pub async fn compatibility(
         total_checked: resources.len(),
         still_conforming,
         regressions,
+        diff,
     }))
 }
