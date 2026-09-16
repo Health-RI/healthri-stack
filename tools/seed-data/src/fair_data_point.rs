@@ -5,11 +5,29 @@
 //! # Idempotency
 //!
 //! Safe to re-run against a database that already has some or all of this seed data: each
-//! [`SchemaFixture`] is looked up by `label` first, and skipped (along with the resources that
-//! come with it) if a schema with that label already exists. Resources have no field of their
-//! own to key a similar check off, so they're only ever submitted alongside their schema's
-//! first creation — if a schema already exists, its resources are assumed to already exist too
-//! from whichever run created it.
+//! [`SchemaFixture`] is looked up by `label` first, and skipped entirely (along with every
+//! release and resource that comes with it) if a schema with that label already exists. There's
+//! no finer-grained catch-up if a family exists but is missing a release added to its
+//! [`SchemaFixture::releases`] since — wipe the database and re-run instead of relying on this
+//! for that case.
+//!
+//! # Vendored upstream schemas
+//!
+//! `"DCAT-AP"` and `"Health-RI Metadata Schema"` vendor the real SHACL shapes file from every
+//! major/minor GitHub release of that project (patch releases skipped — see each fixture's
+//! comment below), each released in order as a new version of the *same* family, exactly as a
+//! human curator would via `schema-editor`/`schema-draft-editor` in the UI. Each `.ttl` fixture's
+//! header comment names its exact source tag and, where a release shipped more than one shapes
+//! file, which one was chosen and why. Vendored as static fixtures rather than fetched from
+//! GitHub at seed time, matching this repo's pin-to-exact-version-for-reproducibility stance.
+//!
+//! Example resources are only submitted against each family's *latest* release (both are
+//! multi-class documents, and `resource-editor` currently only ever builds a form for a schema's
+//! *first* `target_classes` entry, so there's no single instance document representative of a
+//! whole release the way there would be for a single-class schema) — four `dcat:Dataset`
+//! instances per family, hand-authored to satisfy that release's actual mandatory-property and
+//! `sh:class`/`sh:node` constraints (verified against the real server via
+//! `POST /resources/validate` while writing them, not just eyeballed against the SHACL).
 
 use std::collections::HashMap;
 
@@ -20,50 +38,110 @@ use uuid::Uuid;
 use crate::config::Config;
 use crate::keycloak_client;
 
-/// One metadata schema family to ensure exists, and the resources to submit against it the
-/// first time it's created. `extends` names other fixtures by `label`; a fixture may only
-/// extend fixtures listed *before* it in [`FIXTURES`] (enforced at runtime — see [`seed`]).
+/// One version released onto a [`SchemaFixture`]'s family, oldest first — see
+/// [`SchemaFixture::releases`].
 #[derive(Debug)]
-struct SchemaFixture {
-    label: &'static str,
+struct SchemaRelease {
+    version: &'static str,
     shacl: &'static str,
-    abstract_schema: bool,
-    extends: &'static [&'static str],
     resources: &'static [&'static str],
 }
 
+/// One metadata schema family to ensure exists, released through [`releases`](Self::releases) in
+/// order — the first entry creates the family, every later entry is released as a subsequent
+/// version of that same family. `extends` names other fixtures by `label` (applied to every
+/// release of this family); a fixture may only extend fixtures listed *before* it in [`FIXTURES`]
+/// (enforced at runtime — see [`seed`]).
+#[derive(Debug)]
+struct SchemaFixture {
+    label: &'static str,
+    abstract_schema: bool,
+    extends: &'static [&'static str],
+    releases: &'static [SchemaRelease],
+}
+
 const FIXTURES: &[SchemaFixture] = &[
+    // Every major/minor GitHub release of SEMICeu/DCAT-AP (github.com/SEMICeu/DCAT-AP/releases),
+    // oldest first; patch releases (1.2.1, 2.0.1, 2.1.1, 3.0.1) are skipped, as is the 3.0.0-hvd
+    // tag (a separate High-Value-Datasets extension profile, not a version of the base spec —
+    // also, being tagged as a *pre-release* of "3.0.0" in semver terms, it would sort *behind*
+    // our own already-released plain "3.0.0" and be rejected by this server's
+    // strictly-increasing-per-family version check regardless). "1.1" and "1.2" are recorded
+    // here as "1.1.0"/"1.2.0" — their own release tags have no patch component, which this
+    // server's strict-semver `version` field requires; nothing about the vendored file content
+    // itself is changed.
     SchemaFixture {
-        label: "Base Entity",
-        shacl: include_str!("../fixtures/schemas/base-entity.ttl"),
-        abstract_schema: true,
-        extends: &[],
-        resources: &[],
-    },
-    SchemaFixture {
-        label: "Dataset",
-        shacl: include_str!("../fixtures/schemas/dataset.ttl"),
+        label: "DCAT-AP",
         abstract_schema: false,
-        extends: &["Base Entity"],
-        resources: &[
-            include_str!("../fixtures/resources/covid19-cohort.ttl"),
-            include_str!("../fixtures/resources/national-biobank-registry.ttl"),
-            include_str!("../fixtures/resources/ehr-linkage-dataset.ttl"),
-            include_str!("../fixtures/resources/genomics-reference-panel.ttl"),
+        extends: &[],
+        releases: &[
+            SchemaRelease {
+                version: "1.1.0",
+                shacl: include_str!("../fixtures/schemas/dcat-ap-1.1.ttl"),
+                resources: &[],
+            },
+            SchemaRelease {
+                version: "1.2.0",
+                shacl: include_str!("../fixtures/schemas/dcat-ap-1.2.ttl"),
+                resources: &[],
+            },
+            SchemaRelease {
+                version: "2.0.0",
+                shacl: include_str!("../fixtures/schemas/dcat-ap-2.0.0.ttl"),
+                resources: &[],
+            },
+            SchemaRelease {
+                version: "2.1.0",
+                shacl: include_str!("../fixtures/schemas/dcat-ap-2.1.0.ttl"),
+                resources: &[],
+            },
+            SchemaRelease {
+                version: "3.0.0",
+                shacl: include_str!("../fixtures/schemas/dcat-ap-3.0.0.ttl"),
+                resources: &[
+                    include_str!("../fixtures/resources/dcat-ap-covid19-cohort.ttl"),
+                    include_str!("../fixtures/resources/dcat-ap-national-biobank-registry.ttl"),
+                    include_str!("../fixtures/resources/dcat-ap-ehr-linkage-dataset.ttl"),
+                    include_str!("../fixtures/resources/dcat-ap-genomics-reference-panel.ttl"),
+                ],
+            },
         ],
+    },
+    // Every major/minor GitHub release of Health-RI/health-ri-metadata
+    // (github.com/Health-RI/health-ri-metadata/releases), oldest first; patch releases (1.0.1,
+    // 1.0.2, 2.0.1, 2.0.2, 2.0.3) are skipped, as are the pre-v2.0.0 beta/rc tags. v1.0.0 is also
+    // skipped: unlike every release from v2.0.0 onward, it never shipped a single combined
+    // shapes document (only per-class "PiecesShape" files with no whole-model bundle), and
+    // assembling one ourselves would mean hand-editing/composing upstream content, which this
+    // fixture set deliberately avoids — see this file's module doc.
+    SchemaFixture {
+        label: "Health-RI Metadata Schema",
+        abstract_schema: false,
+        extends: &[],
+        releases: &[SchemaRelease {
+            version: "2.0.0",
+            shacl: include_str!("../fixtures/schemas/health-ri-metadata-2.0.0.ttl"),
+            resources: &[
+                include_str!("../fixtures/resources/health-ri-covid19-cohort.ttl"),
+                include_str!("../fixtures/resources/health-ri-national-biobank-registry.ttl"),
+                include_str!("../fixtures/resources/health-ri-ehr-linkage-dataset.ttl"),
+                include_str!("../fixtures/resources/health-ri-genomics-reference-panel.ttl"),
+            ],
+        }],
     },
 ];
 
 /// Ensures every fixture in [`FIXTURES`] exists in `config.fdp_base_url`'s
-/// `fair-data-point-server`, creating and releasing whichever ones don't yet, and submitting
-/// the resources that come with each newly-created one.
+/// `fair-data-point-server`, creating and releasing whichever ones don't yet (every release in
+/// [`SchemaFixture::releases`], in order, onto the same family), and submitting the resources
+/// that come with each newly-released version.
 ///
 /// # Errors
 ///
 /// Returns an error if authentication fails, any HTTP call fails or gets a non-success status
 /// (including a `422` SHACL validation failure — a bug in a fixture, not something to skip
-/// past), or a fixture's `extends` names a label not yet seen among earlier [`FIXTURES`]
-/// entries.
+/// past), a fixture has no releases, or a fixture's `extends` names a label not yet seen among
+/// earlier [`FIXTURES`] entries.
 pub async fn seed(client: &reqwest::Client, config: &Config) -> anyhow::Result<()> {
     let token = keycloak_client::fetch_token(
         client,
@@ -98,21 +176,55 @@ pub async fn seed(client: &reqwest::Client, config: &Config) -> anyhow::Result<(
             })
             .collect::<anyhow::Result<Vec<_>>>()?;
 
-        let id = create_schema(client, config, &token, fixture, &extend_schema_ids).await?;
-        release_version(client, config, &token, id).await?;
-        tracing::info!(label = fixture.label, %id, "created and released schema");
-        schema_ids.insert(fixture.label, id);
+        let (first, rest) = fixture
+            .releases
+            .split_first()
+            .ok_or_else(|| anyhow::anyhow!("fixture '{}' has no releases", fixture.label))?;
 
-        for (index, resource_turtle) in fixture.resources.iter().enumerate() {
-            submit_resource(client, config, &token, id, resource_turtle).await?;
-            tracing::info!(
-                label = fixture.label,
-                resource_index = index,
-                "submitted resource"
-            );
+        let id = create_schema(client, config, &token, fixture, first, &extend_schema_ids).await?;
+        release_version(client, config, &token, id, first.version).await?;
+        tracing::info!(label = fixture.label, version = first.version, %id, "created and released schema");
+        submit_resources(client, config, &token, fixture.label, id, first).await?;
+
+        for release in rest {
+            open_draft(
+                client,
+                config,
+                &token,
+                id,
+                fixture,
+                release,
+                &extend_schema_ids,
+            )
+            .await?;
+            release_version(client, config, &token, id, release.version).await?;
+            tracing::info!(label = fixture.label, version = release.version, %id, "released additional version");
+            submit_resources(client, config, &token, fixture.label, id, release).await?;
         }
+
+        schema_ids.insert(fixture.label, id);
     }
 
+    Ok(())
+}
+
+async fn submit_resources(
+    client: &reqwest::Client,
+    config: &Config,
+    token: &str,
+    label: &str,
+    schema_id: Uuid,
+    release: &SchemaRelease,
+) -> anyhow::Result<()> {
+    for (index, resource_turtle) in release.resources.iter().enumerate() {
+        submit_resource(client, config, token, schema_id, resource_turtle).await?;
+        tracing::info!(
+            label,
+            version = release.version,
+            resource_index = index,
+            "submitted resource"
+        );
+    }
     Ok(())
 }
 
@@ -171,6 +283,7 @@ async fn create_schema(
     config: &Config,
     token: &str,
     fixture: &SchemaFixture,
+    first_release: &SchemaRelease,
     extend_schema_ids: &[Uuid],
 ) -> anyhow::Result<Uuid> {
     let url = format!("{}/api/metadata-schemas", config.fdp_base_url);
@@ -179,7 +292,7 @@ async fn create_schema(
         .bearer_auth(token)
         .json(&CreateSchemaRequest {
             label: fixture.label,
-            shacl_document: fixture.shacl,
+            shacl_document: first_release.shacl,
             abstract_schema: fixture.abstract_schema,
             extend_schema_ids,
         })
@@ -192,6 +305,50 @@ async fn create_schema(
 }
 
 #[derive(Debug, Serialize)]
+struct DraftRequest<'a> {
+    label: &'a str,
+    shacl_document: &'a str,
+    abstract_schema: bool,
+    extend_schema_ids: &'a [Uuid],
+}
+
+async fn open_draft(
+    client: &reqwest::Client,
+    config: &Config,
+    token: &str,
+    schema_id: Uuid,
+    fixture: &SchemaFixture,
+    release: &SchemaRelease,
+    extend_schema_ids: &[Uuid],
+) -> anyhow::Result<()> {
+    let url = format!(
+        "{}/api/metadata-schemas/{schema_id}/draft",
+        config.fdp_base_url
+    );
+    let response = client
+        .post(&url)
+        .bearer_auth(token)
+        .json(&DraftRequest {
+            label: fixture.label,
+            shacl_document: release.shacl,
+            abstract_schema: fixture.abstract_schema,
+            extend_schema_ids,
+        })
+        .send()
+        .await
+        .with_context(|| format!("failed to reach {url}"))?;
+    ensure_success(
+        response,
+        &format!(
+            "opening a draft for version {} of schema {schema_id}",
+            release.version
+        ),
+    )
+    .await?;
+    Ok(())
+}
+
+#[derive(Debug, Serialize)]
 struct ReleaseRequest<'a> {
     version: &'a str,
 }
@@ -201,6 +358,7 @@ async fn release_version(
     config: &Config,
     token: &str,
     schema_id: Uuid,
+    version: &str,
 ) -> anyhow::Result<()> {
     let url = format!(
         "{}/api/metadata-schemas/{schema_id}/versions",
@@ -209,13 +367,13 @@ async fn release_version(
     let response = client
         .post(&url)
         .bearer_auth(token)
-        .json(&ReleaseRequest { version: "1.0.0" })
+        .json(&ReleaseRequest { version })
         .send()
         .await
         .with_context(|| format!("failed to reach {url}"))?;
     ensure_success(
         response,
-        &format!("releasing version 1.0.0 of schema {schema_id}"),
+        &format!("releasing version {version} of schema {schema_id}"),
     )
     .await?;
     Ok(())

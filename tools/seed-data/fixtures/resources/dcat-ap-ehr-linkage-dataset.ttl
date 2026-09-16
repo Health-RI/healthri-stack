@@ -1,0 +1,30 @@
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://data.health-ri.example/datasets/ehr-linkage-2023>
+    a dcat:Dataset ;
+    dct:title "Electronic Health Records Linkage Dataset 2023"@en ;
+    dct:description "Pseudonymized dataset linking primary and secondary care electronic health records for chronic disease research."@en ;
+    dct:identifier "HRI-EHR-LINK-2023" ;
+    dct:license <https://spdx.org/licenses/CC-BY-NC-4.0.html> ;
+    dcat:contactPoint [
+        a vcard:Kind ;
+        vcard:fn "Health-RI Data Office" ;
+        vcard:hasEmail <mailto:data@health-ri.example>
+    ] ;
+    dct:publisher <https://ror.example/organizations/health-ri> ;
+    dcat:theme <http://publications.europa.eu/resource/authority/data-theme/HEAL> .
+
+<https://ror.example/organizations/health-ri>
+    a foaf:Agent ;
+    foaf:name "Health-RI" .
+
+<https://spdx.org/licenses/CC-BY-NC-4.0.html>
+    a dct:LicenseDocument .
+
+<http://publications.europa.eu/resource/authority/data-theme/HEAL>
+    a skos:Concept ;
+    skos:prefLabel "Health"@en .

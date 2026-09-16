@@ -1,0 +1,36 @@
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcatap: <http://data.europa.eu/r5r/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix eu: <http://publications.europa.eu/resource/authority/access-right/> .
+
+<https://data.health-ri.example/datasets/covid19-cohort-2021>
+    a dcat:Dataset ;
+    dct:title "COVID-19 Cohort Study Metadata 2021" ;
+    dct:description "Longitudinal clinical and laboratory metadata for a multi-center COVID-19 patient cohort, collected 2020-2021." ;
+    dct:identifier "HRI-COVID19-2021" ;
+    dcat:keyword "covid-19" ;
+    dcat:keyword "cohort study" ;
+    dct:accessRights eu:PUBLIC ;
+    dcatap:applicableLegislation <http://data.europa.eu/eli/reg/2025/327/oj> ;
+    dcat:theme <http://publications.europa.eu/resource/authority/data-theme/HEAL> ;
+    dcat:contactPoint [
+        a vcard:Kind ;
+        vcard:fn "Health-RI Data Office" ;
+        vcard:hasEmail <mailto:data@health-ri.example>
+    ] ;
+    dct:publisher [
+        a foaf:Agent ;
+        foaf:name "Health-RI" ;
+        dct:identifier "ROR-HEALTH-RI" ;
+        foaf:mbox <mailto:info@health-ri.example> ;
+        foaf:homepage <https://www.health-ri.example/>
+    ] ;
+    dct:creator [
+        a foaf:Agent ;
+        foaf:name "Health-RI" ;
+        dct:identifier "ROR-HEALTH-RI" ;
+        foaf:mbox <mailto:info@health-ri.example> ;
+        foaf:homepage <https://www.health-ri.example/>
+    ] .
