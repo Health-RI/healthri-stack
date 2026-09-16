@@ -655,14 +655,14 @@ async fn list_resources(
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
     let rows: Vec<ResourceRow> = match schema_id {
         Some(schema_id) => {
-            sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            sqlx::query_as(sqlx::AssertSqlSafe(
                 "SELECT DISTINCT r.id, r.owner_subject, r.rdf_document, r.state, r.created_at \
                  FROM resources r \
                  JOIN resource_metadata_schemas rms ON rms.resource_id = r.id \
                  JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
                  WHERE msv.schema_id = $1 AND r.state = 'published' \
-                 ORDER BY r.created_at"
-            )))
+                 ORDER BY r.created_at",
+            ))
             .bind(schema_id)
             .fetch_all(&state.db)
             .await?
