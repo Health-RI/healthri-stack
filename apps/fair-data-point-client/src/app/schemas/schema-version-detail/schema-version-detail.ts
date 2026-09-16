@@ -5,10 +5,11 @@ import { RouterLink } from '@angular/router';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { TargetClassPills } from '../../shared/target-class-pills/target-class-pills';
 import { SchemaService } from '../schema.service';
+import { SchemaShapeDiagram } from '../schema-shape-diagram/schema-shape-diagram';
 
 @Component({
   selector: 'fdp-schema-version-detail',
-  imports: [RouterLink, DatePipe, ErrorBanner, TargetClassPills],
+  imports: [RouterLink, DatePipe, ErrorBanner, TargetClassPills, SchemaShapeDiagram],
   templateUrl: './schema-version-detail.html',
   styleUrl: './schema-version-detail.scss',
 })

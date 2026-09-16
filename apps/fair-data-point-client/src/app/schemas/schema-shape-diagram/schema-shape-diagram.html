@@ -1,0 +1,59 @@
+@if (layout().nodes.length === 0) {
+  <p>No <code>sh:NodeShape</code> found in this document to diagram.</p>
+} @else {
+  <svg
+    [attr.viewBox]="'0 0 ' + layout().width + ' ' + layout().height"
+    class="schema-shape-diagram"
+  >
+    <defs>
+      <marker
+        id="schema-shape-diagram-arrow"
+        markerWidth="8"
+        markerHeight="8"
+        refX="7"
+        refY="4"
+        orient="auto-start-reverse"
+      >
+        <path d="M0,0 L8,4 L0,8 Z" class="schema-shape-diagram__arrowhead" />
+      </marker>
+    </defs>
+
+    @for (edge of layout().edges; track $index) {
+      <line
+        [attr.x1]="edge.x1"
+        [attr.y1]="edge.y1"
+        [attr.x2]="edge.x2"
+        [attr.y2]="edge.y2"
+        marker-end="url(#schema-shape-diagram-arrow)"
+        class="schema-shape-diagram__edge"
+      />
+    }
+
+    @for (node of layout().nodes; track trackNode($index, node)) {
+      <g [attr.transform]="'translate(' + node.x + ',' + node.y + ')'">
+        <!-- Property text is clipped to the box's own width: property paths/types vary too much
+             in length for a fixed box width to always fit them, so an overlong line is cut off at
+             the box's right edge rather than spilling into a neighboring box. -->
+        <clipPath [attr.id]="'schema-shape-diagram-clip-' + $index">
+          <rect [attr.width]="node.width" [attr.height]="node.height" />
+        </clipPath>
+        <rect
+          [attr.width]="node.width"
+          [attr.height]="node.height"
+          class="schema-shape-diagram__box"
+        />
+        <text x="8" y="18" [attr.title]="node.id" class="schema-shape-diagram__title">
+          {{ node.label }}
+        </text>
+        <line x1="0" [attr.x2]="node.width" y1="28" y2="28" class="schema-shape-diagram__rule" />
+        <g [attr.clip-path]="'url(#schema-shape-diagram-clip-' + $index + ')'">
+          @for (property of node.properties; track property.path) {
+            <text x="8" [attr.y]="property.y" class="schema-shape-diagram__property">
+              {{ propertyLabel(property) }}
+            </text>
+          }
+        </g>
+      </g>
+    }
+  </svg>
+}

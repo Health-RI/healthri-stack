@@ -1,0 +1,38 @@
+.schema-shape-diagram {
+  width: 100%;
+  height: auto;
+  font-family: var(--font-family-base);
+}
+
+.schema-shape-diagram__box {
+  fill: var(--color-surface);
+  stroke: var(--color-border);
+  stroke-width: 1;
+  rx: 4;
+}
+
+.schema-shape-diagram__title {
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  fill: var(--color-text);
+}
+
+.schema-shape-diagram__rule {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.schema-shape-diagram__property {
+  font-size: 9px;
+  fill: var(--color-text-muted);
+}
+
+.schema-shape-diagram__edge {
+  stroke: var(--color-link);
+  stroke-width: 1;
+  fill: none;
+}
+
+.schema-shape-diagram__arrowhead {
+  fill: var(--color-link);
+}

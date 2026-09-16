@@ -40,6 +40,10 @@
   } @else {
     <!-- Not "value(); as document" - see resource-detail.html's identical note for why an
          empty-but-loaded string must not be read as "still loading". -->
+    <h3>Diagram</h3>
+    <fdp-schema-shape-diagram [shaclTurtle]="shaclDocument.value() ?? ''" />
+
+    <h3>Raw Turtle</h3>
     <pre class="schema-version-detail__turtle">{{ shaclDocument.value() }}</pre>
   }
 }

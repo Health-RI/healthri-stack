@@ -132,6 +132,13 @@ ex:Shape a sh:NodeShape ;
     /^sha256:[0-9a-f]{64}$/,
   );
 
+  // The shape diagram (see @health-ri/shacl-viewer) parses this same stored document into a
+  // box-and-line diagram: one box for ex:Shape (no sh:name of its own, so its local name "Shape"
+  // is the box heading) with dct:title as a property row inside it.
+  await expect(page.locator('.schema-shape-diagram')).toBeVisible();
+  await expect(page.locator('.schema-shape-diagram__title')).toHaveText('Shape');
+  await expect(page.locator('.schema-shape-diagram__property')).toHaveText('title');
+
   await page.getByRole('link', { name: 'All versions' }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions$/);
 });
