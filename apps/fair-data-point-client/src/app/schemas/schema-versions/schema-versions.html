@@ -20,7 +20,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (version of versionList; track version.id) {
+        @for (version of versionsDescending(); track version.id) {
           <tr>
             <td>
               <a [routerLink]="['/schemas', schemaId(), 'versions', version.version]">{{
@@ -32,9 +32,7 @@
             </td>
             <td>{{ version.label }}</td>
             <td>
-              @for (targetClass of version.target_classes; track targetClass) {
-                <code>{{ targetClass }}</code>
-              }
+              <fdp-target-class-pills [targetClasses]="version.target_classes" />
             </td>
             <td>{{ version.created_at | date: 'medium' }}</td>
           </tr>

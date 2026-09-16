@@ -1,17 +1,18 @@
 import type { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import { isApiErrorBody } from '../../core/api-error.model';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
+import { TargetClassPills } from '../../shared/target-class-pills/target-class-pills';
 import type { ReleaseRequest } from '../schema-version.model';
 import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-versions',
-  imports: [RouterLink, DatePipe, ErrorBanner],
+  imports: [RouterLink, DatePipe, ErrorBanner, TargetClassPills],
   templateUrl: './schema-versions.html',
   styleUrl: './schema-versions.scss',
 })
@@ -25,6 +26,11 @@ export class SchemaVersions {
     params: () => ({ schemaId: this.schemaId() }),
     stream: ({ params }) => this.schemaService.listVersions(params.schemaId),
   });
+
+  // The API returns versions oldest-first (release order, which `release()` itself relies on to
+  // validate strictly-increasing semver) - reversed here purely for display, so the most
+  // recently released version is the first row instead of the last.
+  protected readonly versionsDescending = computed(() => [...(this.versions.value() ?? [])].reverse());
 
   protected readonly existingDraft = rxResource({
     params: () => ({ schemaId: this.schemaId() }),

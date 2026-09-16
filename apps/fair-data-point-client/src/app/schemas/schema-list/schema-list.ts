@@ -3,11 +3,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
+import { TargetClassPills } from '../../shared/target-class-pills/target-class-pills';
 import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-list',
-  imports: [RouterLink, DatePipe, ErrorBanner],
+  imports: [RouterLink, DatePipe, ErrorBanner, TargetClassPills],
   templateUrl: './schema-list.html',
   styleUrl: './schema-list.scss',
 })

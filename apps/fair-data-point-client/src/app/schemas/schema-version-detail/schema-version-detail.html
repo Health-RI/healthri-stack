@@ -20,9 +20,7 @@
     <dd>{{ data.label }}</dd>
     <dt>Target classes</dt>
     <dd>
-      @for (targetClass of data.target_classes; track targetClass) {
-        <code>{{ targetClass }}</code>
-      }
+      <fdp-target-class-pills [targetClasses]="data.target_classes" />
     </dd>
     <dt>Created</dt>
     <dd>{{ data.created_at | date: 'medium' }}</dd>

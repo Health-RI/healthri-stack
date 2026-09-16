@@ -1,0 +1,26 @@
+@if (targetClasses().length > 0) {
+  <ul class="target-class-pills">
+    @for (targetClass of shownClasses(); track targetClass) {
+      <li>
+        <code class="target-class-pills__pill" [title]="targetClass">{{
+          shortLabel(targetClass)
+        }}</code>
+      </li>
+    }
+    @if (hiddenCount() > 0) {
+      <li>
+        <button
+          type="button"
+          class="target-class-pills__toggle"
+          (click)="toggleExpanded()"
+        >
+          @if (expanded()) {
+            Show fewer
+          } @else {
+            +{{ hiddenCount() }} more
+          }
+        </button>
+      </li>
+    }
+  </ul>
+}

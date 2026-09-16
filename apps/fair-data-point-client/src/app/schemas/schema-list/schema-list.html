@@ -41,9 +41,7 @@
               </td>
               <td>{{ schema.version }}</td>
               <td>
-                @for (targetClass of schema.target_classes; track targetClass) {
-                  <code>{{ targetClass }}</code>
-                }
+                <fdp-target-class-pills [targetClasses]="schema.target_classes" />
               </td>
               <td>
                 <a [routerLink]="['/schemas', schema.id, 'resources']">{{
