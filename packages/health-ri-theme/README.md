@@ -1,8 +1,8 @@
 # health-ri-theme
 
 Health-RI's default visual theme for this workspace's Angular client apps — colors, typography,
-and a handful of reusable UI primitives (buttons, banners, badges), built so another party can
-adapt it to their own brand without touching any component code.
+and a handful of reusable UI primitives (buttons, form controls, banners, badges), built so
+another party can adapt it to their own brand without touching any component code.
 
 Health-RI's own colors and typeface here were read directly off <https://www.health-ri.nl> and
 <https://catalogus.healthdata.nl> (real computed styles, not a guess): a deep navy for
@@ -63,8 +63,8 @@ Two ways, depending on how much you want to change:
   }
   ```
 
-  This is enough to reskin every component that already uses `.btn`/`.banner`/`.badge` or reads
-  these tokens directly.
+  This is enough to reskin every component that already uses `.btn`/`.field`/`.banner`/`.badge`
+  or reads these tokens directly.
 
 - **Deeper — fork the package.** For structural changes (different corner-radius language,
   different button padding/shape, a second font), copy this directory to your own package with
@@ -81,6 +81,7 @@ Two ways, depending on how much you want to change:
 | `_tokens.scss` | Every adaptable value, as `:root` custom properties. |
 | `_base.scss` | Box-sizing reset, body/heading/link defaults. |
 | `_buttons.scss` | `.btn`, `.btn--primary`, `.btn--outline` — pill-shaped, bold. |
+| `_forms.scss` | `.field` (inputs/selects/textareas), `.field-checkbox` — see `@health-ri/ui`'s `TextField`/`Select`/`Checkbox` directives, which apply these. |
 | `_banners.scss` | `.banner`, `.banner--danger`, `.banner--success`. |
 | `_badges.scss` | `.badge` — small inline status pill (e.g. "latest", "abstract"). |
 | `health-ri-theme.scss` | Public entry point — `@forward`s the above. |

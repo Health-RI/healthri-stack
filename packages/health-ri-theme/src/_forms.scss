@@ -1,0 +1,24 @@
+// Shared look for native form controls (`<input>`, `<textarea>`, `<select>`).
+//
+// `color-scheme: light` plus explicit `color`/`background-color` are the important part, not the
+// padding/border cosmetics: without them, a browser applies its own dark-mode-aware native
+// rendering to form controls whenever the OS prefers dark (this theme has no dark mode of its
+// own - see `_tokens.scss`) - text color/control chrome switch to a dark-mode default while the
+// actual painted background stays this theme's white `--color-surface`, producing white-on-white
+// text. This is why `@health-ri/ui`'s `TextField`/`Select` directives exist: applying `.field`
+// consistently everywhere, rather than every app/component hand-rolling this fix per input.
+.field {
+  padding: 0.4rem 0.5rem;
+  color-scheme: light;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+// A checkbox's own native rendering isn't affected by the dark-mode issue above the same way a
+// text/select control is, but it should still visually match this theme's own accent color
+// rather than the browser/OS default checkbox tint.
+.field-checkbox {
+  accent-color: var(--color-accent);
+}
