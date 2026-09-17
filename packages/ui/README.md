@@ -1,0 +1,50 @@
+# @health-ri/ui
+
+Shared Angular UI primitives for this workspace's `apps/*-client` apps — the first real Angular
+component library in this repo (`@health-ri/shacl-form`, `@health-ri/search-builder`, and
+`@health-ri/health-ri-theme` are all framework-agnostic TS/Sass, on purpose; see each app's own
+`eslint.config.mjs` for the `angularConfig({ prefix: 'ui' })` selector-prefix convention this
+package itself follows).
+
+Two kinds of exports, matching two different needs:
+
+- **Marker directives** (`Button`, `TextField`, `Select`, `Checkbox`) apply this workspace's
+  shared styling (`@health-ri/theme`'s `.btn`/`.field`/`.field-checkbox` classes) to a native
+  `<button>`/`<a>`/`<input>`/`<textarea>`/`<select>` via an attribute selector, without wrapping
+  it in an extra element — the element keeps its own native semantics (form submission,
+  `routerLink` navigation, constraint validation) exactly as before, just styled consistently.
+  Existing `[value]`/`(input)`/`(change)` bindings don't change at all; just add the attribute
+  (`uiButton`, `uiTextField`, `uiSelect`, `uiCheckbox`).
+- **`Dropdown`** is a real component: a text/url input with an explicitly-styled suggestion
+  popup — the reusable version of the value-suggestion autocomplete `fair-data-point-client`'s
+  `search-builder`/`filter-row` first built. Deliberately not a native `<datalist>`: no browser
+  lets page CSS control a datalist popup's own colors, which is what originally produced
+  white-on-white suggestion text once the OS preferred dark mode (this theme has no dark mode of
+  its own — see `@health-ri/theme`'s `_tokens.scss`). `Dropdown` is presentation-only — it
+  renders whatever `suggestions` it's given and emits `valueChange`; fetching suggestions
+  (debouncing, deciding *when* to ask) stays the consumer's job.
+
+## Using it in an app
+
+Both apps already load `@health-ri/theme` globally (see that package's own README) — `Button`/
+`TextField`/`Select`/`Checkbox` rely on that for their actual CSS; `Dropdown` ships its own
+component-scoped styles and needs nothing extra.
+
+```ts
+import { Button, TextField } from '@health-ri/ui';
+
+@Component({
+  imports: [Button, TextField],
+  // ...
+})
+```
+
+```html
+<button uiButton type="button" (click)="submit()">Save</button>
+<a uiButton variant="outline" routerLink="/cancel">Cancel</a>
+<input uiTextField type="text" [value]="label()" (input)="onLabelInput($event)" />
+```
+
+## Running unit tests
+
+Run `nx test ui` to execute the unit tests.

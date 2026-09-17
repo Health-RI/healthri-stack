@@ -54,6 +54,10 @@ export default tseslint.config(
       curly: ['error', 'all'],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
+      // `strict` flags a class with no members as pointless - true for a plain TS class, but not
+      // for an Angular marker directive (e.g. `@health-ri/ui`'s `Select`/`TextField`/`Checkbox`),
+      // whose entire purpose is the decorator's metadata (selector + host bindings), not members.
+      '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
     },
   },
 );

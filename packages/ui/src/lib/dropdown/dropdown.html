@@ -1,0 +1,35 @@
+<div class="ui-dropdown">
+  <input
+    [type]="type()"
+    class="ui-dropdown__input field"
+    [attr.aria-label]="ariaLabel()"
+    role="combobox"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="listboxId"
+    [value]="value()"
+    (input)="onInput($event)"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+  />
+  @if (open() && suggestions().length > 0) {
+    <ul class="ui-dropdown__suggestions" [id]="listboxId" role="listbox">
+      @for (suggestion of suggestions(); track suggestion; let i = $index) {
+        <!-- Keyboard selection is handled on the input itself (onKeydown: Arrow keys/Enter/
+             Escape), matching the ARIA combobox pattern where listbox options aren't
+             independently focusable - (click) is a pointer-only shortcut for the same action,
+             not a missing keyboard path. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+        <li
+          role="option"
+          [class.ui-dropdown__suggestion--active]="i === highlightedIndex()"
+          [attr.aria-selected]="i === highlightedIndex()"
+          (mousedown)="$event.preventDefault()"
+          (click)="select(suggestion)"
+        >
+          {{ suggestion }}
+        </li>
+      }
+    </ul>
+  }
+</div>

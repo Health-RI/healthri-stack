@@ -17,7 +17,8 @@
     "paths": {
       "@health-ri/shacl-form": ["./packages/shacl-form/src/index.ts"],
       "@health-ri/shacl-viewer": ["./packages/shacl-viewer/src/index.ts"],
-      "@health-ri/search-builder": ["./packages/search-builder/src/index.ts"]
+      "@health-ri/search-builder": ["./packages/search-builder/src/index.ts"],
+      "@health-ri/ui": ["./packages/ui/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]
