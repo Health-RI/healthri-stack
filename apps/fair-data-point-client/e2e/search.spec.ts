@@ -20,6 +20,8 @@ const shaclFor = (subject: string): string => `
 `;
 
 async function fillQuery(page: Page, sparql: string): Promise<void> {
+  // The plaintext editor lives under the "Advanced" tab - "Builder" is the default view.
+  await page.getByRole('button', { name: 'Advanced' }).click();
   await page.getByRole('textbox').fill(sparql);
   await page.getByRole('button', { name: 'Run query' }).click();
 }
@@ -61,5 +63,7 @@ test('falls back to raw text for a CONSTRUCT query', async ({ page, request }) =
   await page.goto('/search');
   await fillQuery(page, `CONSTRUCT { <${subject}> ?p ?o } WHERE { <${subject}> ?p ?o }`);
 
-  await expect(page.locator('pre')).toContainText(subject);
+  // Scoped to the raw-results `<pre>` specifically - the Advanced tab also has a collapsible
+  // "builder-generated query preview" `<pre>` alongside it (see `search-page.html`).
+  await expect(page.locator('pre.search-page__raw')).toContainText(subject);
 });
