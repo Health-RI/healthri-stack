@@ -2,13 +2,14 @@ import { Component, inject, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { Button } from '@health-ri/ui';
 import Keycloak from 'keycloak-js';
 import { environment } from '../environments/environment';
 import type { Me } from './core/me.model';
 
 @Component({
   standalone: true,
-  imports: [RouterOutlet, JsonPipe],
+  imports: [RouterOutlet, JsonPipe, Button],
   selector: 'ctg-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',

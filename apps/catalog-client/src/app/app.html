@@ -3,12 +3,12 @@
 
   @if (keycloak.authenticated) {
   <p>Signed in as {{ keycloak.tokenParsed?.['preferred_username'] }}</p>
-  <button class="btn btn--primary" (click)="callMe()">Call {{ title }} API /api/me</button>
-  <button class="btn btn--outline" (click)="logout()">Log out</button>
+  <button uiButton type="button" (click)="callMe()">Call {{ title }} API /api/me</button>
+  <button uiButton variant="outline" type="button" (click)="logout()">Log out</button>
   @if (me()) {
   <pre>{{ me() | json }}</pre>
   } } @else {
-  <button class="btn btn--primary" (click)="login()">Log in with Keycloak</button>
+  <button uiButton type="button" (click)="login()">Log in with Keycloak</button>
   }
 </main>
 
