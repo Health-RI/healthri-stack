@@ -1,0 +1,98 @@
+<div class="filter-row">
+  <select
+    class="filter-row__field"
+    [attr.aria-label]="'Field'"
+    (change)="onFieldChange($event)"
+  >
+    <option value="" [selected]="row().fieldPath === null">Select a field…</option>
+    @for (field of fields(); track field.path) {
+      <option [value]="field.path" [selected]="field.path === row().fieldPath">
+        {{ field.representativeShape.name ?? field.path
+        }}{{ field.hasDatatypeConflict ? ' (defined differently across schemas)' : '' }}
+      </option>
+    }
+  </select>
+
+  @if (selectedField(); as field) {
+    <select
+      class="filter-row__operator"
+      [attr.aria-label]="'Operator'"
+      (change)="onOperatorChange($event)"
+    >
+      <option value="" [selected]="row().operator === null">Select an operator…</option>
+      @for (operator of operatorOptions(); track operator) {
+        <option [value]="operator" [selected]="operator === row().operator">
+          {{ operatorLabels[operator] }}
+        </option>
+      }
+    </select>
+  }
+
+  @if (row().operator !== null) {
+    @switch (widget()) {
+      @case ('boolean') {
+        <select class="filter-row__value" [attr.aria-label]="'Value'" (change)="onValueInput($event)">
+          <option value="" [selected]="row().value === ''">&mdash;</option>
+          <option value="true" [selected]="row().value === 'true'">Yes</option>
+          <option value="false" [selected]="row().value === 'false'">No</option>
+        </select>
+      }
+      @case ('select') {
+        <select class="filter-row__value" [attr.aria-label]="'Value'" (change)="onValueInput($event)">
+          <option value="" [selected]="row().value === ''"></option>
+          @for (option of enumOptions(); track option) {
+            <option [value]="option" [selected]="option === row().value">{{ option }}</option>
+          }
+        </select>
+      }
+      @case ('date') {
+        <input
+          type="date"
+          class="filter-row__value"
+          [attr.aria-label]="'Value'"
+          [value]="row().value"
+          (input)="onValueInput($event)"
+        />
+        @if (isBetween()) {
+          <span class="filter-row__and">and</span>
+          <input
+            type="date"
+            class="filter-row__value"
+            [attr.aria-label]="'Second value'"
+            [value]="row().valueTo"
+            (input)="onValueToInput($event)"
+          />
+        }
+      }
+      @case ('uri') {
+        <input
+          type="url"
+          class="filter-row__value"
+          [attr.aria-label]="'Value'"
+          [attr.list]="suggestionsEligible() ? 'filter-row-suggestions-' + row().id : null"
+          [value]="row().value"
+          (input)="onValueInput($event)"
+        />
+      }
+      @default {
+        <input
+          type="text"
+          class="filter-row__value"
+          [attr.aria-label]="'Value'"
+          [attr.list]="suggestionsEligible() ? 'filter-row-suggestions-' + row().id : null"
+          [value]="row().value"
+          (input)="onValueInput($event)"
+        />
+      }
+    }
+    @if (suggestionsEligible()) {
+      <datalist [id]="'filter-row-suggestions-' + row().id">
+        @for (suggestion of suggestions(); track suggestion) {
+          <option [value]="suggestion"></option>
+        }
+      </datalist>
+    }
+  }
+
+  <button class="btn btn--outline" type="button" (click)="remove()">Remove</button>
+</div>

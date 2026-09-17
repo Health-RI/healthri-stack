@@ -1,0 +1,30 @@
+<table class="resource-summary-table">
+  <thead>
+    <tr>
+      <th>Id</th>
+      <th>Owner</th>
+      <th>Schemas</th>
+      <th>Created</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (resource of resources(); track resource.id) {
+      <tr>
+        <td>
+          <a [routerLink]="resourceLink()(resource.id)">{{ resource.id }}</a>
+        </td>
+        <td>{{ resource.owner_subject }}</td>
+        <td>
+          @if (resource.schema_links.length === 0) {
+            <span class="resource-summary-table__no-schema">none</span>
+          } @else {
+            @for (link of resource.schema_links; track link.schema_id) {
+              <span class="badge">{{ link.label }} v{{ link.version }}</span>
+            }
+          }
+        </td>
+        <td>{{ resource.created_at | date: 'medium' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>

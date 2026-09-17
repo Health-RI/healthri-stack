@@ -288,6 +288,16 @@ effects, not whatever internal scheduling `rxResource` uses to react to a depend
 `await Promise.resolve()` is the correct, minimal, zoneless-compatible primitive for this — not
 a workaround to be replaced with something more "proper" if you hit this again.
 
+Testing a **service** that uses `rxResource` internally (state-holding services like
+`search-builder.service.ts`, not the stateless HTTP-wrapper services like `resource.service.ts`)
+needs a real component fixture, not a bare `TestBed.inject(SomeService)` — confirmed directly by
+tracing a resource's `.value()`/`.status()`: with no fixture ever created, its `rxResource`s never
+run at all (no HTTP request ever dispatched), regardless of how many `TestBed.tick()` calls follow.
+Declare a trivial `@Component({ template: '' })` test host that injects the service
+(`readonly service = inject(SomeService);`), `TestBed.createComponent(TestHost)` it, and drive
+`fixture.detectChanges()` (plus the `await Promise.resolve()` rule above for every subsequent
+signal-triggered re-fetch) exactly as you would for a component spec.
+
 ## Local Keycloak, for testing without a browser
 
 ```

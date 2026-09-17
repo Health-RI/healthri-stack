@@ -1,0 +1,28 @@
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+
+  &__and {
+    color: var(--color-text-muted);
+  }
+}
+
+.filter-row__field,
+.filter-row__operator,
+.filter-row__value {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  // Without these, a browser applies its own dark-mode-aware native rendering to form controls
+  // (this theme has no dark mode of its own - see health-ri-theme's _tokens.scss) whenever the
+  // OS prefers dark: text color/dropdown chrome switch to a dark-mode default while the actual
+  // painted background stays this theme's white `--color-surface`, producing white-on-white
+  // text - most visible right after picking a `<datalist>` suggestion, which is what actually
+  // surfaced this. `color-scheme: light` opts these controls out of that native dark rendering.
+  color-scheme: light;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}

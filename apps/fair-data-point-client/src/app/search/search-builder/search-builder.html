@@ -1,0 +1,45 @@
+@if (schemas.error()) {
+  <fdp-error-banner message="Unable to load schemas." />
+} @else if (schemas.isLoading()) {
+  <p>Loading…</p>
+} @else if (schemas.value(); as availableSchemas) {
+  <label class="search-builder__field">
+    Schema(s)
+    <select multiple (change)="onSelectedSchemaIdsChange($event)">
+      @for (schema of availableSchemas; track schema.id) {
+        <option [value]="schema.id" [selected]="service.selectedSchemaIds().includes(schema.id)">
+          {{ schema.label }} ({{ schema.version }})
+        </option>
+      }
+    </select>
+  </label>
+
+  <form #builderForm (submit)="$event.preventDefault()">
+    @for (row of service.rows(); track row.id) {
+      <fdp-filter-row
+        [row]="row"
+        [fields]="service.fields()"
+        (changed)="service.updateRow(row.id, $event)"
+        (removed)="service.removeRow(row.id)"
+      />
+    }
+
+    <p class="search-builder__actions">
+      <button class="btn btn--outline" type="button" (click)="service.addRow()">+ Add filter</button>
+      <button class="btn btn--primary" type="button" (click)="search()">Search</button>
+      <button class="btn btn--outline" type="button" (click)="service.clearFilters()">Clear</button>
+    </p>
+  </form>
+}
+
+@if (service.results.error()) {
+  <fdp-error-banner message="Unable to run this search." />
+} @else if (service.results.isLoading()) {
+  <p>Searching…</p>
+} @else if (service.results.value(); as result) {
+  @if (result.summaries.length === 0) {
+    <p>No resources match this search.</p>
+  } @else {
+    <fdp-resource-summary-table [resources]="result.summaries" />
+  }
+}

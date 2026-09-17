@@ -1,57 +1,89 @@
-<h1>SPARQL search</h1>
+<h1>Search</h1>
 
-<div class="search-page__form">
-  <textarea
-    class="search-page__query"
-    rows="10"
-    [value]="queryText()"
-    (input)="onQueryInput($event)"
-  ></textarea>
+<p class="search-page__tabs">
   <button
-    class="btn btn--primary"
+    class="btn btn--outline"
+    [class.btn--primary]="activeTab() === 'builder'"
     type="button"
-    [disabled]="rawResult.isLoading()"
-    (click)="runQuery()"
+    (click)="selectTab('builder')"
   >
-    Run query
+    Builder
   </button>
-</div>
+  <button
+    class="btn btn--outline"
+    [class.btn--primary]="activeTab() === 'advanced'"
+    type="button"
+    (click)="selectTab('advanced')"
+  >
+    Advanced
+  </button>
+</p>
 
-@if (rawResult.error()) {
-  <fdp-error-banner message="Unable to run this SPARQL query." />
-} @else if (rawResult.isLoading()) {
-  <p>Running query…</p>
-} @else if (parsed(); as result) {
-  @switch (result.kind) {
-    @case ('bindings') {
-      @if (result.bindings.length === 0) {
-        <p>No results.</p>
-      } @else {
-        <table class="search-page__results">
-          <thead>
-            <tr>
-              @for (variable of result.vars; track variable) {
-                <th>{{ variable }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of result.bindings; track $index) {
+@if (activeTab() === 'builder') {
+  <fdp-search-builder />
+} @else {
+  <div class="search-page__form">
+    <textarea
+      class="search-page__query"
+      rows="10"
+      [value]="queryText()"
+      (input)="onQueryInput($event)"
+    ></textarea>
+    <p class="search-page__actions">
+      <button
+        class="btn btn--primary"
+        type="button"
+        [disabled]="rawResult.isLoading()"
+        (click)="runQuery()"
+      >
+        Run query
+      </button>
+      <button class="btn btn--outline" type="button" (click)="copyFromBuilder()">
+        Copy from builder
+      </button>
+    </p>
+    <details class="search-page__preview">
+      <summary>Builder-generated query preview</summary>
+      <pre>{{ searchBuilderService.previewQuery() }}</pre>
+    </details>
+  </div>
+
+  @if (rawResult.error()) {
+    <fdp-error-banner message="Unable to run this SPARQL query." />
+  } @else if (rawResult.isLoading()) {
+    <p>Running query…</p>
+  } @else if (parsed(); as result) {
+    @switch (result.kind) {
+      @case ('bindings') {
+        @if (result.bindings.length === 0) {
+          <p>No results.</p>
+        } @else {
+          <table class="search-page__results">
+            <thead>
               <tr>
                 @for (variable of result.vars; track variable) {
-                  <td>{{ row[variable]?.value }}</td>
+                  <th>{{ variable }}</th>
                 }
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (row of result.bindings; track $index) {
+                <tr>
+                  @for (variable of result.vars; track variable) {
+                    <td>{{ row[variable]?.value }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
       }
-    }
-    @case ('boolean') {
-      <p>Result: {{ result.value }}</p>
-    }
-    @case ('raw') {
-      <pre class="search-page__raw">{{ result.text }}</pre>
+      @case ('boolean') {
+        <p>Result: {{ result.value }}</p>
+      }
+      @case ('raw') {
+        <pre class="search-page__raw">{{ result.text }}</pre>
+      }
     }
   }
 }

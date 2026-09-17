@@ -26,9 +26,13 @@ export class ResourceService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ConfigService);
 
-  /** Lists every published resource, optionally filtered to those linked to `schemaId`. */
-  list(schemaId?: string): Observable<ResourceSummary[]> {
-    const params = schemaId === undefined ? undefined : new HttpParams().set('schema_id', schemaId);
+  /**
+   * Lists every published resource, optionally filtered to those linked to any of `schemaIds`
+   * (an "any of" match, not "all of").
+   */
+  list(schemaIds?: string[]): Observable<ResourceSummary[]> {
+    const params =
+      schemaIds === undefined ? undefined : new HttpParams().set('schema_ids', schemaIds.join(','));
     return this.http.get<ResourceSummary[]>(`${this.config.apiBaseUrl}/api/resources`, { params });
   }
 

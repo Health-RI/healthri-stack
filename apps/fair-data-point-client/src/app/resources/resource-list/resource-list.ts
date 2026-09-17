@@ -1,13 +1,13 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { ResourceSearchService } from '../resource-search.service';
+import { ResourceSummaryTable } from '../resource-summary-table/resource-summary-table';
 
 @Component({
   selector: 'fdp-resource-list',
-  imports: [RouterLink, DatePipe, ErrorBanner],
+  imports: [RouterLink, ErrorBanner, ResourceSummaryTable],
   templateUrl: './resource-list.html',
   styleUrl: './resource-list.scss',
 })
@@ -45,6 +45,10 @@ export class ResourceList {
       ? ['/resources', resourceId]
       : ['/schemas', schemaId, 'resources', resourceId];
   }
+
+  /** Bound once so `fdp-resource-summary-table` gets a stable function reference. */
+  protected readonly resourceLinkFn = (resourceId: string): (string | undefined)[] =>
+    this.resourceLink(resourceId);
 
   protected onSearchTextInput(event: Event): void {
     this.searchText.set((event.target as HTMLInputElement).value);
