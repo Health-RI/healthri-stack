@@ -43,13 +43,13 @@
          a large schema's diagram/raw text otherwise dominates the page before the user has
          asked to see either. -->
     <details class="schema-version-detail__section">
-      <summary>Diagram</summary>
-      <fdp-schema-shape-diagram [shaclTurtle]="shaclDocument.value() ?? ''" />
+      <summary>Raw Turtle</summary>
+      <pre class="schema-version-detail__turtle">{{ shaclDocument.value() }}</pre>
     </details>
 
     <details class="schema-version-detail__section">
-      <summary>Raw Turtle</summary>
-      <pre class="schema-version-detail__turtle">{{ shaclDocument.value() }}</pre>
+      <summary>Diagram</summary>
+      <fdp-schema-shape-diagram [shaclTurtle]="shaclDocument.value() ?? ''" />
     </details>
   }
 }
