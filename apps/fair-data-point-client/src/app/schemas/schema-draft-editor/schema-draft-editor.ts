@@ -89,15 +89,23 @@ export class SchemaDraftEditor {
       extend_schema_ids: this.extendSchemaIds(),
     };
 
+    const wasEditMode = this.isEditMode();
     this.isSubmitting.set(true);
-    const save$ = this.isEditMode()
+    const save$ = wasEditMode
       ? this.schemaService.updateDraft(this.schemaId(), request)
       : this.schemaService.createDraft(this.schemaId(), request);
 
     save$.subscribe({
       next: () => {
         this.isSubmitting.set(false);
-        void this.router.navigate(['/schemas', this.schemaId()]);
+        // Editing an already-open draft reloads in place; creating a brand-new one navigates to
+        // schema-detail instead (see schema-versions.spec.ts's "Open draft" flow, which depends on
+        // landing back on schema-detail rather than staying on this now-edit-mode editor).
+        if (wasEditMode) {
+          this.existingDraft.reload();
+        } else {
+          void this.router.navigate(['/schemas', this.schemaId()]);
+        }
       },
       error: (error: HttpErrorResponse) => {
         this.isSubmitting.set(false);

@@ -102,7 +102,7 @@ describe('SchemaDraftEditor', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId]);
   });
 
-  it('prefills the form from an existing draft, PUTs changes on save, and navigates back to the schema', async () => {
+  it('prefills the form from an existing draft, PUTs changes on save, and reloads it in place', async () => {
     const fixture = await createComponentWithExistingDraft();
     const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
@@ -127,7 +127,23 @@ describe('SchemaDraftEditor', () => {
     });
     request.flush(null, { status: 204, statusText: 'No Content' });
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId]);
+    // Editing an already-open draft reloads it in place rather than navigating away - only
+    // creating a brand-new draft (the "opens a new draft" case above) does that. `reload()`
+    // doesn't refetch synchronously, same gotcha as the chained-rxResource tests elsewhere.
+    await Promise.resolve();
+    fixture.detectChanges();
+    httpMock.expectOne(draftUrl).flush({
+      schema_id: schemaId,
+      label: 'Updated Draft',
+      abstract_schema: false,
+      extend_schema_ids: [],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+    httpMock.expectOne((req) => req.url === draftUrl).flush('<urn:existing> a <urn:Thing> .');
+    await fixture.whenStable();
+
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 
   it('deletes the open draft and returns to the empty create state', async () => {
