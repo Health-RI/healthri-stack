@@ -235,16 +235,16 @@
     },
     "/api/resources": {
       "get": {
-        "summary": "Lists every published resource, optionally filtered to only those currently linked to\n`schema_id` (any of that family's released versions, not just its current-latest one).",
+        "summary": "Lists every published resource, optionally filtered to only those currently linked to any of\n`schema_ids` (any of those families' released versions, not just their current-latest ones).",
         "operationId": "list_resources",
         "parameters": [
           {
-            "name": "schema_id",
+            "name": "schema_ids",
             "in": "query",
+            "description": "Comma-separated metadata schema family ids; a resource matching *any* of them is included.\nAbsent or empty means unrestricted.",
             "required": false,
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "type": "string"
             }
           }
         ],

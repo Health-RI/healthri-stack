@@ -614,11 +614,13 @@ pub async fn unlink_schema(
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct ListQuery {
-    schema_id: Option<Uuid>,
+    /// Comma-separated metadata schema family ids; a resource matching *any* of them is included.
+    /// Absent or empty means unrestricted.
+    schema_ids: Option<String>,
 }
 
-/// Lists every published resource, optionally filtered to only those currently linked to
-/// `schema_id` (any of that family's released versions, not just its current-latest one).
+/// Lists every published resource, optionally filtered to only those currently linked to any of
+/// `schema_ids` (any of those families' released versions, not just their current-latest ones).
 #[utoipa::path(
     get,
     path = "/resources",
@@ -630,7 +632,8 @@ pub async fn list(
     State(state): State<AppState>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    list_resources(&state, query.schema_id).await
+    let schema_ids = requested_schema_ids(query.schema_ids.as_deref())?;
+    list_resources(&state, &schema_ids).await
 }
 
 /// Lists every published resource currently linked to `schema_id` (any released version of that
@@ -646,35 +649,32 @@ pub async fn list_for_schema(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    list_resources(&state, Some(schema_id)).await
+    list_resources(&state, &[schema_id]).await
 }
 
 async fn list_resources(
     state: &AppState,
-    schema_id: Option<Uuid>,
+    schema_ids: &[Uuid],
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    let rows: Vec<ResourceRow> = match schema_id {
-        Some(schema_id) => {
-            sqlx::query_as(sqlx::AssertSqlSafe(
-                "SELECT DISTINCT r.id, r.owner_subject, r.rdf_document, r.state, r.created_at \
-                 FROM resources r \
-                 JOIN resource_metadata_schemas rms ON rms.resource_id = r.id \
-                 JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
-                 WHERE msv.schema_id = $1 AND r.state = 'published' \
-                 ORDER BY r.created_at",
-            ))
-            .bind(schema_id)
-            .fetch_all(&state.db)
-            .await?
-        }
-        None => {
-            sqlx::query_as(sqlx::AssertSqlSafe(format!(
-                "SELECT {RESOURCE_COLUMNS} FROM resources WHERE state = 'published' \
-                 ORDER BY created_at"
-            )))
-            .fetch_all(&state.db)
-            .await?
-        }
+    let rows: Vec<ResourceRow> = if schema_ids.is_empty() {
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT {RESOURCE_COLUMNS} FROM resources WHERE state = 'published' \
+             ORDER BY created_at"
+        )))
+        .fetch_all(&state.db)
+        .await?
+    } else {
+        sqlx::query_as(sqlx::AssertSqlSafe(
+            "SELECT DISTINCT r.id, r.owner_subject, r.rdf_document, r.state, r.created_at \
+             FROM resources r \
+             JOIN resource_metadata_schemas rms ON rms.resource_id = r.id \
+             JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
+             WHERE msv.schema_id = ANY($1) AND r.state = 'published' \
+             ORDER BY r.created_at",
+        ))
+        .bind(schema_ids)
+        .fetch_all(&state.db)
+        .await?
     };
 
     let resource_ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();

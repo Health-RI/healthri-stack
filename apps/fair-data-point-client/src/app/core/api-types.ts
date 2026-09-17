@@ -144,8 +144,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lists every published resource, optionally filtered to only those currently linked to
-         *     `schema_id` (any of that family's released versions, not just its current-latest one).
+         * Lists every published resource, optionally filtered to only those currently linked to any of
+         *     `schema_ids` (any of those families' released versions, not just their current-latest ones).
          */
         get: operations["list_resources"];
         put?: never;
@@ -723,7 +723,11 @@ export interface operations {
     list_resources: {
         parameters: {
             query?: {
-                schema_id?: string;
+                /**
+                 * @description Comma-separated metadata schema family ids; a resource matching *any* of them is included.
+                 *     Absent or empty means unrestricted.
+                 */
+                schema_ids?: string;
             };
             header?: never;
             path?: never;
