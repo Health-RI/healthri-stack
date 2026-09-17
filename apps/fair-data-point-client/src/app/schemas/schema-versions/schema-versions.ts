@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Button, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { isApiErrorBody } from '../../core/api-error.model';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
@@ -13,7 +14,7 @@ import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-versions',
-  imports: [RouterLink, DatePipe, ErrorBanner, TargetClassPills, GraphDiffView],
+  imports: [RouterLink, DatePipe, ErrorBanner, TargetClassPills, GraphDiffView, Button, TextField],
   templateUrl: './schema-versions.html',
   styleUrl: './schema-versions.scss',
 })

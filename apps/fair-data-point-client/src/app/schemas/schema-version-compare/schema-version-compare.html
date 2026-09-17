@@ -13,7 +13,7 @@
     <div class="schema-version-compare__pickers">
       <label>
         From
-        <select [value]="fromVersion()" (change)="onFromChange($event)">
+        <select uiSelect [value]="fromVersion()" (change)="onFromChange($event)">
           @for (version of versionsDescending(); track version.id) {
             <option [value]="version.version">{{ version.version }}</option>
           }
@@ -21,7 +21,7 @@
       </label>
       <label>
         To
-        <select [value]="toVersion()" (change)="onToChange($event)">
+        <select uiSelect [value]="toVersion()" (change)="onToChange($event)">
           @for (version of versionsDescending(); track version.id) {
             <option [value]="version.version">{{ version.version }}</option>
           }

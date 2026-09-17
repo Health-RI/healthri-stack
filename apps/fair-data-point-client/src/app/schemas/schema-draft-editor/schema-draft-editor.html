@@ -20,11 +20,12 @@
   } @else if (existingSchemas.value(); as availableSchemas) {
     <label class="schema-draft-editor__field">
       Label
-      <input type="text" [value]="label()" (input)="onLabelInput($event)" />
+      <input uiTextField type="text" [value]="label()" (input)="onLabelInput($event)" />
     </label>
 
     <label class="schema-draft-editor__field schema-draft-editor__field--checkbox">
       <input
+        uiCheckbox
         type="checkbox"
         [checked]="abstractSchema()"
         (change)="onAbstractSchemaChange($event)"
@@ -34,7 +35,7 @@
 
     <label class="schema-draft-editor__field">
       Extends
-      <select multiple (change)="onExtendSchemaIdsChange($event)">
+      <select uiSelect multiple (change)="onExtendSchemaIdsChange($event)">
         @for (schema of availableSchemas; track schema.id) {
           <option [value]="schema.id" [selected]="extendSchemaIds().includes(schema.id)">
             {{ schema.label }} ({{ schema.version }})
@@ -47,13 +48,14 @@
       <fdp-shacl-document-field [(value)]="shaclDocument" />
     </div>
 
-    <button class="btn btn--primary" type="button" [disabled]="isSubmitting()" (click)="submit()">
+    <button uiButton type="button" [disabled]="isSubmitting()" (click)="submit()">
       {{ isEditMode() ? 'Save changes' : 'Open draft' }}
     </button>
 
     @if (isEditMode()) {
       <button
-        class="btn btn--outline"
+        uiButton
+        variant="outline"
         type="button"
         [disabled]="isDeleting()"
         (click)="deleteDraft()"

@@ -1,9 +1,5 @@
 <div class="filter-row">
-  <select
-    class="filter-row__field"
-    [attr.aria-label]="'Field'"
-    (change)="onFieldChange($event)"
-  >
+  <select uiSelect class="filter-row__field" [attr.aria-label]="'Field'" (change)="onFieldChange($event)">
     <option value="" [selected]="row().fieldPath === null">Select a field…</option>
     @for (field of fields(); track field.path) {
       <option [value]="field.path" [selected]="field.path === row().fieldPath">
@@ -15,6 +11,7 @@
 
   @if (selectedField(); as field) {
     <select
+      uiSelect
       class="filter-row__operator"
       [attr.aria-label]="'Operator'"
       (change)="onOperatorChange($event)"
@@ -31,14 +28,14 @@
   @if (row().operator !== null) {
     @switch (widget()) {
       @case ('boolean') {
-        <select class="filter-row__value" [attr.aria-label]="'Value'" (change)="onValueInput($event)">
+        <select uiSelect class="filter-row__value" [attr.aria-label]="'Value'" (change)="onValueInput($event)">
           <option value="" [selected]="row().value === ''">&mdash;</option>
           <option value="true" [selected]="row().value === 'true'">Yes</option>
           <option value="false" [selected]="row().value === 'false'">No</option>
         </select>
       }
       @case ('select') {
-        <select class="filter-row__value" [attr.aria-label]="'Value'" (change)="onValueInput($event)">
+        <select uiSelect class="filter-row__value" [attr.aria-label]="'Value'" (change)="onValueInput($event)">
           <option value="" [selected]="row().value === ''"></option>
           @for (option of enumOptions(); track option) {
             <option [value]="option" [selected]="option === row().value">{{ option }}</option>
@@ -47,6 +44,7 @@
       }
       @case ('date') {
         <input
+          uiTextField
           type="date"
           class="filter-row__value"
           [attr.aria-label]="'Value'"
@@ -56,6 +54,7 @@
         @if (isBetween()) {
           <span class="filter-row__and">and</span>
           <input
+            uiTextField
             type="date"
             class="filter-row__value"
             [attr.aria-label]="'Second value'"
@@ -65,77 +64,27 @@
         }
       }
       @case ('uri') {
-        <div class="filter-row__value-wrapper">
-          <input
-            type="url"
-            class="filter-row__value"
-            [attr.aria-label]="'Value'"
-            [attr.role]="suggestionsEligible() ? 'combobox' : null"
-            [attr.aria-expanded]="suggestionsEligible() ? suggestionsOpen() : null"
-            [attr.aria-controls]="suggestionsEligible() ? 'filter-row-suggestions-' + row().id : null"
-            [value]="row().value"
-            (input)="onValueInput($event)"
-            (focus)="onValueFocus()"
-            (blur)="onValueBlur()"
-            (keydown)="onValueKeydown($event)"
-          />
-          @if (suggestionsEligible() && suggestionsOpen() && suggestions().length > 0) {
-            <ul class="filter-row__suggestions" [id]="'filter-row-suggestions-' + row().id" role="listbox">
-              @for (suggestion of suggestions(); track suggestion; let i = $index) {
-                <!-- Keyboard selection is handled on the input itself (onValueKeydown: Arrow
-                     keys/Enter/Escape), matching the ARIA combobox pattern where listbox options
-                     aren't independently focusable - (click) is a pointer-only shortcut for the
-                     same action, not a missing keyboard path. -->
-                <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-                <li
-                  role="option"
-                  [class.filter-row__suggestion--active]="i === highlightedIndex()"
-                  [attr.aria-selected]="i === highlightedIndex()"
-                  (mousedown)="$event.preventDefault()"
-                  (click)="selectSuggestion(suggestion)"
-                >
-                  {{ suggestion }}
-                </li>
-              }
-            </ul>
-          }
-        </div>
+        <ui-dropdown
+          class="filter-row__value"
+          type="url"
+          [ariaLabel]="'Value'"
+          [value]="row().value"
+          [suggestions]="suggestions()"
+          (valueChange)="onValueChange($event)"
+        />
       }
       @default {
-        <div class="filter-row__value-wrapper">
-          <input
-            type="text"
-            class="filter-row__value"
-            [attr.aria-label]="'Value'"
-            [attr.role]="suggestionsEligible() ? 'combobox' : null"
-            [attr.aria-expanded]="suggestionsEligible() ? suggestionsOpen() : null"
-            [attr.aria-controls]="suggestionsEligible() ? 'filter-row-suggestions-' + row().id : null"
-            [value]="row().value"
-            (input)="onValueInput($event)"
-            (focus)="onValueFocus()"
-            (blur)="onValueBlur()"
-            (keydown)="onValueKeydown($event)"
-          />
-          @if (suggestionsEligible() && suggestionsOpen() && suggestions().length > 0) {
-            <ul class="filter-row__suggestions" [id]="'filter-row-suggestions-' + row().id" role="listbox">
-              @for (suggestion of suggestions(); track suggestion; let i = $index) {
-                <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-                <li
-                  role="option"
-                  [class.filter-row__suggestion--active]="i === highlightedIndex()"
-                  [attr.aria-selected]="i === highlightedIndex()"
-                  (mousedown)="$event.preventDefault()"
-                  (click)="selectSuggestion(suggestion)"
-                >
-                  {{ suggestion }}
-                </li>
-              }
-            </ul>
-          }
-        </div>
+        <ui-dropdown
+          class="filter-row__value"
+          type="text"
+          [ariaLabel]="'Value'"
+          [value]="row().value"
+          [suggestions]="suggestions()"
+          (valueChange)="onValueChange($event)"
+        />
       }
     }
   }
 
-  <button class="btn btn--outline" type="button" (click)="remove()">Remove</button>
+  <button uiButton variant="outline" type="button" (click)="remove()">Remove</button>
 </div>

@@ -14,7 +14,7 @@
 
   @if (canEdit()) {
     <p>
-      <a class="btn btn--outline" [routerLink]="['/resources', data.id, 'edit']"> Edit </a>
+      <a uiButton variant="outline" [routerLink]="['/resources', data.id, 'edit']"> Edit </a>
     </p>
   }
 
@@ -47,9 +47,9 @@
     <p class="resource-detail__link-form">
       <label>
         Link to another schema (id)
-        <input type="text" [value]="linkSchemaId()" (input)="onLinkSchemaIdInput($event)" />
+        <input uiTextField type="text" [value]="linkSchemaId()" (input)="onLinkSchemaIdInput($event)" />
       </label>
-      <button class="btn btn--outline" type="button" [disabled]="isLinking()" (click)="linkSchema()">
+      <button uiButton variant="outline" type="button" [disabled]="isLinking()" (click)="linkSchema()">
         {{ isLinking() ? 'Checking…' : 'Link' }}
       </button>
     </p>

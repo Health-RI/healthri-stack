@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, input, model } from '@angular/core';
 import type { PropertyShape } from '@health-ri/shacl-form';
 import { deriveWidget, isMultiple } from '@health-ri/shacl-form';
+import { Button, Select, TextField } from '@health-ri/ui';
 import type { ResourceViolation } from '../validation-report.model';
 
 /**
@@ -12,6 +13,7 @@ import type { ResourceViolation } from '../validation-report.model';
  */
 @Component({
   selector: 'fdp-property-field',
+  imports: [Button, Select, TextField],
   templateUrl: './property-field.html',
   styleUrl: './property-field.scss',
 })

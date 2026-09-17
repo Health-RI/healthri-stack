@@ -1,8 +1,9 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { FilterField, FilterRow as FilterRowModel } from '@health-ri/search-builder';
 import { FilterOperator, OPERATOR_LABELS, OPERATORS_BY_WIDGET } from '@health-ri/search-builder';
 import { deriveWidget, type WidgetKind } from '@health-ri/shacl-form';
+import { Dropdown, Select, TextField } from '@health-ri/ui';
 import { Subject, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { SearchBuilderService } from '../search-builder.service';
 
@@ -13,12 +14,14 @@ const SUGGESTIBLE_WIDGETS: ReadonlySet<WidgetKind> = new Set(['text', 'textarea'
  * One field/operator/value row, presentational: all state lives in `SearchBuilderService`
  * (injected directly, not threaded through further `@Input`s — see that service's doc comment),
  * this component only renders the current `row()` and emits the patches a user's interaction
- * implies via `changed`/`removed`. Value-suggestion *fetching* is the service's job
- * (`suggestValues`); this component only owns the debounce timing of *when* to ask, which is a
- * UI-interaction concern rather than business logic.
+ * implies via `changed`/`removed`. Value-suggestion *fetching* is this component's job (deciding
+ * when/what to ask `SearchBuilderService.suggestValues` for, and debouncing it) — rendering the
+ * suggestion list itself is `@health-ri/ui`'s `Dropdown` component's job, a generic, reusable
+ * piece shared with anything else that needs an explicitly-styled autocomplete popup.
  */
 @Component({
   selector: 'fdp-filter-row',
+  imports: [Select, TextField, Dropdown],
   templateUrl: './filter-row.html',
   styleUrl: './filter-row.scss',
 })
@@ -54,12 +57,6 @@ export class FilterRow {
 
   protected readonly suggestionsEligible = computed(() => this.isSuggestible(this.widget()));
 
-  // A custom, explicitly-styled listbox rather than a native `<datalist>` — no browser lets page
-  // CSS reliably control a datalist popup's colors (it always falls back to OS-native rendering),
-  // which is exactly what produced white-on-white text once a suggestion was picked.
-  protected readonly suggestionsOpen = signal(false);
-  protected readonly highlightedIndex = signal(-1);
-
   private readonly suggestionRequests = new Subject<string>();
   protected readonly suggestions = toSignal(
     this.suggestionRequests.pipe(
@@ -78,9 +75,9 @@ export class FilterRow {
     const fieldPath = value === '' ? null : value;
     this.changed.emit({ fieldPath, operator: null, value: '', valueTo: '' });
 
-    // Seeds the datalist with an unfiltered suggestion list right away, rather than only once the
+    // Seeds the suggestion list with an unfiltered fetch right away, rather than only once the
     // user starts typing - the value input is empty at this point (reset above), so this asks
-    // for the same "no prefix" suggestions `onValueInput` would ask for on a first keystroke.
+    // for the same "no prefix" suggestions typing a first keystroke would.
     const field = fieldPath === null ? null : (this.fields().find((candidate) => candidate.path === fieldPath) ?? null);
     if (field !== null && this.isSuggestible(deriveWidget(field.representativeShape))) {
       this.suggestionRequests.next('');
@@ -95,62 +92,18 @@ export class FilterRow {
   protected onValueInput(event: Event): void {
     const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
     this.changed.emit({ value });
+  }
+
+  /** `Dropdown`'s own `(valueChange)` — a plain string, not an `Event`, since it owns its input directly. */
+  protected onValueChange(value: string): void {
+    this.changed.emit({ value });
     if (this.suggestionsEligible()) {
       this.suggestionRequests.next(value);
-      this.suggestionsOpen.set(true);
-      this.highlightedIndex.set(-1);
     }
   }
 
   protected onValueToInput(event: Event): void {
     this.changed.emit({ valueTo: (event.target as HTMLInputElement).value });
-  }
-
-  protected onValueFocus(): void {
-    if (this.suggestionsEligible()) {
-      this.suggestionsOpen.set(true);
-    }
-  }
-
-  /** Delayed so a `(mousedown)`-selected suggestion's `(click)` still fires before this closes the list. */
-  protected onValueBlur(): void {
-    setTimeout(() => this.suggestionsOpen.set(false), 150);
-  }
-
-  protected onValueKeydown(event: KeyboardEvent): void {
-    if (!this.suggestionsOpen()) {
-      return;
-    }
-    const suggestions = this.suggestions();
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault();
-        this.highlightedIndex.update((index) => Math.min(index + 1, suggestions.length - 1));
-        break;
-      case 'ArrowUp':
-        event.preventDefault();
-        this.highlightedIndex.update((index) => Math.max(index - 1, -1));
-        break;
-      case 'Enter': {
-        const highlighted = suggestions[this.highlightedIndex()];
-        if (highlighted !== undefined) {
-          event.preventDefault();
-          this.selectSuggestion(highlighted);
-        }
-        break;
-      }
-      case 'Escape':
-        this.suggestionsOpen.set(false);
-        break;
-      default:
-        break;
-    }
-  }
-
-  protected selectSuggestion(value: string): void {
-    this.changed.emit({ value });
-    this.suggestionsOpen.set(false);
-    this.highlightedIndex.set(-1);
   }
 
   protected remove(): void {

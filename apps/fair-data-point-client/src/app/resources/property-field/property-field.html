@@ -6,6 +6,7 @@
       @switch (widget()) {
         @case ('textarea') {
           <textarea
+            uiTextField
             [attr.aria-label]="shape().name ?? shape().path"
             [value]="value"
             (input)="onValueChange($index, $event)"
@@ -18,6 +19,7 @@
                same-pass rendered <option>s doesn't reliably guarantee - `[selected]` has no such
                ordering dependency. -->
           <select
+            uiSelect
             [attr.aria-label]="shape().name ?? shape().path"
             (change)="onValueChange($index, $event)"
           >
@@ -28,6 +30,7 @@
         }
         @case ('select') {
           <select
+            uiSelect
             [attr.aria-label]="shape().name ?? shape().path"
             (change)="onValueChange($index, $event)"
           >
@@ -39,6 +42,7 @@
         }
         @case ('date') {
           <input
+            uiTextField
             type="date"
             [attr.aria-label]="shape().name ?? shape().path"
             [value]="value"
@@ -47,6 +51,7 @@
         }
         @case ('uri') {
           <input
+            uiTextField
             type="url"
             [attr.aria-label]="shape().name ?? shape().path"
             [value]="value"
@@ -55,6 +60,7 @@
         }
         @default {
           <input
+            uiTextField
             type="text"
             [attr.aria-label]="shape().name ?? shape().path"
             [value]="value"
@@ -63,13 +69,13 @@
         }
       }
       @if (multiple()) {
-        <button class="btn btn--outline" type="button" (click)="removeRow($index)">Remove</button>
+        <button uiButton variant="outline" type="button" (click)="removeRow($index)">Remove</button>
       }
     </div>
   }
 
   @if (multiple()) {
-    <button class="btn btn--outline" type="button" (click)="addRow()">Add another</button>
+    <button uiButton variant="outline" type="button" (click)="addRow()">Add another</button>
   }
 
   @if (hasViolations()) {

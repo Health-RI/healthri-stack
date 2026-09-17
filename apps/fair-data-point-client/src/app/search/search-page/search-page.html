@@ -2,16 +2,16 @@
 
 <p class="search-page__tabs">
   <button
-    class="btn btn--outline"
-    [class.btn--primary]="activeTab() === 'builder'"
+    uiButton
+    [variant]="activeTab() === 'builder' ? 'primary' : 'outline'"
     type="button"
     (click)="selectTab('builder')"
   >
     Builder
   </button>
   <button
-    class="btn btn--outline"
-    [class.btn--primary]="activeTab() === 'advanced'"
+    uiButton
+    [variant]="activeTab() === 'advanced' ? 'primary' : 'outline'"
     type="button"
     (click)="selectTab('advanced')"
   >
@@ -24,6 +24,7 @@
 } @else {
   <div class="search-page__form">
     <textarea
+      uiTextField
       class="search-page__query"
       rows="10"
       [value]="queryText()"
@@ -31,14 +32,14 @@
     ></textarea>
     <p class="search-page__actions">
       <button
-        class="btn btn--primary"
+        uiButton
         type="button"
         [disabled]="rawResult.isLoading()"
         (click)="runQuery()"
       >
         Run query
       </button>
-      <button class="btn btn--outline" type="button" (click)="copyFromBuilder()">
+      <button uiButton variant="outline" type="button" (click)="copyFromBuilder()">
         Copy from builder
       </button>
     </p>

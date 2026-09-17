@@ -149,6 +149,18 @@ describe('FilterRow', () => {
     expect(after.nativeElement.querySelectorAll('input[type="date"]').length).toBe(1);
   });
 
+  it('renders a ui-dropdown (not a plain input) for a suggestible text field', () => {
+    const fixture = setup({
+      ...createEmptyFilterRow(),
+      fieldPath: 'urn:dct:title',
+      operator: FilterOperator.Contains,
+    });
+
+    const dropdown = fixture.nativeElement.querySelector('ui-dropdown');
+    expect(dropdown).toBeTruthy();
+    expect(dropdown.querySelector('input').type).toBe('text');
+  });
+
   it('requests value suggestions as soon as an eligible field is selected, before typing anything', async () => {
     const fixture = setup(createEmptyFilterRow(), [titleField, activeField, createdField], [resourceFixture]);
 
@@ -157,14 +169,17 @@ describe('FilterRow', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    // The value input (and its datalist) only render once an operator is chosen too - picking
-    // one here doesn't retrigger the suggestion request, which already fired on field selection.
+    // The dropdown (and its suggestion fetch) only render once an operator is chosen too -
+    // picking one here doesn't retrigger the request, which already fired on field selection.
     const operatorSelect = fixture.nativeElement.querySelector('.filter-row__operator') as HTMLSelectElement;
     operatorSelect.value = FilterOperator.Contains;
     operatorSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     httpMock.expectNone(searchUrl);
+    // Real timers, not `jest.useFakeTimers()`: this app is zoneless, and advancing fake timers
+    // alone didn't reliably drive RxJS's `debounceTime` scheduler through to the HTTP call in
+    // that setup — waiting out the real 300ms debounce is simpler and just as fast in practice.
     await new Promise((resolve) => setTimeout(resolve, 350));
 
     const request = httpMock.expectOne(
@@ -179,16 +194,15 @@ describe('FilterRow', () => {
     await Promise.resolve();
     fixture.detectChanges();
 
-    // The list itself only opens once the value input is focused - the fetch above already ran
-    // in the background so it's ready by then, which is the whole point of this test.
-    const valueInput = fixture.nativeElement.querySelector('.filter-row__value') as HTMLInputElement;
-    valueInput.dispatchEvent(new Event('focus'));
+    // The dropdown's own list only opens once its input is focused - the fetch above already
+    // ran in the background so it's ready by then, which is the whole point of this test. Its
+    // own rendering/keyboard/click behavior is `Dropdown`'s own test suite's job, not this one's.
+    const input = fixture.nativeElement.querySelector('ui-dropdown input') as HTMLInputElement;
+    input.dispatchEvent(new Event('focus'));
     fixture.detectChanges();
 
-    const suggestions = Array.from(
-      fixture.nativeElement.querySelectorAll('.filter-row__suggestions li'),
-    ) as HTMLLIElement[];
-    expect(suggestions.map((item) => item.textContent?.trim())).toEqual(['Existing Title']);
+    const items = Array.from(fixture.nativeElement.querySelectorAll('li')) as HTMLLIElement[];
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Existing Title']);
   });
 
   it('does not request suggestions when the newly selected field is not suggestible', async () => {
@@ -203,7 +217,7 @@ describe('FilterRow', () => {
     fixture.detectChanges();
   });
 
-  it('emits the typed value and, once debounced, requests and renders value suggestions', async () => {
+  it("forwards the dropdown's valueChange into a changed patch and requests suggestions for it", async () => {
     const fixture = setup(
       { ...createEmptyFilterRow(), fieldPath: 'urn:dct:title', operator: FilterOperator.Contains },
       [titleField, activeField, createdField],
@@ -212,66 +226,18 @@ describe('FilterRow', () => {
     let emitted: Partial<FilterRowModel> | undefined;
     fixture.componentInstance.changed.subscribe((patch) => (emitted = patch));
 
-    const input = fixture.nativeElement.querySelector('.filter-row__value') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector('ui-dropdown input') as HTMLInputElement;
     input.value = 'report';
     input.dispatchEvent(new Event('input'));
 
     expect(emitted).toEqual({ value: 'report' });
     httpMock.expectNone(searchUrl);
 
-    // Real timers, not `jest.useFakeTimers()`: this app is zoneless, and advancing fake timers
-    // alone didn't reliably drive RxJS's `debounceTime` scheduler through to the HTTP call in
-    // that setup — waiting out the real 300ms debounce is simpler and just as fast in practice.
     await new Promise((resolve) => setTimeout(resolve, 350));
-
     const request = httpMock.expectOne(
       (candidate) =>
         candidate.url === searchUrl && candidate.params.get('query')?.includes('report') === true,
     );
-    request.flush(
-      JSON.stringify({
-        head: { vars: ['value'] },
-        results: { bindings: [{ value: { type: 'literal', value: 'Annual report' } }] },
-      }),
-    );
-    fixture.detectChanges();
-
-    const suggestions = Array.from(
-      fixture.nativeElement.querySelectorAll('.filter-row__suggestions li'),
-    ) as HTMLLIElement[];
-    expect(suggestions.map((item) => item.textContent?.trim())).toEqual(['Annual report']);
-  });
-
-  it('fills the value and closes the list when a suggestion is clicked', async () => {
-    const fixture = setup(
-      { ...createEmptyFilterRow(), fieldPath: 'urn:dct:title', operator: FilterOperator.Contains },
-      [titleField, activeField, createdField],
-      [resourceFixture],
-    );
-    let emitted: Partial<FilterRowModel> | undefined;
-    fixture.componentInstance.changed.subscribe((patch) => (emitted = patch));
-
-    const input = fixture.nativeElement.querySelector('.filter-row__value') as HTMLInputElement;
-    input.value = 'ann';
-    input.dispatchEvent(new Event('input'));
-
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    const request = httpMock.expectOne(
-      (candidate) => candidate.url === searchUrl && candidate.params.get('query')?.includes('ann') === true,
-    );
-    request.flush(
-      JSON.stringify({
-        head: { vars: ['value'] },
-        results: { bindings: [{ value: { type: 'literal', value: 'Annual report' } }] },
-      }),
-    );
-    fixture.detectChanges();
-
-    const suggestion = fixture.nativeElement.querySelector('.filter-row__suggestions li') as HTMLLIElement;
-    suggestion.dispatchEvent(new Event('click'));
-    fixture.detectChanges();
-
-    expect(emitted).toEqual({ value: 'Annual report' });
-    expect(fixture.nativeElement.querySelectorAll('.filter-row__suggestions').length).toBe(0);
+    request.flush(JSON.stringify({ head: { vars: ['value'] }, results: { bindings: [] } }));
   });
 });

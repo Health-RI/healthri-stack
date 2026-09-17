@@ -20,7 +20,7 @@
       <p>
         <label>
           Form based on
-          <select [value]="selectedSchemaId()" (change)="onSchemaSelectChange($event)">
+          <select uiSelect [value]="selectedSchemaId()" (change)="onSchemaSelectChange($event)">
             @for (link of existing.schema_links; track link.schema_id) {
               <option [value]="link.schema_id">{{ link.label }} v{{ link.version }}</option>
             }
@@ -46,7 +46,7 @@
             <p>This resource does not conform to the schema. See the issue list for details.</p>
             @if (canOverride()) {
               <p>
-                <button class="btn btn--outline" type="button" (click)="submit(true)">
+                <button uiButton variant="outline" type="button" (click)="submit(true)">
                   Save anyway (without marking it as conforming)
                 </button>
               </p>
@@ -67,6 +67,7 @@
       <form #resourceForm (submit)="$event.preventDefault()">
         @if (useRawTurtle() || !formAvailable()) {
           <textarea
+            uiTextField
             class="resource-editor__turtle"
             rows="20"
             aria-label="Raw Turtle"
@@ -84,14 +85,15 @@
           }
 
           <p>
-            <button class="btn btn--outline" type="button" (click)="switchToRawTurtle()">
+            <button uiButton variant="outline" type="button" (click)="switchToRawTurtle()">
               Edit raw Turtle instead
             </button>
           </p>
         }
 
         <button
-          class="btn btn--outline"
+          uiButton
+          variant="outline"
           type="button"
           [disabled]="isSubmitting() || isValidating() || !formAvailable()"
           (click)="checkValidity()"
@@ -99,7 +101,7 @@
           {{ isValidating() ? 'Checking…' : 'Check' }}
         </button>
         <button
-          class="btn btn--primary"
+          uiButton
           type="button"
           [disabled]="isSubmitting() || isValidating()"
           (click)="submit()"

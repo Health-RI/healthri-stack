@@ -1,13 +1,14 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Button, TextField } from '@health-ri/ui';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { ResourceSearchService } from '../resource-search.service';
 import { ResourceSummaryTable } from '../resource-summary-table/resource-summary-table';
 
 @Component({
   selector: 'fdp-resource-list',
-  imports: [RouterLink, ErrorBanner, ResourceSummaryTable],
+  imports: [RouterLink, ErrorBanner, ResourceSummaryTable, Button, TextField],
   templateUrl: './resource-list.html',
   styleUrl: './resource-list.scss',
 })

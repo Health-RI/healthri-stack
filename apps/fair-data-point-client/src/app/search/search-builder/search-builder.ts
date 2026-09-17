@@ -1,5 +1,6 @@
 import { Component, type ElementRef, inject, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Button, Select } from '@health-ri/ui';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { ResourceSummaryTable } from '../../resources/resource-summary-table/resource-summary-table';
 import { SchemaService } from '../../schemas/schema.service';
@@ -14,7 +15,7 @@ import { SearchBuilderService } from './search-builder.service';
  */
 @Component({
   selector: 'fdp-search-builder',
-  imports: [ErrorBanner, ResourceSummaryTable, FilterRow],
+  imports: [ErrorBanner, ResourceSummaryTable, FilterRow, Button, Select],
   templateUrl: './search-builder.html',
   styleUrl: './search-builder.scss',
 })

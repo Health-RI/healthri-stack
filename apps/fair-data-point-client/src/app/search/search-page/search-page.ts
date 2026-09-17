@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Button, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { SearchBuilder } from '../search-builder/search-builder';
@@ -18,7 +19,7 @@ interface Submission {
 
 @Component({
   selector: 'fdp-search-page',
-  imports: [ErrorBanner, SearchBuilder],
+  imports: [ErrorBanner, SearchBuilder, Button, TextField],
   templateUrl: './search-page.html',
   styleUrl: './search-page.scss',
 })

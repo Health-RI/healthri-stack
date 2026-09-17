@@ -1,13 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Button } from '@health-ri/ui';
 import Keycloak from 'keycloak-js';
 import { of } from 'rxjs';
 import { MeService } from '../../core/me.service';
 
 @Component({
   selector: 'fdp-header',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, Button],
   templateUrl: './header.html',
   styleUrl: './header.scss',
 })

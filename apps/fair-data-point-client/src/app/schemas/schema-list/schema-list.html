@@ -1,6 +1,6 @@
 <h1>Metadata schemas</h1>
 
-<p><a class="btn btn--primary" routerLink="/schemas/create">Create schema</a></p>
+<p><a uiButton routerLink="/schemas/create">Create schema</a></p>
 
 @if (schemas.error()) {
   <fdp-error-banner message="Unable to load metadata schemas." />
@@ -13,7 +13,7 @@
     <p class="schema-list__filter">
       <label>
         Filter
-        <input type="text" [value]="filterText()" (input)="onFilterTextInput($event)" />
+        <input uiTextField type="text" [value]="filterText()" (input)="onFilterTextInput($event)" />
       </label>
     </p>
 

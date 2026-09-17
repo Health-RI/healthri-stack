@@ -2,6 +2,7 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { Button, Checkbox, Select, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
@@ -9,7 +10,7 @@ import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-editor',
-  imports: [RouterLink, ErrorBanner, ShaclDocumentField],
+  imports: [RouterLink, ErrorBanner, ShaclDocumentField, Button, Checkbox, Select, TextField],
   templateUrl: './schema-editor.html',
   styleUrl: './schema-editor.scss',
 })

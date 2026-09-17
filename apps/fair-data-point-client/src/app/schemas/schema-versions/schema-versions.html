@@ -95,11 +95,11 @@
 
     <label class="schema-versions__field">
       New version (e.g. 1.1.0)
-      <input type="text" [value]="newVersion()" (input)="onNewVersionInput($event)" />
+      <input uiTextField type="text" [value]="newVersion()" (input)="onNewVersionInput($event)" />
     </label>
 
     <button
-      class="btn btn--primary"
+      uiButton
       type="button"
       [disabled]="isReleasing() || compatibility.isLoading()"
       (click)="release()"

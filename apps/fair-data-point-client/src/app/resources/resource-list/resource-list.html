@@ -5,17 +5,17 @@
 <h1>Resources</h1>
 
 <p>
-  <a class="btn btn--primary" [routerLink]="createLink()"> Submit new resource </a>
+  <a uiButton [routerLink]="createLink()"> Submit new resource </a>
 </p>
 
 <p class="resource-list__search">
   <label>
     Search
-    <input type="text" [value]="searchText()" (input)="onSearchTextInput($event)" />
+    <input uiTextField type="text" [value]="searchText()" (input)="onSearchTextInput($event)" />
   </label>
-  <button class="btn btn--outline" type="button" (click)="search()">Search</button>
+  <button uiButton variant="outline" type="button" (click)="search()">Search</button>
   @if (submittedSearch()) {
-    <button class="btn btn--outline" type="button" (click)="clearSearch()">Clear</button>
+    <button uiButton variant="outline" type="button" (click)="clearSearch()">Clear</button>
   }
 </p>
 

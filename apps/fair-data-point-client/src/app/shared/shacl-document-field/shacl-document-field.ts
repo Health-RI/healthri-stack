@@ -1,4 +1,5 @@
 import { Component, ElementRef, model, signal, viewChild } from '@angular/core';
+import { TextField } from '@health-ri/ui';
 
 let nextInstanceId = 0;
 
@@ -11,7 +12,7 @@ let nextInstanceId = 0;
  */
 @Component({
   selector: 'fdp-shacl-document-field',
-  imports: [],
+  imports: [TextField],
   templateUrl: './shacl-document-field.html',
   styleUrl: './shacl-document-field.scss',
 })
