@@ -54,6 +54,40 @@ const schemaSummaryFixture = {
   resource_count: 0,
 };
 
+// Mirrors a vendored vocabulary schema like DCAT-AP: several target classes, only some of which
+// have property shapes of their own - reproduces the bug where the form silently rendered empty
+// because the naively-first target class (alphabetically "Empty") had no `sh:property` at all.
+const OTHER_CLASS = 'urn:e2e:Other';
+const multiTargetClassShaclFixture = `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:test:emptyShape> a sh:NodeShape ;
+  sh:targetClass ex:Empty .
+
+<urn:test:otherShape> a sh:NodeShape ;
+  sh:targetClass ex:Other ;
+  sh:property [ sh:path dct:description ; sh:name "Description" ; sh:datatype xsd:string ; sh:order 0 ] .
+
+<urn:test:thingShape> a sh:NodeShape ;
+  sh:targetClass ex:Thing ;
+  sh:property [ sh:path dct:title ; sh:name "Title" ; sh:datatype xsd:string ; sh:order 0 ] .
+`;
+
+function multiTargetClassSchemaSummaryFixture(targetClasses: string[]): typeof schemaSummaryFixture {
+  return { ...schemaSummaryFixture, target_classes: targetClasses };
+}
+
+function resourceTypeSelect(fixture: ComponentFixture<ResourceEditor>): HTMLSelectElement | null {
+  const labels = Array.from(
+    (fixture.nativeElement as HTMLElement).querySelectorAll('label'),
+  ) as HTMLLabelElement[];
+  const label = labels.find((candidate) => candidate.textContent?.trim().startsWith('Resource type'));
+  return label?.querySelector('select') ?? null;
+}
+
 function titleInput(fixture: ComponentFixture<ResourceEditor>): HTMLInputElement {
   return (fixture.nativeElement as HTMLElement).querySelector(
     'input[type="text"]',
@@ -454,5 +488,100 @@ describe('ResourceEditor', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Enter some Turtle before submitting.',
     );
+  });
+
+  it('defaults to the first target class with property shapes, skipping ones with none', async () => {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne(schemaUrl)
+      .flush(multiTargetClassSchemaSummaryFixture(['urn:e2e:Empty', OTHER_CLASS, TARGET_CLASS]));
+    httpMock
+      .expectOne(effectiveShaclUrl)
+      .flush(multiTargetClassShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    // "Empty" has no sh:property at all, so it's never offered - only "Other" and "Thing" are.
+    const select = resourceTypeSelect(fixture);
+    const optionLabels = Array.from(select?.querySelectorAll('option') ?? []).map((option) =>
+      option.textContent?.trim(),
+    );
+    expect(optionLabels).toEqual(['urn:e2e:Other', 'urn:e2e:Thing']);
+
+    expect(propertyFieldByLabel(fixture, 'Description')).not.toBeNull();
+  });
+
+  it('switches the rendered fields when a different resource type is picked', async () => {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne(schemaUrl)
+      .flush(multiTargetClassSchemaSummaryFixture([OTHER_CLASS, TARGET_CLASS]));
+    httpMock
+      .expectOne(effectiveShaclUrl)
+      .flush(multiTargetClassShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const select = resourceTypeSelect(fixture) as HTMLSelectElement;
+    select.value = TARGET_CLASS;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(titleInput(fixture)).not.toBeNull();
+    expect(() => propertyFieldByLabel(fixture, 'Description')).toThrow();
+  });
+
+  it('editing an existing resource defaults the picker to the type it actually is, not the first candidate', async () => {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.componentRef.setInput('id', resourceId);
+    fixture.detectChanges();
+
+    // "Thing" is listed first, but the resource itself is an "Other" - the picker (and its
+    // prefilled values) must follow the resource's own rdf:type, not list order.
+    httpMock
+      .expectOne(schemaUrl)
+      .flush(multiTargetClassSchemaSummaryFixture([TARGET_CLASS, OTHER_CLASS]));
+    httpMock
+      .expectOne(effectiveShaclUrl)
+      .flush(multiTargetClassShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne(
+        (request) => request.url === resourceUrl && request.headers.get('Accept') !== RdfMediaType.turtle,
+      )
+      .flush({
+        id: resourceId,
+        owner_subject: 'alice',
+        state: 'published',
+        created_at: '2026-01-01T00:00:00Z',
+        schema_links: [
+          { schema_id: schemaId, metadata_schema_version_id: 'v1', version: '1.0.0', label: 'Thing Schema' },
+        ],
+      });
+    httpMock
+      .expectOne(
+        (request) => request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+      )
+      .flush(
+        '@prefix dct: <http://purl.org/dc/terms/> . @prefix ex: <urn:e2e:> . ' +
+          '<urn:test:existing> a ex:Other ; dct:description "Existing Description" .',
+      );
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(resourceTypeSelect(fixture)?.value).toBe(OTHER_CLASS);
+    const descriptionField = propertyFieldByLabel(fixture, 'Description').querySelector(
+      'input',
+    ) as HTMLInputElement;
+    expect(descriptionField.value).toBe('Existing Description');
   });
 });

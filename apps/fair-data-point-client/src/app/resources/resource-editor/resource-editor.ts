@@ -13,11 +13,17 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import type { PropertyValues } from '@health-ri/shacl-form';
-import { parsePropertyShapes, valuesFromRdf, valuesToRdf } from '@health-ri/shacl-form';
+import {
+  detectResourceType,
+  parsePropertyShapes,
+  valuesFromRdf,
+  valuesToRdf,
+} from '@health-ri/shacl-form';
 import { Button, Select, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { SchemaService } from '../../schemas/schema.service';
+import { shortTargetClassLabel } from '../../shared/target-class-pills/target-class-pills';
 import { PropertyField } from '../property-field/property-field';
 import { ResourceService } from '../resource.service';
 import {
@@ -93,11 +99,44 @@ export class ResourceEditor {
       params === null ? of(null) : this.resourceService.getRdfDocument(params.id),
   });
 
-  // Only currently-released schemas have a target class this generated form can key on -
-  // `target_classes` mirrors this schema's own JSON summary field.
-  protected readonly targetClass = computed(
-    () => this.schemaSummary.value()?.target_classes[0] ?? null,
-  );
+  /**
+   * Which of this schema's `target_classes` actually have property shapes of their own - a
+   * vendored vocabulary schema like DCAT-AP declares dozens (Dataset, Distribution, Catalog,
+   * Agent, ...), several of which are pure taxonomy placeholders with no `sh:property` at all,
+   * so those aren't offered as a resource type to build a form for.
+   */
+  protected readonly candidateTargetClasses = computed(() => {
+    const shacl = this.shaclDocument.value();
+    const targetClasses = this.schemaSummary.value()?.target_classes;
+    if (shacl === undefined || shacl === null || targetClasses === undefined) {
+      return [];
+    }
+    return targetClasses.filter(
+      (candidate) => parsePropertyShapes(shacl, [candidate]).length > 0,
+    );
+  });
+
+  /**
+   * Which candidate to default the "Resource type" picker to: in edit mode, whichever candidate
+   * the resource's own `rdf:type` already matches (so the form actually prefills instead of
+   * silently starting blank against the wrong type), otherwise the first candidate.
+   */
+  private readonly defaultTargetClass = computed(() => {
+    const candidates = this.candidateTargetClasses();
+    if (candidates.length === 0) {
+      return null;
+    }
+    const turtle = this.existingResourceTurtle.value();
+    const detected = turtle ? detectResourceType(turtle, candidates) : null;
+    return detected ?? candidates[0];
+  });
+
+  // Only currently-released schemas have a target class this generated form can key on. A
+  // `linkedSignal`, not a plain `computed`, so the "Resource type" picker (for a schema with
+  // more than one candidate) can override the default.
+  protected readonly targetClass = linkedSignal<string | null>(() => this.defaultTargetClass());
+
+  protected readonly shortTargetClassLabel = shortTargetClassLabel;
 
   protected readonly propertyShapes = computed(() => {
     const shacl = this.shaclDocument.value();
@@ -136,8 +175,14 @@ export class ResourceEditor {
   protected readonly useRawTurtle = signal(false);
   protected readonly rawTurtleText = signal('');
 
-  /** No schema selected means there's no shape to generate a form from - raw Turtle is all there is. */
-  protected readonly formAvailable = computed(() => this.selectedSchemaId() !== undefined);
+  /**
+   * No schema selected, or a schema whose shapes have no usable target class at all (no
+   * `sh:property` anywhere), means there's no shape to generate a form from - raw Turtle is all
+   * there is.
+   */
+  protected readonly formAvailable = computed(
+    () => this.selectedSchemaId() !== undefined && this.candidateTargetClasses().length > 0,
+  );
 
   // The `<form>` wrapping every field - see its own template comment for why this exists
   // (native constraint validation, e.g. the "uri" widget's `type="url"`, only ever runs via a
@@ -236,6 +281,10 @@ export class ResourceEditor {
 
   protected onSchemaSelectChange(event: Event): void {
     this.selectedSchemaId.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected onTargetClassSelectChange(event: Event): void {
+    this.targetClass.set((event.target as HTMLSelectElement).value);
   }
 
   /**

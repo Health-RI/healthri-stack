@@ -30,6 +30,23 @@
     }
   }
 
+  @if (candidateTargetClasses().length > 1) {
+    <p>
+      <label>
+        Resource type
+        <!-- Selection is set per-option (`[selected]`), not via `[value]` on the `<select>`
+             itself - see property-field.html's identical note on why. -->
+        <select uiSelect (change)="onTargetClassSelectChange($event)">
+          @for (candidate of candidateTargetClasses(); track candidate) {
+            <option [value]="candidate" [selected]="candidate === targetClass()">
+              {{ shortTargetClassLabel(candidate) }}
+            </option>
+          }
+        </select>
+      </label>
+    </p>
+  }
+
   @if (submitError(); as message) {
     <fdp-error-banner [message]="message" />
   }
