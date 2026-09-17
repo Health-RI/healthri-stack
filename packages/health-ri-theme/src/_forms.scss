@@ -22,3 +22,28 @@
 .field-checkbox {
   accent-color: var(--color-accent);
 }
+
+// A `<select>` gets `.field`'s base look too (see `@health-ri/ui`'s `Select` directive, which
+// applies both classes together), plus its own dropdown-arrow treatment: `appearance: none`
+// drops the browser's native arrow glyph (whose own styling is exactly as dark-mode-inconsistent
+// as the rest of a native control's chrome), replaced with a plain chevron drawn via an inline
+// SVG. The SVG strokes with `currentColor` rather than a hardcoded hex specifically so it stays
+// themeable through this package's own documented token-override path (redeclaring `--color-text`
+// recolors the arrow along with everything else that reads it) instead of needing its own
+// separate override.
+.field-select {
+  padding-right: 2rem;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 0.75rem;
+
+  // A `multiple` select renders as an inline listbox, not a popup with anything to point a
+  // dropdown arrow at - the padding/icon above would just look like a stray decoration.
+  &[multiple] {
+    padding-right: 0.5rem;
+    background-image: none;
+  }
+}

@@ -81,7 +81,7 @@ Two ways, depending on how much you want to change:
 | `_tokens.scss` | Every adaptable value, as `:root` custom properties. |
 | `_base.scss` | Box-sizing reset, body/heading/link defaults. |
 | `_buttons.scss` | `.btn`, `.btn--primary`, `.btn--outline` — pill-shaped, bold. |
-| `_forms.scss` | `.field` (inputs/selects/textareas), `.field-checkbox` — see `@health-ri/ui`'s `TextField`/`Select`/`Checkbox` directives, which apply these. |
+| `_forms.scss` | `.field` (inputs/selects/textareas), `.field-select` (a themed dropdown arrow, added on top of `.field`), `.field-checkbox` — see `@health-ri/ui`'s `TextField`/`Select`/`Checkbox` directives, which apply these. |
 | `_banners.scss` | `.banner`, `.banner--danger`, `.banner--success`. |
 | `_badges.scss` | `.badge` — small inline status pill (e.g. "latest", "abstract"). |
 | `health-ri-theme.scss` | Public entry point — `@forward`s the above. |
