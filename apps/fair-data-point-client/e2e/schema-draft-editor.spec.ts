@@ -28,7 +28,16 @@ test('edits an open draft and persists the change', async ({ page }) => {
 
   const updatedLabel = `E2E Updated Draft ${suffix}`;
   await page.getByLabel('Label').fill(updatedLabel);
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  // Waits for the actual PUT to resolve before reloading - clicking only dispatches the event,
+  // it doesn't wait for the async save this triggers, and reloading before that save actually
+  // reaches the server would just refetch the old, pre-save draft.
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.request().method() === 'PUT' && res.url().includes('/draft'),
+    ),
+    page.getByRole('button', { name: 'Save changes' }).click(),
+  ]);
+  expect(response.ok()).toBe(true);
   await expect(page.getByRole('heading', { name: 'Edit draft' })).toBeVisible();
 
   // Reload to confirm the change actually persisted server-side, not just in local state.

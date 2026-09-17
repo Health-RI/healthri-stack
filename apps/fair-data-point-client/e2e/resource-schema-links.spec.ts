@@ -25,7 +25,8 @@ test('submits a resource with no schema via the top-level create route', async (
   const title = `E2E Schemaless Resource ${suffix}`;
 
   await page.goto('/resources/create');
-  await page.getByRole('button', { name: 'Edit raw Turtle instead' }).click();
+  // No schema means no shape to generate a form from - the raw-Turtle textarea is the only
+  // input shown, with no "Edit raw Turtle instead" toggle needed to reach it.
   await page.getByLabel('Raw Turtle').fill(`
 @prefix dct: <http://purl.org/dc/terms/> .
 @prefix ex: <urn:e2e:> .
@@ -65,7 +66,8 @@ test('links and unlinks an existing resource to a schema from its detail page', 
   const title = `E2E Linkable Resource ${suffix}`;
 
   await page.goto('/resources/create');
-  await page.getByRole('button', { name: 'Edit raw Turtle instead' }).click();
+  // No schema means no shape to generate a form from - the raw-Turtle textarea is the only
+  // input shown, with no "Edit raw Turtle instead" toggle needed to reach it.
   await page.getByLabel('Raw Turtle').fill(`
 @prefix dct: <http://purl.org/dc/terms/> .
 @prefix ex: <urn:e2e:> .

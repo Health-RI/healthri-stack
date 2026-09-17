@@ -72,7 +72,7 @@ test('submits a new resource through the generated form and shows it on the reso
   await expect(page.locator('pre')).toContainText(title);
   // Created through the browser's own authenticated session, so testuser is genuinely the
   // owner - not the API-helper's separate token, unlike schemas.spec.ts/resources.spec.ts.
-  await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
 });
 
 test('shows a validation report inline for a missing required field, without navigating', async ({
@@ -108,7 +108,7 @@ test('edits an existing resource as its owner', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
 
-  await page.getByRole('link', { name: 'Edit' }).click();
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Title')).toHaveValue(originalTitle);
 
   const updatedTitle = `E2E Edited ${suffix}`;
@@ -144,7 +144,7 @@ test('renders and round-trips the sh:in/boolean/date widget fallback chain', asy
   await expect(body).toContainText('true');
   await expect(body).toContainText('2026-01-15');
 
-  await page.getByRole('link', { name: 'Edit' }).click();
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Status')).toHaveValue('published');
   await expect(page.getByLabel('Active')).toHaveValue('true');
   await expect(page.getByLabel('Published on')).toHaveValue('2026-01-15');
@@ -285,7 +285,7 @@ test('checks validity without navigating or persisting anything', async ({ page,
   await expect(page.getByText('This resource conforms to the schema.')).toBeVisible();
   // Still on the create page - "Check" never submits, unlike "Submit".
   await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
-  await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
 });
 
 test('falls back to raw Turtle for whatever the generated form cannot yet express', async ({
