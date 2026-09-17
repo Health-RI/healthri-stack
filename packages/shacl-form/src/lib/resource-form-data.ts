@@ -42,6 +42,27 @@ export function valuesFromRdf(
   return { subject: subjectQuad.subject.value, values };
 }
 
+/**
+ * Which of several candidate target classes an existing resource actually is, by checking its
+ * `rdf:type` triples — the first candidate (in the given order) the document declares itself as,
+ * or `null` if it matches none of them. Needed once a schema declares more than one target class
+ * with its own property shapes (e.g. a vendored vocabulary like DCAT-AP, which covers Dataset,
+ * Distribution, Catalog, and more in one document): editing an existing resource must render the
+ * form for whichever of those it actually is, not just default to the first candidate overall.
+ */
+export function detectResourceType(
+  turtle: string,
+  candidateTargetClasses: readonly string[],
+): string | null {
+  const store = new Store(new Parser().parse(turtle));
+  return (
+    candidateTargetClasses.find(
+      (candidate) =>
+        store.getQuads(null, namedNode(RDF_TYPE), namedNode(candidate), null).length > 0,
+    ) ?? null
+  );
+}
+
 function toObjectTerm(value: string, shape: PropertyShape): NamedNode | Literal {
   if (shape.nodeKind === 'IRI') {
     return namedNode(value);

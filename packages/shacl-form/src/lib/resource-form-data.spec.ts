@@ -1,7 +1,9 @@
 import type { PropertyShape } from './property-shape';
-import { valuesFromRdf, valuesToRdf } from './resource-form-data';
+import { detectResourceType, valuesFromRdf, valuesToRdf } from './resource-form-data';
 
 const TARGET_CLASS = 'http://www.w3.org/ns/dcat#Dataset';
+const DISTRIBUTION_CLASS = 'http://www.w3.org/ns/dcat#Distribution';
+const CATALOG_CLASS = 'http://www.w3.org/ns/dcat#Catalog';
 const DCT_TITLE = 'http://purl.org/dc/terms/title';
 const DCT_PUBLISHER = 'http://purl.org/dc/terms/publisher';
 
@@ -105,5 +107,43 @@ describe('valuesToRdf', () => {
 
     expect(turtle).not.toContain('"urn:test:publisher"');
     expect(turtle).toContain('<urn:test:publisher>');
+  });
+});
+
+describe('detectResourceType', () => {
+  it('returns the candidate whose class the resource actually declares', () => {
+    const result = detectResourceType(
+      `
+      @prefix dcat: <http://www.w3.org/ns/dcat#> .
+      <urn:test:resource> a dcat:Distribution .
+    `,
+      [TARGET_CLASS, DISTRIBUTION_CLASS, CATALOG_CLASS],
+    );
+
+    expect(result).toBe(DISTRIBUTION_CLASS);
+  });
+
+  it('returns the first matching candidate in the given order when the resource has several types', () => {
+    const result = detectResourceType(
+      `
+      @prefix dcat: <http://www.w3.org/ns/dcat#> .
+      <urn:test:resource> a dcat:Catalog, dcat:Dataset .
+    `,
+      [TARGET_CLASS, CATALOG_CLASS],
+    );
+
+    expect(result).toBe(TARGET_CLASS);
+  });
+
+  it('returns null when the resource matches none of the candidates', () => {
+    const result = detectResourceType(
+      `
+      @prefix dcat: <http://www.w3.org/ns/dcat#> .
+      <urn:test:resource> a dcat:Distribution .
+    `,
+      [TARGET_CLASS, CATALOG_CLASS],
+    );
+
+    expect(result).toBeNull();
   });
 });
