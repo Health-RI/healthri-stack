@@ -18,11 +18,49 @@
   border-radius: var(--radius-sm);
   // Without these, a browser applies its own dark-mode-aware native rendering to form controls
   // (this theme has no dark mode of its own - see health-ri-theme's _tokens.scss) whenever the
-  // OS prefers dark: text color/dropdown chrome switch to a dark-mode default while the actual
+  // OS prefers dark: text color/control chrome switch to a dark-mode default while the actual
   // painted background stays this theme's white `--color-surface`, producing white-on-white
-  // text - most visible right after picking a `<datalist>` suggestion, which is what actually
-  // surfaced this. `color-scheme: light` opts these controls out of that native dark rendering.
+  // text. `color-scheme: light` opts these controls out of that native dark rendering - it isn't
+  // enough on its own for the value-suggestion list though, which is why that's a fully custom,
+  // explicitly-styled listbox (`.filter-row__suggestions` below) rather than a native
+  // `<datalist>`: no browser lets page CSS control a datalist popup's own colors at all.
   color-scheme: light;
   color: var(--color-text);
   background-color: var(--color-surface);
+}
+
+.filter-row__value-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.filter-row__suggestions {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 100%;
+  max-height: 12rem;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  list-style: none;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+
+  li {
+    padding: 0.4rem 0.6rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+
+    &:hover,
+    &.filter-row__suggestion--active {
+      background-color: var(--color-surface-muted);
+    }
+  }
 }

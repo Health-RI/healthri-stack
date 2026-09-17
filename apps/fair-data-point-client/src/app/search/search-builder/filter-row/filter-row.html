@@ -65,32 +65,75 @@
         }
       }
       @case ('uri') {
-        <input
-          type="url"
-          class="filter-row__value"
-          [attr.aria-label]="'Value'"
-          [attr.list]="suggestionsEligible() ? 'filter-row-suggestions-' + row().id : null"
-          [value]="row().value"
-          (input)="onValueInput($event)"
-        />
+        <div class="filter-row__value-wrapper">
+          <input
+            type="url"
+            class="filter-row__value"
+            [attr.aria-label]="'Value'"
+            [attr.role]="suggestionsEligible() ? 'combobox' : null"
+            [attr.aria-expanded]="suggestionsEligible() ? suggestionsOpen() : null"
+            [attr.aria-controls]="suggestionsEligible() ? 'filter-row-suggestions-' + row().id : null"
+            [value]="row().value"
+            (input)="onValueInput($event)"
+            (focus)="onValueFocus()"
+            (blur)="onValueBlur()"
+            (keydown)="onValueKeydown($event)"
+          />
+          @if (suggestionsEligible() && suggestionsOpen() && suggestions().length > 0) {
+            <ul class="filter-row__suggestions" [id]="'filter-row-suggestions-' + row().id" role="listbox">
+              @for (suggestion of suggestions(); track suggestion; let i = $index) {
+                <!-- Keyboard selection is handled on the input itself (onValueKeydown: Arrow
+                     keys/Enter/Escape), matching the ARIA combobox pattern where listbox options
+                     aren't independently focusable - (click) is a pointer-only shortcut for the
+                     same action, not a missing keyboard path. -->
+                <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+                <li
+                  role="option"
+                  [class.filter-row__suggestion--active]="i === highlightedIndex()"
+                  [attr.aria-selected]="i === highlightedIndex()"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="selectSuggestion(suggestion)"
+                >
+                  {{ suggestion }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
       }
       @default {
-        <input
-          type="text"
-          class="filter-row__value"
-          [attr.aria-label]="'Value'"
-          [attr.list]="suggestionsEligible() ? 'filter-row-suggestions-' + row().id : null"
-          [value]="row().value"
-          (input)="onValueInput($event)"
-        />
+        <div class="filter-row__value-wrapper">
+          <input
+            type="text"
+            class="filter-row__value"
+            [attr.aria-label]="'Value'"
+            [attr.role]="suggestionsEligible() ? 'combobox' : null"
+            [attr.aria-expanded]="suggestionsEligible() ? suggestionsOpen() : null"
+            [attr.aria-controls]="suggestionsEligible() ? 'filter-row-suggestions-' + row().id : null"
+            [value]="row().value"
+            (input)="onValueInput($event)"
+            (focus)="onValueFocus()"
+            (blur)="onValueBlur()"
+            (keydown)="onValueKeydown($event)"
+          />
+          @if (suggestionsEligible() && suggestionsOpen() && suggestions().length > 0) {
+            <ul class="filter-row__suggestions" [id]="'filter-row-suggestions-' + row().id" role="listbox">
+              @for (suggestion of suggestions(); track suggestion; let i = $index) {
+                <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+                <li
+                  role="option"
+                  [class.filter-row__suggestion--active]="i === highlightedIndex()"
+                  [attr.aria-selected]="i === highlightedIndex()"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="selectSuggestion(suggestion)"
+                >
+                  {{ suggestion }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
       }
-    }
-    @if (suggestionsEligible()) {
-      <datalist [id]="'filter-row-suggestions-' + row().id">
-        @for (suggestion of suggestions(); track suggestion) {
-          <option [value]="suggestion"></option>
-        }
-      </datalist>
     }
   }
 

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { FilterField, FilterRow as FilterRowModel } from '@health-ri/search-builder';
 import { FilterOperator, OPERATOR_LABELS, OPERATORS_BY_WIDGET } from '@health-ri/search-builder';
@@ -54,6 +54,12 @@ export class FilterRow {
 
   protected readonly suggestionsEligible = computed(() => this.isSuggestible(this.widget()));
 
+  // A custom, explicitly-styled listbox rather than a native `<datalist>` — no browser lets page
+  // CSS reliably control a datalist popup's colors (it always falls back to OS-native rendering),
+  // which is exactly what produced white-on-white text once a suggestion was picked.
+  protected readonly suggestionsOpen = signal(false);
+  protected readonly highlightedIndex = signal(-1);
+
   private readonly suggestionRequests = new Subject<string>();
   protected readonly suggestions = toSignal(
     this.suggestionRequests.pipe(
@@ -91,11 +97,60 @@ export class FilterRow {
     this.changed.emit({ value });
     if (this.suggestionsEligible()) {
       this.suggestionRequests.next(value);
+      this.suggestionsOpen.set(true);
+      this.highlightedIndex.set(-1);
     }
   }
 
   protected onValueToInput(event: Event): void {
     this.changed.emit({ valueTo: (event.target as HTMLInputElement).value });
+  }
+
+  protected onValueFocus(): void {
+    if (this.suggestionsEligible()) {
+      this.suggestionsOpen.set(true);
+    }
+  }
+
+  /** Delayed so a `(mousedown)`-selected suggestion's `(click)` still fires before this closes the list. */
+  protected onValueBlur(): void {
+    setTimeout(() => this.suggestionsOpen.set(false), 150);
+  }
+
+  protected onValueKeydown(event: KeyboardEvent): void {
+    if (!this.suggestionsOpen()) {
+      return;
+    }
+    const suggestions = this.suggestions();
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        this.highlightedIndex.update((index) => Math.min(index + 1, suggestions.length - 1));
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        this.highlightedIndex.update((index) => Math.max(index - 1, -1));
+        break;
+      case 'Enter': {
+        const highlighted = suggestions[this.highlightedIndex()];
+        if (highlighted !== undefined) {
+          event.preventDefault();
+          this.selectSuggestion(highlighted);
+        }
+        break;
+      }
+      case 'Escape':
+        this.suggestionsOpen.set(false);
+        break;
+      default:
+        break;
+    }
+  }
+
+  protected selectSuggestion(value: string): void {
+    this.changed.emit({ value });
+    this.suggestionsOpen.set(false);
+    this.highlightedIndex.set(-1);
   }
 
   protected remove(): void {

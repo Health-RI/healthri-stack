@@ -179,10 +179,16 @@ describe('FilterRow', () => {
     await Promise.resolve();
     fixture.detectChanges();
 
-    const datalistOptions = Array.from(
-      fixture.nativeElement.querySelectorAll('datalist option'),
-    ) as HTMLOptionElement[];
-    expect(datalistOptions.map((option) => option.value)).toEqual(['Existing Title']);
+    // The list itself only opens once the value input is focused - the fetch above already ran
+    // in the background so it's ready by then, which is the whole point of this test.
+    const valueInput = fixture.nativeElement.querySelector('.filter-row__value') as HTMLInputElement;
+    valueInput.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    const suggestions = Array.from(
+      fixture.nativeElement.querySelectorAll('.filter-row__suggestions li'),
+    ) as HTMLLIElement[];
+    expect(suggestions.map((item) => item.textContent?.trim())).toEqual(['Existing Title']);
   });
 
   it('does not request suggestions when the newly selected field is not suggestible', async () => {
@@ -230,9 +236,42 @@ describe('FilterRow', () => {
     );
     fixture.detectChanges();
 
-    const datalistOptions = Array.from(
-      fixture.nativeElement.querySelectorAll('datalist option'),
-    ) as HTMLOptionElement[];
-    expect(datalistOptions.map((option) => option.value)).toEqual(['Annual report']);
+    const suggestions = Array.from(
+      fixture.nativeElement.querySelectorAll('.filter-row__suggestions li'),
+    ) as HTMLLIElement[];
+    expect(suggestions.map((item) => item.textContent?.trim())).toEqual(['Annual report']);
+  });
+
+  it('fills the value and closes the list when a suggestion is clicked', async () => {
+    const fixture = setup(
+      { ...createEmptyFilterRow(), fieldPath: 'urn:dct:title', operator: FilterOperator.Contains },
+      [titleField, activeField, createdField],
+      [resourceFixture],
+    );
+    let emitted: Partial<FilterRowModel> | undefined;
+    fixture.componentInstance.changed.subscribe((patch) => (emitted = patch));
+
+    const input = fixture.nativeElement.querySelector('.filter-row__value') as HTMLInputElement;
+    input.value = 'ann';
+    input.dispatchEvent(new Event('input'));
+
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const request = httpMock.expectOne(
+      (candidate) => candidate.url === searchUrl && candidate.params.get('query')?.includes('ann') === true,
+    );
+    request.flush(
+      JSON.stringify({
+        head: { vars: ['value'] },
+        results: { bindings: [{ value: { type: 'literal', value: 'Annual report' } }] },
+      }),
+    );
+    fixture.detectChanges();
+
+    const suggestion = fixture.nativeElement.querySelector('.filter-row__suggestions li') as HTMLLIElement;
+    suggestion.dispatchEvent(new Event('click'));
+    fixture.detectChanges();
+
+    expect(emitted).toEqual({ value: 'Annual report' });
+    expect(fixture.nativeElement.querySelectorAll('.filter-row__suggestions').length).toBe(0);
   });
 });
