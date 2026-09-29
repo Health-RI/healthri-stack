@@ -1,30 +1,10 @@
-.schema-list__filter {
-  label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  input {
-    padding: 0.5rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-  }
+.schema-list__filter label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.schema-list {
-  width: 100%;
-  border-collapse: collapse;
-
-  th,
-  td {
-    padding: 0.5rem 0.75rem;
-    text-align: left;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  code {
-    display: block;
-    font-size: 0.85rem;
-  }
+.schema-list code {
+  display: block;
+  font-size: 0.85rem;
 }

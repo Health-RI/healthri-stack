@@ -1,14 +1,6 @@
+// The look comes from the theme's `.callout`; only this spot's own spacing is set here.
 .resource-schema-link__upgrade {
-  padding: 0.5rem 0.75rem;
   margin: 0.25rem 0 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-
-  ul {
-    margin: 0.5rem 0 0;
-    padding-left: 1.25rem;
-  }
 }
 
 .resource-schema-link__warning {

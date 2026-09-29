@@ -197,8 +197,17 @@ components['schemas']['Violation']`) — the alias is what every other file impo
 `packages/health-ri-theme` (`@health-ri/theme`) is the shared visual theme both client apps use —
 CSS custom-property tokens (colors, font, radii) plus a few reusable primitives
 (`.btn`/`.btn--primary`/`.btn--outline`, `.banner`/`.banner--danger`/`.banner--success`,
-`.badge`). Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path
-alias), this package ships pure Sass with no runtime logic, so a new consumer wires it up
+`.badge`, `.field`, and the recurring content blocks `.code-block`/`.meta-list`/`.data-table`/
+`.callout`). A page's own `.scss` holds only that page's layout — spacing, grid areas, a column's
+width — and reads tokens; it never re-declares a look the theme or `@health-ri/ui` already
+provides. In particular, never re-set `padding`/`border`/`border-radius` on a control that has
+`uiTextField`/`uiSelect`: a page selector like `.x select` outranks `.field` and silently breaks
+it (it once wiped `.field-select`'s `padding-right`, leaving the dropdown chevron under the
+text). The second time the same look shows up in two pages, move it into the theme (or a `ui`
+component, if it needs its own template) instead of copying it.
+
+Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path alias), this
+package ships pure Sass with no runtime logic, so a new consumer wires it up
 differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`
 to the app's `project.json` `build.options`, then `@use 'health-ri-theme';` in that app's own
 `styles.scss` (see that package's README for the two ways a different party can reskin this —

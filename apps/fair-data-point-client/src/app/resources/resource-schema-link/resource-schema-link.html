@@ -2,11 +2,13 @@
   <a [routerLink]="['/schemas', link().schema_id]">{{ link().label }}</a>
   v{{ link().version }}
   @if (canEdit()) {
-    <button type="button" (click)="unlink.emit(link().schema_id)">Unlink</button>
+    <button uiButton variant="outline" type="button" (click)="unlink.emit(link().schema_id)">
+      Unlink
+    </button>
   }
 
   @if (newerVersionAvailable()) {
-    <div class="resource-schema-link__upgrade">
+    <div class="callout resource-schema-link__upgrade">
       <p>
         Version {{ latestSchema.value()?.version }} of {{ latestSchema.value()?.label }} is now
         available.
@@ -20,7 +22,7 @@
         @if (result.conforms) {
           <p>This resource still conforms to the new version.</p>
           @if (canEdit()) {
-            <button type="button" [disabled]="isUpgrading()" (click)="upgrade()">
+            <button uiButton type="button" [disabled]="isUpgrading()" (click)="upgrade()">
               {{ isUpgrading() ? 'Upgrading…' : 'Upgrade to v' + latestSchema.value()?.version }}
             </button>
           }

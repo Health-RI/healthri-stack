@@ -19,7 +19,6 @@ const ROLE_ADMIN = 'admin';
   selector: 'fdp-resource-detail',
   imports: [RouterLink, DatePipe, ErrorBanner, ResourceSchemaLink, Button, TextField],
   templateUrl: './resource-detail.html',
-  styleUrl: './resource-detail.scss',
 })
 export class ResourceDetail {
   // `schemaId` bound from the `:schemaId` route param when reached via a schema-scoped route,
@@ -93,4 +92,3 @@ export class ResourceDetail {
     this.resourceService.unlinkSchema(this.id(), schemaId).subscribe(() => this.resource.reload());
   }
 }
-
