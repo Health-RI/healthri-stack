@@ -284,10 +284,3 @@ dedicated Playwright config and Nx target (`e2e-visual`).
     their deterministic placeholder.
 - **When bumping `@playwright/test`**, bump the image tag and digest to match, then regenerate all
   baselines once.
-
-## 11. Working from mockups
-
-Ask for the actual mockup image rather than a verbal description. Use an aesthetic-direction aid
-(for example a frontend-design agent plugin) for composition and hierarchy, but express the result
-_through_ the tokens, never around them. Keep a written list of what the mockups show that isn't
-built yet, and update it as items land.

@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { FilterField, FilterRow as FilterRowModel } from '@health-ri/search-builder';
 import { FilterOperator, OPERATOR_LABELS, OPERATORS_BY_WIDGET } from '@health-ri/search-builder';
 import { deriveWidget, type WidgetKind } from '@health-ri/shacl-form';
-import { Dropdown, Select, TextField } from '@health-ri/ui';
+import { Button, Dropdown, Select, TextField } from '@health-ri/ui';
 import { Subject, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { SearchBuilderService } from '../search-builder.service';
 
@@ -21,7 +21,7 @@ const SUGGESTIBLE_WIDGETS: ReadonlySet<WidgetKind> = new Set(['text', 'textarea'
  */
 @Component({
   selector: 'fdp-filter-row',
-  imports: [Select, TextField, Dropdown],
+  imports: [Button, Select, TextField, Dropdown],
   templateUrl: './filter-row.html',
   styleUrl: './filter-row.scss',
 })
@@ -52,7 +52,9 @@ export class FilterRow {
     return widget === null ? [] : OPERATORS_BY_WIDGET[widget];
   });
 
-  protected readonly enumOptions = computed(() => this.selectedField()?.representativeShape.in ?? []);
+  protected readonly enumOptions = computed(
+    () => this.selectedField()?.representativeShape.in ?? [],
+  );
   protected readonly isBetween = computed(() => this.row().operator === FilterOperator.Between);
 
   protected readonly suggestionsEligible = computed(() => this.isSuggestible(this.widget()));
@@ -64,7 +66,9 @@ export class FilterRow {
       distinctUntilChanged(),
       switchMap((prefix) => {
         const field = this.selectedField();
-        return field === null ? of([]) : this.searchBuilderService.suggestValues(field.path, prefix);
+        return field === null
+          ? of([])
+          : this.searchBuilderService.suggestValues(field.path, prefix);
       }),
     ),
     { initialValue: [] as string[] },
@@ -78,7 +82,10 @@ export class FilterRow {
     // Seeds the suggestion list with an unfiltered fetch right away, rather than only once the
     // user starts typing - the value input is empty at this point (reset above), so this asks
     // for the same "no prefix" suggestions typing a first keystroke would.
-    const field = fieldPath === null ? null : (this.fields().find((candidate) => candidate.path === fieldPath) ?? null);
+    const field =
+      fieldPath === null
+        ? null
+        : (this.fields().find((candidate) => candidate.path === fieldPath) ?? null);
     if (field !== null && this.isSuggestible(deriveWidget(field.representativeShape))) {
       this.suggestionRequests.next('');
     }

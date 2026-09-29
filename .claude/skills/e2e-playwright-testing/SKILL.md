@@ -110,3 +110,67 @@ to re-verify something a unit test, a type check, or reading the code already co
 don't wander around the UI exploring — navigate directly to the one page/state that matters,
 take the minimum number of snapshots needed to confirm the behavior, and close the session
 instead of leaving it open "just in case" for a follow-up check.
+
+**Keep `@playwright/mcp` on the same Playwright build as `@playwright/test`.** The `.mcp.json`
+pin (`@playwright/mcp@0.0.80`) and `package.json`'s `@playwright/test` (1.63.0) must download the
+same Chromium, or the MCP server and the test runner each want a different browser. MCP releases
+don't track stable Playwright versions one-to-one, so compare the Chromium revision rather than
+the version string: `@playwright/mcp@<version>`'s `dependencies.playwright` (`npm view`) names a
+`playwright-core` whose `browsers.json` must list the same `chromium` revision as the installed
+`@playwright/test`'s. Bump both together.
+
+**In a cloud or root container** that can't download browsers, point the MCP server at a
+preinstalled Chromium and disable its sandbox (Chromium refuses to run as root with one) through
+environment variables, not the committed config: `PLAYWRIGHT_MCP_EXECUTABLE_PATH=<chromium>` and
+`PLAYWRIGHT_MCP_SANDBOX=false`. Its output (`/.playwright-mcp`) is gitignored; screenshots and
+snapshots never get committed. When checking a control's focus state, wait ~0.2s after focusing:
+`.btn` transitions its background.
+
+For a visual change, check it at 1280×900 in both palettes (`colorScheme: 'dark'`, or set
+`document.documentElement.dataset.theme = 'dark'`), and read computed values with
+`getComputedStyle(...)` instead of eyeballing a font size, token or contrast pair.
+
+## Screenshot regression suite
+
+`apps/fair-data-point-client/visual/` holds full-page screenshot tests of key signed-in pages
+(schemas, resources, search) in both palettes, against committed baselines in
+`visual/__screenshots__/` (`<page>-<light|dark>.png`). Its own config,
+`playwright.visual.config.mts`, is separate from the e2e config and never picked up by `nx e2e`.
+Run it with `pnpm nx e2e-visual fair-data-point-client`, **only inside the pinned Playwright
+image**: baselines are only comparable from the exact same browser build and fonts, so running it
+on a laptop or bare runner produces font-rendering diffs, not real ones.
+
+It needs nothing but the Angular dev server. `visual/support/fake-backend.ts` answers everything
+else with `page.route`:
+
+- **Keycloak.** keycloak-js 26 keeps no session in storage, so there's nothing to seed; the fake
+  plays the realm instead. It answers the 3rd-party-cookie check `unsupported` (which turns off
+  both of keycloak-js's iframes), redirects the `prompt=none` auth request straight back with a
+  `code`, and returns unsigned JWTs from the token endpoint with fixed `iat`/`exp` and the `nonce`
+  the auth request sent (keycloak-js checks it; it never checks signatures).
+- **The API** (`:8081`): fixed fixture JSON per `GET` path. Any request it doesn't recognize is
+  recorded and fails the test, so a page can't silently render an error state into a baseline.
+- **Google Fonts** is blocked, so baselines use the theme's fallback font stack and the suite is
+  fully hermetic.
+
+The config also pins `timezoneId: 'UTC'` and `locale: 'en-US'` (dates go through Angular's date
+pipe), and each test moves the mouse away and waits for images before its screenshot. Adding a
+page: give its `GET` endpoints fixtures in the fake, add it to `PAGES` in `visual/pages.spec.ts`,
+and generate its baselines.
+
+A deliberate visual change regenerates its baselines **in that image**, committed with the change
+so the PR diff shows before and after. From the workspace root, with the dev server already
+running on the host (`pnpm nx serve fair-data-point-client`; `--network host` lets the container
+reach it):
+
+```sh
+docker run --rm --network host -v "$PWD:/work" -w /work \
+  mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27 \
+  node node_modules/@playwright/test/cli.js test \
+  --config apps/fair-data-point-client/playwright.visual.config.mts --update-snapshots
+```
+
+Look at every changed baseline before committing: an unexpected change on a page the PR didn't
+touch is exactly what the suite exists to catch. When bumping `@playwright/test`, bump the image
+tag and digest here (and wherever CI runs the suite) to match, then regenerate every baseline
+once.

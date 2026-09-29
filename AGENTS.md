@@ -304,6 +304,7 @@ E2E tests (Playwright, against the real stack — see the `e2e-playwright-testin
 pnpm exec playwright install --with-deps chromium   # one-time local setup
 docker compose up -d                                  # only prerequisite; Playwright starts the rest
 pnpm nx e2e fair-data-point-client                    # or: catalog-client
+pnpm nx e2e-visual fair-data-point-client             # screenshot regression; only inside the pinned Playwright image
 ```
 
 A Playwright MCP server is also configured (`.mcp.json`) so an agent that supports MCP can

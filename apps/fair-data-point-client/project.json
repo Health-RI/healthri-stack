@@ -100,6 +100,14 @@
         "cwd": "{workspaceRoot}"
       }
     },
-    "stylelint": {}
+    "stylelint": {},
+    "e2e-visual": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "playwright test --config playwright.visual.config.mts",
+        "cwd": "apps/fair-data-point-client"
+      },
+      "cache": false
+    }
   }
 }

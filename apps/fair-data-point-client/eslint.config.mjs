@@ -14,10 +14,10 @@ export default [
   // consistently under both targets with a `**/`-anchored pattern, not a path relative to just
   // one of the two cwds.
   { ignores: ['**/src/app/core/api-types.ts'] },
-  // Scoped to e2e/ only — its `files` glob is otherwise unset and would
-  // wrongly apply Playwright's rules (e.g. no-standalone-expect) to the
-  // Jest unit-test specs under src/ too.
-  { ...playwright.configs['flat/recommended'], files: ['e2e/**/*.ts'] },
+  // Scoped to the Playwright suites (e2e/, and the visual/ screenshot suite) only — its `files`
+  // glob is otherwise unset and would wrongly apply Playwright's rules (e.g.
+  // no-standalone-expect) to the Jest unit-test specs under src/ too.
+  { ...playwright.configs['flat/recommended'], files: ['e2e/**/*.ts', 'visual/**/*.ts'] },
   ...nx.configs['flat/angular'],
   ...nx.configs['flat/angular-template'],
   ...baseConfig,
