@@ -1,0 +1,13 @@
+// The workspace's shared layout breakpoint(s), as Sass variables - custom properties can't be
+// used inside a media query, so this is the one kind of shared value that has to be Sass.
+// Consumed per component with `@use 'breakpoints';` (resolved through the same
+// `stylePreprocessorOptions.includePaths` entry as the theme itself), not `@forward`ed from
+// `health-ri-theme.scss`: this module emits no CSS, and a component `@use`ing the whole theme
+// would duplicate every global rule into its own stylesheet.
+//
+// In rem, so a breakpoint moves with the user's browser font-size setting: in a media query
+// `rem` always means the browser's initial font size, so 60rem is 960px by default. Add a new
+// step here only when a layout genuinely needs one; don't hardcode a one-off width in a page.
+
+// Wide enough for a main column plus a sidebar (e.g. resource-editor's validation sidebar).
+$wide: 60rem;

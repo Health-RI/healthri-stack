@@ -216,6 +216,16 @@ rather than added as a one-off token. If a design genuinely needs a value the to
 token (named for its role, not its hue) instead of silencing stylelint; the one standing
 exemption is `schema-shape-diagram.scss`, whose SVG `<text>` sizes are in viewBox units.
 
+Units: never set a root `font-size` (no `html { font-size: 62.5% }`), so `1rem` stays the
+browser's 16px or whatever the user chose. Use `rem` for type, spacing, radii and layout widths,
+and `px` only for fine details that shouldn't grow with text (borders, shadow offsets). Form
+controls don't inherit `font-family`/`font-size` from the page, so a class that styles a native
+control must set both: `.field` already does, so a `uiTextField`/`uiSelect` control needs
+nothing extra, but a bare `<button>` styled by hand needs `font-family: inherit` (or
+`font: inherit`) too. Media queries use the shared breakpoint from the theme's no-output
+`_breakpoints.scss` (`@use 'breakpoints';` then `@media (width >= breakpoints.$wide)`), never a
+one-off width.
+
 Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path alias), this
 package ships pure Sass with no runtime logic, so a new consumer wires it up
 differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`
