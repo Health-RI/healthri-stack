@@ -270,6 +270,7 @@ pnpm nx serve <project>               # dev server (Angular) / cargo run (Rust)
 pnpm nx test <project>
 pnpm nx lint <project>                 # eslint (Angular) / cargo clippy -D warnings (Rust)
 pnpm nx stylelint <project>            # SCSS: design-token rules (see the angular-keycloak-app skill)
+pnpm nx storybook ui                   # @health-ri/ui component workbench on :4400 (build-storybook for static)
 pnpm nx run-many -t build,test,lint    # all projects
 pnpm nx affected -t build,test,lint    # only what changed vs. main
 pnpm nx show projects                  # list all projects

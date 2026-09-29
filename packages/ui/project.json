@@ -17,6 +17,43 @@
     "lint": {
       "executor": "@nx/eslint:lint"
     },
-    "stylelint": {}
+    "stylelint": {},
+    "storybook": {
+      "executor": "@storybook/angular:start-storybook",
+      "options": {
+        "port": 4400,
+        "configDir": "packages/ui/.storybook",
+        "browserTarget": "ui:build-storybook",
+        "compodoc": false,
+        "styles": ["packages/ui/.storybook/preview.scss"],
+        "stylePreprocessorOptions": {
+          "includePaths": ["packages/health-ri-theme/src"]
+        }
+      },
+      "configurations": {
+        "ci": {
+          "quiet": true
+        }
+      }
+    },
+    "build-storybook": {
+      "executor": "@storybook/angular:build-storybook",
+      "outputs": ["{options.outputDir}"],
+      "options": {
+        "outputDir": "dist/storybook/ui",
+        "configDir": "packages/ui/.storybook",
+        "browserTarget": "ui:build-storybook",
+        "compodoc": false,
+        "styles": ["packages/ui/.storybook/preview.scss"],
+        "stylePreprocessorOptions": {
+          "includePaths": ["packages/health-ri-theme/src"]
+        }
+      },
+      "configurations": {
+        "ci": {
+          "quiet": true
+        }
+      }
+    }
   }
 }

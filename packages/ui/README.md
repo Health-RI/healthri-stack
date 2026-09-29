@@ -46,6 +46,28 @@ import { Button, TextField } from '@health-ri/ui';
 <input uiTextField type="text" [value]="label()" (input)="onLabelInput($event)" />
 ```
 
+## Storybook
+
+Every primitive has a story next to it (`*.stories.ts`), loading `@health-ri/theme` exactly as
+the apps do (`.storybook/preview.scss`, plus the Lato font in `.storybook/preview-head.html`).
+The toolbar's **Theme** switch previews the OS default, or forces light or dark by setting
+`data-theme` on `<html>`, the same override the theme supports.
+
+```
+pnpm nx storybook ui          # workbench on http://localhost:4400
+pnpm nx build-storybook ui    # static build into dist/storybook/ui
+```
+
+A new primitive or variant gets a story in the same change, including an "all states" story
+showing every variant and state (disabled, empty, multiple) together; that's how a missing state
+gets noticed (it's how `.field` turned out to have no disabled style). `build-storybook`
+compiling every story is the check that none is broken; Storybook's portable-stories API
+(`composeStories`) doesn't cover Angular, so there's no per-story unit test.
+
+Storybook's Angular framework still builds with webpack, so `@angular-devkit/build-angular` is a
+dev dependency alongside the apps' esbuild `@angular/build`. Keep both on the same Angular
+version.
+
 ## Running unit tests
 
 Run `nx test ui` to execute the unit tests.

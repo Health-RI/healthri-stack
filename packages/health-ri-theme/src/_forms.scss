@@ -22,6 +22,13 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm);
+
+  // Same disabled treatment as `.btn`, so a disabled control reads as unavailable rather than
+  // looking exactly like an editable one.
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }
 
 // A checkbox's native rendering follows the page's `color-scheme` on its own; this only swaps
