@@ -9,11 +9,7 @@
     }
     @if (hiddenCount() > 0) {
       <li>
-        <button
-          type="button"
-          class="target-class-pills__toggle"
-          (click)="toggleExpanded()"
-        >
+        <button type="button" class="target-class-pills__toggle" (click)="toggleExpanded()">
           @if (expanded()) {
             Show fewer
           } @else {
