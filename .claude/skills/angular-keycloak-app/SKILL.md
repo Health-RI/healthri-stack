@@ -204,7 +204,12 @@ provides. In particular, never re-set `padding`/`border`/`border-radius` on a co
 `uiTextField`/`uiSelect`: a page selector like `.x select` outranks `.field` and silently breaks
 it (it once wiped `.field-select`'s `padding-right`, leaving the dropdown chevron under the
 text). The second time the same look shows up in two pages, move it into the theme (or a `ui`
-component, if it needs its own template) instead of copying it.
+component, if it needs its own template) instead of copying it. When two views of the same thing share a
+look that's specific to them rather than theme-wide (e.g. `schema-editor` and
+`schema-draft-editor`'s identical field layout), put it in one Sass partial next to them
+(`schemas/_schema-form.scss`) that both components `@use`; Angular scopes a copy into each. A
+component with no styles of its own has no `.scss` and no `styleUrl` at all, rather than an
+empty or comment-only file.
 
 Pages and components read only the theme's `var(--…)` tokens — never a hex/`rgb()` color, a
 literal `font-size`, or `monospace` by name — and `stylelint.config.mjs` (the `stylelint` Nx

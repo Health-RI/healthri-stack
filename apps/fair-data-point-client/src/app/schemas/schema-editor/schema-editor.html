@@ -11,12 +11,12 @@
     <fdp-error-banner [message]="message" />
   }
 
-  <label class="schema-editor__field">
+  <label class="schema-form__field">
     Label
     <input uiTextField type="text" [value]="label()" (input)="onLabelInput($event)" />
   </label>
 
-  <label class="schema-editor__field schema-editor__field--checkbox">
+  <label class="schema-form__field schema-form__field--checkbox">
     <input
       uiCheckbox
       type="checkbox"
@@ -26,7 +26,7 @@
     Abstract schema
   </label>
 
-  <label class="schema-editor__field">
+  <label class="schema-form__field">
     Extends
     <select uiSelect multiple (change)="onExtendSchemaIdsChange($event)">
       @for (schema of availableSchemas; track schema.id) {
@@ -35,7 +35,7 @@
     </select>
   </label>
 
-  <div class="schema-editor__field">
+  <div class="schema-form__field">
     <fdp-shacl-document-field [(value)]="shaclDocument" />
   </div>
 
