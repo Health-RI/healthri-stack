@@ -13,10 +13,13 @@
     </button>
     , or paste the Turtle text below.
   </p>
+  <!-- Visually hidden (the theme's .visually-hidden), not `display: none`: it stays reachable by
+       direct Tab focus and by screen readers, with openFilePicker() as the pointer route to it. -->
   <input
     #fileInput
     type="file"
-    class="shacl-document-field__file-input"
+    class="visually-hidden"
+    aria-label="Choose a SHACL .ttl file"
     accept=".ttl,.turtle,text/turtle,text/plain"
     (change)="onFileInputChange($event)"
   />

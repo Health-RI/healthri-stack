@@ -12,6 +12,16 @@
     border-color 0.15s ease-in-out,
     background 0.15s ease-in-out;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  // The file input itself is visually hidden (see the template), so when keyboard focus lands on
+  // it, the drop zone around it shows the focus ring instead - otherwise focus would be invisible.
+  &:has(> input[type='file']:focus-visible) {
+    box-shadow: var(--shadow-focus);
+  }
+
   &--active {
     border-color: var(--color-link);
     background: var(--color-surface-muted);
@@ -33,20 +43,6 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
-}
-
-// Not `display: none` - a visually-hidden-but-focusable file input keeps it keyboard/screen
-// reader reachable, matching how `openFilePicker()` is only one way to reach it (the other being
-// direct Tab focus), rather than making it exclusively mouse-driven via the button above.
-.shacl-document-field__file-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  border: 0;
-  clip-path: inset(50%);
-  overflow: hidden;
-  white-space: nowrap;
 }
 
 .shacl-document-field__turtle {

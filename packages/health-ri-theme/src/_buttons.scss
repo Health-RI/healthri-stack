@@ -21,6 +21,10 @@
     background-color 0.15s ease,
     color 0.15s ease;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   &:disabled {
     cursor: not-allowed;
     opacity: 0.6;
