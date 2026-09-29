@@ -226,6 +226,18 @@ nothing extra, but a bare `<button>` styled by hand needs `font-family: inherit`
 `_breakpoints.scss` (`@use 'breakpoints';` then `@media (width >= breakpoints.$wide)`), never a
 one-off width.
 
+Accessibility (WCAG AA), measured rather than eyeballed — compute the actual token pair's
+contrast before adding or changing a color: 4.5:1 for body text, 3:1 for large text and for UI
+boundaries. `--color-highlight` (amber) is 1.89:1 on white, so it is never text on a light
+surface, only a fill or boundary (it's fine on the navy header). A form control's edge uses
+`--color-border-control` (3:1+), never the decorative `--color-border` (1.43:1). Focus comes from
+the theme's global `:focus-visible` double ring (`--shadow-focus`); don't remove or restyle it
+per component, and when a focusable element is visually hidden, draw the ring on its visible
+container instead (see `shacl-document-field.scss`). Every transition gets a
+`@media (prefers-reduced-motion: reduce)` opt-out next to it. Every control has a real label; one
+the design shows no visible label for gets a `<label class="visually-hidden">` (or an
+`aria-label`), never just a placeholder.
+
 Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path alias), this
 package ships pure Sass with no runtime logic, so a new consumer wires it up
 differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`

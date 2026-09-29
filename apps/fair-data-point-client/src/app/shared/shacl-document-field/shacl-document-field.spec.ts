@@ -54,9 +54,7 @@ describe('ShaclDocumentField', () => {
     const file = new File(['@prefix ex: <http://example.com/> .'], 'shape.ttl', {
       type: 'text/turtle',
     });
-    const input: HTMLInputElement = fixture.nativeElement.querySelector(
-      '.shacl-document-field__file-input',
-    );
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type="file"]');
     Object.defineProperty(input, 'files', { value: fileList(file), configurable: true });
     input.dispatchEvent(new Event('change'));
 

@@ -23,8 +23,10 @@
   <fdp-search-builder />
 } @else {
   <div class="search-page__form">
+    <label for="search-page-query" class="visually-hidden">SPARQL query</label>
     <textarea
       uiTextField
+      id="search-page-query"
       class="search-page__query"
       rows="10"
       [value]="queryText()"

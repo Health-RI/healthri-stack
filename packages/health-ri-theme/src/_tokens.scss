@@ -19,7 +19,14 @@
   --color-surface: #fff;
   --color-surface-muted: #f2f7ff;
   --color-surface-alt: #eee;
+
+  // Decorative rules and frames (table rows, code blocks, callouts) - no contrast requirement.
   --color-border: #d8d8d8;
+
+  // A form control's own edge, which WCAG 1.4.11 requires at 3:1 against whatever it sits on:
+  // measured 3.69 on --color-surface, 3.43 on --color-surface-muted, 3.18 on --color-surface-alt.
+  // (--color-border above is only 1.43 on white, so it can't double as a control edge.)
+  --color-border-control: #858585;
 
   // Text
   --color-text: #1a1a1a;
@@ -61,4 +68,10 @@
 
   // Elevation - a floating surface (a suggestion popup) above the page.
   --shadow-popover: 0 4px 12px rgb(0 0 0 / 15%);
+
+  // Keyboard focus: a double ring, an inner --color-surface ring inside an outer --color-text
+  // one, so at least one of them keeps well over 3:1 against any background this theme puts a
+  // control on - the dark outer ring on light surfaces (17.4:1 on white), the light inner ring
+  // on the navy header (16.9:1 on --color-primary). A single ring in any one color can't do both.
+  --shadow-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text);
 }
