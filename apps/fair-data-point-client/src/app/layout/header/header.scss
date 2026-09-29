@@ -12,7 +12,8 @@
     align-items: center;
     gap: 0.6rem;
     font-weight: var(--font-weight-bold);
-    font-size: 1.1rem;
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-lg);
     text-decoration: none;
     color: var(--color-text-on-primary);
   }
@@ -57,7 +58,7 @@
 
     &:hover:not(:disabled),
     &:focus-visible:not(:disabled) {
-      background: rgba(255, 255, 255, 0.12);
+      background: color-mix(in srgb, var(--color-text-on-primary) 12%, transparent);
     }
   }
 }

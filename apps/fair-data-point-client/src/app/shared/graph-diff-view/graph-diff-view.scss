@@ -5,8 +5,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: monospace;
-  font-size: 0.85rem;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
 }
 
 .graph-diff-view__line {

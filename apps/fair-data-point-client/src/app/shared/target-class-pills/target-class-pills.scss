@@ -13,7 +13,8 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface-alt);
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
   white-space: nowrap;
 }
 
@@ -24,7 +25,8 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-link);
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
   cursor: pointer;
 
   &:hover {

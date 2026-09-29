@@ -19,7 +19,8 @@
 .shacl-document-field__hint {
   margin: 0 0 0.5rem;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
 }
 
 .shacl-document-field__browse {
@@ -41,7 +42,7 @@
   height: 1px;
   padding: 0;
   border: 0;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
 }
@@ -49,13 +50,15 @@
 .shacl-document-field__turtle {
   box-sizing: border-box;
   width: 100%;
-  font-family: monospace;
-  font-size: 0.9rem;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
   resize: vertical;
 }
 
 .shacl-document-field__error {
   margin: 0.5rem 0 0;
   color: var(--color-danger-text);
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
 }

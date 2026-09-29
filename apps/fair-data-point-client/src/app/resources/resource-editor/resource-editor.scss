@@ -3,15 +3,17 @@
   width: 100%;
   max-width: 60rem;
   margin-bottom: 0.75rem;
-  font-family: monospace;
-  font-size: 0.9rem;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
   resize: vertical;
 }
 
 .resource-editor__validation-node {
   color: var(--color-danger-text);
   opacity: 0.8;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
 }
 
 .resource-editor__layout {
@@ -20,7 +22,7 @@
   align-items: start;
   gap: 1.5rem;
 
-  @media (min-width: 60rem) {
+  @media (width >= 60rem) {
     grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
   }
 }
@@ -36,7 +38,7 @@
   background: var(--color-danger-bg);
   color: var(--color-danger-text);
 
-  @media (min-width: 60rem) {
+  @media (width >= 60rem) {
     position: sticky;
     top: 1rem;
   }
@@ -44,7 +46,8 @@
   h2 {
     margin: 0 0 0.5rem;
     color: inherit;
-    font-size: 1rem;
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-md);
   }
 
   ul {
@@ -84,6 +87,6 @@
 
   &:hover,
   &:focus-visible {
-    background: rgba(211, 51, 51, 0.12);
+    background: color-mix(in srgb, var(--color-danger-border) 12%, transparent);
   }
 }
