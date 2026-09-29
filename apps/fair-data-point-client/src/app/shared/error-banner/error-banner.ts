@@ -8,7 +8,6 @@ import { Component, input } from '@angular/core';
   selector: 'fdp-error-banner',
   imports: [],
   templateUrl: './error-banner.html',
-  styleUrl: './error-banner.scss',
 })
 export class ErrorBanner {
   readonly message = input.required<string>();

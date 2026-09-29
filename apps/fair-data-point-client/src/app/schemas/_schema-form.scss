@@ -1,0 +1,28 @@
+// Field layout shared by the two views of the same schema form: `schema-editor` (create a new
+// schema) and `schema-draft-editor` (edit a family's draft). The pages differ in what they load
+// and where they link, but their fields are laid out identically, so both `@use` this one
+// partial rather than keeping two copies in sync; Angular scopes a copy into each component.
+
+.schema-form__field {
+  display: block;
+  max-width: 60rem;
+  margin-bottom: 0.75rem;
+
+  input[type='text'],
+  select,
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+  }
+}
+
+.schema-form__field--checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input[type='checkbox'] {
+    margin: 0;
+  }
+}
