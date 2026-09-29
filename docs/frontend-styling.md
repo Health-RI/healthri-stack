@@ -125,8 +125,6 @@ comment inside a rule block, so expect that to flag hand-written SCSS the first 
   breakpoints and reuse them everywhere.
 - **Form controls don't inherit `font-size`.** `<button>`, `<input>` and `<textarea>` get the
   browser's own ~13px. Every control-styling class must set `font-size` explicitly.
-- **Headings step down one size on phones** (below the main breakpoint), defined once in the
-  base styles, so pages don't re-set heading sizes.
 
 ## 4. Accessibility is part of the design
 
@@ -168,13 +166,7 @@ Keep a `[data-theme='dark']` block in the tokens file from day one, with at leas
 never touching component SCSS. Decide the switching mechanism (attribute toggle,
 `prefers-color-scheme`, a persisted preference) explicitly, because it's a product decision.
 
-## 6. Phone first, always checked at two widths
-
-Check every visual change at a phone width (390×844) **and** a desktop width (1280×900). This
-matters most if the web app is also wrapped as a native app. Reuse the existing breakpoint rather
-than adding a one-off width.
-
-## 7. Styling an embedded non-Angular widget
+## 6. Styling an embedded non-Angular widget
 
 When the page embeds a React (or other) component as a custom element:
 
@@ -198,16 +190,11 @@ can't read `var(--…)`. Resolve the token at runtime with
 `getComputedStyle(document.documentElement).getPropertyValue('--color-…')`, so they still follow
 the theme.
 
-## 8. Page-level patterns that paid off
+## 7. Page-level patterns that paid off
 
-- **Frame previews as the end user sees them.** For an "emulator" or preview of a mobile
-  experience, a phone-shaped frame component around the real content, at a real phone width, reads
-  far better than the content floating in a desktop page.
-  - Make any behavior the frame needs (e.g. a chat list filling the frame's height, with its input
-    bar docked at the bottom) an opt-in input, so the real page keeps its own layout.
 - **Share styles between two views of the same thing** (a full page and a sidebar panel) with one
   Sass partial `@use`d by both components. Angular scopes a copy to each.
-- **Size variants with a custom property**, e.g. `--device-height` or `--map-height` set by the
+- **Size variants with a custom property**, e.g. `--map-height` set by the
   host, instead of variant classes.
 - **Give an "alternative input" a single source of truth.** When a visual picker (such as a map)
   sits next to text inputs for the same value, both read and write one signal in the store. The
@@ -217,7 +204,7 @@ the theme.
   touch the network. Load its script lazily, only on the page that needs it, and give a rejected
   key and a failed load their own messages.
 
-## 9. Storybook as the component workbench
+## 8. Storybook as the component workbench
 
 - **Stories live next to each component** and load the theme exactly as the app does (a
   `preview.scss` plus the same `stylePreprocessorOptions.includePaths`).
@@ -237,13 +224,13 @@ the theme.
   `play` function, so an interaction story is a real test and new stories are picked up
   automatically.
 
-## 10. Look at it: verify in a real browser
+## 9. Look at it: verify in a real browser
 
 SCSS diffs don't show whether something looks right. Configure the Playwright MCP server
 (`@playwright/mcp`) so an agent (or you) can drive a real headless browser:
 
 1. Serve the app.
-2. Resize to 1280×900, navigate, and take a full-page screenshot. Repeat at 390×844.
+2. Resize to 1280×900, navigate, and take a full-page screenshot.
 3. For dark mode, run `document.documentElement.dataset.theme = 'dark'`, then screenshot again.
 4. To check a computed value (a font size, a resolved token, a contrast pair), evaluate
    `getComputedStyle(...)` instead of eyeballing it.
@@ -262,9 +249,9 @@ Setup notes:
 - **Wait out transitions**: if a control transitions `box-shadow`, wait ~0.2s before
   screenshotting its focus state.
 
-## 11. Screenshot regression tests
+## 10. Screenshot regression tests
 
-Commit baseline screenshots of key pages at both widths, and compare against them in CI with a
+Commit baseline screenshots of key pages, and compare against them in CI with a
 dedicated Playwright config and Nx target (`e2e-visual`).
 
 - **Baselines are only comparable from the exact same browser build and fonts.** Run the suite
@@ -298,7 +285,7 @@ dedicated Playwright config and Nx target (`e2e-visual`).
 - **When bumping `@playwright/test`**, bump the image tag and digest to match, then regenerate all
   baselines once.
 
-## 12. Working from mockups
+## 11. Working from mockups
 
 Ask for the actual mockup image rather than a verbal description. Use an aesthetic-direction aid
 (for example a frontend-design agent plugin) for composition and hierarchy, but express the result
