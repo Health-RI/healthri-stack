@@ -64,6 +64,14 @@
           "codeCoverage": true
         }
       }
+    },
+    "stylelint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["{projectRoot}/**/*.scss", "{workspaceRoot}/stylelint.config.mjs"],
+      "options": {
+        "command": "stylelint \"{projectRoot}/**/*.scss\" --allow-empty-input"
+      }
     }
   },
   "generators": {

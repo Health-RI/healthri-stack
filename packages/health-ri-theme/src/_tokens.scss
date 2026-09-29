@@ -16,15 +16,15 @@
   --color-highlight: #f8af00;
 
   // Neutral surfaces
-  --color-surface: #ffffff;
+  --color-surface: #fff;
   --color-surface-muted: #f2f7ff;
-  --color-surface-alt: #eeeeee;
+  --color-surface-alt: #eee;
   --color-border: #d8d8d8;
 
   // Text
   --color-text: #1a1a1a;
   --color-text-muted: #4a4a4a;
-  --color-text-on-primary: #ffffff;
+  --color-text-on-primary: #fff;
 
   // Semantic - conformant/non-conformant states (validation reports, form feedback, etc.)
   --color-danger-bg: #fdecea;
@@ -36,12 +36,27 @@
 
   // Typography - a real fallback stack, so the app never looks broken before (or without) the
   // Lato web font loading - see each app's index.html for the actual font <link>.
-  --font-family-base:
-    'Lato', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-family-base: 'Lato', 'Helvetica Neue', helvetica, arial, sans-serif;
+  --font-family-mono: monospace;
   --font-weight-bold: 700;
+
+  // Type scale. Components set `font-size` only from these (stylelint enforces it), and always
+  // pair it with the same step's unitless `line-height`, whose ratio is tuned per step: small
+  // text needs relatively more leading to stay readable, larger text less.
+  --font-size-xs: 0.75rem;
+  --line-height-xs: 1.5;
+  --font-size-sm: 0.875rem;
+  --line-height-sm: 1.45;
+  --font-size-md: 1rem;
+  --line-height-md: 1.5;
+  --font-size-lg: 1.125rem;
+  --line-height-lg: 1.4;
 
   // Shape
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-pill: 999px;
+
+  // Elevation - a floating surface (a suggestion popup) above the page.
+  --shadow-popover: 0 4px 12px rgb(0 0 0 / 15%);
 }

@@ -20,15 +20,17 @@
 .search-page__query {
   width: 100%;
   max-width: 60rem;
-  font-family: monospace;
-  font-size: 0.9rem;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
   resize: vertical;
 }
 
 .search-page__results {
   th,
   td {
-    font-family: monospace;
-    font-size: 0.85rem;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
   }
 }

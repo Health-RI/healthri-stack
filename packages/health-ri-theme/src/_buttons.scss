@@ -13,7 +13,8 @@
   border-radius: var(--radius-pill);
   font-family: var(--font-family-base);
   font-weight: var(--font-weight-bold);
-  font-size: 0.95rem;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
   text-decoration: none;
   cursor: pointer;
   transition:

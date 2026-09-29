@@ -7,6 +7,9 @@
 .angular
 target
 
+# Generated and rewritten by pnpm itself on every install
+pnpm-lock.yaml
+
 # Nx-managed AI agent config, resynced by `nx configure-ai-agents` — don't fight its formatting
 /.agents
 /.cursor

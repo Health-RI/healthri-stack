@@ -6,7 +6,7 @@
 
 .property-field__label {
   display: block;
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   margin-bottom: 0.25rem;
 }
 
@@ -34,5 +34,6 @@
   padding-left: 0;
   list-style: none;
   color: var(--color-danger-text);
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
 }

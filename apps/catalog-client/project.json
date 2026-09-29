@@ -102,6 +102,7 @@
         "command": "pnpm exec openapi-typescript apps/catalog-server/openapi.json -o apps/catalog-client/src/app/core/api-types.ts",
         "cwd": "{workspaceRoot}"
       }
-    }
+    },
+    "stylelint": {}
   }
 }

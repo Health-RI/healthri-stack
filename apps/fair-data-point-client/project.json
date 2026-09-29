@@ -99,6 +99,7 @@
         "command": "pnpm exec openapi-typescript apps/fair-data-point-server/openapi.json -o apps/fair-data-point-client/src/app/core/api-types.ts",
         "cwd": "{workspaceRoot}"
       }
-    }
+    },
+    "stylelint": {}
   }
 }

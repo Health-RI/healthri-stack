@@ -24,9 +24,10 @@ env:
 # single task ran. Everything below runs plain Nx locally on the runner, installed with pnpm.
 
 jobs:
-  # Format + lint/test/build/typecheck for every project, JS/TS and Rust together through one
-  # `nx run-many` (each Rust project's targets are Cargo underneath, see its project.json). Needs
-  # no Postgres/Keycloak: no crate uses sqlx's compile-time-checked `query!` macros.
+  # Format + lint/stylelint/test/build/typecheck for every project, JS/TS and Rust together
+  # through one `nx run-many` (each Rust project's targets are Cargo underneath, see its
+  # project.json). Needs no Postgres/Keycloak: no crate uses sqlx's compile-time-checked `query!`
+  # macros.
   checks:
     name: Format, lint, test, build
     runs-on: ubuntu-latest
@@ -59,7 +60,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - run: pnpm nx format:check --base=origin/main
-      - run: pnpm nx run-many -t lint test build typecheck
+      - run: pnpm nx run-many -t lint stylelint test build typecheck
 
   # RustSec advisories + deny.toml's license allowlist. Independent of everything else here, so it
   # gets its own small job instead of waiting on a full build.

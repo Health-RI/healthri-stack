@@ -206,6 +206,16 @@ it (it once wiped `.field-select`'s `padding-right`, leaving the dropdown chevro
 text). The second time the same look shows up in two pages, move it into the theme (or a `ui`
 component, if it needs its own template) instead of copying it.
 
+Pages and components read only the theme's `var(--…)` tokens — never a hex/`rgb()` color, a
+literal `font-size`, or `monospace` by name — and `stylelint.config.mjs` (the `stylelint` Nx
+target, on every project with SCSS, run in CI) enforces the color and font-size parts. Set
+`font-size` only from the type scale (`--font-size-xs`/`-sm`/`-md`/`-lg`) and always pair it with
+the same step's `line-height: var(--line-height-…)`. A translucent tint is mixed at the point of
+use from an existing token (`color-mix(in srgb, var(--color-danger-border) 12%, transparent)`)
+rather than added as a one-off token. If a design genuinely needs a value the tokens lack, add a
+token (named for its role, not its hue) instead of silencing stylelint; the one standing
+exemption is `schema-shape-diagram.scss`, whose SVG `<text>` sizes are in viewBox units.
+
 Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path alias), this
 package ships pure Sass with no runtime logic, so a new consumer wires it up
 differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`
