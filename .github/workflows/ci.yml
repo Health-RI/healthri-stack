@@ -81,6 +81,11 @@ jobs:
 
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+      # Each playwright.config.mts starts its API with `cargo run`, and Playwright gives a
+      # webServer only 60s to come up - far less than a cold compile (RocksDB alone takes
+      # minutes). Building both servers first, in the same dev profile `cargo run` uses, leaves
+      # Playwright only the startup itself.
+      - run: cargo build -p fair-data-point-server -p catalog-server
 
       - run: docker compose up -d --wait postgres
       - run: docker compose up -d keycloak
