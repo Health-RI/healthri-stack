@@ -10,7 +10,9 @@
   }
 
   <h1>Resource</h1>
-  <p class="resource-detail__id"><code>{{ data.id }}</code></p>
+  <p class="resource-detail__id">
+    <code>{{ data.id }}</code>
+  </p>
 
   @if (canEdit()) {
     <p>
@@ -47,9 +49,20 @@
     <p class="resource-detail__link-form">
       <label>
         Link to another schema (id)
-        <input uiTextField type="text" [value]="linkSchemaId()" (input)="onLinkSchemaIdInput($event)" />
+        <input
+          uiTextField
+          type="text"
+          [value]="linkSchemaId()"
+          (input)="onLinkSchemaIdInput($event)"
+        />
       </label>
-      <button uiButton variant="outline" type="button" [disabled]="isLinking()" (click)="linkSchema()">
+      <button
+        uiButton
+        variant="outline"
+        type="button"
+        [disabled]="isLinking()"
+        (click)="linkSchema()"
+      >
         {{ isLinking() ? 'Checking…' : 'Link' }}
       </button>
     </p>
@@ -72,4 +85,3 @@
     <pre class="code-block">{{ rdfDocument.value() }}</pre>
   }
 }
-
