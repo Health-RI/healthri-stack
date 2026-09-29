@@ -15,7 +15,7 @@
         <a [routerLink]="['/schemas', schemaId(), 'versions', 'compare']">Compare versions</a>
       </p>
     }
-    <table class="schema-versions__table">
+    <table class="data-table">
       <thead>
         <tr>
           <th>Version</th>
@@ -60,7 +60,7 @@
     } @else if (compatibility.isLoading()) {
       <p>Checking compatibility…</p>
     } @else if (compatibility.value(); as report) {
-      <div class="schema-versions__compatibility" role="status">
+      <div class="callout" role="status">
         <p>
           {{ report.still_conforming }} of {{ report.total_checked }} existing resources would still
           conform if this draft were released now.

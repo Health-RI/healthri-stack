@@ -2,6 +2,7 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Button } from '@health-ri/ui';
 import { map, of } from 'rxjs';
 import { SchemaService } from '../../schemas/schema.service';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
@@ -18,7 +19,7 @@ import { ResourceService } from '../resource.service';
  */
 @Component({
   selector: 'fdp-resource-schema-link',
-  imports: [RouterLink, ErrorBanner],
+  imports: [RouterLink, Button, ErrorBanner],
   templateUrl: './resource-schema-link.html',
   styleUrl: './resource-schema-link.scss',
 })

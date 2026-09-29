@@ -40,7 +40,7 @@
     </p>
     <details class="search-page__preview">
       <summary>Builder-generated query preview</summary>
-      <pre>{{ searchBuilderService.previewQuery() }}</pre>
+      <pre class="code-block">{{ searchBuilderService.previewQuery() }}</pre>
     </details>
   </div>
 
@@ -54,7 +54,7 @@
         @if (result.bindings.length === 0) {
           <p>No results.</p>
         } @else {
-          <table class="search-page__results">
+          <table class="data-table search-page__results">
             <thead>
               <tr>
                 @for (variable of result.vars; track variable) {
@@ -78,7 +78,7 @@
         <p>Result: {{ result.value }}</p>
       }
       @case ('raw') {
-        <pre class="search-page__raw">{{ result.text }}</pre>
+        <pre class="code-block search-page__raw">{{ result.text }}</pre>
       }
     }
   }

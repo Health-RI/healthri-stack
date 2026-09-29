@@ -10,7 +10,6 @@ import { SchemaService } from '../schema.service';
   selector: 'fdp-schema-detail',
   imports: [RouterLink, DatePipe, ErrorBanner, TargetClassPills],
   templateUrl: './schema-detail.html',
-  styleUrl: './schema-detail.scss',
 })
 export class SchemaDetail {
   // Bound from the `:id` route param via `withComponentInputBinding()` (see app.config.ts) —

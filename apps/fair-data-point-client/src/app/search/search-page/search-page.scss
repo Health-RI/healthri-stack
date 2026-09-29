@@ -17,47 +17,18 @@
   gap: 0.5rem;
 }
 
-.search-page__preview pre {
-  padding: 0.75rem;
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-  font-family: monospace;
-  white-space: pre-wrap;
-}
-
 .search-page__query {
   width: 100%;
   max-width: 60rem;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
   font-family: monospace;
   font-size: 0.9rem;
   resize: vertical;
 }
 
 .search-page__results {
-  width: 100%;
-  border-collapse: collapse;
-
   th,
   td {
-    padding: 0.5rem 0.75rem;
-    text-align: left;
-    border-bottom: 1px solid var(--color-border);
     font-family: monospace;
     font-size: 0.85rem;
   }
-}
-
-.search-page__raw {
-  padding: 1rem;
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-  font-family: monospace;
-  white-space: pre-wrap;
 }

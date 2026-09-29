@@ -12,7 +12,7 @@
     }
   </h1>
 
-  <dl class="schema-detail__meta">
+  <dl class="meta-list">
     <dt>Version</dt>
     <dd>{{ data.version }}</dd>
     <dt>Target classes</dt>
@@ -40,6 +40,6 @@
   } @else {
     <!-- Not "value(); as document" - see resource-detail.html's identical fix for why an
          empty-but-loaded string must not be read as "still loading". -->
-    <pre class="schema-detail__turtle">{{ shaclDocument.value() }}</pre>
+    <pre class="code-block">{{ shaclDocument.value() }}</pre>
   }
 }

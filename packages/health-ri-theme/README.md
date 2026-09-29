@@ -1,8 +1,9 @@
 # health-ri-theme
 
 Health-RI's default visual theme for this workspace's Angular client apps — colors, typography,
-and a handful of reusable UI primitives (buttons, form controls, banners, badges), built so
-another party can adapt it to their own brand without touching any component code.
+and a handful of reusable UI primitives (buttons, form controls, banners, badges, content
+blocks), built so another party can adapt it to their own brand without touching any component
+code.
 
 Health-RI's own colors and typeface here were read directly off <https://www.health-ri.nl> and
 <https://catalogus.healthdata.nl> (real computed styles, not a guess): a deep navy for
@@ -50,7 +51,7 @@ Two ways, depending on how much you want to change:
 
 - **Easiest — override the tokens.** Every color, the font stack, and the corner-radius scale are
   CSS custom properties defined in `src/_tokens.scss`, not Sass variables — so redeclaring them
-  in your own app's stylesheet, *after* `@use 'health-ri-theme';`, overrides them with no Sass
+  in your own app's stylesheet, _after_ `@use 'health-ri-theme';`, overrides them with no Sass
   tooling and no changes to this package at all:
 
   ```scss
@@ -68,7 +69,7 @@ Two ways, depending on how much you want to change:
 
 - **Deeper — fork the package.** For structural changes (different corner-radius language,
   different button padding/shape, a second font), copy this directory to your own package with
-  the same file names (`health-ri-theme.scss` plus the four partials) and point each app's
+  the same file names (`health-ri-theme.scss` plus its partials) and point each app's
   `includePaths` at your copy instead. This package intentionally has no build step and no
   compile-time `@use ... with (...)` configuration — the token-override path above covers the
   common case with less machinery to maintain; forking is the honest answer for anything beyond
@@ -76,12 +77,13 @@ Two ways, depending on how much you want to change:
 
 ## What's here
 
-| File | Contents |
-| --- | --- |
-| `_tokens.scss` | Every adaptable value, as `:root` custom properties. |
-| `_base.scss` | Box-sizing reset, body/heading/link defaults. |
-| `_buttons.scss` | `.btn`, `.btn--primary`, `.btn--outline` — pill-shaped, bold. |
-| `_forms.scss` | `.field` (inputs/selects/textareas), `.field-select` (a themed dropdown arrow, added on top of `.field`), `.field-checkbox` — see `@health-ri/ui`'s `TextField`/`Select`/`Checkbox` directives, which apply these. |
-| `_banners.scss` | `.banner`, `.banner--danger`, `.banner--success`. |
-| `_badges.scss` | `.badge` — small inline status pill (e.g. "latest", "abstract"). |
-| `health-ri-theme.scss` | Public entry point — `@forward`s the above. |
+| File                   | Contents                                                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `_tokens.scss`         | Every adaptable value, as `:root` custom properties.                                                                                                                                                               |
+| `_base.scss`           | Box-sizing reset, body/heading/link defaults.                                                                                                                                                                      |
+| `_buttons.scss`        | `.btn`, `.btn--primary`, `.btn--outline` — pill-shaped, bold.                                                                                                                                                      |
+| `_forms.scss`          | `.field` (inputs/selects/textareas), `.field-select` (a themed dropdown arrow, added on top of `.field`), `.field-checkbox` — see `@health-ri/ui`'s `TextField`/`Select`/`Checkbox` directives, which apply these. |
+| `_banners.scss`        | `.banner`, `.banner--danger`, `.banner--success`.                                                                                                                                                                  |
+| `_badges.scss`         | `.badge` — small inline status pill (e.g. "latest", "abstract").                                                                                                                                                   |
+| `_content.scss`        | Recurring page content: `.code-block` (read-only Turtle/SPARQL output), `.meta-list` (a two-column metadata `<dl>`), `.data-table` (listing tables), `.callout` (a muted, neutral status box).                     |
+| `health-ri-theme.scss` | Public entry point — `@forward`s the above.                                                                                                                                                                        |

@@ -1,0 +1,58 @@
+// Shared looks for recurring page content - previously hand-rolled, near-identically, in each
+// page's own stylesheet (five copies of the Turtle/raw-output block, three of the metadata `<dl>`
+// grid, three of the data table, two of the muted callout box). A page's own `.scss` keeps only
+// its layout (spacing between blocks, a column's width); the look lives here.
+
+// A read-only block of preformatted source (Turtle, a SPARQL response, a generated query).
+.code-block {
+  padding: 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font-family: monospace;
+  white-space: pre-wrap;
+}
+
+// A two-column `<dl>` of label/value metadata pairs (a resource's or schema's id, version, dates).
+.meta-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+
+  dt {
+    font-weight: var(--font-weight-bold);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+// A full-width listing table with a rule under each row.
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+// A muted, neutral box for supplementary status information (a compatibility report, an
+// available-upgrade notice) - the neutral counterpart to `_banners.scss`'s danger/success banners.
+.callout {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+
+  ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+  }
+}
