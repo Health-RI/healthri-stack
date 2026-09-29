@@ -7,8 +7,16 @@
 // actual painted background stays this theme's white `--color-surface`, producing white-on-white
 // text. This is why `@health-ri/ui`'s `TextField`/`Select` directives exist: applying `.field`
 // consistently everywhere, rather than every app/component hand-rolling this fix per input.
+//
+// The font is set explicitly too: form controls don't inherit `font-family` or `font-size` from
+// the page, so without it every input/select/textarea renders in the browser's own ~13px system
+// font next to 16px Lato body text. A component can still override it (a monospace Turtle
+// textarea, say) from its own stylesheet.
 .field {
   padding: 0.4rem 0.5rem;
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
   color-scheme: light;
   color: var(--color-text);
   background-color: var(--color-surface);

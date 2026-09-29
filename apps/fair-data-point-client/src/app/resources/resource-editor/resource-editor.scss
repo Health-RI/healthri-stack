@@ -1,3 +1,5 @@
+@use 'breakpoints';
+
 .resource-editor__turtle {
   display: block;
   width: 100%;
@@ -22,7 +24,7 @@
   align-items: start;
   gap: 1.5rem;
 
-  @media (width >= 60rem) {
+  @media (width >= breakpoints.$wide) {
     grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
   }
 }
@@ -38,7 +40,7 @@
   background: var(--color-danger-bg);
   color: var(--color-danger-text);
 
-  @media (width >= 60rem) {
+  @media (width >= breakpoints.$wide) {
     position: sticky;
     top: 1rem;
   }
