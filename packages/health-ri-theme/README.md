@@ -51,7 +51,7 @@ Two ways, depending on how much you want to change:
 
 - **Easiest — override the tokens.** Every color, the font stack, and the corner-radius scale are
   CSS custom properties defined in `src/_tokens.scss`, not Sass variables — so redeclaring them
-  in your own app's stylesheet, *after* `@use 'health-ri-theme';`, overrides them with no Sass
+  in your own app's stylesheet, _after_ `@use 'health-ri-theme';`, overrides them with no Sass
   tooling and no changes to this package at all:
 
   ```scss
@@ -77,13 +77,13 @@ Two ways, depending on how much you want to change:
 
 ## What's here
 
-| File | Contents |
-| --- | --- |
-| `_tokens.scss` | Every adaptable value, as `:root` custom properties: colors, font stacks, the type scale (`--font-size-*` paired with `--line-height-*`), radii, and shadows. The only file where literal colors and sizes may appear — the workspace's `stylelint` target enforces this for every other SCSS file. |
-| `_base.scss` | Box-sizing reset, body/heading/link defaults. |
-| `_buttons.scss` | `.btn`, `.btn--primary`, `.btn--outline` — pill-shaped, bold. |
-| `_forms.scss` | `.field` (inputs/selects/textareas), `.field-select` (a themed dropdown arrow, added on top of `.field`), `.field-checkbox` — see `@health-ri/ui`'s `TextField`/`Select`/`Checkbox` directives, which apply these. |
-| `_banners.scss` | `.banner`, `.banner--danger`, `.banner--success`. |
-| `_badges.scss` | `.badge` — small inline status pill (e.g. "latest", "abstract"). |
-| `_content.scss` | Recurring page content: `.code-block` (read-only Turtle/SPARQL output), `.meta-list` (a two-column metadata `<dl>`), `.data-table` (listing tables), `.callout` (a muted, neutral status box). |
-| `health-ri-theme.scss` | Public entry point — `@forward`s the above. |
+| File                   | Contents                                                                                                                                                                                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_tokens.scss`         | Every adaptable value, as `:root` custom properties: colors, font stacks, the type scale (`--font-size-*` paired with `--line-height-*`), radii, and shadows. The only file where literal colors and sizes may appear — the workspace's `stylelint` target enforces this for every other SCSS file. |
+| `_base.scss`           | Box-sizing reset, body/heading/link defaults.                                                                                                                                                                                                                                                       |
+| `_buttons.scss`        | `.btn`, `.btn--primary`, `.btn--outline` — pill-shaped, bold.                                                                                                                                                                                                                                       |
+| `_forms.scss`          | `.field` (inputs/selects/textareas), `.field-select` (a themed dropdown arrow, added on top of `.field`), `.field-checkbox` — see `@health-ri/ui`'s `TextField`/`Select`/`Checkbox` directives, which apply these.                                                                                  |
+| `_banners.scss`        | `.banner`, `.banner--danger`, `.banner--success`.                                                                                                                                                                                                                                                   |
+| `_badges.scss`         | `.badge` — small inline status pill (e.g. "latest", "abstract").                                                                                                                                                                                                                                    |
+| `_content.scss`        | Recurring page content: `.code-block` (read-only Turtle/SPARQL output), `.meta-list` (a two-column metadata `<dl>`), `.data-table` (listing tables), `.callout` (a muted, neutral status box).                                                                                                      |
+| `health-ri-theme.scss` | Public entry point — `@forward`s the above.                                                                                                                                                                                                                                                         |

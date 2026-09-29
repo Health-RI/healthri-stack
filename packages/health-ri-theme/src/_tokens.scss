@@ -36,8 +36,7 @@
 
   // Typography - a real fallback stack, so the app never looks broken before (or without) the
   // Lato web font loading - see each app's index.html for the actual font <link>.
-  --font-family-base:
-    'Lato', 'Helvetica Neue', helvetica, arial, sans-serif;
+  --font-family-base: 'Lato', 'Helvetica Neue', helvetica, arial, sans-serif;
   --font-family-mono: monospace;
   --font-weight-bold: 700;
 

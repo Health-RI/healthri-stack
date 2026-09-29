@@ -8,7 +8,9 @@
   border: 2px dashed var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  transition: border-color 0.15s ease-in-out, background 0.15s ease-in-out;
+  transition:
+    border-color 0.15s ease-in-out,
+    background 0.15s ease-in-out;
 
   &--active {
     border-color: var(--color-link);

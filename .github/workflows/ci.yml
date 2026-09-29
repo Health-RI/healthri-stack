@@ -10,8 +10,18 @@ permissions:
   actions: read
   contents: read
 
+# This workflow used to be Nx's generated template, which assumed Nx Cloud (`nx start-ci-run`,
+# `nx record`, `nx fix-ci`) and npm (`cache: 'npm'`, `npm ci`). Neither holds here: Nx Cloud isn't
+# connected and this is a pnpm workspace with only a pnpm-lock.yaml, so every run died before a
+# single task ran. Everything below runs plain Nx locally on the runner, installed with pnpm.
+
 jobs:
-  main:
+  # Format + lint/stylelint/test/build/typecheck for every project, JS/TS and Rust together
+  # through one `nx run-many` (each Rust project's targets are Cargo underneath, see its
+  # project.json). Needs no Postgres/Keycloak: no crate uses sqlx's compile-time-checked `query!`
+  # macros.
+  checks:
+    name: Format, lint, test, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -19,22 +29,85 @@ jobs:
           filter: tree:0
           fetch-depth: 0
 
-      # This enables task distribution via Nx Cloud
-      # Run this command as early as possible, before dependencies are installed
-      # Learn more at https://nx.dev/docs/reference/nx-cloud-cli#npx-nxcloud-startcirun
-      - run: npx nx start-ci-run --distribute-on="3 linux-medium-js" --stop-agents-after="e2e"
+      # Reads the pnpm version from package.json's `packageManager` field.
+      - uses: pnpm/action-setup@v4
 
-      # Cache node_modules
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: 'npm'
+          cache: 'pnpm'
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
-      # Prepend any command with "nx record --" to record its logs to Nx Cloud
-      - run: npx nx record -- npx nx format:check --base="remotes/origin/main"
-      - run: npx nx run-many -t lint stylelint test build typecheck e2e
-      # Nx Cloud recommends fixes for failures to help you get CI green faster. Learn more: https://nx.dev/docs/features/ci-features/self-healing-ci
-      - run: npx nx fix-ci
-        if: always()
+      # With no arguments, rustup (preinstalled on the runner) installs the channel and components
+      # rust-toolchain.toml pins, up front, so the cache step below keys on the right toolchain.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+
+      - run: pnpm nx format:check --base=origin/main
+      - run: pnpm nx run-many -t lint stylelint test build typecheck
+
+  # RustSec advisories + deny.toml's license allowlist. Independent of everything else here, so it
+  # gets its own small job instead of waiting on a full build.
+  rust-audit:
+    name: cargo deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@cargo-deny
+      - run: cargo deny check
+
+  # Playwright e2e for both client apps against the real stack: docker-compose.yml's Postgres and
+  # Keycloak (realm auto-imported), with each app's playwright.config.mts starting its own Rust API
+  # and Angular dev server itself.
+  e2e:
+    name: Playwright e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: tree:0
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # Each playwright.config.mts starts its API with `cargo run`, and Playwright gives a
+      # webServer only 60s to come up - far less than a cold compile (RocksDB alone takes
+      # minutes). Building both servers first, in the same dev profile `cargo run` uses, leaves
+      # Playwright only the startup itself.
+      - run: cargo build -p fair-data-point-server -p catalog-server
+
+      - run: docker compose up -d --wait postgres
+      - run: docker compose up -d keycloak
+      # Keycloak's own health endpoint is on its (unpublished) management port, so wait on the
+      # realm's discovery document instead - it only answers once --import-realm has finished.
+      - name: Wait for Keycloak's healthri realm
+        run: |
+          for _ in $(seq 1 60); do
+            curl -fsS http://localhost:8080/realms/healthri/.well-known/openid-configuration >/dev/null && exit 0
+            sleep 5
+          done
+          docker compose logs keycloak
+          exit 1
+
+      # One app at a time: both specs log in as the same seeded Keycloak test user and share the
+      # one Postgres instance.
+      - run: pnpm nx run-many -t e2e --parallel=1
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: dist/.playwright
+          retention-days: 14
