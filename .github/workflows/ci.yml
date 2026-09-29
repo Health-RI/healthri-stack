@@ -100,8 +100,11 @@ jobs:
       # Each playwright.config.mts starts its API with `cargo run`, and Playwright gives a
       # webServer only 60s to come up - far less than a cold compile (RocksDB alone takes
       # minutes). Building both servers first, in the same dev profile `cargo run` uses, leaves
-      # Playwright only the startup itself.
-      - run: cargo build -p fair-data-point-server -p catalog-server
+      # Playwright only the startup itself. One `cargo build` per server, exactly as each
+      # `cargo run -p <server>` resolves it: building both in one invocation unifies their
+      # dependencies' features, so a later single-package `cargo run` recompiles them anyway.
+      - run: cargo build -p fair-data-point-server
+      - run: cargo build -p catalog-server
 
       - run: docker compose up -d --wait postgres
       - run: docker compose up -d keycloak
