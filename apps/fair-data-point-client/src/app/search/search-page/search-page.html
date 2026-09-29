@@ -31,12 +31,7 @@
       (input)="onQueryInput($event)"
     ></textarea>
     <p class="search-page__actions">
-      <button
-        uiButton
-        type="button"
-        [disabled]="rawResult.isLoading()"
-        (click)="runQuery()"
-      >
+      <button uiButton type="button" [disabled]="rawResult.isLoading()" (click)="runQuery()">
         Run query
       </button>
       <button uiButton variant="outline" type="button" (click)="copyFromBuilder()">

@@ -21,7 +21,13 @@
       @if (!me.error() && me.value(); as user) {
         <span class="header__user">{{ user.preferred_username ?? user.sub }}</span>
       }
-      <button uiButton variant="outline" class="header__auth-button" type="button" (click)="logout()">
+      <button
+        uiButton
+        variant="outline"
+        class="header__auth-button"
+        type="button"
+        (click)="logout()"
+      >
         Log out
       </button>
     } @else {
