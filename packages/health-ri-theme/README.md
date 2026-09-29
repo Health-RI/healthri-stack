@@ -45,6 +45,14 @@ since that logo image itself isn't this package's to redistribute.
    />
    ```
 
+## Dark mode
+
+The theme ships a dark palette that follows the OS setting (`prefers-color-scheme: dark`). An
+explicit `data-theme="light"` or `data-theme="dark"` on `<html>` forces either one, e.g. for a
+future in-app toggle. It's the same tokens with different values (the `dark-palette` mixin in
+`src/_tokens.scss`), so a consumer that overrides tokens for its own brand should also override
+the dark values it cares about, inside the same two selectors.
+
 ## Adapting this to a different brand
 
 Two ways, depending on how much you want to change:

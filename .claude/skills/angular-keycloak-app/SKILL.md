@@ -238,6 +238,16 @@ container instead (see `shacl-document-field.scss`). Every transition gets a
 the design shows no visible label for gets a `<label class="visually-hidden">` (or an
 `aria-label`), never just a placeholder.
 
+Dark mode follows the OS (`prefers-color-scheme: dark`); `data-theme="light"`/`"dark"` on
+`<html>` forces either one. It is entirely a token override (`_tokens.scss`'s `dark-palette`
+mixin), so a component never needs its own dark-mode rules: read the right semantic token and it
+follows automatically. Use `--color-heading`/`--color-link-hover` for text, never
+`--color-primary` (that's the header's navy background in both palettes), and give a new color
+token a measured dark value in the mixin in the same change. Never pin `color-scheme` on an
+individual control; it's set once on `:root`. To check a change, render it with
+`colorScheme: 'dark'` in Playwright (or `document.documentElement.dataset.theme = 'dark'`) as well
+as light.
+
 Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path alias), this
 package ships pure Sass with no runtime logic, so a new consumer wires it up
 differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`
