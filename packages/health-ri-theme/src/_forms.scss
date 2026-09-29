@@ -1,12 +1,13 @@
 // Shared look for native form controls (`<input>`, `<textarea>`, `<select>`).
 //
-// `color-scheme: light` plus explicit `color`/`background-color` are the important part, not the
-// padding/border cosmetics: without them, a browser applies its own dark-mode-aware native
-// rendering to form controls whenever the OS prefers dark (this theme has no dark mode of its
-// own - see `_tokens.scss`) - text color/control chrome switch to a dark-mode default while the
-// actual painted background stays this theme's white `--color-surface`, producing white-on-white
-// text. This is why `@health-ri/ui`'s `TextField`/`Select` directives exist: applying `.field`
-// consistently everywhere, rather than every app/component hand-rolling this fix per input.
+// The explicit `color`/`background-color` matter more than the padding/border cosmetics: a
+// browser paints a native control's text and chrome from the page's `color-scheme`, so the
+// control's own colors must come from the same tokens the page does. `color-scheme` itself is
+// set once, on `:root` in `_tokens.scss` (light, or dark in the dark palette), and inherited
+// here - pinning it per control (as this rule used to, with `light`) would give dark-mode native
+// chrome in a light control, or the reverse. This is why `@health-ri/ui`'s `TextField`/`Select`
+// directives exist: applying `.field` consistently everywhere, rather than every app/component
+// hand-rolling this per input.
 //
 // The font is set explicitly too: form controls don't inherit `font-family` or `font-size` from
 // the page, so without it every input/select/textarea renders in the browser's own ~13px system
@@ -17,36 +18,37 @@
   font-family: inherit;
   font-size: var(--font-size-md);
   line-height: var(--line-height-md);
-  color-scheme: light;
   color: var(--color-text);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm);
 }
 
-// A checkbox's own native rendering isn't affected by the dark-mode issue above the same way a
-// text/select control is, but it should still visually match this theme's own accent color
-// rather than the browser/OS default checkbox tint.
+// A checkbox's native rendering follows the page's `color-scheme` on its own; this only swaps
+// the browser/OS default checkbox tint for this theme's accent color.
 .field-checkbox {
   accent-color: var(--color-accent);
 }
 
 // A `<select>` gets `.field`'s base look too (see `@health-ri/ui`'s `Select` directive, which
 // applies both classes together), plus its own dropdown-arrow treatment: `appearance: none`
-// drops the browser's native arrow glyph (whose own styling is exactly as dark-mode-inconsistent
-// as the rest of a native control's chrome), replaced with a plain chevron drawn via an inline
-// SVG. The SVG strokes with `currentColor` rather than a hardcoded hex specifically so it stays
-// themeable through this package's own documented token-override path (redeclaring `--color-text`
-// recolors the arrow along with everything else that reads it) instead of needing its own
-// separate override.
+// drops the browser's native arrow glyph, replaced with a chevron drawn from two gradient
+// triangles in `currentcolor`, so it always matches the select's own text color, dark palette
+// included. Not an inline SVG data URI: an SVG used as a CSS background image is a separate
+// document, where `currentColor` can't see the page and always resolves to black - which is
+// exactly what made the old chevron invisible on the dark palette's field background.
 .field-select {
   padding-right: 2rem;
   cursor: pointer;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(135deg, currentcolor 50%, transparent 50%);
   background-repeat: no-repeat;
-  background-position: right 0.6rem center;
-  background-size: 0.75rem;
+  background-position:
+    right 1rem center,
+    right 0.7rem center;
+  background-size: 0.3rem 0.3rem;
 
   // A `multiple` select renders as an inline listbox, not a popup with anything to point a
   // dropdown arrow at - the padding/icon above would just look like a stray decoration.
