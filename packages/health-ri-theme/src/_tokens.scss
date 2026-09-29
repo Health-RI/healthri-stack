@@ -7,13 +7,26 @@
 // catalogus.healthdata.nl (computed styles, not guessed): a deep navy for header/footer-style
 // surfaces, a slightly lighter blue for filled buttons, a mid blue for links/outline buttons, a
 // gold/amber accent, and Lato as the typeface.
+//
+// Dark mode is this same set of tokens with different values (`dark-palette` below), never a
+// component-level override: follows the OS (`prefers-color-scheme: dark`) by default, and an
+// explicit `data-theme="light"`/`"dark"` on <html> forces either one (unused by the apps today;
+// there for a future toggle or a Storybook theme switch).
 :root {
+  color-scheme: light;
+
   // Brand colors
   --color-primary: #051949;
   --color-primary-dark: #0b2456;
   --color-accent: #183d76;
   --color-link: #295ba6;
   --color-highlight: #f8af00;
+
+  // Text-role aliases of the brand navy: headings and hovered links are navy on light surfaces,
+  // but need their own light values in dark mode, where --color-primary stays the navy of the
+  // header background.
+  --color-heading: var(--color-primary);
+  --color-link-hover: var(--color-primary);
 
   // Neutral surfaces
   --color-surface: #fff;
@@ -74,4 +87,45 @@
   // control on - the dark outer ring on light surfaces (17.4:1 on white), the light inner ring
   // on the navy header (16.9:1 on --color-primary). A single ring in any one color can't do both.
   --shadow-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text);
+}
+
+// The dark palette. Every pair measured against WCAG AA like the light one: body text 14.58:1 on
+// --color-surface, muted text >= 6.24:1 on every surface, links 7.59-8.56:1, headings 14.16:1,
+// white on the primary button 6.23:1, --color-border-control >= 3.76:1 on every surface, and the
+// danger/success text >= 9:1 on their backgrounds. --color-primary and --color-highlight keep
+// their light values: the navy header and its amber accents already work on a dark page.
+@mixin dark-palette {
+  color-scheme: dark;
+
+  --color-accent: #2f5fae;
+  --color-primary-dark: #244b8c;
+  --color-link: #8fb4ff;
+  --color-heading: #dbe6ff;
+  --color-link-hover: #c9dbff;
+  --color-surface: #121826;
+  --color-surface-muted: #1b2334;
+  --color-surface-alt: #262f40;
+  --color-border: #2f3a4f;
+  --color-border-control: #7d889c;
+  --color-text: #e6e9ef;
+  --color-text-muted: #a9b1c1;
+  --color-danger-bg: #3a1c1e;
+  --color-danger-border: #f07474;
+  --color-danger-text: #ffb4ae;
+  --color-success-bg: #15301f;
+  --color-success-border: #4fb36a;
+  --color-success-text: #9be3ab;
+
+  // A 15% black shadow is invisible on a near-black page.
+  --shadow-popover: 0 4px 12px rgb(0 0 0 / 50%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-palette;
+  }
+}
+
+:root[data-theme='dark'] {
+  @include dark-palette;
 }

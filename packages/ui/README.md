@@ -19,10 +19,11 @@ Two kinds of exports, matching two different needs:
   popup — the reusable version of the value-suggestion autocomplete `fair-data-point-client`'s
   `search-builder`/`filter-row` first built. Deliberately not a native `<datalist>`: no browser
   lets page CSS control a datalist popup's own colors, which is what originally produced
-  white-on-white suggestion text once the OS preferred dark mode (this theme has no dark mode of
-  its own — see `@health-ri/theme`'s `_tokens.scss`). `Dropdown` is presentation-only — it
+  white-on-white suggestion text once the OS preferred dark mode, back when this theme had no dark
+  palette. The popup is styled from the theme's tokens, so it follows the dark palette too.
+  `Dropdown` is presentation-only — it
   renders whatever `suggestions` it's given and emits `valueChange`; fetching suggestions
-  (debouncing, deciding *when* to ask) stays the consumer's job.
+  (debouncing, deciding _when_ to ask) stays the consumer's job.
 
 ## Using it in an app
 
