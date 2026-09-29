@@ -1,0 +1,3 @@
+// Every `@health-ri/ui` directive relies on `@health-ri/theme`'s global CSS (tokens, `.btn`,
+// `.field`, base element defaults), loaded exactly the way both client apps load it.
+@use 'health-ri-theme';

@@ -253,6 +253,10 @@ individual control; it's set once on `:root`. To check a change, render it with
 `colorScheme: 'dark'` in Playwright (or `document.documentElement.dataset.theme = 'dark'`) as well
 as light.
 
+A new `@health-ri/ui` primitive or variant ships with a Storybook story in the same change,
+including an all-states story; see `packages/ui/README.md`'s Storybook section. Delete any stub
+stories `nx g` generates rather than committing them.
+
 Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path alias), this
 package ships pure Sass with no runtime logic, so a new consumer wires it up
 differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`
