@@ -155,7 +155,12 @@ project) adds the Angular-specific rules below. The Rust workspace's root `Cargo
 target still runs `cargo clippy -- -D warnings`, so in practice _every_ clippy diagnostic
 (pedantic included) must be fixed or explicitly `#[allow]`'d with a one-line justification
 comment, never silently ignored. The same rule applies to `eslint-disable` comments: always
-give a reason.
+give a reason. ESLint gets the same zero-tolerance treatment: every JS/TS project's `lint`
+target is inferred by `@nx/eslint/plugin` (don't hand-write a `lint` target in a `project.json`
+— a project with an `eslint.config.mjs` gets one automatically), and `nx.json`'s `lint`
+target default passes `--max-warnings=0` to it, so a warning fails the build just like an
+error. That default is filtered to `@nx/eslint/plugin`'s targets on purpose: an unfiltered one
+would also append the flag to the Rust crates' `nx:run-commands` clippy `lint` targets.
 
 **E2E coverage ships with the feature, not after it, as a separately-requested extra.** A
 change that adds a new route, page, or user-visible flow to an `apps/*-client` app isn't done

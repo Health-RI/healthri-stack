@@ -133,8 +133,8 @@ ex:Shape a sh:NodeShape ;
 
   // Both the diagram and raw Turtle sections are collapsed by default - a large schema's
   // content would otherwise dominate the page before either is even asked for.
-  await expect(page.locator('.schema-shape-diagram')).not.toBeVisible();
-  await expect(page.locator('pre')).not.toBeVisible();
+  await expect(page.locator('.schema-shape-diagram')).toBeHidden();
+  await expect(page.locator('pre')).toBeHidden();
 
   // The shape diagram (see @health-ri/shacl-viewer) parses this same stored document into a
   // box-and-line diagram: one box for ex:Shape (no sh:name of its own, so its local name "Shape"

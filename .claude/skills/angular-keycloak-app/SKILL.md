@@ -180,14 +180,13 @@ components['schemas']['Violation']`) — the alias is what every other file impo
   and it's regenerated on every schema change anyway. Add a global-ignore entry to that app's own
   `eslint.config.mjs`:
   ```js
-  { ignores: ['apps/<name>-client/src/app/core/api-types.ts'] },
+  { ignores: ['**/src/app/core/api-types.ts'] },
   ```
-  This path **must** be repo-root-relative (`apps/<name>-client/...`), not app-relative
-  (`src/app/...`) — Nx's `@nx/eslint:lint` executor runs ESLint with `cwd` set to the workspace
-  root while pointing `overrideConfigFile` at the nested per-app config, so a flat-config
-  `ignores` pattern written relative to the app directory silently fails to match (confirmed by
-  reproducing the exact `ESLint({ cwd, overrideConfigFile })` call Nx makes) even though it would
-  correctly match if you ran plain `eslint` from inside that app's own directory.
+  Keep the `**/` prefix: flat-config `ignores` globs resolve relative to ESLint's cwd, and
+  the app's `lint` target (inferred by `@nx/eslint/plugin`) runs `eslint .` from the app's
+  own directory, while running `eslint` from the workspace root (or through an editor) uses a
+  different cwd. A path anchored to either one (`src/app/...` or `apps/<name>-client/...`)
+  silently stops matching under the other.
 - Only endpoints with a genuine, struct-typed JSON contract get a generated type at all — RDF
   content-negotiated bodies and the raw SPARQL-protocol endpoints stay hand-modeled (or
   unmodeled) exactly as before; see the server-side skill's scope note for why.
