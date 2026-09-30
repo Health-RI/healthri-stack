@@ -68,6 +68,9 @@
         }
       }
     },
+    "lint": {
+      "dependsOn": ["ui-imports"]
+    },
     "test": {
       "options": {
         "passWithNoTests": true
@@ -105,6 +108,19 @@
         "cwd": "apps/fair-data-point-client"
       },
       "cache": false
+    },
+    "ui-imports": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/src/**/*.html",
+        "{projectRoot}/src/**/*.ts",
+        "{workspaceRoot}/packages/ui/src/**/*.ts",
+        "{workspaceRoot}/scripts/check-ui-imports.mjs"
+      ],
+      "options": {
+        "command": "node scripts/check-ui-imports.mjs apps/fair-data-point-client/src/app"
+      }
     }
   }
 }

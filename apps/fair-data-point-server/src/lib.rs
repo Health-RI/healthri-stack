@@ -6,8 +6,8 @@
 pub mod dto;
 pub mod error;
 mod health;
-mod metadata_schemas;
 mod me;
+mod metadata_schemas;
 pub mod rdf_index;
 mod resources;
 mod schema_composition;
@@ -83,4 +83,3 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
             get(sparql::query_get).post(sparql::query_post),
         )
 }
-

@@ -156,8 +156,10 @@ target still runs `cargo clippy -- -D warnings`, so in practice _every_ clippy d
 (pedantic included) must be fixed or explicitly `#[allow]`'d with a one-line justification
 comment, never silently ignored. The same rule applies to `eslint-disable` comments: always
 give a reason. ESLint gets the same zero-tolerance treatment: every JS/TS project's `lint`
-target is inferred by `@nx/eslint/plugin` (don't hand-write a `lint` target in a `project.json`
-— a project with an `eslint.config.mjs` gets one automatically), and `nx.json`'s `lint`
+target is inferred by `@nx/eslint/plugin` (don't hand-write a `lint` target with its own
+`executor` in a `project.json` — a project with an `eslint.config.mjs` gets one automatically;
+an executor-less entry that only adds e.g. `dependsOn`, like both clients' `ui-imports`, merges
+onto the inferred target and is fine), and `nx.json`'s `lint`
 target default passes `--max-warnings=0` to it, so a warning fails the build just like an
 error. That default is filtered to `@nx/eslint/plugin`'s targets on purpose: an unfiltered one
 would also append the flag to the Rust crates' `nx:run-commands` clippy `lint` targets.

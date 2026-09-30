@@ -145,7 +145,7 @@ importers:
         specifier: 30.3.0
         version: 30.3.0(supports-color@10.2.2)
       jest-environment-node:
-        specifier: ~30.3.0
+        specifier: 30.3.0
         version: 30.3.0
       jest-preset-angular:
         specifier: 17.0.0
