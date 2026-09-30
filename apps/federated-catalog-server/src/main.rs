@@ -2,8 +2,8 @@ use std::{env, net::SocketAddr, time::Duration};
 
 use anyhow::Context;
 use axum::middleware;
-use catalog_server::federation::FederationEngine;
-use catalog_server::{AppState, health_router, protected_router};
+use federated_catalog_server::federation::FederationEngine;
+use federated_catalog_server::{AppState, health_router, protected_router};
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
 use moka::future::Cache;
 use sqlx::postgres::PgPoolOptions;
@@ -77,7 +77,7 @@ async fn main() -> anyhow::Result<()> {
         .parse()
         .context("PORT must be a valid u16")?;
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
-    tracing::info!(%addr, "catalog-server listening");
+    tracing::info!(%addr, "federated-catalog-server listening");
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app).await?;
     Ok(())

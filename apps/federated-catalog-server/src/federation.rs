@@ -6,7 +6,7 @@
 //! ad hoc query from an operator — that DCAT-specific shaping happens one layer up, in
 //! `catalog.rs`.
 //!
-//! This is also what makes recursion free: a parent `catalog-server` registers *this* instance as
+//! This is also what makes recursion free: a parent `federated-catalog-server` registers *this* instance as
 //! one of its own sources and sends it the exact same query it would send any leaf FDP. This
 //! engine doesn't need to know it's talking to a parent — it just fans the query out again to its
 //! own sources, one layer of the hierarchy at a time. See "Cycle prevention" below for how that
@@ -33,7 +33,7 @@ use crate::error::AppError;
 use crate::sources::FdpSource;
 
 /// Carries how many hops a federated query has left, and which nodes it has already passed
-/// through, entirely as HTTP headers between `catalog-server` instances — a private protocol
+/// through, entirely as HTTP headers between `federated-catalog-server` instances — a private protocol
 /// extension invisible to (and harmlessly ignorable by) any plain leaf FDP, which never forwards
 /// a query anywhere and so never needs to understand these.
 const FEDERATION_TTL_HEADER: &str = "x-gdi-federation-ttl";
@@ -53,7 +53,7 @@ pub enum FederationError {
 ///
 /// See the module-level "Cycle prevention" note. Parsed from inbound headers, defaulting to a
 /// fresh top-of-chain query (`FEDERATION_MAX_HOPS`, no visited nodes yet) when a caller —
-/// `catalog-client`, `curl`, or any other non-federating client — sends none of this.
+/// `federated-catalog-client`, `curl`, or any other non-federating client — sends none of this.
 #[derive(Debug, Clone)]
 pub struct FederationContext {
     ttl: u32,
@@ -514,7 +514,7 @@ fn accepted_media_types(headers: &HeaderMap) -> Vec<&str> {
 
 /// Proves the cycle-prevention strategy end to end over real loopback HTTP calls to in-process
 /// fake FDPs, rather than only at the unit level — the whole point of this design is to bound
-/// what happens *across the wire* between `catalog-server` instances.
+/// what happens *across the wire* between `federated-catalog-server` instances.
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {

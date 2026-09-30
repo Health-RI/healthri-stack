@@ -1,7 +1,7 @@
 # rdf-negotiation
 
 Generic `Accept`-header content negotiation between an RDF serialization and a JSON DTO, shared
-by `fair-data-point-server` and `catalog-server`.
+by `fair-data-point-server` and `federated-catalog-server`.
 
 Both servers have endpoints that can answer either with a stored/derived RDF document (Turtle,
 N-Triples, N-Quads, TriG, RDF/XML, JSON-LD, or N3) or a JSON summary of the same resource,
@@ -24,7 +24,7 @@ server's `AppError`.
 This crate has no DCAT-specific content — it's plain HTTP content negotiation via
 [`shacl-validation`]'s RDF (re)serialization, usable by any endpoint that needs to choose between
 an RDF and a JSON representation of the same resource. DCAT-AP vocabulary and the federated
-dataset-search query template used only by `catalog-server` live in the separate
+dataset-search query template used only by `federated-catalog-server` live in the separate
 [`dcat`](../dcat) crate instead.
 
 [`shacl-validation`]: ../shacl-validation

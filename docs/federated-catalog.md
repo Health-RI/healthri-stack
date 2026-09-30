@@ -1,0 +1,83 @@
+# Federated catalog: design decisions
+
+`federated-catalog-client` / `federated-catalog-server` (formerly `catalog-client` /
+`catalog-server`) search across connected FAIR Data Points. A search built in the client is
+distributed to every connected FDP on demand, and the results are aggregated for the user. This
+document records the decisions behind that design, so later work builds on them rather than
+re-deriving them.
+
+## Live federated querying, not harvesting
+
+The catalog stores no metadata of its own. Its only durable state is the list of connected
+sources (`fdp_sources`); every search is answered live by the FDPs themselves.
+
+Health-RI's target architecture describes the national catalog _harvesting_ FDP metadata. Live
+querying is a deliberate departure from that. It keeps metadata with the data holder ("federatief
+waar mogelijk", data sovereignty), and results are never stale. The costs are accepted:
+
+- A search is as slow as the slowest FDP within the timeout, and an unreachable FDP's results are
+  missing. The response therefore has to say, per FDP, whether it answered (see the plan below).
+- Results can't be ranked against each other across FDPs.
+
+## Metadata-model agnostic
+
+The catalog knows no metadata vocabulary: no DCAT, no DCTERMS, nothing hardcoded. It searches
+with whatever fields the connected FDPs' SHACL schemas declare, and returns whatever resources
+match. The FDP is already schema-agnostic in the same way; DCAT appears there only as example
+data (the seeded DCAT-AP and Health-RI schemas).
+
+Nothing is added to the FDP to make the catalog work. In particular, there is no FDP-side marker
+for "the display label".
+
+**Consequence for results:** with no vocabulary, the catalog can't know which property is a
+resource's title. A result shows its IRI, the values of the fields the user searched on (each
+named with its property shape's `sh:name`), and which FDP it came from. If results turn out hard
+to scan, the fallback option is a catalog-side setting where an admin picks the title property
+per schema, stored in the catalog's own database, still without touching the FDPs.
+
+The current DCAT-specific code (the per-FDP DCAT `CONSTRUCT` template, `GET /api/catalog`'s
+`dcat:Catalog` self-description, `DatasetSummary`, the free-text/`dcat:theme` search
+parameters) and the `crates/dcat` crate it's the only user of are removed together with the
+structured search that replaces them, not before, so search keeps working in between.
+
+## Structured search, not a SPARQL passthrough
+
+The client sends the search builder's filter rows as a structured search, a DTO defined in Rust
+like every other DTO in this repo. The server validates it, turns it into SPARQL per FDP, sends
+it out, and merges the answers. `packages/search-builder` keeps the builder's state and UI logic;
+the query compilation moves to the server.
+
+The alternative, forwarding browser-built SPARQL unchanged, would let any caller make the server
+run arbitrary queries against every connected FDP. The structured form also gives one place to
+enforce limits and paging, and lets the query adapt to each FDP's schemas. The existing raw
+`/api/search/sparql` proxy gets restricted or removed at that point.
+
+## Catalogs of catalogs are a supported feature
+
+A connected source can be another federated catalog rather than an FDP, matching Health-RI's
+layering (data holder, knooppunt, national, EU). The existing hop limit and visited-path headers
+(`x-gdi-federation-ttl`, `x-gdi-federation-path`) keep this bounded.
+
+With no `dcat:Catalog` self-description, nesting works by a parent forwarding the structured
+search to a child catalog, which distributes it to its own sources. Each connected source
+therefore records whether it's an FDP or a federated catalog. The same dataset reached through
+two paths is merged by IRI, and the per-source status includes FDPs behind a nested catalog.
+
+## Plan
+
+One PR each, in this order:
+
+1. Rename `catalog-*` to `federated-catalog-*` (selector prefix `fc`), and this document.
+2. Per-source status in search responses (answered, timed out, failed, skipped as a loop),
+   concurrency and per-source result limits, and merging duplicates by IRI.
+3. E2E setup with several FDPs and a nested federated catalog, so every later step ships with
+   e2e coverage.
+4. Managing connected sources: an admin page, health checks, and the FDP-or-catalog source kind.
+5. Search fields across FDPs: fetch and merge every FDP's schemas (`mergeFilterFields` already
+   handles conflicts), and move the search-builder components out of `fair-data-point-client`
+   into a shared library.
+6. Structured search, with the DCAT-specific code and `crates/dcat` removed.
+7. The catalog UI: the search page, results filterable by source, and the per-source status.
+
+Later, optionally: showing results as they arrive rather than after every source answers, and
+ontology/SNOMED search through a terminology service.

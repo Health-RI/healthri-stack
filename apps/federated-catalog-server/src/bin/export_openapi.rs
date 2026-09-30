@@ -7,7 +7,7 @@
 use std::{env, fs};
 
 use anyhow::Context;
-use catalog_server::{health_router, protected_router};
+use federated_catalog_server::{health_router, protected_router};
 
 fn main() -> anyhow::Result<()> {
     let output_path = env::args()

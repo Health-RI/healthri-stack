@@ -1,20 +1,27 @@
 {
-  "name": "catalog-server",
+  "name": "federated-catalog-server",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/catalog-server/src",
+  "sourceRoot": "apps/federated-catalog-server/src",
   "tags": ["type:rust"],
-  "implicitDependencies": ["auth-core", "dcat", "keycloak-auth", "rdf-negotiation", "shacl-validation", "triple-store"],
+  "implicitDependencies": [
+    "auth-core",
+    "dcat",
+    "keycloak-auth",
+    "rdf-negotiation",
+    "shacl-validation",
+    "triple-store"
+  ],
   "targets": {
     "build": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo build -p catalog-server",
+        "command": "cargo build -p federated-catalog-server",
         "cwd": "{workspaceRoot}"
       },
       "configurations": {
         "production": {
-          "command": "cargo build -p catalog-server --release"
+          "command": "cargo build -p federated-catalog-server --release"
         }
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
@@ -25,14 +32,14 @@
       "executor": "nx:run-commands",
       "continuous": true,
       "options": {
-        "command": "cargo run -p catalog-server",
+        "command": "cargo run -p federated-catalog-server",
         "cwd": "{workspaceRoot}"
       }
     },
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo test -p catalog-server",
+        "command": "cargo test -p federated-catalog-server",
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
@@ -41,7 +48,7 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo clippy -p catalog-server --all-targets -- -D warnings",
+        "command": "cargo clippy -p federated-catalog-server --all-targets -- -D warnings",
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
@@ -50,14 +57,14 @@
     "format-check": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo fmt -p catalog-server -- --check",
+        "command": "cargo fmt -p federated-catalog-server -- --check",
         "cwd": "{workspaceRoot}"
       }
     },
     "generate-openapi": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo run -p catalog-server --bin catalog-server-export-openapi -- apps/catalog-server/openapi.json",
+        "command": "cargo run -p federated-catalog-server --bin federated-catalog-server-export-openapi -- apps/federated-catalog-server/openapi.json",
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],

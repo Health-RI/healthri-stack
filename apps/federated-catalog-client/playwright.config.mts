@@ -27,18 +27,19 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'cargo run -p catalog-server',
+      command: 'cargo run -p federated-catalog-server',
       url: 'http://localhost:8082/health',
       reuseExistingServer: true,
       cwd: workspaceRoot,
       env: {
-        DATABASE_URL: 'postgres://catalog:catalog@localhost:5432/catalog',
+        DATABASE_URL:
+          'postgres://federated_catalog:federated_catalog@localhost:5432/federated_catalog',
         KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/healthri',
-        KEYCLOAK_AUDIENCE: 'catalog-client',
+        KEYCLOAK_AUDIENCE: 'federated-catalog-client',
         PORT: '8082',
-        // Added after catalog-server grew its federation config (see its .env.example) - this
-        // block predates that and was never updated, so the server failed to start under e2e at
-        // all until these were added.
+        // Added after federated-catalog-server grew its federation config (see its .env.example)
+        // - this block predates that and was never updated, so the server failed to start under
+        // e2e at all until these were added.
         PUBLIC_BASE_URL: 'http://localhost:8082',
         DCAT_CACHE_TTL_SECS: '60',
         FEDERATION_REQUEST_TIMEOUT_SECS: '10',
@@ -46,7 +47,7 @@ export default defineConfig({
       },
     },
     {
-      command: 'npx nx serve catalog-client',
+      command: 'npx nx serve federated-catalog-client',
       url: baseURL,
       reuseExistingServer: true,
       cwd: workspaceRoot,

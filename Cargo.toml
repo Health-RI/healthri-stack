@@ -2,7 +2,7 @@
 resolver = "3"
 members = [
     "apps/fair-data-point-server",
-    "apps/catalog-server",
+    "apps/federated-catalog-server",
     "crates/auth-core",
     "crates/dcat",
     "crates/keycloak-auth",

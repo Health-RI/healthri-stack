@@ -76,7 +76,7 @@ service:
   `<issuer_url>/protocol/openid-connect/certs`.
 - Mount `keycloak_auth::auth_middleware` via `middleware::from_fn_with_state` on whichever
   `Router` you want protected — see `apps/fair-data-point-server/src/main.rs` for the pattern
-  of a public `/health` route plus an `/api` sub-router behind auth (the route *topology* itself
+  of a public `/health` route plus an `/api` sub-router behind auth (the route _topology_ itself
   lives in `src/lib.rs`'s `protected_router()`/`health_router()` — see "Sharing DTOs with the
   Angular client" below for why).
 - Handlers pull the authenticated user via the `Claims` extractor
@@ -94,14 +94,14 @@ Every JSON request/response struct is the single source of truth for its TypeScr
 the paired client — see the `angular-keycloak-app` skill's matching section for the client half.
 This is wired via `utoipa` + `utoipa-axum` (deriving an `OpenAPI` document straight from the
 existing handlers/structs) and `openapi-typescript` (turning that document into a generated
-`.ts` file the client imports from). Both `fair-data-point-server` and `catalog-server` already
+`.ts` file the client imports from). Both `fair-data-point-server` and `federated-catalog-server` already
 have this fully wired; a **new** server should copy the same shape from day one rather than
 retrofit it later:
 
 - **`src/lib.rs` + thin `src/main.rs` + `src/bin/export_openapi.rs`.** The route topology
   (`health_router()`, `protected_router()`, both returning `OpenApiRouter<AppState>`) lives in
   `lib.rs` so a second binary can build the identical `OpenApi` document via
-  `.split_for_parts()` *without ever needing a real `AppState` value* — `split_for_parts()` only
+  `.split_for_parts()` _without ever needing a real `AppState` value_ — `split_for_parts()` only
   needs the `AppState` **type**, not an instance, so the export binary needs no `DATABASE_URL`,
   no Keycloak config, nothing. `main.rs` stays thin: load env, build the real `AppState`, apply
   the Keycloak `route_layer` around `protected_router()` specifically (never around
@@ -109,11 +109,11 @@ retrofit it later:
   binaries distinct `[[bin]]` names in `Cargo.toml` (e.g. `<name>-server` and
   `<name>-server-export-openapi`) — otherwise `cargo build --workspace` warns about an output
   filename collision once a second server does the same. **Also add `default-run =
-  "<name>-server"` to `[package]`** — without it, a crate with more than one `[[bin]]` makes
+"<name>-server"` to `[package]`** — without it, a crate with more than one `[[bin]]` makes
   bare `cargo run -p <name>-server` (no `--bin` flag) ambiguous and it refuses to run at all,
   which breaks the existing `serve` Nx target (`cargo run -p <name>-server`) outright. This is
   easy to miss because `cargo build`/`cargo test`/`cargo clippy` all still succeed — only `cargo
-  run` (and therefore `nx serve`) breaks, so build/lint/test passing is not enough to catch it;
+run` (and therefore `nx serve`) breaks, so build/lint/test passing is not enough to catch it;
   actually running the server is what caught this here.
 - **Every JSON-bearing struct gets `#[derive(utoipa::ToSchema)]`** alongside its existing
   `Serialize`/`Deserialize`, and every handler with a real JSON request/response gets
@@ -128,13 +128,13 @@ retrofit it later:
   the Rust function's own name — and this codebase reuses names like `get_one`/`create`/`list`
   across modules (`metadata_schemas::get_one`, `resources::get_one`, ...), which collide into a
   single, silently-overwritten TypeScript type once `openapi-typescript` generates its
-  `operations` interface. Pick a name unique across the *whole* server, e.g.
+  `operations` interface. Pick a name unique across the _whole_ server, e.g.
   `operation_id = "get_metadata_schema_draft"`.
 - **Use named `StatusCode` constants, never a bare integer**, per this repo's "no magic
   numbers" rule (see CLAUDE.md's Engineering philosophy) — `utoipa` parses `status = <path>` by
-  matching the path's *last segment name* against its own internal status-code table, so
+  matching the path's _last segment name_ against its own internal status-code table, so
   `status = StatusCode::CREATED` (or fully-qualified `axum::http::StatusCode::CREATED` if
-  nothing else in the file already imports it — importing it *only* for this would itself be an
+  nothing else in the file already imports it — importing it _only_ for this would itself be an
   unused-import error, since the macro consumes the tokens syntactically and never emits a real
   reference to the type) works exactly like `status = 201`, with no change to the emitted spec.
 - **Ad hoc `serde_json::json!({...})` bodies need a real named struct first** — `utoipa` can only
@@ -142,15 +142,15 @@ retrofit it later:
   handler module (e.g. a `CreatedId { id: Uuid }` reused by two different `201 Created` routes);
   anything used by only one module belongs next to that module instead. **Preserve the exact
   wire shape when replacing a `json!()` body** — a fieldless enum (`enum Status { Ok, Degraded
-  }`) serializes as a bare string (`"ok"`), not an object, so replacing `json!({"status": "ok"})`
+}`) serializes as a bare string (`"ok"`), not an object, so replacing `json!({"status": "ok"})`
   needs a wrapper struct (`struct HealthStatus { status: Status }`) to keep the same
   `{"status": "ok"}` shape. This is a silent behavior change, not a compile error — `cargo
-  build`/`clippy`/`test` all pass either way, and it was only caught by actually curling the
+build`/`clippy`/`test` all pass either way, and it was only caught by actually curling the
   running endpoint.
 - **New Nx target `generate-openapi`** (`nx:run-commands`, same shape as every other Rust
   target here): `cargo run -p <name>-server --bin <name>-server-export-openapi --
-  apps/<name>-server/openapi.json`. Keep `"cache": true` on this one (its inputs are the
-  server's own source tree) — but see the client-side skill for why the *consuming* target
+apps/<name>-server/openapi.json`. Keep `"cache": true` on this one (its inputs are the
+  server's own source tree) — but see the client-side skill for why the _consuming_ target
   must NOT be cached the same way.
 - **`openapi.json` is committed to git**, like `Cargo.lock` — a diff to it is a reviewable part
   of whatever change produced it, not a build artifact to gitignore.

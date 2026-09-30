@@ -1,6 +1,6 @@
 //! DCAT-AP / DCTERMS vocabulary IRIs used to build and interpret the federated dataset catalog.
 //!
-//! Deliberately not exhaustive — only what `catalog-server`'s catalog-building and search
+//! Deliberately not exhaustive — only what `federated-catalog-server`'s catalog-building and search
 //! queries currently need. Add more as real query shapes need them, rather than pre-declaring
 //! the whole vocabulary up front.
 
@@ -16,6 +16,6 @@ pub const DCT_TITLE: &str = "http://purl.org/dc/terms/title";
 pub const DCT_DESCRIPTION: &str = "http://purl.org/dc/terms/description";
 pub const DCT_PUBLISHER: &str = "http://purl.org/dc/terms/publisher";
 pub const DCT_LICENSE: &str = "http://purl.org/dc/terms/license";
-/// Points a federated result back at the dataset's origin FDP — added by `catalog-server`
+/// Points a federated result back at the dataset's origin FDP — added by `federated-catalog-server`
 /// itself, not present in the source's own document.
 pub const DCT_SOURCE: &str = "http://purl.org/dc/terms/source";

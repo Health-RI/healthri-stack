@@ -42,7 +42,7 @@ RDF-returning endpoint reuses.
       `/schemas`.
 - [x] `e2e/schemas.spec.ts`: list → detail navigation, the "view resources" link, and an
       unknown-id error banner (a live-browser regression test for the content-negotiation bug
-      fixed in `dcat::rdf_response`).
+      fixed in `rdf_negotiation`).
 
 ## Milestone 2 — resources list + view within a schema ✅
 
@@ -60,7 +60,7 @@ Still read-only. `GET /metadata-schemas/{id}/resources` (list) and `GET /resourc
 
 ## Milestone 3 — resource submission + edit (raw Turtle textarea) ✅
 
-First write path. Deliberately *not* a generated form yet — a plain Turtle textarea plus a
+First write path. Deliberately _not_ a generated form yet — a plain Turtle textarea plus a
 "Submit"/"Save changes" button against `POST /metadata-schemas/{id}/resources` and
 `PUT /resources/{id}`. Both endpoints run the body through `ShaclValidator` server-side and
 return `422` with a `ValidationReport` (`{ conforms, violations: [{ focus_node, result_path,
@@ -80,7 +80,7 @@ error banner.
       security; the role name constant lives next to this one check, per AGENTS.md's
       "Authorization is generic RBAC" note).
 - [x] Routes `/schemas/:schemaId/resources/create` and `/schemas/:schemaId/resources/:id/edit`
-      — registered *before* the existing `.../resources/:id` detail route, since Angular
+      — registered _before_ the existing `.../resources/:id` detail route, since Angular
       matches route order and `:id` would otherwise swallow the literal `create` segment too.
 - [x] `e2e/resource-editor.spec.ts`: submit → view, a non-conforming submission's validation
       report rendering inline without navigating, and a full submit → edit → re-view round trip
@@ -94,9 +94,9 @@ Same raw-Turtle-textarea approach as milestone 3, this time for `shacl_document`
 milestone 1 — only currently-released schemas are valid extend targets server-side anyway, so
 that list is exactly right). `POST /metadata-schemas`.
 
-- [x] `schemas/schema-editor` (create only for now — draft *editing* is milestone 6). Creating a
+- [x] `schemas/schema-editor` (create only for now — draft _editing_ is milestone 6). Creating a
       schema only opens its initial **draft** — no `metadata_schema_versions` row exists yet, so
-      `schema-list`/`schema-detail` (which only ever show a schema's *latest released version*)
+      `schema-list`/`schema-detail` (which only ever show a schema's _latest released version_)
       won't show it until a later release step. There's no client-facing draft view until
       milestone 6, so the editor shows an inline success message with the new id instead of
       navigating anywhere.
@@ -122,11 +122,11 @@ yet — `search-page` owns its own textarea directly.
 - [x] `core/sparql-media-type.ts`: the `Accept: application/sparql-results+json` constant —
       **always sent explicitly**, never left to a browser's default `Accept` header. Along the
       way, found and fixed the exact same content-negotiation bug this session already hit once
-      in `dcat::rdf_response` (see `REFERENCE-FDP-COMPARISON.md`'s neighbor, or just
+      in `rdf_negotiation` (see `REFERENCE-FDP-COMPARISON.md`'s neighbor, or just
       `apps/fair-data-point-server/src/sparql.rs`'s own doc comment): its
       `accepted_media_types` had zero filtering, and `sparesults::QueryResultsFormat::from_media_type`
       treats bare `text/plain` — part of Chrome's default `Accept` header — as a legacy alias
-      for CSV. Fixed with the same allowlist approach, sharing `dcat::rdf_response::RDF_MEDIA_TYPES`
+      for CSV. Fixed with the same allowlist approach, sharing `rdf_negotiation::RDF_MEDIA_TYPES`
       (now `pub`) for the RDF-graph half of its own allowlist rather than duplicating it.
 - [x] `search/sparql-result.model.ts`: interprets a response as SELECT bindings, an ASK
       boolean, or — if it isn't JSON at all — falls back to displaying it as raw text (a
@@ -172,7 +172,7 @@ as schema creation (milestone 4).
 ## Milestone 7 — replace raw-Turtle textareas with generated SHACL forms ✅
 
 Built once the raw-Turtle authoring loop (milestone 3) had proven the validation round-trip
-works end-to-end. Ports the reference Vue client's `SHACLFormParser` idea, but as a *hybrid*
+works end-to-end. Ports the reference Vue client's `SHACLFormParser` idea, but as a _hybrid_
 widget-derivation policy modeled on `Health-RI/fairdata-form`'s `derive_widget` instead of that
 client's strict `dash:editor`-required approach (which silently drops any property without one
 — and this repo's schemas don't carry that annotation yet, so porting it as-is would render
@@ -190,13 +190,13 @@ never just vanishes.
 - [x] `resources/property-field`: one generic `PropertyField` component — not one per widget
       key — `@switch`-ing on `deriveWidget` to render the right native input, with a plain
       add/remove repeater for multi-valued properties.
-- [x] `resources/resource-editor` now fetches the owning schema's *effective* (fully composed,
+- [x] `resources/resource-editor` now fetches the owning schema's _effective_ (fully composed,
       inherited-properties-included) SHACL and renders a `PropertyField` per parsed shape in
       place of the milestone-3 textarea, with a same-page "Edit raw Turtle instead" escape hatch
       (pre-filled from the generated document) for whatever a real schema does that this parser
       doesn't yet handle. New server endpoint, `GET /metadata-schemas/{id}/effective-shacl`,
       backs this — the existing `GET /metadata-schemas/{id}` Turtle representation deliberately
-      stays scoped to a schema's *own* declared shape (what `schema-detail` shows), not what it
+      stays scoped to a schema's _own_ declared shape (what `schema-detail` shows), not what it
       inherits via `extend_schema_ids`, so a separate endpoint was needed for the form to see
       the same merged shapes a submission is actually validated against.
 - [x] Deliberately deferred (not silently dropped — called out in `@health-ri/shacl-form`'s
@@ -216,12 +216,12 @@ never just vanishes.
 Both items came directly out of using the generated form live once milestone 7 landed: typing a
 plain string (not a real IRI) into a `uri` widget silently produced malformed Turtle, surfaced
 only as an opaque `400` once the server failed to parse it — and there was no way to check
-whether a resource conforms *before* actually submitting it.
+whether a resource conforms _before_ actually submitting it.
 
 - [x] `POST /metadata-schemas/{schema_id}/resources/validate` (server): the exact same
       `ShaclValidator` check `submit`/`update` run, with no side effect either way — nothing is
       persisted or indexed regardless of the result. Always `200 OK` with a `ValidationReport`
-      body (never `422`), since a non-conforming result isn't this request *failing*, it's the
+      body (never `422`), since a non-conforming result isn't this request _failing_, it's the
       check succeeding at reporting that. `resources.rs`'s three validation call sites (`submit`,
       `update`, this) now share one `build_validator` helper instead of each re-deriving the
       effective shapes.
@@ -250,12 +250,13 @@ Roughly in order of impact vs. effort, given what's built so far:
       reliably tied to its Postgres id. `schema-list` gets a client-side filter instead, over
       the already-loaded list — schemas have no per-resource property values worth querying the
       triple store for.
+
 1. [x] **Draft resources.** Schemas already have a draft → compatibility-check → release
-   lifecycle (milestone 6); resources now have an equivalent draft/publish state, with a draft
-   staying out of the normal list/search results until it is explicitly published, and the
-   server validating the stored RDF before either creating or publishing it.
+       lifecycle (milestone 6); resources now have an equivalent draft/publish state, with a draft
+       staying out of the normal list/search results until it is explicitly published, and the
+       server validating the stored RDF before either creating or publishing it.
 2. **Export a resource as Turtle/JSON-LD/CSV**, not just the raw-Turtle view `resource-detail`
-   already renders — `dcat::rdf_response`'s content negotiation already does this for other
+   already renders — `rdf_negotiation`'s content negotiation already does this for other
    endpoints, so this is mostly wiring, not new design.
 3. **Schema version diff** ("what changed between 1.0.0 and 1.1.0") — genuinely useful once
    there are enough versions per family to compare; low urgency while most are still on 1.0.0.
@@ -265,8 +266,8 @@ Roughly in order of impact vs. effort, given what's built so far:
    those three, so this needs a scoping decision before implementation, not just UI work.
 6. **API keys for programmatic access** — Keycloak already covers interactive auth; this is a
    second auth mode alongside it, a bigger lift than it looks from the client side alone.
-7. **Surfacing `catalog-server`'s cross-instance federation** from this client — changes what
-   this app *is* (single-FDP browser vs. federated search client), a product decision more than
+7. **Surfacing `federated-catalog-server`'s cross-instance federation** from this client — changes what
+   this app _is_ (single-FDP browser vs. federated search client), a product decision more than
    a feature to just add.
 
 ## Known gaps / deliberately out of scope for now

@@ -4,6 +4,6 @@ export const environment = {
   keycloak: {
     url: 'http://localhost:8080',
     realm: 'healthri',
-    clientId: 'catalog-client',
+    clientId: 'federated-catalog-client',
   },
 };

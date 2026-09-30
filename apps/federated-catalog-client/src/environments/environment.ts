@@ -4,6 +4,6 @@ export const environment = {
   keycloak: {
     url: 'https://auth.example.org',
     realm: 'healthri',
-    clientId: 'catalog-client',
+    clientId: 'federated-catalog-client',
   },
 };

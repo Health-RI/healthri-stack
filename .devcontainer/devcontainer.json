@@ -80,9 +80,9 @@
     "8080": { "label": "Keycloak" },
     "5432": { "label": "Postgres" },
     "4200": { "label": "fair-data-point-client" },
-    "4201": { "label": "catalog-client" },
+    "4201": { "label": "federated-catalog-client" },
     "8081": { "label": "fair-data-point-server" },
-    "8082": { "label": "catalog-server" }
+    "8082": { "label": "federated-catalog-server" }
   },
   "customizations": {
     "vscode": {

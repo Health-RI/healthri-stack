@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "catalog-server",
+    "title": "federated-catalog-server",
     "description": "",
     "license": {
       "name": ""
@@ -28,7 +28,7 @@
     },
     "/api/search": {
       "get": {
-        "summary": "`GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for\n`catalog-client` rather than raw RDF or SPARQL-results JSON.",
+        "summary": "`GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for\n`federated-catalog-client` rather than raw RDF or SPARQL-results JSON.",
         "description": "# Errors\n\nReturns an error if any registered source fails to answer, or if the merged federated result\nfails to parse back out as dataset rows.",
         "operationId": "search_catalog",
         "parameters": [

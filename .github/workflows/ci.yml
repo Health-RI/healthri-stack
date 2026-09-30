@@ -104,7 +104,7 @@ jobs:
       # `cargo run -p <server>` resolves it: building both in one invocation unifies their
       # dependencies' features, so a later single-package `cargo run` recompiles them anyway.
       - run: cargo build -p fair-data-point-server
-      - run: cargo build -p catalog-server
+      - run: cargo build -p federated-catalog-server
 
       - run: docker compose up -d --wait postgres
       - run: docker compose up -d keycloak

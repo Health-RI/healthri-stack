@@ -80,7 +80,7 @@ fn catalog_iri(public_base_url: &str) -> String {
 /// fanned out via [`crate::federation::FederationEngine::fan_out_per_source`] and merged.
 ///
 /// Always a fresh top-of-chain federation call (no incoming cycle-prevention headers to
-/// respect): this is only ever reached by a direct client — `catalog-client`, an operator, or a
+/// respect): this is only ever reached by a direct client — `federated-catalog-client`, an operator, or a
 /// higher-level catalog choosing to harvest this node conventionally over
 /// `/api/catalog` rather than through the SPARQL fan-out proxy — never as a forwarded hop inside
 /// someone else's federated query.
@@ -142,7 +142,7 @@ pub async fn get_catalog(
 }
 
 /// `GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for
-/// `catalog-client` rather than raw RDF or SPARQL-results JSON.
+/// `federated-catalog-client` rather than raw RDF or SPARQL-results JSON.
 ///
 /// # Errors
 ///

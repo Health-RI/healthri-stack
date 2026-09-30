@@ -1,5 +1,5 @@
 -- Registered FAIR Data Points this catalog federates queries to. This is the only durable state
--- catalog-server owns: no dataset data is ever copied in, only source endpoints to query live.
+-- federated-catalog-server owns: no dataset data is ever copied in, only source endpoints to query live.
 CREATE TABLE fdp_sources (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     label TEXT NOT NULL,

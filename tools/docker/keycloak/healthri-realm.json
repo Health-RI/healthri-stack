@@ -28,7 +28,7 @@
       ]
     },
     {
-      "clientId": "catalog-client",
+      "clientId": "federated-catalog-client",
       "publicClient": true,
       "enabled": true,
       "standardFlowEnabled": true,
@@ -41,7 +41,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.client.audience": "catalog-client",
+            "included.client.audience": "federated-catalog-client",
             "id.token.claim": "false",
             "access.token.claim": "true"
           }

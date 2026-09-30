@@ -1,4 +1,4 @@
-//! Seeds `fair-data-point-server` (and, once added, `catalog-server`) with realistic development
+//! Seeds `fair-data-point-server` (and, once added, `federated-catalog-server`) with realistic development
 //! data by driving their real HTTP APIs as an authenticated client — not by writing to Postgres
 //! directly.
 //!
@@ -24,7 +24,7 @@
 //! Safe to re-run: each fixture schema is skipped (along with the resources that come with it)
 //! if a schema with the same label already exists — see [`fair_data_point::seed`].
 //!
-//! # Adding catalog-server seeding later
+//! # Adding federated-catalog-server seeding later
 //!
 //! [`fair_data_point`] is the template to follow: a `seed(&Client, &Config) -> Result<()>`
 //! function that authenticates once via [`keycloak_client::fetch_token`] and then creates
@@ -33,7 +33,7 @@
 //! `main` below, is the whole integration — `keycloak_client` is already generic over which
 //! Keycloak client it authenticates as, and needs no changes. The natural first fixture for it
 //! is an `fdp_sources` entry pointing `CATALOG_BASE_URL` at this same `FDP_BASE_URL`, so
-//! `catalog-server`'s federation has something real to query — see `apps/catalog-server/src/sources.rs`.
+//! `federated-catalog-server`'s federation has something real to query — see `apps/federated-catalog-server/src/sources.rs`.
 
 mod config;
 mod fair_data_point;
