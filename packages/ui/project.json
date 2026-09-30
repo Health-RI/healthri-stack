@@ -14,9 +14,6 @@
         "tsConfig": "packages/ui/tsconfig.spec.json"
       }
     },
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    },
     "stylelint": {},
     "storybook": {
       "executor": "@storybook/angular:start-storybook",
