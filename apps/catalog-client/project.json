@@ -71,6 +71,9 @@
         }
       }
     },
+    "lint": {
+      "dependsOn": ["ui-imports"]
+    },
     "test": {
       "options": {
         "passWithNoTests": true
@@ -100,6 +103,19 @@
         "cwd": "{workspaceRoot}"
       }
     },
-    "stylelint": {}
+    "stylelint": {},
+    "ui-imports": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/src/**/*.html",
+        "{projectRoot}/src/**/*.ts",
+        "{workspaceRoot}/packages/ui/src/**/*.ts",
+        "{workspaceRoot}/scripts/check-ui-imports.mjs"
+      ],
+      "options": {
+        "command": "node scripts/check-ui-imports.mjs apps/catalog-client/src/app"
+      }
+    }
   }
 }

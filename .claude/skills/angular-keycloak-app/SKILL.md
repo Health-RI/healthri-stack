@@ -256,6 +256,12 @@ A new `@health-ri/ui` primitive or variant ships with a Storybook story in the s
 including an all-states story; see `packages/ui/README.md`'s Storybook section. Delete any stub
 stories `nx g` generates rather than committing them.
 
+A template that uses a `@health-ri/ui` primitive (`uiButton`, `uiTextField`, `<ui-dropdown>`, ...)
+must list it in its component's `imports`. Angular won't catch a missing one: an unknown
+attribute on a native element compiles fine and just renders unstyled. Each client app's
+`ui-imports` target (`scripts/check-ui-imports.mjs`, which reads the primitives straight from
+`@health-ri/ui`'s exports) checks this, and that app's `lint` depends on it.
+
 Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path alias), this
 package ships pure Sass with no runtime logic, so a new consumer wires it up
 differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`
