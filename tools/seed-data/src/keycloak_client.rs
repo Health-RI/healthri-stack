@@ -1,8 +1,8 @@
 //! Obtains a Resource Owner Password Credentials grant token from Keycloak for a given client —
 //! the same flow the `angular-keycloak-app` skill documents for testing by hand
 //! (`grant_type=password`), just automated. Generic over which Keycloak client it authenticates
-//! as, so `catalog-server` seeding can reuse this unchanged with its own `client_id` — see
-//! main.rs's "Adding catalog-server seeding later".
+//! as, so `federated-catalog-server` seeding can reuse this unchanged with its own `client_id` — see
+//! main.rs's "Adding federated-catalog-server seeding later".
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};

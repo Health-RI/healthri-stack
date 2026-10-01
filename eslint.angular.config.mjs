@@ -5,7 +5,7 @@
 // per-app (see AGENTS.md's "Configuration scoping" note), so this file must never hardcode a
 // shared list that accumulates every app's prefix — each apps/*-client project's own
 // eslint.config.mjs calls this with its own prefix instead, e.g. `angularConfig({ prefix: 'fdp' })`
-// for fair-data-point-client, `angularConfig({ prefix: 'ctg' })` for catalog-client. Takes an
+// for fair-data-point-client, `angularConfig({ prefix: 'fc' })` for federated-catalog-client. Takes an
 // options object, not a positional argument, so a second option can be added later without
 // disturbing every call site's argument order.
 /**

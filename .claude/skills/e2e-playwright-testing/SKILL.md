@@ -13,7 +13,7 @@ under that app's `e2e/` directory, separate from the Jest unit specs under `src/
 **This is inherent to shipping a feature, not a follow-up task someone has to separately ask
 for** (see AGENTS.md's "E2E coverage ships with the feature" note) — a change that adds a new
 route, page, or user-visible flow isn't done until there's a spec here exercising it, same as
-it isn't done without unit tests. Two real bugs (`dcat::rdf_response`'s and
+it isn't done without unit tests. Two real bugs (`rdf_negotiation`'s and
 `fair-data-point-server`'s `sparql.rs`'s content-negotiation, both about a browser's default
 `Accept` header behaving differently from anything a unit test or `curl` sends) only ever
 surfaced in a real Playwright browser session — that's not a coincidence, it's the reason this

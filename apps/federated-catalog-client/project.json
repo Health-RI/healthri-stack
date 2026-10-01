@@ -1,9 +1,9 @@
 {
-  "name": "catalog-client",
+  "name": "federated-catalog-client",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "prefix": "ctg",
-  "sourceRoot": "apps/catalog-client/src",
+  "prefix": "fc",
+  "sourceRoot": "apps/federated-catalog-client/src",
   "tags": [],
   "targets": {
     "build": {
@@ -11,9 +11,9 @@
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
-        "outputPath": "dist/apps/catalog-client",
-        "browser": "apps/catalog-client/src/main.ts",
-        "tsConfig": "apps/catalog-client/tsconfig.app.json",
+        "outputPath": "dist/apps/federated-catalog-client",
+        "browser": "apps/federated-catalog-client/src/main.ts",
+        "tsConfig": "apps/federated-catalog-client/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
         "stylePreprocessorOptions": {
           "includePaths": ["packages/health-ri-theme/src"]
@@ -21,10 +21,10 @@
         "assets": [
           {
             "glob": "**/*",
-            "input": "apps/catalog-client/public"
+            "input": "apps/federated-catalog-client/public"
           }
         ],
-        "styles": ["apps/catalog-client/src/styles.scss"]
+        "styles": ["apps/federated-catalog-client/src/styles.scss"]
       },
       "configurations": {
         "production": {
@@ -48,8 +48,8 @@
           "sourceMap": true,
           "fileReplacements": [
             {
-              "replace": "apps/catalog-client/src/environments/environment.ts",
-              "with": "apps/catalog-client/src/environments/environment.development.ts"
+              "replace": "apps/federated-catalog-client/src/environments/environment.ts",
+              "with": "apps/federated-catalog-client/src/environments/environment.development.ts"
             }
           ]
         }
@@ -64,10 +64,10 @@
       },
       "configurations": {
         "production": {
-          "buildTarget": "catalog-client:build:production"
+          "buildTarget": "federated-catalog-client:build:production"
         },
         "development": {
-          "buildTarget": "catalog-client:build:development"
+          "buildTarget": "federated-catalog-client:build:development"
         }
       }
     },
@@ -89,17 +89,17 @@
       "continuous": true,
       "executor": "@nx/web:file-server",
       "options": {
-        "buildTarget": "catalog-client:build",
-        "staticFilePath": "dist/apps/catalog-client/browser",
+        "buildTarget": "federated-catalog-client:build",
+        "staticFilePath": "dist/apps/federated-catalog-client/browser",
         "spa": true
       }
     },
     "generate-types": {
       "executor": "nx:run-commands",
-      "dependsOn": ["catalog-server:generate-openapi"],
+      "dependsOn": ["federated-catalog-server:generate-openapi"],
       "outputs": ["{projectRoot}/src/app/core/api-types.ts"],
       "options": {
-        "command": "pnpm exec openapi-typescript apps/catalog-server/openapi.json -o apps/catalog-client/src/app/core/api-types.ts",
+        "command": "pnpm exec openapi-typescript apps/federated-catalog-server/openapi.json -o apps/federated-catalog-client/src/app/core/api-types.ts",
         "cwd": "{workspaceRoot}"
       }
     },
@@ -114,7 +114,7 @@
         "{workspaceRoot}/scripts/check-ui-imports.mjs"
       ],
       "options": {
-        "command": "node scripts/check-ui-imports.mjs apps/catalog-client/src/app"
+        "command": "node scripts/check-ui-imports.mjs apps/federated-catalog-client/src/app"
       }
     }
   }

@@ -10,6 +10,11 @@ target
 # Generated and rewritten by pnpm itself on every install
 pnpm-lock.yaml
 
+# Regenerated from each server's Rust types (`generate-openapi` / `generate-types`); formatting
+# them by hand would be undone on the next regeneration
+apps/*-server/openapi.json
+apps/*-client/src/app/core/api-types.ts
+
 # Nx-managed AI agent config, resynced by `nx configure-ai-agents` — don't fight its formatting
 /.agents
 /.cursor

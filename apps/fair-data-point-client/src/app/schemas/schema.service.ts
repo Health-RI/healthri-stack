@@ -46,7 +46,7 @@ export class SchemaService {
   /**
    * Fetches the schema's own raw SHACL shapes graph by asking the server's content-negotiated
    * endpoint for Turtle instead of its default JSON summary — the same `Accept`-header trick
-   * (`dcat::rdf_response::negotiate`) that every RDF-or-JSON endpoint on this server shares.
+   * (`rdf_negotiation::negotiate`) that every RDF-or-JSON endpoint on this server shares.
    * Deliberately just this schema's *own* declared shape, not what it inherits via
    * `extend_schema_ids` — see `schema-detail`, which shows a family's own contribution on its
    * detail page. For the fully composed shape a submission is actually validated against, use

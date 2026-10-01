@@ -1,16 +1,16 @@
 [package]
-name = "catalog-server"
+name = "federated-catalog-server"
 version = "0.1.0"
 edition.workspace = true
 publish = false
-default-run = "catalog-server"
+default-run = "federated-catalog-server"
 
 [[bin]]
-name = "catalog-server"
+name = "federated-catalog-server"
 path = "src/main.rs"
 
 [[bin]]
-name = "catalog-server-export-openapi"
+name = "federated-catalog-server-export-openapi"
 path = "src/bin/export_openapi.rs"
 
 [dependencies]

@@ -1,4 +1,4 @@
-//! Admin-managed registry of the FAIR Data Points (or other `catalog-server` instances) this
+//! Admin-managed registry of the FAIR Data Points (or other `federated-catalog-server` instances) this
 //! catalog federates queries to.
 //!
 //! The only durable state this service owns — no dataset data is ever stored here, only source

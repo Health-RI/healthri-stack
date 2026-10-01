@@ -1,4 +1,4 @@
-//! Library crate for `catalog-server`, split out from `main.rs` so a second binary
+//! Library crate for `federated-catalog-server`, split out from `main.rs` so a second binary
 //! (`src/bin/export_openapi.rs`) can build the exact same route topology — and derive its
 //! `OpenAPI` document from it — without needing a database connection, Keycloak config, or any
 //! other piece of runtime state that only `main.rs` actually has.

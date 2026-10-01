@@ -1,6 +1,6 @@
-//! DCAT-AP vocabulary and federated dataset-search query building for `catalog-server`.
+//! DCAT-AP vocabulary and federated dataset-search query building for `federated-catalog-server`.
 //!
-//! `catalog-server` is the sole consumer: DCAT-AP/DCTERMS vocabulary IRIs ([`vocab`]) and the
+//! `federated-catalog-server` is the sole consumer: DCAT-AP/DCTERMS vocabulary IRIs ([`vocab`]) and the
 //! canonical federated dataset-search CONSTRUCT query template ([`query`]) it uses to build and
 //! search its aggregated catalog. Generic RDF/JSON `Accept`-header content negotiation (shared
 //! with `fair-data-point-server`, which has no DCAT-specific need) lives in the separate

@@ -1,16 +1,16 @@
 # dcat
 
 DCAT-AP vocabulary and federated dataset-search query building, used exclusively by
-`catalog-server`.
+`federated-catalog-server`.
 
-`catalog-server` federates dataset search across every registered FAIR Data Point by sending the
+`federated-catalog-server` federates dataset search across every registered FAIR Data Point by sending the
 same SPARQL `CONSTRUCT` query to each one and merging the results into one flattened
 `dcat:Catalog`. This crate holds the two pieces that make that query DCAT-AP-shaped instead of
 generic RDF plumbing:
 
 - [`vocab`](src/vocab.rs) — the DCAT-AP/DCTERMS vocabulary IRI constants (`dcat:Catalog`,
   `dcat:Dataset`, `dct:title`, ...) the federation queries and the aggregated catalog document
-  are built from. Deliberately not exhaustive: only what `catalog-server`'s current query shapes
+  are built from. Deliberately not exhaustive: only what `federated-catalog-server`'s current query shapes
   actually need, extended as new shapes require more terms rather than pre-declaring the whole
   vocabulary.
 - [`query`](src/query.rs) — `build_dataset_construct_query`, the one CONSTRUCT template used both

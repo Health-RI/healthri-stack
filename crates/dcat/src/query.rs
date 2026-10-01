@@ -1,12 +1,12 @@
 //! The canonical federated dataset-search query.
 //!
-//! One CONSTRUCT template used both to build `catalog-server`'s aggregated `dcat:Catalog`
+//! One CONSTRUCT template used both to build `federated-catalog-server`'s aggregated `dcat:Catalog`
 //! document and to answer a search request, sent identically (modulo the per-source `source_iri`
 //! binding) to every registered source.
 //!
 //! `catalog_iri` and `source_iri` are expected to already be validated elsewhere (`catalog_iri`
 //! comes from this instance's own `PUBLIC_BASE_URL` config, `source_iri` from a source row
-//! already validated at registration time in `catalog-server`'s `sources.rs`) — this module still
+//! already validated at registration time in `federated-catalog-server`'s `sources.rs`) — this module still
 //! guards them defensively, since it's the one place they get embedded into a query string.
 //! `search.text`, by contrast, is genuinely end-user-controlled and is the one input that gets
 //! escaped as a SPARQL string literal rather than rejected outright.

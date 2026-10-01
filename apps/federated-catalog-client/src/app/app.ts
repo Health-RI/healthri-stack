@@ -10,12 +10,12 @@ import type { Me } from './core/me.model';
 @Component({
   standalone: true,
   imports: [RouterOutlet, JsonPipe, Button],
-  selector: 'ctg-root',
+  selector: 'fc-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
-  protected readonly title = 'catalog-client';
+  protected readonly title = 'federated-catalog-client';
   protected readonly keycloak = inject(Keycloak);
   protected readonly me = signal<Me | null>(null);
 

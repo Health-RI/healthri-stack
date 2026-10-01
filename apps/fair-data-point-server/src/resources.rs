@@ -111,7 +111,7 @@ async fn fetch_links_for_one(
 
 /// This service's own name for its privileged role — not `auth-core`'s concern (see that
 /// crate's module doc): a role name is business policy specific to this service, not part of
-/// the identity-provider-agnostic `Principal` contract. `catalog-server` defines its own copy
+/// the identity-provider-agnostic `Principal` contract. `federated-catalog-server` defines its own copy
 /// rather than sharing this one, since the two services could diverge on role names later.
 const ROLE_ADMIN: &str = "admin";
 

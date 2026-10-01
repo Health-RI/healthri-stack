@@ -15,7 +15,7 @@ An Nx monorepo for full-stack applications pairing an Angular frontend with a Ru
   Rust side, wired together so `nx build`/`test`/`lint`/`serve` work uniformly across both.
 
 Current apps: `fair-data-point-client` + `fair-data-point-server`,
-`catalog-client` + `catalog-server`.
+`federated-catalog-client` + `federated-catalog-server`.
 
 ## Getting started
 

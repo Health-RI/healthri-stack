@@ -290,38 +290,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
-name = "catalog-server"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "auth-core",
- "axum",
- "chrono",
- "dcat",
- "dotenvy",
- "keycloak-auth",
- "moka",
- "oxigraph",
- "rdf-negotiation",
- "reqwest 0.13.4",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "shacl-validation",
- "sqlx",
- "thiserror",
- "tokio",
- "tower-http 0.7.1",
- "tracing",
- "tracing-subscriber",
- "triple-store",
- "url",
- "utoipa",
- "utoipa-axum",
- "uuid",
-]
-
-[[package]]
 name = "cc"
 version = "1.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -774,6 +742,38 @@ name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
+
+[[package]]
+name = "federated-catalog-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "auth-core",
+ "axum",
+ "chrono",
+ "dcat",
+ "dotenvy",
+ "keycloak-auth",
+ "moka",
+ "oxigraph",
+ "rdf-negotiation",
+ "reqwest 0.13.4",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "shacl-validation",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-subscriber",
+ "triple-store",
+ "url",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
 
 [[package]]
 name = "find-msvc-tools"

@@ -29,7 +29,7 @@ export interface paths {
         };
         /**
          * `GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for
-         *     `catalog-client` rather than raw RDF or SPARQL-results JSON.
+         *     `federated-catalog-client` rather than raw RDF or SPARQL-results JSON.
          * @description # Errors
          *
          *     Returns an error if any registered source fails to answer, or if the merged federated result

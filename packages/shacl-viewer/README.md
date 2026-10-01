@@ -4,15 +4,15 @@ Framework-agnostic parsing of a SHACL shapes graph into a diagram-ready model: e
 `sh:NodeShape`, its own `sh:property` constraints, the edges between shapes those properties
 imply, and a simple grid layout. Deliberately split from rendering — this package only produces
 data (`ShapeGraph`, `ShapeGraphLayout`), never SVG/DOM — so it isn't tied to `fair-data-point-client`
-and can be reused by another app (e.g. `catalog-client`) with its own rendering component, the
+and can be reused by another app (e.g. `federated-catalog-client`) with its own rendering component, the
 same split `@health-ri/shacl-form` already uses between parsing and Angular widgets.
 
 ## Model
 
 - `parseShapeGraph(shaclTurtle)` — every `sh:NodeShape` (id, `sh:name` or local-name label,
   `sh:targetClass`es, flattened `sh:property` list: path, `sh:class`/`sh:datatype`, cardinality),
-  plus `edges`: one per property whose value type resolves to *another shape defined in the same
-  document* — either a direct `sh:node` reference, or a `sh:class` that matches another shape's
+  plus `edges`: one per property whose value type resolves to _another shape defined in the same
+  document_ — either a direct `sh:node` reference, or a `sh:class` that matches another shape's
   own `sh:targetClass`. A property referencing an external class/shape this document doesn't
   itself define (most of DCAT-AP's own vocabulary terms) still gets a row, just with no edge.
 - `computeLayout(shapeGraph)` — lays shapes out on a grid (`round(sqrt(node count))` columns, each

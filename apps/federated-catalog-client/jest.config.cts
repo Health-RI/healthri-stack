@@ -1,8 +1,8 @@
 module.exports = {
-  displayName: 'catalog-client',
+  displayName: 'federated-catalog-client',
   preset: '../../jest.preset.js',
   setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
-  coverageDirectory: '../../coverage/apps/catalog-client',
+  coverageDirectory: '../../coverage/apps/federated-catalog-client',
   // Playwright e2e specs live here and import '@playwright/test', which Jest can't load.
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/e2e/'],
   transform: {

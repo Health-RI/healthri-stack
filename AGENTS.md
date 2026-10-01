@@ -83,7 +83,10 @@ import resolution — so it gets a hand-authored `project.json` instead, the sam
 fits this artifact type, so hand-write it" precedent this repo already uses for Rust crates.
 
 Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
-`catalog-client`/`catalog-server`.
+`federated-catalog-client`/`federated-catalog-server`. The federated catalog's design decisions
+(live querying rather than harvesting, no metadata vocabulary, structured search, catalogs of
+catalogs) and its step-by-step plan are in `docs/federated-catalog.md`; build on them rather than
+re-deciding them.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently just `tools/seed-data`, which seeds
@@ -170,7 +173,7 @@ until `apps/<name>-client/e2e/` has a Playwright spec exercising it — see the
 `e2e-playwright-testing` skill for the how-to (fixture setup via the API rather than the UI when
 there's no UI yet to create it through, the auth-session-reuse pattern, etc.). Treat this the
 same as the unit tests already expected alongside any new component: build it in the same
-change, don't wait to be asked. This isn't hypothetical caution — `dcat::rdf_response` and
+change, don't wait to be asked. This isn't hypothetical caution — `rdf_negotiation` and
 `fair-data-point-server`'s `sparql.rs` (see their own doc comments) each shipped a real content-
 negotiation bug that every unit test and hand-written `curl` check missed, and only a real
 Playwright browser session caught: a browser's default `Accept` header behaves differently from
@@ -310,7 +313,7 @@ E2E tests (Playwright, against the real stack — see the `e2e-playwright-testin
 ```
 pnpm exec playwright install --with-deps chromium   # one-time local setup
 docker compose up -d                                  # only prerequisite; Playwright starts the rest
-pnpm nx e2e fair-data-point-client                    # or: catalog-client
+pnpm nx e2e fair-data-point-client                    # or: federated-catalog-client
 pnpm nx e2e-visual fair-data-point-client             # screenshot regression; only inside the pinned Playwright image
 ```
 
@@ -349,7 +352,7 @@ each client needs so its tokens' `aud` claim matches what the paired server expe
 business policy specific to whatever it protects, not part of the identity-provider-agnostic
 contract every service shares (see that crate's module doc). Each service defines its own role
 name constants next to the resource/feature they gate — e.g. `fair-data-point-server`'s
-`resources.rs` and `catalog-server`'s `sources.rs` each declare their own private
+`resources.rs` and `federated-catalog-server`'s `sources.rs` each declare their own private
 `const ROLE_ADMIN: &str = "admin"` rather than sharing one, since the two services could
 diverge on role names later — and composes them in a resource-local authorization function
 (`resources::authorize_edit`, `sources::require_admin`), following the same "policy lives next
@@ -364,4 +367,4 @@ site gets unwieldy, the next step is a `Permission` layer between role names and
 checks — not a bigger `Principal`.
 
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
-`fair-data-point-server` `8081`, `catalog-client` `4201`, `catalog-server` `8082`.
+`fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`.

@@ -631,7 +631,7 @@ mod tests {
     #[test]
     fn negotiate_rdf_treats_bare_application_json_as_json_ld() {
         // Confirms the underlying oxigraph behavior the app layer must explicitly carve out
-        // (see `rdf_response::accepted_rdf_media_types`): a bare `application/json` is NOT
+        // (see `rdf_negotiation::accepted_rdf_media_types`): a bare `application/json` is NOT
         // rejected here, it maps to JSON-LD, so the exclusion has to happen before this function
         // is ever called.
         let (_, content_type) = negotiate_rdf(PERSON_SHAPE, &["application/json"])
