@@ -12,6 +12,7 @@
 //! own sources, one layer of the hierarchy at a time. See "Cycle prevention" below for how that
 //! stays bounded rather than recursing forever between mutually-registered catalogs.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Bytes;
@@ -24,8 +25,10 @@ use oxigraph::sparql::SparqlEvaluator;
 use oxigraph::sparql::results::{
     QueryResultsFormat, QueryResultsParser, QueryResultsSerializer, ReaderQueryResultsParserOutput,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use tokio::sync::Semaphore;
 use triple_store::QueryOutcome;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
@@ -119,11 +122,59 @@ impl CacheKey {
     }
 }
 
+/// How one source fared in a fan-out, as reported to the caller of a search.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceStatus {
+    /// The source responded successfully and its results are included.
+    Answered,
+    /// The source didn't respond within the per-source timeout.
+    TimedOut,
+    /// The source was unreachable, returned an error, or sent an unusable or oversized response.
+    Failed,
+    /// Not queried, to keep the federation loop-free: the hop budget is spent, or this node or
+    /// the source is already on the query's path.
+    SkippedLoop,
+}
+
+/// What one source contributed to a fan-out: its raw response body when it answered.
+#[derive(Debug)]
+pub enum SourceOutcome {
+    Answered(Vec<u8>),
+    TimedOut,
+    Failed,
+    SkippedLoop,
+}
+
+impl SourceOutcome {
+    #[must_use]
+    pub const fn status(&self) -> SourceStatus {
+        match self {
+            Self::Answered(_) => SourceStatus::Answered,
+            Self::TimedOut => SourceStatus::TimedOut,
+            Self::Failed => SourceStatus::Failed,
+            Self::SkippedLoop => SourceStatus::SkippedLoop,
+        }
+    }
+}
+
+/// Bounds on the work a single fan-out may cause, so one slow, huge, or numerous source can't
+/// exhaust this node.
+#[derive(Debug, Clone, Copy)]
+pub struct FederationLimits {
+    pub request_timeout: Duration,
+    /// How many sources are queried at the same time; the rest wait for a free slot.
+    pub max_concurrency: usize,
+    /// The largest response body accepted from one source; a larger one counts as failed.
+    pub max_response_bytes: usize,
+}
+
 #[derive(Debug)]
 pub struct FederationEngine {
     client: reqwest::Client,
     cache: Cache<CacheKey, QueryOutcome>,
-    request_timeout: Duration,
+    limits: FederationLimits,
+    concurrency: Arc<Semaphore>,
 }
 
 impl FederationEngine {
@@ -131,7 +182,7 @@ impl FederationEngine {
     ///
     /// Returns [`FederationError::ClientBuildFailed`] if the underlying HTTP client fails to
     /// build.
-    pub fn new(request_timeout: Duration, cache_ttl: Duration) -> Result<Self, FederationError> {
+    pub fn new(limits: FederationLimits, cache_ttl: Duration) -> Result<Self, FederationError> {
         let client = reqwest::Client::builder()
             .build()
             .map_err(|error| FederationError::ClientBuildFailed(error.to_string()))?;
@@ -139,7 +190,8 @@ impl FederationEngine {
         Ok(Self {
             client,
             cache,
-            request_timeout,
+            concurrency: Arc::new(Semaphore::new(limits.max_concurrency)),
+            limits,
         })
     }
 
@@ -152,8 +204,9 @@ impl FederationEngine {
     ///
     /// Returns [`FederationError::InvalidQuery`] if `sparql` isn't syntactically valid SPARQL (or
     /// is a SPARQL Update string), or [`FederationError::MergeFailed`] if merging the sources that
-    /// did respond fails. A source that times out, errors, or is unreachable is silently dropped
-    /// rather than failing the whole query — see the module docs.
+    /// did respond fails. A source that times out, errors, or is unreachable is left out of the merge
+    /// rather than failing the whole query; this raw SPARQL proxy has nowhere to report which
+    /// (the structured search does, via [`SourceStatus`]).
     pub async fn query(
         &self,
         sparql: &str,
@@ -186,7 +239,10 @@ impl FederationEngine {
             })
             .await
             .into_iter()
-            .map(|(_, body)| body)
+            .filter_map(|(_, outcome)| match outcome {
+                SourceOutcome::Answered(body) => Some(body),
+                _ => None,
+            })
             .collect();
 
         let outcome = match kind {
@@ -205,9 +261,10 @@ impl FederationEngine {
     /// cycle-prevention machinery for a query that isn't uniform across sources (the aggregated
     /// catalog's `dct:source` tagging needs a *different* CONSTRUCT query per source — the fixed
     /// `source_iri` it embeds — unlike [`Self::query`]'s single query relayed verbatim to
-    /// everyone). `build_query` is called once per reachable, non-cyclic source; returning `None`
-    /// skips that source, same as it erroring or timing out. Returns each source's raw response
-    /// body alongside the source it came from, unmerged — merging is the caller's job.
+    /// everyone). `build_query` is called once per source that isn't skipped; returning `None`
+    /// marks that source [`SourceOutcome::Failed`]. Returns every source in `sources` exactly
+    /// once, in completion order, with what it contributed, unmerged — merging is the caller's
+    /// job. At most `limits.max_concurrency` sources are queried at the same time.
     pub async fn fan_out_per_source(
         &self,
         accept: &'static str,
@@ -215,11 +272,14 @@ impl FederationEngine {
         self_base_url: &str,
         context: &FederationContext,
         build_query: impl Fn(&FdpSource) -> Option<String>,
-    ) -> Vec<(FdpSource, Vec<u8>)> {
+    ) -> Vec<(FdpSource, SourceOutcome)> {
         // Cycle prevention: this node is already in the chain, or the hop budget is spent —
         // contribute nothing further rather than fanning out again.
         if context.ttl == 0 || context.contains(self_base_url) {
-            return Vec::new();
+            return sources
+                .iter()
+                .map(|source| (source.clone(), SourceOutcome::SkippedLoop))
+                .collect();
         }
 
         let outbound_ttl = context.ttl - 1;
@@ -227,61 +287,70 @@ impl FederationEngine {
         outbound_path.push(self_base_url.to_owned());
         let outbound_path = outbound_path.join(",");
 
+        let mut results = Vec::new();
         let mut join_set = tokio::task::JoinSet::new();
-        for source in sources
-            .iter()
-            .filter(|source| !context.contains(&source.base_url))
-        {
-            let Some(query) = build_query(source) else {
+        for source in sources {
+            if context.contains(&source.base_url) {
+                results.push((source.clone(), SourceOutcome::SkippedLoop));
+                continue;
+            }
+            let Some(sparql) = build_query(source) else {
+                results.push((source.clone(), SourceOutcome::Failed));
                 continue;
             };
-            let source = source.clone();
+            let request = SourceRequest {
+                source: source.clone(),
+                sparql,
+                accept,
+                limits: self.limits,
+                outbound_ttl,
+                outbound_path: outbound_path.clone(),
+            };
             let client = self.client.clone();
-            let timeout = self.request_timeout;
-            let outbound_path = outbound_path.clone();
+            let concurrency = Arc::clone(&self.concurrency);
             join_set.spawn(async move {
-                let body = fetch_source(
-                    client,
-                    source.clone(),
-                    query,
-                    accept,
-                    timeout,
-                    outbound_ttl,
-                    outbound_path,
-                )
-                .await;
-                (source, body)
+                let source = request.source.clone();
+                // The semaphore is never closed, so acquiring only fails if that invariant breaks.
+                let outcome = match concurrency.acquire_owned().await {
+                    Ok(_permit) => fetch_source(&client, request).await,
+                    Err(_) => SourceOutcome::Failed,
+                };
+                (source, outcome)
             });
         }
 
-        let mut results = Vec::new();
         while let Some(joined) = join_set.join_next().await {
-            // A source that errored, timed out, or was unreachable yields `Ok((source, None))`
-            // here — skipped, not treated as a reason to stop draining the rest of the set. An
-            // earlier version of this loop used a `while let ... && let ...` chain, which
-            // (incorrectly) exited on the very first non-matching result instead of skipping it,
-            // silently dropping every source still in flight behind it.
-            if let Ok((source, Some(body))) = joined {
-                results.push((source, body));
+            // A panicked task has lost its source, so there is nothing to report for it.
+            if let Ok(entry) = joined {
+                results.push(entry);
             }
         }
         results
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn fetch_source(
-    client: reqwest::Client,
+/// Everything one outbound request to a source needs.
+struct SourceRequest {
     source: FdpSource,
     sparql: String,
     accept: &'static str,
-    timeout: Duration,
+    limits: FederationLimits,
     outbound_ttl: u32,
     outbound_path: String,
-) -> Option<Vec<u8>> {
+}
+
+async fn fetch_source(client: &reqwest::Client, request: SourceRequest) -> SourceOutcome {
+    let SourceRequest {
+        source,
+        sparql,
+        accept,
+        limits,
+        outbound_ttl,
+        outbound_path,
+    } = request;
     let response = client
         .post(&source.sparql_endpoint_url)
-        .timeout(timeout)
+        .timeout(limits.request_timeout)
         .header(CONTENT_TYPE, "application/sparql-query")
         .header(ACCEPT, accept)
         .header(FEDERATION_TTL_HEADER, outbound_ttl.to_string())
@@ -291,21 +360,51 @@ async fn fetch_source(
         .await;
 
     match response {
-        Ok(response) if response.status().is_success() => match response.bytes().await {
-            Ok(bytes) => Some(bytes.to_vec()),
-            Err(error) => {
-                tracing::warn!(source = %source.label, error = %error, "failed to read federated source response body");
-                None
-            }
-        },
+        Ok(response) if response.status().is_success() => {
+            read_bounded_body(response, limits.max_response_bytes, &source).await
+        }
         Ok(response) => {
             tracing::warn!(source = %source.label, status = %response.status(), "federated source returned an error status");
-            None
+            SourceOutcome::Failed
         }
         Err(error) => {
             tracing::warn!(source = %source.label, error = %error, "federated source request failed");
-            None
+            failure_outcome(&error)
         }
+    }
+}
+
+/// Reads a response body chunk by chunk, giving up as soon as it exceeds `max_bytes` rather than
+/// buffering whatever a misbehaving source decides to send.
+async fn read_bounded_body(
+    mut response: reqwest::Response,
+    max_bytes: usize,
+    source: &FdpSource,
+) -> SourceOutcome {
+    let mut body = Vec::new();
+    loop {
+        match response.chunk().await {
+            Ok(Some(chunk)) => {
+                if body.len() + chunk.len() > max_bytes {
+                    tracing::warn!(source = %source.label, max_bytes, "federated source response exceeded the size limit");
+                    return SourceOutcome::Failed;
+                }
+                body.extend_from_slice(&chunk);
+            }
+            Ok(None) => return SourceOutcome::Answered(body),
+            Err(error) => {
+                tracing::warn!(source = %source.label, error = %error, "failed to read federated source response body");
+                return failure_outcome(&error);
+            }
+        }
+    }
+}
+
+fn failure_outcome(error: &reqwest::Error) -> SourceOutcome {
+    if error.is_timeout() {
+        SourceOutcome::TimedOut
+    } else {
+        SourceOutcome::Failed
     }
 }
 
@@ -518,7 +617,10 @@ fn accepted_media_types(headers: &HeaderMap) -> Vec<&str> {
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
-    use super::{FdpSource, FederationContext, FederationEngine};
+    use super::{
+        FdpSource, FederationContext, FederationEngine, FederationLimits, SourceOutcome,
+        SourceStatus,
+    };
     use axum::body::Body;
     use axum::http::HeaderMap;
     use axum::http::header::CONTENT_TYPE;
@@ -601,9 +703,64 @@ mod tests {
         format!("http://{addr}")
     }
 
+    fn limits() -> FederationLimits {
+        FederationLimits {
+            request_timeout: Duration::from_secs(5),
+            max_concurrency: 8,
+            max_response_bytes: 1024 * 1024,
+        }
+    }
+
+    fn engine_with(limits: FederationLimits) -> FederationEngine {
+        FederationEngine::new(limits, Duration::from_secs(60)).expect("build engine")
+    }
+
     fn engine() -> FederationEngine {
-        FederationEngine::new(Duration::from_secs(5), Duration::from_secs(60))
-            .expect("build engine")
+        engine_with(limits())
+    }
+
+    /// Spawns a fake FDP whose `/sparql` waits `delay` before answering with `body`.
+    async fn spawn_delayed(delay: Duration, body: &'static str) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let addr = listener.local_addr().expect("local addr");
+        let app = axum::Router::new().route(
+            "/sparql",
+            post(move || async move {
+                tokio::time::sleep(delay).await;
+                Response::builder()
+                    .header(CONTENT_TYPE, "application/sparql-results+json")
+                    .body(Body::from(body))
+                    .expect("build response")
+            }),
+        );
+        tokio::spawn(async move {
+            axum::serve(listener, app).await.expect("serve");
+        });
+        format!("http://{addr}")
+    }
+
+    async fn fan_out(
+        engine: &FederationEngine,
+        sources: &[FdpSource],
+        self_base_url: &str,
+        context: &FederationContext,
+    ) -> Vec<(FdpSource, SourceOutcome)> {
+        engine
+            .fan_out_per_source("text/turtle", sources, self_base_url, context, |_| {
+                Some("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }".to_owned())
+            })
+            .await
+    }
+
+    fn status_of(results: &[(FdpSource, SourceOutcome)], source: &FdpSource) -> SourceStatus {
+        results
+            .iter()
+            .find(|(candidate, _)| candidate.id == source.id)
+            .expect("source reported")
+            .1
+            .status()
     }
 
     fn fresh_context() -> FederationContext {
@@ -786,6 +943,99 @@ mod tests {
         assert!(
             body_contains(&outcome, "http://upstream.example,http://self.example"),
             "the path sent onward must extend the incoming path with this node's own identity"
+        );
+    }
+
+    const ONE_ROW: &str = r#"{"head":{"vars":["name"]},"results":{"bindings":[{"name":{"type":"literal","value":"Alice"}}]}}"#;
+
+    #[tokio::test]
+    async fn reports_answered_failed_and_timed_out_sources() {
+        let answering = source(&spawn_fixed_response(ONE_ROW).await);
+        let unreachable = source("http://127.0.0.1:1");
+        let slow = source(&spawn_delayed(Duration::from_secs(3), ONE_ROW).await);
+        let engine = engine_with(FederationLimits {
+            request_timeout: Duration::from_millis(200),
+            ..limits()
+        });
+        let sources = [answering.clone(), unreachable.clone(), slow.clone()];
+
+        let results = fan_out(&engine, &sources, "http://self.example", &fresh_context()).await;
+
+        assert_eq!(results.len(), 3, "every source is reported exactly once");
+        assert_eq!(status_of(&results, &answering), SourceStatus::Answered);
+        assert_eq!(status_of(&results, &unreachable), SourceStatus::Failed);
+        assert_eq!(status_of(&results, &slow), SourceStatus::TimedOut);
+    }
+
+    #[tokio::test]
+    async fn reports_loop_skips_per_source_and_for_an_exhausted_hop_budget() {
+        let on_path = source(&spawn_fixed_response(ONE_ROW).await);
+        let other = source(&spawn_fixed_response(ONE_ROW).await);
+        let sources = [on_path.clone(), other.clone()];
+
+        let context = FederationContext {
+            ttl: 6,
+            path: vec![on_path.base_url.clone()],
+        };
+        let results = fan_out(&engine(), &sources, "http://self.example", &context).await;
+        assert_eq!(status_of(&results, &on_path), SourceStatus::SkippedLoop);
+        assert_eq!(status_of(&results, &other), SourceStatus::Answered);
+
+        let spent = FederationContext {
+            ttl: 0,
+            path: Vec::new(),
+        };
+        let results = fan_out(&engine(), &sources, "http://self.example", &spent).await;
+        assert!(
+            results
+                .iter()
+                .all(|(_, outcome)| outcome.status() == SourceStatus::SkippedLoop)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_response_over_the_size_limit_counts_as_failed() {
+        let big = source(&spawn_fixed_response(ONE_ROW).await);
+        let engine = engine_with(FederationLimits {
+            max_response_bytes: 10,
+            ..limits()
+        });
+
+        let results = fan_out(
+            &engine,
+            std::slice::from_ref(&big),
+            "http://self.example",
+            &fresh_context(),
+        )
+        .await;
+
+        assert_eq!(status_of(&results, &big), SourceStatus::Failed);
+    }
+
+    #[tokio::test]
+    async fn concurrency_is_bounded_by_the_configured_limit() {
+        let delay = Duration::from_millis(300);
+        let sources: Vec<FdpSource> = vec![
+            source(&spawn_delayed(delay, ONE_ROW).await),
+            source(&spawn_delayed(delay, ONE_ROW).await),
+            source(&spawn_delayed(delay, ONE_ROW).await),
+        ];
+        let engine = engine_with(FederationLimits {
+            max_concurrency: 1,
+            ..limits()
+        });
+
+        let started = std::time::Instant::now();
+        let results = fan_out(&engine, &sources, "http://self.example", &fresh_context()).await;
+
+        assert!(
+            results
+                .iter()
+                .all(|(_, outcome)| outcome.status() == SourceStatus::Answered)
+        );
+        assert!(
+            started.elapsed() >= delay * 3,
+            "with one slot the three delayed sources must run one after another"
         );
     }
 }

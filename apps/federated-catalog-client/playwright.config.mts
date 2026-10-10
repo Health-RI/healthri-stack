@@ -44,6 +44,9 @@ export default defineConfig({
         DCAT_CACHE_TTL_SECS: '60',
         FEDERATION_REQUEST_TIMEOUT_SECS: '10',
         FEDERATION_MAX_HOPS: '6',
+        FEDERATION_MAX_CONCURRENCY: '8',
+        FEDERATION_MAX_RESPONSE_BYTES: '10485760',
+        FEDERATION_MAX_RESULTS_PER_SOURCE: '100',
       },
     },
     {
