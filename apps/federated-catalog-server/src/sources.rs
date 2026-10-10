@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::health::HealthStatus;
+use crate::health::SourceHealth;
 
 /// What a source is, which decides what sits behind its SPARQL endpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type, Serialize, Deserialize, ToSchema)]
@@ -38,7 +38,7 @@ pub struct FdpSource {
     pub sparql_endpoint_url: String,
     pub active: bool,
     pub last_health_check_at: Option<DateTime<Utc>>,
-    pub last_health_status: Option<HealthStatus>,
+    pub last_health_status: Option<SourceHealth>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

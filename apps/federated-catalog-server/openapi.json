@@ -312,7 +312,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/HealthStatus"
+                "$ref": "#/components/schemas/SourceHealth"
               }
             ]
           },
@@ -389,6 +389,15 @@
             }
           }
         }
+      },
+      "SourceHealth": {
+        "type": "string",
+        "description": "The outcome of a source's last health check.",
+        "enum": [
+          "healthy",
+          "timed_out",
+          "failed"
+        ]
       },
       "SourceKind": {
         "type": "string",

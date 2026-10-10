@@ -56,7 +56,11 @@ documents the topology in a comment at the top. Each extra instance needs its ow
 an existing local one needs `docker compose down -v` once. `e2e/support/federation-api.ts` has the
 fixture helpers (publish a dataset on an FDP, register or remove a source, run a search). Specs
 remove the sources they register in `afterAll`, so a dev catalog isn't left pointing at e2e-only
-instances.
+instances. The config sets `workers: 1` because every spec file shares the parent catalog's
+database: a source one file adds would otherwise show up in another's search results. A page for
+admins uses a second saved session: `auth.setup.ts` logs in `adminuser` too, and the spec opts in
+with `test.use({ storageState: adminAuthFile })` (paths in `e2e/support/auth-files.ts`, not
+exported from the setup file, since Playwright refuses a spec that imports a file declaring tests).
 
 ## Auth: log in once, reuse the session
 

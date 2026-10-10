@@ -8,16 +8,19 @@ const CATALOG_CLIENT_ID = 'federated-catalog-client';
 const FDP_CLIENT_ID = 'fair-data-point-client';
 
 const SPARQL_PATH = '/api/search/sparql';
+const HTTP_CONFLICT = 409;
 
 export interface Node {
   /** The node's `PUBLIC_BASE_URL`, as it appears in `dct:source` and in a source row. */
   baseUrl: string;
+  /** What a catalog registering this node as a source records it as. */
+  kind: Source['kind'];
 }
 
-export const parentCatalog: Node = { baseUrl: 'http://localhost:8082' };
-export const nestedCatalog: Node = { baseUrl: 'http://localhost:8093' };
-export const alphaFdp: Node = { baseUrl: 'http://localhost:8091' };
-export const betaFdp: Node = { baseUrl: 'http://localhost:8092' };
+export const parentCatalog: Node = { baseUrl: 'http://localhost:8082', kind: 'federated_catalog' };
+export const nestedCatalog: Node = { baseUrl: 'http://localhost:8093', kind: 'federated_catalog' };
+export const alphaFdp: Node = { baseUrl: 'http://localhost:8091', kind: 'fdp' };
+export const betaFdp: Node = { baseUrl: 'http://localhost:8092', kind: 'fdp' };
 
 export type SearchResponse = components['schemas']['SearchResponse'];
 export type SourceStatus = components['schemas']['SourceStatus'];
@@ -99,7 +102,19 @@ export async function publishDataset(
   }
 }
 
-/** Registers `source` with `catalog` as an admin, and returns the created row. */
+/** Every source registered with `catalog`, as an admin. */
+export async function listSources(request: APIRequestContext, catalog: Node): Promise<Source[]> {
+  const response = await request.get(`${catalog.baseUrl}/api/sources`, {
+    headers: await bearer(request, CATALOG_CLIENT_ID, 'adminuser'),
+  });
+  return (await response.json()) as Source[];
+}
+
+/**
+ * Registers `source` with `catalog` as an admin, and returns the created row. A node registered
+ * by an earlier run that didn't get to clean up (a source's base URL is unique) is returned as
+ * it is, instead of failing this run.
+ */
 export async function registerSource(
   request: APIRequestContext,
   catalog: Node,
@@ -110,11 +125,20 @@ export async function registerSource(
     headers: await bearer(request, CATALOG_CLIENT_ID, 'adminuser'),
     data: {
       label,
+      kind: source.kind,
       base_url: source.baseUrl,
       sparql_endpoint_url: `${source.baseUrl}${SPARQL_PATH}`,
       active: true,
     },
   });
+  if (response.status() === HTTP_CONFLICT) {
+    const existing = (await listSources(request, catalog)).find(
+      (row) => row.base_url === source.baseUrl,
+    );
+    if (existing) {
+      return existing;
+    }
+  }
   if (!response.ok()) {
     throw new Error(`registering ${label} with ${catalog.baseUrl} failed: ${response.status()}`);
   }

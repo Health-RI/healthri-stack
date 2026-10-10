@@ -21,7 +21,7 @@ use crate::sources::{self, FdpSource};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type, Serialize, Deserialize, ToSchema)]
 #[sqlx(type_name = "TEXT", rename_all = "snake_case")]
 #[serde(rename_all = "snake_case")]
-pub enum HealthStatus {
+pub enum SourceHealth {
     /// The source answered the check.
     Healthy,
     /// The source didn't answer within the per-source timeout.
@@ -30,7 +30,7 @@ pub enum HealthStatus {
     Failed,
 }
 
-impl From<SourceStatus> for HealthStatus {
+impl From<SourceStatus> for SourceHealth {
     fn from(status: SourceStatus) -> Self {
         match status {
             SourceStatus::Answered => Self::Healthy,
@@ -52,7 +52,7 @@ async fn check_and_record(state: &AppState, sources: &[FdpSource]) -> Result<(),
             "UPDATE fdp_sources SET last_health_check_at = now(), last_health_status = $1 \
              WHERE id = $2",
         )
-        .bind(HealthStatus::from(status))
+        .bind(SourceHealth::from(status))
         .bind(id)
         .execute(&state.db)
         .await?;

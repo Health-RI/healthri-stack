@@ -189,7 +189,7 @@ export interface components {
             label: string;
             /** Format: date-time */
             last_health_check_at?: string | null;
-            last_health_status?: null | components["schemas"]["HealthStatus"];
+            last_health_status?: null | components["schemas"]["SourceHealth"];
             sparql_endpoint_url: string;
             /** Format: date-time */
             updated_at: string;
@@ -213,6 +213,11 @@ export interface components {
             results: components["schemas"]["DatasetSummary"][];
             sources: components["schemas"]["SourceReport"][];
         };
+        /**
+         * @description The outcome of a source's last health check.
+         * @enum {string}
+         */
+        SourceHealth: "healthy" | "timed_out" | "failed";
         /**
          * @description What a source is, which decides what sits behind its SPARQL endpoint.
          * @enum {string}
