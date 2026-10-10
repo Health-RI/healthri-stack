@@ -18,6 +18,9 @@ pub enum AppError {
     NotFound,
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
+    /// A write that would break a uniqueness rule, e.g. registering the same source twice.
+    #[error("conflict: {0}")]
+    Conflict(String),
     #[error("forbidden: {0}")]
     Forbidden(#[from] auth_core::AuthzError),
     /// A well-formed but semantically invalid request: a malformed source URL, a source that
@@ -39,10 +42,27 @@ pub enum AppError {
     MergeFailed(String),
 }
 
+impl AppError {
+    /// Turns a failed `fdp_sources` write into a conflict when it broke the one-row-per-node
+    /// rule, and into a plain database error otherwise.
+    #[must_use]
+    pub fn from_source_write(error: sqlx::Error) -> Self {
+        if error
+            .as_database_error()
+            .is_some_and(sqlx::error::DatabaseError::is_unique_violation)
+        {
+            Self::Conflict("a source with this base_url is already registered".to_owned())
+        } else {
+            Self::Database(error)
+        }
+    }
+}
+
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = match &self {
             Self::NotFound => StatusCode::NOT_FOUND,
+            Self::Conflict(_) => StatusCode::CONFLICT,
             Self::Database(_) | Self::MergeFailed(_) => StatusCode::INTERNAL_SERVER_ERROR,
             Self::Forbidden(_) => StatusCode::FORBIDDEN,
             Self::InvalidRequest(_) | Self::InvalidSparqlRequest(_) | Self::InvalidQuery(_) => {

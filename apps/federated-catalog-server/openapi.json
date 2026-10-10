@@ -131,6 +131,28 @@
         }
       }
     },
+    "/api/sources/health-check": {
+      "post": {
+        "summary": "`POST /api/sources/health-check` — checks every source, active or not, and returns them all\nwith their new statuses.",
+        "description": "# Errors\n\nReturns an error if the caller isn't an admin or the database fails.",
+        "operationId": "check_all_sources_health",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FdpSource"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources/{id}": {
       "put": {
         "summary": "# Errors",
@@ -159,6 +181,25 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        }
+      }
+    },
+    "/api/sources/{id}/health-check": {
+      "post": {
+        "summary": "`POST /api/sources/{id}/health-check` — checks one source and returns it with its new status.",
+        "description": "# Errors\n\nReturns an error if the caller isn't an admin, the source doesn't exist, or the database\nfails.",
+        "operationId": "check_source_health",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FdpSource"
+                }
+              }
+            }
           }
         }
       }
@@ -230,6 +271,7 @@
         "required": [
           "id",
           "label",
+          "kind",
           "base_url",
           "sparql_endpoint_url",
           "active",
@@ -251,6 +293,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
           "label": {
             "type": "string"
           },
@@ -262,9 +307,13 @@
             "format": "date-time"
           },
           "last_health_status": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HealthStatus"
+              }
             ]
           },
           "sparql_endpoint_url": {
@@ -341,10 +390,19 @@
           }
         }
       },
+      "SourceKind": {
+        "type": "string",
+        "description": "What a source is, which decides what sits behind its SPARQL endpoint.",
+        "enum": [
+          "fdp",
+          "federated_catalog"
+        ]
+      },
       "SourcePayload": {
         "type": "object",
         "required": [
           "label",
+          "kind",
           "base_url",
           "sparql_endpoint_url"
         ],
@@ -354,6 +412,9 @@
           },
           "base_url": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
           },
           "label": {
             "type": "string"

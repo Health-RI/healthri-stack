@@ -6,6 +6,7 @@
 pub mod catalog;
 pub mod error;
 pub mod federation;
+pub mod health;
 pub mod sources;
 
 use auth_core::Principal;
@@ -77,6 +78,8 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(me))
         .routes(routes!(sources::list, sources::create))
         .routes(routes!(sources::update, sources::delete))
+        .routes(routes!(health::check_one))
+        .routes(routes!(health::check_all))
         .route("/catalog", get(catalog::get_catalog))
         .routes(routes!(catalog::search))
 }

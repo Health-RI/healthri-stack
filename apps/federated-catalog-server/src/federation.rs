@@ -27,6 +27,7 @@ use oxigraph::sparql::results::{
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
 use triple_store::QueryOutcome;
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -41,6 +42,11 @@ use crate::sources::FdpSource;
 /// a query anywhere and so never needs to understand these.
 const FEDERATION_TTL_HEADER: &str = "x-gdi-federation-ttl";
 const FEDERATION_PATH_HEADER: &str = "x-gdi-federation-path";
+
+const MEDIA_TYPE_SPARQL_RESULTS_JSON: &str = "application/sparql-results+json";
+
+/// The query a health check sends: valid SPARQL that any endpoint can answer without touching data.
+const PROBE_QUERY: &str = "ASK {}";
 
 #[derive(Debug, thiserror::Error)]
 pub enum FederationError {
@@ -231,7 +237,7 @@ impl FederationEngine {
 
         let internal_accept = match kind {
             ResultKind::Graph => "text/turtle",
-            ResultKind::Solutions | ResultKind::Boolean => "application/sparql-results+json",
+            ResultKind::Solutions | ResultKind::Boolean => MEDIA_TYPE_SPARQL_RESULTS_JSON,
         };
         let bodies: Vec<Vec<u8>> = self
             .fan_out_per_source(internal_accept, sources, self_base_url, &context, |_| {
@@ -288,7 +294,7 @@ impl FederationEngine {
         let outbound_path = outbound_path.join(",");
 
         let mut results = Vec::new();
-        let mut join_set = tokio::task::JoinSet::new();
+        let mut join_set = JoinSet::new();
         for source in sources {
             if context.contains(&source.base_url) {
                 results.push((source.clone(), SourceOutcome::SkippedLoop));
@@ -298,25 +304,17 @@ impl FederationEngine {
                 results.push((source.clone(), SourceOutcome::Failed));
                 continue;
             };
-            let request = SourceRequest {
-                source: source.clone(),
-                sparql,
-                accept,
-                limits: self.limits,
-                outbound_ttl,
-                outbound_path: outbound_path.clone(),
-            };
-            let client = self.client.clone();
-            let concurrency = Arc::clone(&self.concurrency);
-            join_set.spawn(async move {
-                let source = request.source.clone();
-                // The semaphore is never closed, so acquiring only fails if that invariant breaks.
-                let outcome = match concurrency.acquire_owned().await {
-                    Ok(_permit) => fetch_source(&client, request).await,
-                    Err(_) => SourceOutcome::Failed,
-                };
-                (source, outcome)
-            });
+            self.spawn_fetch(
+                &mut join_set,
+                SourceRequest {
+                    source: source.clone(),
+                    sparql,
+                    accept,
+                    limits: self.limits,
+                    outbound_ttl,
+                    outbound_path: outbound_path.clone(),
+                },
+            );
         }
 
         while let Some(joined) = join_set.join_next().await {
@@ -326,6 +324,57 @@ impl FederationEngine {
             }
         }
         results
+    }
+
+    /// Queries each source with a trivial `ASK` to see whether it answers, without asking it to
+    /// fan out any further: a nested catalog is sent an exhausted hop budget, so it answers for
+    /// itself and doesn't probe its own sources. Subject to the same concurrency limit as a
+    /// search. Returns each source's id with how it fared, in completion order.
+    pub async fn probe(
+        &self,
+        sources: &[FdpSource],
+        self_base_url: &str,
+    ) -> Vec<(Uuid, SourceStatus)> {
+        let mut join_set = JoinSet::new();
+        for source in sources {
+            self.spawn_fetch(
+                &mut join_set,
+                SourceRequest {
+                    source: source.clone(),
+                    sparql: PROBE_QUERY.to_owned(),
+                    accept: MEDIA_TYPE_SPARQL_RESULTS_JSON,
+                    limits: self.limits,
+                    outbound_ttl: 0,
+                    outbound_path: self_base_url.to_owned(),
+                },
+            );
+        }
+        let mut results = Vec::new();
+        while let Some(joined) = join_set.join_next().await {
+            if let Ok((source, outcome)) = joined {
+                results.push((source.id, outcome.status()));
+            }
+        }
+        results
+    }
+
+    /// Spawns one outbound request onto `join_set`, waiting for a free concurrency slot first.
+    fn spawn_fetch(
+        &self,
+        join_set: &mut JoinSet<(FdpSource, SourceOutcome)>,
+        request: SourceRequest,
+    ) {
+        let client = self.client.clone();
+        let concurrency = Arc::clone(&self.concurrency);
+        join_set.spawn(async move {
+            let source = request.source.clone();
+            // The semaphore is never closed, so acquiring only fails if that invariant breaks.
+            let outcome = match concurrency.acquire_owned().await {
+                Ok(_permit) => fetch_source(&client, request).await,
+                Err(_) => SourceOutcome::Failed,
+            };
+            (source, outcome)
+        });
     }
 }
 
@@ -621,6 +670,7 @@ mod tests {
         FdpSource, FederationContext, FederationEngine, FederationLimits, SourceOutcome,
         SourceStatus,
     };
+    use crate::sources::SourceKind;
     use axum::body::Body;
     use axum::http::HeaderMap;
     use axum::http::header::CONTENT_TYPE;
@@ -635,6 +685,7 @@ mod tests {
         FdpSource {
             id: Uuid::new_v4(),
             label: base_url.to_owned(),
+            kind: SourceKind::Fdp,
             base_url: base_url.to_owned(),
             sparql_endpoint_url: format!("{base_url}/sparql"),
             active: true,
@@ -1037,5 +1088,33 @@ mod tests {
             started.elapsed() >= delay * 3,
             "with one slot the three delayed sources must run one after another"
         );
+    }
+
+    #[tokio::test]
+    async fn a_probe_reports_each_source_by_id() {
+        let up = source(&spawn_fixed_response(ONE_ROW).await);
+        let down = source("http://127.0.0.1:1");
+        let slow = source(&spawn_delayed(Duration::from_secs(3), ONE_ROW).await);
+        let engine = engine_with(FederationLimits {
+            request_timeout: Duration::from_millis(200),
+            ..limits()
+        });
+
+        let results = engine
+            .probe(
+                &[up.clone(), down.clone(), slow.clone()],
+                "http://self.example",
+            )
+            .await;
+
+        let status = |id| {
+            results
+                .iter()
+                .find(|(candidate, _)| *candidate == id)
+                .map(|(_, s)| *s)
+        };
+        assert_eq!(status(up.id), Some(SourceStatus::Answered));
+        assert_eq!(status(down.id), Some(SourceStatus::Failed));
+        assert_eq!(status(slow.id), Some(SourceStatus::TimedOut));
     }
 }

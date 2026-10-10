@@ -31,6 +31,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::AppError;
 use crate::federation::{FederationContext, SourceOutcome, SourceStatus};
+use crate::sources::FdpSource;
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct SearchQuery {
@@ -58,14 +59,20 @@ pub struct CatalogCacheKey {
     text: Option<String>,
     theme: Option<String>,
     limit: u32,
+    /// The sources the result was built from, so adding, removing or deactivating one never
+    /// serves a result that still reflects the old set.
+    source_ids: Vec<Uuid>,
 }
 
 impl CatalogCacheKey {
-    fn new(search: &SearchParams) -> Self {
+    fn new(search: &SearchParams, sources: &[FdpSource]) -> Self {
+        let mut source_ids: Vec<Uuid> = sources.iter().map(|source| source.id).collect();
+        source_ids.sort_unstable();
         Self {
             text: search.text.clone(),
             theme: search.theme.clone(),
             limit: search.limit,
+            source_ids,
         }
     }
 }
@@ -122,12 +129,12 @@ async fn federated_catalog_turtle(
     state: &AppState,
     search: &SearchParams,
 ) -> Result<CachedCatalog, AppError> {
-    let cache_key = CatalogCacheKey::new(search);
+    let sources = crate::sources::list_active(&state.db).await?;
+    let cache_key = CatalogCacheKey::new(search, &sources);
     if let Some(cached) = state.catalog_cache.get(&cache_key).await {
         return Ok(cached);
     }
 
-    let sources = crate::sources::list_active(&state.db).await?;
     let catalog_iri = catalog_iri(&state.public_base_url);
     let context = FederationContext::from_headers(&HeaderMap::new(), state.federation_max_hops);
 
