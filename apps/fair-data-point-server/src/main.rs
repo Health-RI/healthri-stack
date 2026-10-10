@@ -2,7 +2,7 @@ use std::{env, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 
 use anyhow::Context;
 use axum::middleware;
-use fair_data_point_server::{AppState, health_router, protected_router, rdf_index};
+use fair_data_point_server::{AppState, health_router, protected_router, public_router, rdf_index};
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
@@ -45,11 +45,13 @@ async fn main() -> anyhow::Result<()> {
         triple_store: Arc::new(triple_store),
     };
 
-    let protected =
-        protected_router().route_layer(middleware::from_fn_with_state(keycloak, auth_middleware));
+    // The auth layer is applied to the protected routes alone, before the public ones are merged in.
+    let api = protected_router()
+        .route_layer(middleware::from_fn_with_state(keycloak, auth_middleware))
+        .merge(public_router());
 
     let (router, _openapi) = health_router()
-        .nest("/api", protected)
+        .nest("/api", api)
         .with_state(state)
         .split_for_parts();
 

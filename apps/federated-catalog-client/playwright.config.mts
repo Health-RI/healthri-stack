@@ -6,6 +6,40 @@ const baseURL = process.env['BASE_URL'] || 'http://localhost:4201';
 const authFile = './e2e/.auth/user.json';
 
 /**
+ * The federation topology the specs run against (see `e2e/federation.spec.ts`):
+ *
+ *   federated-catalog-server :8082 (the client's own API, "parent")
+ *     |- fair-data-point-server "alpha" :8091
+ *     '- federated-catalog-server "nested" :8093
+ *          |- fair-data-point-server "alpha" :8091   (also reachable via the parent directly)
+ *          '- fair-data-point-server "beta"  :8092
+ *
+ * Each extra instance is the same binary as the app's own, with its own port, database and (for
+ * FDPs) triple-store directory, so none of them touches the dev instances' data. The databases
+ * come from tools/docker/postgres-init; the sources are registered by the spec through the API.
+ */
+const keycloakEnv = { KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/healthri' };
+const fdpEnv = (name: string, port: number) => ({
+  ...keycloakEnv,
+  DATABASE_URL: `postgres://fdp:fdp@localhost:5432/fdp_e2e_${name}`,
+  KEYCLOAK_AUDIENCE: 'fair-data-point-client',
+  PORT: String(port),
+  TRIPLE_STORE_DIR: `./data/e2e/${name}`,
+});
+const catalogEnv = {
+  ...keycloakEnv,
+  KEYCLOAK_AUDIENCE: 'federated-catalog-client',
+  // A short cache, so a search made right after a source is added or removed isn't answered
+  // from an earlier result.
+  DCAT_CACHE_TTL_SECS: '1',
+  FEDERATION_REQUEST_TIMEOUT_SECS: '10',
+  FEDERATION_MAX_HOPS: '6',
+  FEDERATION_MAX_CONCURRENCY: '8',
+  FEDERATION_MAX_RESPONSE_BYTES: '10485760',
+  FEDERATION_MAX_RESULTS_PER_SOURCE: '100',
+};
+
+/**
  * See https://playwright.dev/docs/test-configuration.
  *
  * Generated as a .mts file so Node forces ESM regardless of workspace
@@ -32,22 +66,39 @@ export default defineConfig({
       reuseExistingServer: true,
       cwd: workspaceRoot,
       env: {
+        ...catalogEnv,
         DATABASE_URL:
           'postgres://federated_catalog:federated_catalog@localhost:5432/federated_catalog',
-        KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/healthri',
-        KEYCLOAK_AUDIENCE: 'federated-catalog-client',
         PORT: '8082',
-        // Added after federated-catalog-server grew its federation config (see its .env.example)
-        // - this block predates that and was never updated, so the server failed to start under
-        // e2e at all until these were added.
         PUBLIC_BASE_URL: 'http://localhost:8082',
-        DCAT_CACHE_TTL_SECS: '60',
-        FEDERATION_REQUEST_TIMEOUT_SECS: '10',
-        FEDERATION_MAX_HOPS: '6',
-        FEDERATION_MAX_CONCURRENCY: '8',
-        FEDERATION_MAX_RESPONSE_BYTES: '10485760',
-        FEDERATION_MAX_RESULTS_PER_SOURCE: '100',
       },
+    },
+    {
+      command: 'cargo run -p federated-catalog-server',
+      url: 'http://localhost:8093/health',
+      reuseExistingServer: true,
+      cwd: workspaceRoot,
+      env: {
+        ...catalogEnv,
+        DATABASE_URL:
+          'postgres://federated_catalog:federated_catalog@localhost:5432/federated_catalog_e2e_nested',
+        PORT: '8093',
+        PUBLIC_BASE_URL: 'http://localhost:8093',
+      },
+    },
+    {
+      command: 'cargo run -p fair-data-point-server',
+      url: 'http://localhost:8091/health',
+      reuseExistingServer: true,
+      cwd: workspaceRoot,
+      env: fdpEnv('alpha', 8091),
+    },
+    {
+      command: 'cargo run -p fair-data-point-server',
+      url: 'http://localhost:8092/health',
+      reuseExistingServer: true,
+      cwd: workspaceRoot,
+      env: fdpEnv('beta', 8092),
     },
     {
       command: 'npx nx serve federated-catalog-client',

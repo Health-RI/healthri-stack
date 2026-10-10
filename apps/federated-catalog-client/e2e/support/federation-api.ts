@@ -1,0 +1,148 @@
+import type { APIRequestContext } from '@playwright/test';
+import type { components } from '../../src/app/core/api-types';
+
+// Matches playwright.config.mts's topology block - this file plays the same "test harness's own
+// config" role as that one, not application code, so the ports and credentials are inlined.
+const KEYCLOAK_TOKEN_URL = 'http://localhost:8080/realms/healthri/protocol/openid-connect/token';
+const CATALOG_CLIENT_ID = 'federated-catalog-client';
+const FDP_CLIENT_ID = 'fair-data-point-client';
+
+const SPARQL_PATH = '/api/search/sparql';
+
+export interface Node {
+  /** The node's `PUBLIC_BASE_URL`, as it appears in `dct:source` and in a source row. */
+  baseUrl: string;
+}
+
+export const parentCatalog: Node = { baseUrl: 'http://localhost:8082' };
+export const nestedCatalog: Node = { baseUrl: 'http://localhost:8093' };
+export const alphaFdp: Node = { baseUrl: 'http://localhost:8091' };
+export const betaFdp: Node = { baseUrl: 'http://localhost:8092' };
+
+export type SearchResponse = components['schemas']['SearchResponse'];
+export type SourceStatus = components['schemas']['SourceStatus'];
+export type Source = components['schemas']['FdpSource'];
+
+async function fetchToken(
+  request: APIRequestContext,
+  clientId: string,
+  username: string,
+): Promise<string> {
+  // The seeded realm users' passwords are their usernames (tools/docker/keycloak).
+  const response = await request.post(KEYCLOAK_TOKEN_URL, {
+    form: { grant_type: 'password', client_id: clientId, username, password: username },
+  });
+  const body = (await response.json()) as { access_token: string };
+  return body.access_token;
+}
+
+async function bearer(
+  request: APIRequestContext,
+  clientId: string,
+  username: string,
+): Promise<{ Authorization: string }> {
+  return { Authorization: `Bearer ${await fetchToken(request, clientId, username)}` };
+}
+
+const dcatDatasetShape = (shapeIri: string): string => `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+
+<${shapeIri}> a sh:NodeShape ;
+    sh:targetClass dcat:Dataset ;
+    sh:property [ sh:path dct:title ; sh:name "Title" ; sh:minCount 1 ] .
+`;
+
+const datasetTurtle = (datasetIri: string, title: string): string => `
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+
+<${datasetIri}> a dcat:Dataset ; dct:title "${title}" .
+`;
+
+/**
+ * Publishes one `dcat:Dataset` on the given FAIR Data Point, through its real API: a throwaway
+ * schema with a `dcat:Dataset` target, released, then a conforming resource. The catalog knows no
+ * vocabulary, but its current search still looks for DCAT datasets (until structured search
+ * replaces it), so that is what the fixtures are.
+ */
+export async function publishDataset(
+  request: APIRequestContext,
+  fdp: Node,
+  datasetIri: string,
+  title: string,
+): Promise<void> {
+  const api = `${fdp.baseUrl}/api`;
+  const headers = await bearer(request, FDP_CLIENT_ID, 'testuser');
+
+  const schema = await request.post(`${api}/metadata-schemas`, {
+    headers,
+    data: {
+      label: `E2E federation schema ${datasetIri}`,
+      shacl_document: dcatDatasetShape(`${datasetIri}#shape`),
+      abstract_schema: false,
+      extend_schema_ids: [],
+    },
+  });
+  const { id: schemaId } = (await schema.json()) as { id: string };
+  await request.post(`${api}/metadata-schemas/${schemaId}/versions`, {
+    headers,
+    data: { version: '1.0.0' },
+  });
+  const resource = await request.post(`${api}/resources?schema_ids=${schemaId}`, {
+    headers: { ...headers, 'Content-Type': 'text/turtle' },
+    data: datasetTurtle(datasetIri, title),
+  });
+  if (!resource.ok()) {
+    throw new Error(`publishing ${datasetIri} on ${fdp.baseUrl} failed: ${resource.status()}`);
+  }
+}
+
+/** Registers `source` with `catalog` as an admin, and returns the created row. */
+export async function registerSource(
+  request: APIRequestContext,
+  catalog: Node,
+  label: string,
+  source: Node,
+): Promise<Source> {
+  const response = await request.post(`${catalog.baseUrl}/api/sources`, {
+    headers: await bearer(request, CATALOG_CLIENT_ID, 'adminuser'),
+    data: {
+      label,
+      base_url: source.baseUrl,
+      sparql_endpoint_url: `${source.baseUrl}${SPARQL_PATH}`,
+      active: true,
+    },
+  });
+  if (!response.ok()) {
+    throw new Error(`registering ${label} with ${catalog.baseUrl} failed: ${response.status()}`);
+  }
+  return (await response.json()) as Source;
+}
+
+export async function removeSource(
+  request: APIRequestContext,
+  catalog: Node,
+  source: Source,
+): Promise<void> {
+  await request.delete(`${catalog.baseUrl}/api/sources/${source.id}`, {
+    headers: await bearer(request, CATALOG_CLIENT_ID, 'adminuser'),
+  });
+}
+
+/** Runs a federated text search on `catalog` as the seeded (non-admin) testuser. */
+export async function search(
+  request: APIRequestContext,
+  catalog: Node,
+  text: string,
+): Promise<SearchResponse> {
+  const response = await request.get(`${catalog.baseUrl}/api/search`, {
+    headers: await bearer(request, CATALOG_CLIENT_ID, 'testuser'),
+    params: { text },
+  });
+  if (!response.ok()) {
+    throw new Error(`search on ${catalog.baseUrl} failed: ${response.status()}`);
+  }
+  return (await response.json()) as SearchResponse;
+}

@@ -78,8 +78,18 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(resources::get_one, resources::update))
         .routes(routes!(resources::publish))
         .routes(routes!(resources::link_schema, resources::unlink_schema))
-        .route(
-            "/search/sparql",
-            get(sparql::query_get).post(sparql::query_post),
-        )
+}
+
+/// The routes served under `/api` without authentication, kept apart from [`protected_router`]
+/// so `main.rs` never wraps them in the Keycloak middleware.
+///
+/// Only the SPARQL endpoint is public: a federated catalog queries FDPs on its own behalf with no
+/// user token to forward, and the triple store holds only published resources (drafts are never
+/// indexed — see `rdf_index`), so anonymous read access is exactly what an FDP publishes.
+/// Everything that reads or writes unpublished or owner-scoped data stays protected.
+pub fn public_router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new().route(
+        "/search/sparql",
+        get(sparql::query_get).post(sparql::query_post),
+    )
 }

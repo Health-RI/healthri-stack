@@ -367,4 +367,5 @@ site gets unwieldy, the next step is a `Permission` layer between role names and
 checks — not a bigger `Principal`.
 
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
-`fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`.
+`fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`. The federated catalog's e2e
+suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).

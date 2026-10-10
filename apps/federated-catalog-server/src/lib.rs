@@ -79,10 +79,20 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(sources::update, sources::delete))
         .route("/catalog", get(catalog::get_catalog))
         .routes(routes!(catalog::search))
-        .route(
-            "/search/sparql",
-            get(federation::query_get).post(federation::query_post),
-        )
+}
+
+/// The routes served under `/api` without authentication, kept apart from [`protected_router`]
+/// so `main.rs` never wraps them in the Keycloak middleware.
+///
+/// Only the SPARQL fan-out proxy is public: a parent catalog queries this one on its own behalf
+/// with no user token to forward, exactly as this catalog queries FDPs' public SPARQL endpoints.
+/// Each request is bounded by the hop limit, the concurrency and response-size limits, and the
+/// result cache.
+pub fn public_router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new().route(
+        "/search/sparql",
+        get(federation::query_get).post(federation::query_post),
+    )
 }
 
 #[utoipa::path(
