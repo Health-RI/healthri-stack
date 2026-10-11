@@ -6,6 +6,7 @@
 pub mod catalog;
 pub mod error;
 pub mod federation;
+pub mod fields;
 pub mod health;
 pub mod search_fields;
 pub mod sources;
@@ -29,7 +30,7 @@ pub struct AppState {
     pub catalog_cache: Cache<catalog::CatalogCacheKey, catalog::CachedCatalog>,
     /// Keyed by the ids of the active sources, so a changed source set is never answered from
     /// an older result.
-    pub schemas_cache: Cache<Vec<uuid::Uuid>, search_fields::SearchSchemasResponse>,
+    pub fields_cache: Cache<Vec<uuid::Uuid>, search_fields::SearchFieldsResponse>,
     /// This instance's own externally-reachable base URL: the fixed catalog IRI embedded in
     /// every federated query, and this node's own identity when detecting federation cycles.
     pub public_base_url: String,
@@ -86,7 +87,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(health::check_all))
         .route("/catalog", get(catalog::get_catalog))
         .routes(routes!(catalog::search))
-        .routes(routes!(search_fields::search_schemas))
+        .routes(routes!(search_fields::search_fields))
 }
 
 /// The routes served under `/api` without authentication, kept apart from [`protected_router`]

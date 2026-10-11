@@ -65,7 +65,7 @@ async fn main() -> anyhow::Result<()> {
     let catalog_cache = Cache::builder()
         .time_to_live(Duration::from_secs(cache_ttl_secs))
         .build();
-    let schemas_cache = Cache::builder()
+    let fields_cache = Cache::builder()
         .time_to_live(Duration::from_secs(cache_ttl_secs))
         .build();
 
@@ -79,7 +79,7 @@ async fn main() -> anyhow::Result<()> {
         db,
         federation: std::sync::Arc::new(federation),
         catalog_cache,
-        schemas_cache,
+        fields_cache,
         public_base_url,
         federation_max_hops,
         federation_max_results_per_source,

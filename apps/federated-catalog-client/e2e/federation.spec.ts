@@ -8,7 +8,7 @@ import {
   registerSource,
   removeSource,
   search,
-  searchSchemas,
+  searchFields,
   type Node,
   type Source,
 } from './support/federation-api';
@@ -117,22 +117,19 @@ test('searches a newly registered source right away, not after the cache expires
   expect(after.sources.find(({ label }) => label === 'E2E beta direct')?.status).toBe('answered');
 });
 
-test('offers the schemas of an FDP and of the FDPs behind a nested catalog', async ({
+test('offers one merged field for the schemas of an FDP and of the FDPs behind a nested catalog', async ({
   request,
 }) => {
-  const { schemas } = await searchSchemas(request, parentCatalog);
+  const { fields, sources } = await searchFields(request, parentCatalog);
 
-  const documentOf = (label: string): string =>
-    schemas.find((entry) => entry.label === label)?.shacl_document ?? '';
-  const alphaShape = `${alphaDataset.iri}#shape`;
-  const betaShape = `${betaDataset.iri}#shape`;
-
-  // The FDP answers for itself; the nested catalog answers for the FDPs it federates.
-  expect(documentOf('E2E alpha')).toContain(alphaShape);
-  expect(documentOf('E2E alpha')).not.toContain(betaShape);
-  expect(documentOf('E2E nested')).toContain(alphaShape);
-  expect(documentOf('E2E nested')).toContain(betaShape);
-  expect(schemas.find((entry) => entry.label === 'E2E nested')?.target_classes).toContain(
-    'http://www.w3.org/ns/dcat#Dataset',
+  // Every fixture schema declares the same dct:title property the same way: one field, not one
+  // per schema and source, however many runs' schemas the FDPs hold.
+  const title = fields.filter((field) => field.path === 'http://purl.org/dc/terms/title');
+  expect(title).toHaveLength(1);
+  expect(title[0].has_datatype_conflict).toBe(false);
+  expect(title[0].representative_shape.name).toBe('Title');
+  expect(title[0].origins.map((origin) => origin.label)).toEqual(
+    expect.arrayContaining(['E2E alpha', 'E2E nested']),
   );
+  expect(sources.find(({ label }) => label === 'E2E alpha')?.status).toBe('answered');
 });

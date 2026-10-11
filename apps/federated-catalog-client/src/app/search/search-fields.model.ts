@@ -1,5 +1,7 @@
 import type { components } from '../core/api-types';
 
-/** The SHACL schemas of every source, and how each source fared. Generated — see `core/api-types.ts`. */
-export type SearchSchemasResponse = components['schemas']['SearchSchemasResponse'];
+/** What a search can filter on, merged across the sources by the server. Generated - see `core/api-types.ts`. */
+export type SearchFieldsResponse = components['schemas']['SearchFieldsResponse'];
+export type SearchField = components['schemas']['SearchField'];
+export type FieldPropertyShape = components['schemas']['PropertyShape'];
 export type SourceReport = components['schemas']['SourceReport'];
