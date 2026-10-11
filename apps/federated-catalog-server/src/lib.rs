@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod error;
 pub mod federation;
 pub mod health;
+pub mod search_fields;
 pub mod sources;
 
 use auth_core::Principal;
@@ -26,6 +27,9 @@ pub struct AppState {
     pub db: sqlx::PgPool,
     pub federation: std::sync::Arc<federation::FederationEngine>,
     pub catalog_cache: Cache<catalog::CatalogCacheKey, catalog::CachedCatalog>,
+    /// Keyed by the ids of the active sources, so a changed source set is never answered from
+    /// an older result.
+    pub schemas_cache: Cache<Vec<uuid::Uuid>, search_fields::SearchSchemasResponse>,
     /// This instance's own externally-reachable base URL: the fixed catalog IRI embedded in
     /// every federated query, and this node's own identity when detecting federation cycles.
     pub public_base_url: String,
@@ -82,6 +86,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(health::check_all))
         .route("/catalog", get(catalog::get_catalog))
         .routes(routes!(catalog::search))
+        .routes(routes!(search_fields::search_schemas))
 }
 
 /// The routes served under `/api` without authentication, kept apart from [`protected_router`]

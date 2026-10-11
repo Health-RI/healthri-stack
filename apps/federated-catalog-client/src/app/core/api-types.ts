@@ -47,6 +47,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/schemas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/search/schemas` - the SHACL schemas of every active source.
+         * @description # Errors
+         *
+         *     Returns an error if the list of sources can't be read. A source that doesn't answer is
+         *     reported in the response, not an error.
+         */
+        get: operations["search_schemas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources": {
         parameters: {
             query?: never;
@@ -214,6 +237,14 @@ export interface components {
             sources: components["schemas"]["SourceReport"][];
         };
         /**
+         * @description `GET /api/search/schemas`'s response: the schemas of every source that has some, plus how each
+         *     source fared (a source that didn't answer says nothing about what it holds).
+         */
+        SearchSchemasResponse: {
+            schemas: components["schemas"]["SourceSchemas"][];
+            sources: components["schemas"]["SourceReport"][];
+        };
+        /**
          * @description The outcome of a source's last health check.
          * @enum {string}
          */
@@ -230,12 +261,21 @@ export interface components {
             label: string;
             sparql_endpoint_url: string;
         };
-        /** @description How one connected source fared in a search. */
+        /** @description How one connected source fared in a search, as reported to the caller. */
         SourceReport: {
             /** Format: uuid */
             id: string;
             label: string;
             status: components["schemas"]["SourceStatus"];
+        };
+        /** @description One source's SHACL schemas, as a single Turtle document. */
+        SourceSchemas: {
+            label: string;
+            shacl_document: string;
+            /** Format: uuid */
+            source_id: string;
+            /** @description The classes the shapes target, so the client can pick out the shapes to read. */
+            target_classes: string[];
         };
         /**
          * @description How one source fared in a fan-out, as reported to the caller of a search.
@@ -294,6 +334,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+        };
+    };
+    search_schemas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSchemasResponse"];
                 };
             };
         };

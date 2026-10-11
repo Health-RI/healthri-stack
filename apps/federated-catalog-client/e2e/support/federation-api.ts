@@ -25,6 +25,7 @@ export const betaFdp: Node = { baseUrl: 'http://localhost:8092', kind: 'fdp' };
 export type SearchResponse = components['schemas']['SearchResponse'];
 export type SourceStatus = components['schemas']['SourceStatus'];
 export type Source = components['schemas']['FdpSource'];
+export type SearchSchemasResponse = components['schemas']['SearchSchemasResponse'];
 
 async function fetchToken(
   request: APIRequestContext,
@@ -169,4 +170,18 @@ export async function search(
     throw new Error(`search on ${catalog.baseUrl} failed: ${response.status()}`);
   }
   return (await response.json()) as SearchResponse;
+}
+
+/** The SHACL schemas of every source of `catalog`, as the search builder's fields come from. */
+export async function searchSchemas(
+  request: APIRequestContext,
+  catalog: Node,
+): Promise<SearchSchemasResponse> {
+  const response = await request.get(`${catalog.baseUrl}/api/search/schemas`, {
+    headers: await bearer(request, CATALOG_CLIENT_ID, 'testuser'),
+  });
+  if (!response.ok()) {
+    throw new Error(`fetching schemas from ${catalog.baseUrl} failed: ${response.status()}`);
+  }
+  return (await response.json()) as SearchSchemasResponse;
 }

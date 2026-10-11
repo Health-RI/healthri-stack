@@ -8,6 +8,7 @@ import {
   registerSource,
   removeSource,
   search,
+  searchSchemas,
   type Node,
   type Source,
 } from './support/federation-api';
@@ -114,4 +115,24 @@ test('searches a newly registered source right away, not after the cache expires
   const after = await search(request, parentCatalog, text);
 
   expect(after.sources.find(({ label }) => label === 'E2E beta direct')?.status).toBe('answered');
+});
+
+test('offers the schemas of an FDP and of the FDPs behind a nested catalog', async ({
+  request,
+}) => {
+  const { schemas } = await searchSchemas(request, parentCatalog);
+
+  const documentOf = (label: string): string =>
+    schemas.find((entry) => entry.label === label)?.shacl_document ?? '';
+  const alphaShape = `${alphaDataset.iri}#shape`;
+  const betaShape = `${betaDataset.iri}#shape`;
+
+  // The FDP answers for itself; the nested catalog answers for the FDPs it federates.
+  expect(documentOf('E2E alpha')).toContain(alphaShape);
+  expect(documentOf('E2E alpha')).not.toContain(betaShape);
+  expect(documentOf('E2E nested')).toContain(alphaShape);
+  expect(documentOf('E2E nested')).toContain(betaShape);
+  expect(schemas.find((entry) => entry.label === 'E2E nested')?.target_classes).toContain(
+    'http://www.w3.org/ns/dcat#Dataset',
+  );
 });

@@ -76,7 +76,7 @@ One PR each, in this order:
    (done).
 5. Search fields across FDPs: fetch and merge every FDP's schemas (`mergeFilterFields` already
    handles conflicts), and move the search-builder components out of `fair-data-point-client`
-   into a shared library.
+   into a shared library (done).
 6. Structured search, with the DCAT-specific code and `crates/dcat` removed.
 7. The catalog UI: the search page, results filterable by source, and the per-source status.
 
@@ -135,6 +135,30 @@ The client's first real page is `/sources`, for the `admin` role (checked in the
 source's kind and last health result, and add, edit, check, check-all and delete (with a
 confirmation step, not `window.confirm`). Anyone else sees a notice and the page asks the server
 for nothing.
+
+### Step 5 as built
+
+**Fields come from the sources' own schemas, over the public SPARQL endpoint.** Nothing is added
+to an FDP for this (the "nothing is added to the FDP" decision above). `GET /api/search/schemas`
+sends each active source one `CONSTRUCT` for its `sh:NodeShape`s, their property shapes and the
+`sh:in` list cells, and returns one SHACL document per source with the classes it targets, plus
+the same per-source status as a search. Resources and their data are not selected, only shapes. A
+source that answers with no shapes appears in `sources` but not in `schemas`; one whose answer
+isn't Turtle is reported `failed`. Results are cached per set of active sources.
+
+**The client parses and merges.** The server hands the documents over as they are;
+`SearchFieldsService` (`federated-catalog-client`) reads each with `parsePropertyShapes` and merges
+them with `mergeFilterFields`, treating each source as one schema, so a field shows which sources
+declare it and a property they declare differently is flagged and falls back to plain text. A
+nested catalog answers for the FDPs behind it as one source, so the origin of such a field is the
+nested catalog, not each FDP. Nothing renders the fields yet: that is the search page in step 7.
+
+**One shared UI library.** `packages/search-builder-ui` (`@health-ri/search-builder-ui`, prefix
+`sb`) holds the Angular half of the search builder, next to the framework-agnostic
+`@health-ri/search-builder`: `FilterRowsState` (the rows), `FilterRowsEditor` (rows plus
+add/search/clear) and `FilterRowEditor` (one row). It knows no server; the app passes a
+`ValueSuggester` for where existing values come from. `fair-data-point-client` now uses it, with
+its filter-row component, spec and rows logic moved over.
 
 Later, optionally: showing results as they arrive rather than after every source answers, and
 ontology/SNOMED search through a terminology service.

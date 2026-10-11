@@ -143,6 +143,46 @@ pub enum SourceStatus {
     SkippedLoop,
 }
 
+/// How one connected source fared in a search, as reported to the caller.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct SourceReport {
+    id: Uuid,
+    label: String,
+    status: SourceStatus,
+}
+
+impl SourceReport {
+    #[must_use]
+    pub fn new(source: &FdpSource, status: SourceStatus) -> Self {
+        Self {
+            id: source.id,
+            label: source.label.clone(),
+            status,
+        }
+    }
+
+    #[must_use]
+    pub const fn status(&self) -> SourceStatus {
+        self.status
+    }
+
+    /// Orders reports by label, so the order doesn't depend on which source answered first.
+    pub fn sort(reports: &mut [Self]) {
+        reports.sort_by(|a, b| a.label.cmp(&b.label).then(a.id.cmp(&b.id)));
+    }
+
+    /// One report per source in `outcomes`, ordered by label.
+    #[must_use]
+    pub fn sorted(outcomes: &[(FdpSource, SourceOutcome)]) -> Vec<Self> {
+        let mut reports: Vec<Self> = outcomes
+            .iter()
+            .map(|(source, outcome)| Self::new(source, outcome.status()))
+            .collect();
+        Self::sort(&mut reports);
+        reports
+    }
+}
+
 /// What one source contributed to a fan-out: its raw response body when it answered.
 #[derive(Debug)]
 pub enum SourceOutcome {

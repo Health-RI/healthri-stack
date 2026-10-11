@@ -82,6 +82,25 @@
         }
       }
     },
+    "/api/search/schemas": {
+      "get": {
+        "summary": "`GET /api/search/schemas` - the SHACL schemas of every active source.",
+        "description": "# Errors\n\nReturns an error if the list of sources can't be read. A source that doesn't answer is\nreported in the response, not an error.",
+        "operationId": "search_schemas",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSchemasResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources": {
       "get": {
         "summary": "# Errors",
@@ -390,6 +409,28 @@
           }
         }
       },
+      "SearchSchemasResponse": {
+        "type": "object",
+        "description": "`GET /api/search/schemas`'s response: the schemas of every source that has some, plus how each\nsource fared (a source that didn't answer says nothing about what it holds).",
+        "required": [
+          "schemas",
+          "sources"
+        ],
+        "properties": {
+          "schemas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSchemas"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceReport"
+            }
+          }
+        }
+      },
       "SourceHealth": {
         "type": "string",
         "description": "The outcome of a source's last health check.",
@@ -435,7 +476,7 @@
       },
       "SourceReport": {
         "type": "object",
-        "description": "How one connected source fared in a search.",
+        "description": "How one connected source fared in a search, as reported to the caller.",
         "required": [
           "id",
           "label",
@@ -451,6 +492,35 @@
           },
           "status": {
             "$ref": "#/components/schemas/SourceStatus"
+          }
+        }
+      },
+      "SourceSchemas": {
+        "type": "object",
+        "description": "One source's SHACL schemas, as a single Turtle document.",
+        "required": [
+          "source_id",
+          "label",
+          "shacl_document",
+          "target_classes"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "shacl_document": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The classes the shapes target, so the client can pick out the shapes to read."
           }
         }
       },

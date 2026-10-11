@@ -65,6 +65,9 @@ async fn main() -> anyhow::Result<()> {
     let catalog_cache = Cache::builder()
         .time_to_live(Duration::from_secs(cache_ttl_secs))
         .build();
+    let schemas_cache = Cache::builder()
+        .time_to_live(Duration::from_secs(cache_ttl_secs))
+        .build();
 
     let keycloak = KeycloakAuth::new(KeycloakConfig {
         issuer_url: env::var("KEYCLOAK_ISSUER_URL").context("KEYCLOAK_ISSUER_URL must be set")?,
@@ -76,6 +79,7 @@ async fn main() -> anyhow::Result<()> {
         db,
         federation: std::sync::Arc::new(federation),
         catalog_cache,
+        schemas_cache,
         public_base_url,
         federation_max_hops,
         federation_max_results_per_source,
