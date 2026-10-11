@@ -85,7 +85,9 @@ describe('ResourceSearchService', () => {
     service.list(schemaId, 'term').subscribe((value) => (result = value));
 
     httpMock.expectOne((request) => request.url === resourcesUrl).flush(resources);
-    httpMock.expectOne((request) => request.url === searchUrl).flush(JSON.stringify({ boolean: true }));
+    httpMock
+      .expectOne((request) => request.url === searchUrl)
+      .flush(JSON.stringify({ boolean: true }));
 
     expect(result).toEqual([]);
   });

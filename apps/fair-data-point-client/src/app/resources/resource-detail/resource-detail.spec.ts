@@ -36,7 +36,12 @@ describe('ResourceDetail', () => {
         state: 'published',
         created_at: '2026-01-01T00:00:00Z',
         schema_links: [
-          { schema_id: schemaId, metadata_schema_version_id: 'v1', version: '1.0.0', label: 'Thing' },
+          {
+            schema_id: schemaId,
+            metadata_schema_version_id: 'v1',
+            version: '1.0.0',
+            label: 'Thing',
+          },
         ],
       });
   }
@@ -51,9 +56,7 @@ describe('ResourceDetail', () => {
   }
 
   function flushMe(sub: string, roles: string[] = []): void {
-    httpMock
-      .expectOne(meUrl)
-      .flush({ sub, preferred_username: sub, email: null, roles });
+    httpMock.expectOne(meUrl).flush({ sub, preferred_username: sub, email: null, roles });
   }
 
   /**

@@ -1,15 +1,12 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { PropertyShape } from '@health-ri/shacl-form';
 import type { FilterField, FilterRow as FilterRowModel } from '@health-ri/search-builder';
 import { FilterOperator, createEmptyFilterRow } from '@health-ri/search-builder';
-import { environment } from '../../../../environments/environment';
-import { FilterRow } from './filter-row';
+import { of } from 'rxjs';
+import type { ValueSuggester } from '../value-suggester';
+import { FilterRowEditor } from './filter-row-editor';
 
 const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
-const resourcesUrl = `${environment.apiBaseUrl}/api/resources`;
-const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
 
 function shapeOf(overrides: Partial<PropertyShape>): PropertyShape {
   return {
@@ -55,60 +52,44 @@ const createdField: FilterField = {
   hasDatatypeConflict: false,
 };
 
-const resourceFixture = {
-  id: '22222222-2222-2222-2222-222222222222',
-  owner_subject: 'alice',
-  state: 'published',
-  created_at: '2026-01-01T00:00:00Z',
-  schema_links: [],
-};
-
-describe('FilterRow', () => {
-  let httpMock: HttpTestingController;
-  let resourcesFlushed = false;
+describe('FilterRowEditor', () => {
+  const suggest = jest.fn<ReturnType<ValueSuggester>, Parameters<ValueSuggester>>(() =>
+    of(['Existing Title']),
+  );
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [FilterRow],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    }).compileComponents();
-    httpMock = TestBed.inject(HttpTestingController);
-    resourcesFlushed = false;
-  });
-
-  afterEach(() => {
-    httpMock.verify();
+    suggest.mockClear();
+    await TestBed.configureTestingModule({ imports: [FilterRowEditor] }).compileComponents();
   });
 
   /**
-   * Creates a `FilterRow`, and — the first time within a test — flushes the initial unscoped
-   * `/api/resources` fetch `SearchBuilderService.results` always kicks off on first read
-   * (`SearchBuilderService` is a TestBed-scoped singleton, so this only ever needs doing once per
-   * test even across multiple `setup()` calls). Also wires `changed` back into the `row` input
-   * the same way `search-builder.html`'s real `(changed)="service.updateRow(row.id, $event)"`
-   * binding does — without this, `row()` never reflects a field/operator/value change made
-   * through the DOM, which the debounced suggestion lookup (`selectedField()`) depends on.
+   * Creates a `FilterRowEditor`, and wires `changed` back into the `row` input the same way an
+   * owner's real `(changed)` binding does - without this, `row()` never reflects a field/
+   * operator/value change made through the DOM, which the debounced suggestion lookup
+   * (`selectedField()`) depends on.
    */
   function setup(
     row: FilterRowModel,
     fields: FilterField[] = [titleField, activeField, createdField],
-    resources: (typeof resourceFixture)[] = [],
   ) {
-    const fixture = TestBed.createComponent(FilterRow);
+    const fixture = TestBed.createComponent(FilterRowEditor);
     let currentRow = row;
     fixture.componentRef.setInput('row', currentRow);
     fixture.componentRef.setInput('fields', fields);
+    fixture.componentRef.setInput('suggest', suggest);
     fixture.componentInstance.changed.subscribe((patch) => {
       currentRow = { ...currentRow, ...patch };
       fixture.componentRef.setInput('row', currentRow);
     });
     fixture.detectChanges();
-    if (!resourcesFlushed) {
-      httpMock.expectOne((request) => request.url === resourcesUrl).flush(resources);
-      resourcesFlushed = true;
-    }
     return fixture;
   }
+
+  // Real timers, not `jest.useFakeTimers()`: this workspace is zoneless, and advancing fake timers
+  // alone didn't reliably drive RxJS's `debounceTime` scheduler through - waiting out the real
+  // 300ms debounce is simpler and just as fast in practice.
+  const waitOutDebounce = (): Promise<unknown> =>
+    new Promise((resolve) => setTimeout(resolve, 350));
 
   it('emits a reset patch when the field selection changes', () => {
     const fixture = setup(createEmptyFilterRow());
@@ -162,41 +143,29 @@ describe('FilterRow', () => {
   });
 
   it('requests value suggestions as soon as an eligible field is selected, before typing anything', async () => {
-    const fixture = setup(createEmptyFilterRow(), [titleField, activeField, createdField], [resourceFixture]);
+    const fixture = setup(createEmptyFilterRow());
 
     const select = fixture.nativeElement.querySelector('.filter-row__field') as HTMLSelectElement;
     select.value = 'urn:dct:title';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    // The dropdown (and its suggestion fetch) only render once an operator is chosen too -
-    // picking one here doesn't retrigger the request, which already fired on field selection.
-    const operatorSelect = fixture.nativeElement.querySelector('.filter-row__operator') as HTMLSelectElement;
+    // The dropdown only renders once an operator is chosen too - picking one here doesn't
+    // retrigger the request, which already fired on field selection.
+    const operatorSelect = fixture.nativeElement.querySelector(
+      '.filter-row__operator',
+    ) as HTMLSelectElement;
     operatorSelect.value = FilterOperator.Contains;
     operatorSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    httpMock.expectNone(searchUrl);
-    // Real timers, not `jest.useFakeTimers()`: this app is zoneless, and advancing fake timers
-    // alone didn't reliably drive RxJS's `debounceTime` scheduler through to the HTTP call in
-    // that setup — waiting out the real 300ms debounce is simpler and just as fast in practice.
-    await new Promise((resolve) => setTimeout(resolve, 350));
-
-    const request = httpMock.expectOne(
-      (candidate) => candidate.url === searchUrl && candidate.params.get('query')?.includes('FILTER') === false,
-    );
-    request.flush(
-      JSON.stringify({
-        head: { vars: ['value'] },
-        results: { bindings: [{ value: { type: 'literal', value: 'Existing Title' } }] },
-      }),
-    );
-    await Promise.resolve();
+    expect(suggest).not.toHaveBeenCalled();
+    await waitOutDebounce();
+    expect(suggest).toHaveBeenCalledWith('urn:dct:title', '');
     fixture.detectChanges();
 
-    // The dropdown's own list only opens once its input is focused - the fetch above already
-    // ran in the background so it's ready by then, which is the whole point of this test. Its
-    // own rendering/keyboard/click behavior is `Dropdown`'s own test suite's job, not this one's.
+    // The dropdown's own list only opens once its input is focused. Its rendering/keyboard/click
+    // behavior is `Dropdown`'s own test suite's job, not this one's.
     const input = fixture.nativeElement.querySelector('ui-dropdown input') as HTMLInputElement;
     input.dispatchEvent(new Event('focus'));
     fixture.detectChanges();
@@ -206,23 +175,22 @@ describe('FilterRow', () => {
   });
 
   it('does not request suggestions when the newly selected field is not suggestible', async () => {
-    const fixture = setup(createEmptyFilterRow(), [titleField, activeField, createdField], [resourceFixture]);
+    const fixture = setup(createEmptyFilterRow());
 
     const select = fixture.nativeElement.querySelector('.filter-row__field') as HTMLSelectElement;
     select.value = 'urn:example:active';
     select.dispatchEvent(new Event('change'));
 
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    httpMock.expectNone(searchUrl);
-    fixture.detectChanges();
+    await waitOutDebounce();
+    expect(suggest).not.toHaveBeenCalled();
   });
 
   it("forwards the dropdown's valueChange into a changed patch and requests suggestions for it", async () => {
-    const fixture = setup(
-      { ...createEmptyFilterRow(), fieldPath: 'urn:dct:title', operator: FilterOperator.Contains },
-      [titleField, activeField, createdField],
-      [resourceFixture],
-    );
+    const fixture = setup({
+      ...createEmptyFilterRow(),
+      fieldPath: 'urn:dct:title',
+      operator: FilterOperator.Contains,
+    });
     let emitted: Partial<FilterRowModel> | undefined;
     fixture.componentInstance.changed.subscribe((patch) => (emitted = patch));
 
@@ -231,13 +199,9 @@ describe('FilterRow', () => {
     input.dispatchEvent(new Event('input'));
 
     expect(emitted).toEqual({ value: 'report' });
-    httpMock.expectNone(searchUrl);
+    expect(suggest).not.toHaveBeenCalled();
 
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    const request = httpMock.expectOne(
-      (candidate) =>
-        candidate.url === searchUrl && candidate.params.get('query')?.includes('report') === true,
-    );
-    request.flush(JSON.stringify({ head: { vars: ['value'] }, results: { bindings: [] } }));
+    await waitOutDebounce();
+    expect(suggest).toHaveBeenCalledWith('urn:dct:title', 'report');
   });
 });

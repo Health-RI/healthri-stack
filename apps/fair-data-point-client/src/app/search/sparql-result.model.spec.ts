@@ -6,7 +6,10 @@ describe('parseSparqlResult', () => {
       head: { vars: ['s', 'p'] },
       results: {
         bindings: [
-          { s: { type: 'uri', value: 'https://example.org/a' }, p: { type: 'literal', value: 'x' } },
+          {
+            s: { type: 'uri', value: 'https://example.org/a' },
+            p: { type: 'literal', value: 'x' },
+          },
         ],
       },
     });

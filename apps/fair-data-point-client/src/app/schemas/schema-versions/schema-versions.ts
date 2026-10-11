@@ -32,7 +32,9 @@ export class SchemaVersions {
   // The API returns versions oldest-first (release order, which `release()` itself relies on to
   // validate strictly-increasing semver) - reversed here purely for display, so the most
   // recently released version is the first row instead of the last.
-  protected readonly versionsDescending = computed(() => [...(this.versions.value() ?? [])].reverse());
+  protected readonly versionsDescending = computed(() =>
+    [...(this.versions.value() ?? [])].reverse(),
+  );
 
   protected readonly existingDraft = rxResource({
     params: () => ({ schemaId: this.schemaId() }),

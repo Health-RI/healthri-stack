@@ -3,7 +3,11 @@ import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
-import type { ResourceSummary, ResourceWriteResult, SchemaValidationResult } from './resource.model';
+import type {
+  ResourceSummary,
+  ResourceWriteResult,
+  SchemaValidationResult,
+} from './resource.model';
 
 /**
  * `undefined` schema ids means "don't send `schema_ids` at all" (the server treats an absent
@@ -72,7 +76,10 @@ export class ResourceService {
     return this.http.post<ResourceWriteResult>(
       `${this.config.apiBaseUrl}/api/resources/draft`,
       turtle,
-      { headers: { 'Content-Type': RdfMediaType.turtle }, params: schemaLinkParams(schemaIds, force) },
+      {
+        headers: { 'Content-Type': RdfMediaType.turtle },
+        params: schemaLinkParams(schemaIds, force),
+      },
     );
   }
 
@@ -130,4 +137,3 @@ export class ResourceService {
     );
   }
 }
-

@@ -42,7 +42,8 @@ describe('SchemaDetail', () => {
       });
     httpMock
       .expectOne(
-        (request) => request.url === schemaUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+        (request) =>
+          request.url === schemaUrl && request.headers.get('Accept') === RdfMediaType.turtle,
       )
       .flush('@prefix sh: <http://www.w3.org/ns/shacl#> .');
 
@@ -73,7 +74,8 @@ describe('SchemaDetail', () => {
       });
     httpMock
       .expectOne(
-        (request) => request.url === schemaUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+        (request) =>
+          request.url === schemaUrl && request.headers.get('Accept') === RdfMediaType.turtle,
       )
       .flush('');
 
@@ -95,7 +97,8 @@ describe('SchemaDetail', () => {
       .flush('boom', { status: 404, statusText: 'Not Found' });
     httpMock
       .expectOne(
-        (request) => request.url === schemaUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+        (request) =>
+          request.url === schemaUrl && request.headers.get('Accept') === RdfMediaType.turtle,
       )
       .flush('boom', { status: 404, statusText: 'Not Found' });
 

@@ -127,7 +127,9 @@ describe('SchemaEditor', () => {
     fixture.detectChanges();
     click(fixture);
 
-    httpMock.expectOne(schemasUrl).flush('boom', { status: 500, statusText: 'Internal Server Error' });
+    httpMock
+      .expectOne(schemasUrl)
+      .flush('boom', { status: 500, statusText: 'Internal Server Error' });
 
     await fixture.whenStable();
     fixture.detectChanges();

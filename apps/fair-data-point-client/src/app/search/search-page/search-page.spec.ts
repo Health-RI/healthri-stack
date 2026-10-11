@@ -44,8 +44,13 @@ describe('SearchPage', () => {
     return fixture;
   }
 
-  function clickTab(fixture: ReturnType<typeof TestBed.createComponent<SearchPage>>, label: 'Builder' | 'Advanced') {
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+  function clickTab(
+    fixture: ReturnType<typeof TestBed.createComponent<SearchPage>>,
+    label: 'Builder' | 'Advanced',
+  ) {
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
     buttons.find((button) => button.textContent?.trim() === label)?.click();
     fixture.detectChanges();
   }
@@ -71,7 +76,9 @@ describe('SearchPage', () => {
     textarea.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
     buttons.find((button) => button.textContent?.trim() === 'Run query')?.click();
     fixture.detectChanges();
 
@@ -97,7 +104,9 @@ describe('SearchPage', () => {
     const fixture = await createAndFlushBuilderTab();
     clickTab(fixture, 'Advanced');
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
     buttons.find((button) => button.textContent?.trim() === 'Run query')?.click();
     fixture.detectChanges();
 
@@ -137,7 +146,9 @@ describe('SearchPage', () => {
     const fixture = await createAndFlushBuilderTab();
     clickTab(fixture, 'Advanced');
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
     buttons.find((button) => button.textContent?.trim() === 'Copy from builder')?.click();
     fixture.detectChanges();
 

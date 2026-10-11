@@ -82,9 +82,12 @@ describe('ResourceSchemaLink', () => {
     fixture.detectChanges();
 
     const request = httpMock.expectOne(
-      (candidate) => candidate.url === validateUrl && candidate.params.get('schema_ids') === schemaId,
+      (candidate) =>
+        candidate.url === validateUrl && candidate.params.get('schema_ids') === schemaId,
     );
-    request.flush([{ schema_id: schemaId, conforms: true, report: { conforms: true, violations: [] } }]);
+    request.flush([
+      { schema_id: schemaId, conforms: true, report: { conforms: true, violations: [] } },
+    ]);
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -102,7 +105,7 @@ describe('ResourceSchemaLink', () => {
     await fixture.whenStable();
   });
 
-  it("shows why the resource no longer conforms, without an upgrade option", async () => {
+  it('shows why the resource no longer conforms, without an upgrade option', async () => {
     const fixture = createComponent('<urn:thing> a <urn:Thing> .');
 
     httpMock.expectOne(schemaUrl).flush(schemaSummary('2.0.0'));
