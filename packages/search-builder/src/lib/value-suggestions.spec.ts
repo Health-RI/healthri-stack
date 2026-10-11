@@ -2,9 +2,7 @@ import { buildValueSuggestionQuery, parseValueSuggestions } from './value-sugges
 
 describe('buildValueSuggestionQuery', () => {
   it('builds a DISTINCT-values query scoped to the given graphs', () => {
-    const query = buildValueSuggestionQuery('urn:dct:title', '', [
-      'urn:fair-data-point:resources:1',
-    ]);
+    const query = buildValueSuggestionQuery('urn:dct:title', '', ['urn:fair-data-point:resources:1']);
 
     expect(query).toContain('SELECT DISTINCT ?value WHERE');
     expect(query).toContain('VALUES ?g { <urn:fair-data-point:resources:1> }');
@@ -13,9 +11,7 @@ describe('buildValueSuggestionQuery', () => {
   });
 
   it('adds an escaped CONTAINS filter for a non-empty prefix', () => {
-    const query = buildValueSuggestionQuery('urn:dct:title', 'say "hi"', [
-      'urn:fair-data-point:resources:1',
-    ]);
+    const query = buildValueSuggestionQuery('urn:dct:title', 'say "hi"', ['urn:fair-data-point:resources:1']);
     expect(query).toContain(String.raw`FILTER(CONTAINS(LCASE(STR(?value)), LCASE("say \"hi\"")))`);
   });
 

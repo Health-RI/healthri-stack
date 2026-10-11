@@ -32,10 +32,5 @@ export const OPERATORS_BY_WIDGET: Readonly<Record<WidgetKind, readonly FilterOpe
   uri: [FilterOperator.Equals],
   select: [FilterOperator.Equals],
   boolean: [FilterOperator.Is],
-  date: [
-    FilterOperator.Before,
-    FilterOperator.After,
-    FilterOperator.Equals,
-    FilterOperator.Between,
-  ],
+  date: [FilterOperator.Before, FilterOperator.After, FilterOperator.Equals, FilterOperator.Between],
 };
