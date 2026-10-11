@@ -78,7 +78,8 @@ One PR each, in this order:
    handles conflicts), and move the search-builder components out of `fair-data-point-client`
    into a shared library (done).
 6. Structured search, with the DCAT-specific code and `crates/dcat` removed (done).
-7. The catalog UI: the search page, results filterable by source, and the per-source status.
+7. The catalog UI: the search page, results filterable by source, and the per-source status
+   (done).
 
 ### Step 2 as built
 
@@ -206,6 +207,25 @@ own sources come back as `children` of its status, so a failed FDP behind a nest
 visible. The raw `/api/search/sparql` proxy, `GET /api/catalog` and `DatasetSummary` are gone, with
 `crates/dcat`, the SPARQL merging and the result cache that served them; `FIELDS_CACHE_TTL_SECS`
 (formerly `DCAT_CACHE_TTL_SECS`) now only governs the cache of merged fields.
+
+### Step 7 as built
+
+`/search` is the catalog client's landing page (`/` redirects to it; `/sources` stays for admins).
+It loads what can be searched from `GET /api/search/fields` and shows the shared filter rows
+(`@health-ri/search-builder-ui`). **Search** sends a structured `POST /api/search`. Rows that aren't
+complete yet are left out of the request rather than being an error
+(`isFilterRowComplete`, now exported from `@health-ri/search-builder`).
+
+Each result shows its IRI, the values of the fields searched on (named by the schema) and the FAIR
+Data Points it was found at. When results come from more than one FDP, ticking and unticking an FDP
+shows or hides the results found only there; that is done in the browser over the results already
+fetched, so it never re-runs the search. Below the results every source is listed with how it
+fared, the FDPs behind a nested catalog indented under it, and a warning says the results may be
+incomplete if any source didn't answer. A search the server refuses shows the server's reason.
+
+What the page does not do yet: offer existing values as suggestions while typing a value (the
+catalog has no way to list the values a field takes across its sources, so the row's suggester
+returns none), page through more than the per-source limit, or share a search as a link.
 
 Later, optionally: showing results as they arrive rather than after every source answers, and
 ontology/SNOMED search through a terminology service.

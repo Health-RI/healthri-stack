@@ -1,0 +1,95 @@
+<h1>Search</h1>
+
+@if (fields.error()) {
+  <fc-error-banner message="Unable to load what can be searched." />
+} @else if (fields.isLoading()) {
+  <p>Loading…</p>
+} @else if (fields.value(); as available) {
+  @if (available.fields.length === 0) {
+    <p>
+      No connected source publishes a schema that can be searched on yet, so there is nothing to
+      filter by. Searching without a filter lists resources.
+    </p>
+  }
+
+  <sb-filter-rows-editor
+    [rows]="filters.rows()"
+    [fields]="available.fields"
+    [suggest]="noSuggestions"
+    (rowChanged)="onRowChanged($event)"
+    (rowRemoved)="filters.removeRow($event)"
+    (rowAdded)="filters.addRow()"
+    (searched)="search()"
+    (cleared)="clear()"
+  />
+}
+
+@if (results.error()) {
+  <fc-error-banner [message]="searchError()" />
+} @else if (results.isLoading()) {
+  <p>Searching…</p>
+} @else if (results.value(); as response) {
+  @if (unanswered().length > 0) {
+    <p class="banner banner--danger" role="alert">
+      Some sources did not answer, so these results may be incomplete.
+    </p>
+  }
+
+  <h2>Results ({{ visibleResults().length }})</h2>
+
+  @if (origins().length > 1) {
+    <fieldset class="search-page__origins">
+      <legend>Show results found at</legend>
+      @for (origin of origins(); track origin.base_url) {
+        <label>
+          <input
+            uiCheckbox
+            type="checkbox"
+            [checked]="!hiddenOrigins().has(origin.base_url)"
+            (change)="toggleOrigin(origin.base_url)"
+          />
+          {{ origin.label }}
+        </label>
+      }
+    </fieldset>
+  }
+
+  @if (visibleResults().length === 0) {
+    <p>No resources match this search.</p>
+  } @else {
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Resource</th>
+          <th>Values</th>
+          <th>Found at</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (result of visibleResults(); track result.iri) {
+          <tr>
+            <td>
+              <code>{{ result.iri }}</code>
+            </td>
+            <td>
+              @for (field of result.values; track field.path) {
+                <div>
+                  <strong>{{ field.name ?? field.path }}</strong
+                  >: {{ field.values.join(', ') }}
+                </div>
+              }
+            </td>
+            <td>
+              @for (origin of result.found_at; track origin.base_url) {
+                <span class="badge">{{ origin.label }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  <h2>Sources</h2>
+  <fc-source-status-list [reports]="response.sources" />
+}

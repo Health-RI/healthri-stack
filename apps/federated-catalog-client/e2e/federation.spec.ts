@@ -4,17 +4,19 @@ import {
   betaFdp,
   nestedCatalog,
   parentCatalog,
-  publishDataset,
   registerSource,
-  removeSource,
   search,
   searchFields,
   searchRaw,
   titleContains,
   TITLE_PATH,
-  type Node,
-  type Source,
 } from './support/federation-api';
+import {
+  arrangeFederation,
+  tearDownFederation,
+  type Dataset,
+  type Registered,
+} from './support/topology';
 
 /**
  * Federated search over the topology in playwright.config.mts: the parent catalog (the client's
@@ -25,36 +27,21 @@ import {
  * a nested catalog is sent the same search and runs it against its own sources.
  */
 
-// Unique to this run: the FDPs' and catalogs' databases persist across runs.
-const run = Date.now();
-const alphaDataset = { iri: `urn:e2e:federation:${run}:alpha`, title: `Federation ${run} alpha` };
-const betaDataset = { iri: `urn:e2e:federation:${run}:beta`, title: `Federation ${run} beta` };
-
 test.describe.configure({ mode: 'serial' });
 
-// Rows registered by this file, removed afterwards so dev catalogs aren't left pointing at
-// e2e-only instances.
-const registered: { catalog: Node; source: Source }[] = [];
+// Everything registered by this file, removed afterwards.
+let registered: Registered[] = [];
+let alphaDataset: Dataset;
+let betaDataset: Dataset;
+// Unique to this run: the FDPs' and catalogs' databases persist across runs.
+const run = Date.now();
 
 test.beforeAll(async ({ request }) => {
-  await publishDataset(request, alphaFdp, alphaDataset.iri, alphaDataset.title);
-  await publishDataset(request, betaFdp, betaDataset.iri, betaDataset.title);
-
-  const arrange: [Node, string, Node][] = [
-    [nestedCatalog, 'E2E alpha', alphaFdp],
-    [nestedCatalog, 'E2E beta', betaFdp],
-    [parentCatalog, 'E2E alpha', alphaFdp],
-    [parentCatalog, 'E2E nested', nestedCatalog],
-  ];
-  for (const [catalog, label, node] of arrange) {
-    registered.push({ catalog, source: await registerSource(request, catalog, label, node) });
-  }
+  ({ alphaDataset, betaDataset, registered } = await arrangeFederation(request, run));
 });
 
 test.afterAll(async ({ request }) => {
-  for (const { catalog, source } of registered) {
-    await removeSource(request, catalog, source);
-  }
+  await tearDownFederation(request, registered);
 });
 
 test('finds datasets from an FDP and from FDPs behind a nested catalog', async ({ request }) => {

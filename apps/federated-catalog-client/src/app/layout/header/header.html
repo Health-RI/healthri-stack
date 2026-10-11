@@ -5,6 +5,9 @@
   </a>
 
   <nav class="header__nav">
+    <a routerLink="/search" routerLinkActive="header__nav-link--active" class="header__nav-link">
+      Search
+    </a>
     @if (showSources()) {
       <a routerLink="/sources" routerLinkActive="header__nav-link--active" class="header__nav-link">
         Sources

@@ -1,0 +1,11 @@
+<ul class="source-status">
+  @for (report of reports(); track report.id) {
+    <li>
+      {{ report.label }}
+      <span class="badge">{{ statusLabel[report.status] }}</span>
+      @if (report.children.length > 0) {
+        <fc-source-status-list [reports]="report.children" />
+      }
+    </li>
+  }
+</ul>
