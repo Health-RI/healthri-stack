@@ -34,7 +34,7 @@ describe('SourceForm', () => {
     return Array.from(root.querySelectorAll('input[type=url], input[type=text]'));
   }
 
-  it('fills in the SPARQL endpoint from the base URL and posts the new source', () => {
+  it('fills in the endpoint from the base URL and posts the new source', () => {
     const [label, baseUrl, endpoint] = inputs();
     type(label, ' Alpha ');
     type(baseUrl, 'https://alpha.example');
@@ -50,7 +50,7 @@ describe('SourceForm', () => {
       label: 'Alpha',
       kind: 'fdp',
       base_url: 'https://alpha.example',
-      sparql_endpoint_url: 'https://alpha.example/api/search/sparql',
+      endpoint_url: 'https://alpha.example/api/search/sparql',
       active: true,
     });
     request.flush({});

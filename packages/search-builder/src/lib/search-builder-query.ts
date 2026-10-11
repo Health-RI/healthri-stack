@@ -25,7 +25,8 @@ function buildRowPattern(field: FilterField, row: FilterRow, varName: string): R
 
   switch (deriveWidget(shape)) {
     case 'date': {
-      const literal = (value: string): string => sparqlTypedLiteral(value, shape.datatype ?? XSD_DATE);
+      const literal = (value: string): string =>
+        sparqlTypedLiteral(value, shape.datatype ?? XSD_DATE);
       const comparison: Partial<Record<FilterOperator, string>> = {
         [FilterOperator.Before]: `${varName} < ${literal(row.value)}`,
         [FilterOperator.After]: `${varName} > ${literal(row.value)}`,
@@ -47,10 +48,16 @@ function buildRowPattern(field: FilterField, row: FilterRow, varName: string): R
       }
       return shape.nodeKind === 'IRI'
         ? { triple: `?resource ${pathTerm} ${sparqlIriTerm(row.value)} .`, filter: null }
-        : { triple: `?resource ${pathTerm} "${escapeSparqlStringLiteral(row.value)}" .`, filter: null };
+        : {
+            triple: `?resource ${pathTerm} "${escapeSparqlStringLiteral(row.value)}" .`,
+            filter: null,
+          };
     default:
       if (row.operator === FilterOperator.Equals) {
-        return { triple: `?resource ${pathTerm} "${escapeSparqlStringLiteral(row.value)}" .`, filter: null };
+        return {
+          triple: `?resource ${pathTerm} "${escapeSparqlStringLiteral(row.value)}" .`,
+          filter: null,
+        };
       }
       if (row.operator === FilterOperator.Contains) {
         return {
@@ -74,7 +81,10 @@ function isRowComplete(row: FilterRow): boolean {
  * rows falls out of plain SPARQL basic-graph-pattern conjunction, no explicit "AND" needed.
  * `null` when no row is complete yet (nothing to filter on).
  */
-function buildFilterPattern(fields: readonly FilterField[], rows: readonly FilterRow[]): string | null {
+function buildFilterPattern(
+  fields: readonly FilterField[],
+  rows: readonly FilterRow[],
+): string | null {
   const fieldsByPath = new Map(fields.map((field) => [field.path, field]));
   const patterns: RowPattern[] = [];
   let variableIndex = 0;

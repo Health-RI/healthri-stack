@@ -1,4 +1,4 @@
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, APIResponse } from '@playwright/test';
 import type { components } from '../../src/app/core/api-types';
 
 // Matches playwright.config.mts's topology block - this file plays the same "test harness's own
@@ -7,7 +7,8 @@ const KEYCLOAK_TOKEN_URL = 'http://localhost:8080/realms/healthri/protocol/openi
 const CATALOG_CLIENT_ID = 'federated-catalog-client';
 const FDP_CLIENT_ID = 'fair-data-point-client';
 
-const SPARQL_PATH = '/api/search/sparql';
+// Where each kind of node serves what a catalog sends it, matching the sources form's suggestion.
+const ENDPOINT_PATHS = { fdp: '/api/search/sparql', federated_catalog: '/api/federation/search' };
 const HTTP_CONFLICT = 409;
 
 export interface Node {
@@ -26,6 +27,10 @@ export type SearchResponse = components['schemas']['SearchResponse'];
 export type SourceStatus = components['schemas']['SourceStatus'];
 export type Source = components['schemas']['FdpSource'];
 export type SearchFieldsResponse = components['schemas']['SearchFieldsResponse'];
+export type SearchRequest = components['schemas']['SearchRequest'];
+export type Filter = components['schemas']['Filter'];
+export type SearchResult = components['schemas']['SearchResult'];
+export type SourceReport = components['schemas']['SourceReport'];
 
 async function fetchToken(
   request: APIRequestContext,
@@ -128,7 +133,7 @@ export async function registerSource(
       label,
       kind: source.kind,
       base_url: source.baseUrl,
-      sparql_endpoint_url: `${source.baseUrl}${SPARQL_PATH}`,
+      endpoint_url: `${source.baseUrl}${ENDPOINT_PATHS[source.kind]}`,
       active: true,
     },
   });
@@ -156,16 +161,34 @@ export async function removeSource(
   });
 }
 
-/** Runs a federated text search on `catalog` as the seeded (non-admin) testuser. */
+export const TITLE_PATH = 'http://purl.org/dc/terms/title';
+
+/** A filter on the title field, which every fixture schema declares. */
+export const titleContains = (text: string): Filter => ({
+  field_path: TITLE_PATH,
+  operator: 'contains',
+  value: text,
+});
+
+/** Sends a structured search to `catalog` as the seeded (non-admin) testuser, whatever it answers. */
+export async function searchRaw(
+  request: APIRequestContext,
+  catalog: Node,
+  filters: Filter[],
+): Promise<APIResponse> {
+  return request.post(`${catalog.baseUrl}/api/search`, {
+    headers: await bearer(request, CATALOG_CLIENT_ID, 'testuser'),
+    data: { filters } satisfies SearchRequest,
+  });
+}
+
+/** Runs a federated search on `catalog` as the seeded (non-admin) testuser. */
 export async function search(
   request: APIRequestContext,
   catalog: Node,
-  text: string,
+  filters: Filter[],
 ): Promise<SearchResponse> {
-  const response = await request.get(`${catalog.baseUrl}/api/search`, {
-    headers: await bearer(request, CATALOG_CLIENT_ID, 'testuser'),
-    params: { text },
-  });
+  const response = await searchRaw(request, catalog, filters);
   if (!response.ok()) {
     throw new Error(`search on ${catalog.baseUrl} failed: ${response.status()}`);
   }

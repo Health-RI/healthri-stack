@@ -11,7 +11,7 @@ const source = (overrides: Partial<Source> = {}): Source => ({
   label: 'Alpha',
   kind: 'fdp',
   base_url: 'https://alpha.example',
-  sparql_endpoint_url: 'https://alpha.example/api/search/sparql',
+  endpoint_url: 'https://alpha.example/api/search/sparql',
   active: true,
   last_health_check_at: null,
   last_health_status: null,

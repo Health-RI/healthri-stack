@@ -4,8 +4,6 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::federation::FederationError;
-
 /// Every non-2xx JSON response from this server uses this shape.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ApiErrorBody {
@@ -27,19 +25,10 @@ pub enum AppError {
     /// would be a self-registration, and similar validation failures.
     #[error("invalid request: {0}")]
     InvalidRequest(String),
-    #[error("malformed SPARQL request body: {0}")]
-    InvalidSparqlRequest(String),
-    #[error("unsupported SPARQL request Content-Type: {0}")]
-    UnsupportedSparqlContentType(String),
-    #[error("federation error: {0}")]
-    Federation(#[from] FederationError),
-    #[error("failed to build federated query: {0}")]
-    InvalidQuery(#[from] dcat::query::QueryError),
-    /// Merging or reserializing federated results failed — always a server-side issue (a source
-    /// answering in an unexpected shape, or a bug in the merge itself), never a client input
-    /// error.
-    #[error("failed to merge federated results: {0}")]
-    MergeFailed(String),
+    /// A search that can't be run: too big, or naming a field no source declares, or an operator
+    /// the field doesn't take, or a value that isn't valid for it.
+    #[error("invalid search: {0}")]
+    InvalidSearch(#[from] crate::compile::CompileError),
 }
 
 impl AppError {
@@ -63,20 +52,17 @@ impl IntoResponse for AppError {
         let status = match &self {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
-            Self::Database(_) | Self::MergeFailed(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
             Self::Forbidden(_) => StatusCode::FORBIDDEN,
-            Self::InvalidRequest(_) | Self::InvalidSparqlRequest(_) | Self::InvalidQuery(_) => {
-                StatusCode::BAD_REQUEST
-            }
-            Self::UnsupportedSparqlContentType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            Self::Federation(inner) => match inner {
-                FederationError::InvalidQuery(_) => StatusCode::BAD_REQUEST,
-                FederationError::MergeFailed(_) | FederationError::ClientBuildFailed(_) => {
-                    StatusCode::INTERNAL_SERVER_ERROR
-                }
-            },
+            Self::InvalidRequest(_) | Self::InvalidSearch(_) => StatusCode::BAD_REQUEST,
         };
-        tracing::warn!(error = %self, "request failed");
+        if let Self::InvalidSearch(_) = &self {
+            // A search's filters can hold anything a user typed, health terms included, so the
+            // log says only that one was refused; the caller gets the reason in the response.
+            tracing::warn!("search rejected as invalid");
+        } else {
+            tracing::warn!(error = %self, "request failed");
+        }
         (
             status,
             Json(ApiErrorBody {

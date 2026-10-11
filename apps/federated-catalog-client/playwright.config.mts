@@ -29,7 +29,7 @@ const fdpEnv = (name: string, port: number) => ({
 const catalogEnv = {
   ...keycloakEnv,
   KEYCLOAK_AUDIENCE: 'federated-catalog-client',
-  DCAT_CACHE_TTL_SECS: '60',
+  FIELDS_CACHE_TTL_SECS: '60',
   FEDERATION_REQUEST_TIMEOUT_SECS: '10',
   FEDERATION_MAX_HOPS: '6',
   FEDERATION_MAX_CONCURRENCY: '8',

@@ -47,7 +47,11 @@ describe('mergeFilterFields', () => {
   });
 
   it('falls back to a plain-text representation and flags a conflict when schemas disagree', () => {
-    const asString = shapeOf({ path: 'urn:conflicting', datatype: XSD_STRING, name: 'Conflicting' });
+    const asString = shapeOf({
+      path: 'urn:conflicting',
+      datatype: XSD_STRING,
+      name: 'Conflicting',
+    });
     const asInteger = shapeOf({ path: 'urn:conflicting', datatype: XSD_INTEGER });
 
     const fields = mergeFilterFields([schema('a', [asString]), schema('b', [asInteger])]);

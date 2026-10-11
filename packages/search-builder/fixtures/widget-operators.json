@@ -1,0 +1,63 @@
+[
+  { "name": "no constraints", "shape": {}, "widget": "text", "operators": ["contains", "equals"] },
+  {
+    "name": "a string",
+    "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#string" },
+    "widget": "text",
+    "operators": ["contains", "equals"]
+  },
+  {
+    "name": "an integer, which has no widget of its own",
+    "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#integer" },
+    "widget": "text",
+    "operators": ["contains", "equals"]
+  },
+  {
+    "name": "a date",
+    "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#date" },
+    "widget": "date",
+    "operators": ["before", "after", "equals", "between"]
+  },
+  {
+    "name": "a date and time",
+    "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#dateTime" },
+    "widget": "date",
+    "operators": ["before", "after", "equals", "between"]
+  },
+  {
+    "name": "a boolean",
+    "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#boolean" },
+    "widget": "boolean",
+    "operators": ["is"]
+  },
+  {
+    "name": "a list of allowed values",
+    "shape": { "in": ["a", "b"] },
+    "widget": "select",
+    "operators": ["equals"]
+  },
+  {
+    "name": "allowed values win over a datatype",
+    "shape": { "in": ["a"], "datatype": "http://www.w3.org/2001/XMLSchema#date" },
+    "widget": "select",
+    "operators": ["equals"]
+  },
+  {
+    "name": "an IRI with no datatype",
+    "shape": { "nodeKind": "IRI" },
+    "widget": "uri",
+    "operators": ["equals"]
+  },
+  {
+    "name": "a datatype wins over an IRI node kind",
+    "shape": { "nodeKind": "IRI", "datatype": "http://www.w3.org/2001/XMLSchema#string" },
+    "widget": "text",
+    "operators": ["contains", "equals"]
+  },
+  {
+    "name": "a literal node kind",
+    "shape": { "nodeKind": "Literal" },
+    "widget": "text",
+    "operators": ["contains", "equals"]
+  }
+]

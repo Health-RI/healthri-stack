@@ -575,14 +575,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dcat"
-version = "0.1.0"
-dependencies = [
- "oxigraph",
- "thiserror",
-]
-
-[[package]]
 name = "deranged"
 version = "0.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -751,17 +743,13 @@ dependencies = [
  "auth-core",
  "axum",
  "chrono",
- "dcat",
  "dotenvy",
  "keycloak-auth",
  "moka",
  "oxigraph",
- "rdf-negotiation",
  "reqwest 0.13.4",
  "serde",
  "serde_json",
- "serde_urlencoded",
- "shacl-validation",
  "sqlx",
  "thiserror",
  "tokio",

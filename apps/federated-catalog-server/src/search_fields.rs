@@ -1,24 +1,29 @@
 //! What a search can filter on: the SHACL shapes the connected sources declare.
 //!
 //! The catalog knows no metadata vocabulary, so it can't list searchable fields itself. Each
-//! source's published SHACL schemas say what they hold; this fetches them live over the sources'
-//! public SPARQL endpoints (nothing is added to a FAIR Data Point for this) and merges them into
-//! one list of fields (see [`crate::fields`]). The server owns that merge so the client only
-//! renders it, and the structured search can check a filter against the very same fields.
+//! FAIR Data Point's published SHACL schemas say what it holds; this fetches them live over its
+//! public SPARQL endpoint (nothing is added to the FDP for this). A nested catalog is asked for
+//! its own merged fields instead, which carry who declares each one, so the merge here sees the
+//! FDPs behind it as if they were connected directly. The merge itself is in [`crate::fields`]:
+//! the server owns it so the client only renders it, and a structured search can be checked
+//! against the very same fields.
+
+use std::collections::BTreeMap;
 
 use axum::Json;
 use axum::extract::State;
-use serde::Serialize;
+use axum::http::HeaderMap;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::federation::{FederationContext, SourceOutcome, SourceReport, SourceStatus};
+use crate::federation::{
+    FederationContext, OutboundRequest, SourceOutcome, SourceReport, SourceStatus,
+};
 use crate::fields::{SearchField, SourceShapes, merge_fields, parse_property_shapes};
-use crate::sources::FdpSource;
-
-const MEDIA_TYPE_TURTLE: &str = "text/turtle";
+use crate::sources::{FdpSource, SourceKind};
 
 /// Everything a filter UI needs from a source's schemas: every `sh:NodeShape` with its property
 /// shapes, and the `rdf:List` cells of their `sh:in` value lists (a property shape's blank-node
@@ -38,36 +43,91 @@ WHERE {
   UNION { ?shape sh:property/sh:in/rdf:rest* ?cell . ?cell ?cellP ?cellO }
 }";
 
-/// `GET /api/search/fields`'s response: the merged fields, plus how each source fared (a source
-/// that didn't answer says nothing about what it holds, so its fields are simply missing).
-#[derive(Debug, Clone, Serialize, ToSchema)]
+/// What can be filtered on, merged across the sources, plus how each source fared (a source that
+/// didn't answer says nothing about what it holds, so its fields are simply missing).
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct SearchFieldsResponse {
     fields: Vec<SearchField>,
     sources: Vec<SourceReport>,
 }
 
-/// Builds the response from what each source answered with. A source that answered with
-/// something that isn't Turtle is reported as failed; one with no shapes is answered but
-/// contributes no fields.
+impl SearchFieldsResponse {
+    #[must_use]
+    pub fn fields(&self) -> &[SearchField] {
+        &self.fields
+    }
+}
+
+/// What one source's answer adds: the shapes it declares, and for a nested catalog how its own
+/// sources fared.
+struct Declared {
+    shapes: Vec<SourceShapes>,
+    children: Vec<SourceReport>,
+}
+
+/// Reads one source's answer, or `None` when it isn't usable.
+fn read_answer(source: &FdpSource, body: &[u8]) -> Option<Declared> {
+    match source.kind {
+        SourceKind::Fdp => {
+            let shapes = parse_property_shapes(body).ok()?;
+            Some(Declared {
+                shapes: vec![SourceShapes {
+                    source_id: source.id,
+                    label: source.label.clone(),
+                    base_url: source.base_url.clone(),
+                    shapes,
+                }],
+                children: Vec::new(),
+            })
+        }
+        SourceKind::FederatedCatalog => {
+            let response: SearchFieldsResponse = serde_json::from_slice(body).ok()?;
+            Some(Declared {
+                shapes: shapes_by_origin(&response.fields),
+                children: response.sources,
+            })
+        }
+    }
+}
+
+/// Turns a nested catalog's merged fields back into each underlying source's shapes, so merging
+/// them with this node's own sources sees every declaration, conflicts included.
+fn shapes_by_origin(fields: &[SearchField]) -> Vec<SourceShapes> {
+    let mut by_source: BTreeMap<String, SourceShapes> = BTreeMap::new();
+    for origin in fields.iter().flat_map(SearchField::origins) {
+        by_source
+            .entry(origin.base_url().to_owned())
+            .or_insert_with(|| SourceShapes {
+                source_id: origin.source_id(),
+                label: origin.label().to_owned(),
+                base_url: origin.base_url().to_owned(),
+                shapes: Vec::new(),
+            })
+            .shapes
+            .push(origin.shape().clone());
+    }
+    by_source.into_values().collect()
+}
+
+/// Builds the response from what each source answered with. A source whose answer isn't usable is
+/// reported as failed; one with no shapes is answered but contributes no fields.
 fn build_response(outcomes: &[(FdpSource, SourceOutcome)]) -> SearchFieldsResponse {
     let mut declared = Vec::new();
     let mut sources = Vec::new();
     for (source, outcome) in outcomes {
         let mut status = outcome.status();
+        let mut report = SourceReport::new(source, status);
         if let SourceOutcome::Answered(body) = outcome {
-            match parse_property_shapes(body) {
-                Ok(shapes) => declared.push(SourceShapes {
-                    source_id: source.id,
-                    label: source.label.clone(),
-                    shapes,
-                }),
-                Err(error) => {
-                    tracing::warn!(source = %source.label, error = %error, "federated source returned unreadable schemas");
-                    status = SourceStatus::Failed;
-                }
+            if let Some(answer) = read_answer(source, body) {
+                declared.extend(answer.shapes);
+                report = report.with_children(answer.children);
+            } else {
+                tracing::warn!(source = %source.label, "federated source returned unreadable schemas");
+                status = SourceStatus::Failed;
+                report = SourceReport::new(source, status);
             }
         }
-        sources.push(SourceReport::new(source, status));
+        sources.push(report);
     }
     SourceReport::sort(&mut sources);
     SearchFieldsResponse {
@@ -76,12 +136,53 @@ fn build_response(outcomes: &[(FdpSource, SourceOutcome)]) -> SearchFieldsRespon
     }
 }
 
-/// `GET /api/search/fields` - what can be filtered on across the active sources.
+/// What to ask a source for its fields: a query for its shapes if it is a FAIR Data Point, a
+/// request for its merged fields if it is a catalog.
+fn request_for(source: &FdpSource) -> OutboundRequest {
+    match source.kind {
+        SourceKind::Fdp => OutboundRequest::sparql_for_turtle(SHAPES_QUERY.to_owned()),
+        SourceKind::FederatedCatalog => OutboundRequest::json(String::new()),
+    }
+}
+
+/// The fields across the active sources, fetched live. A fresh request is cached per set of
+/// active sources; one forwarded by another catalog is not.
 ///
 /// # Errors
 ///
 /// Returns an error if the list of sources can't be read. A source that doesn't answer is
 /// reported in the response, not an error.
+pub async fn collect_fields(
+    state: &AppState,
+    context: &FederationContext,
+) -> Result<SearchFieldsResponse, AppError> {
+    let sources = crate::sources::list_active(&state.db).await?;
+    let mut cache_key: Vec<Uuid> = sources.iter().map(|source| source.id).collect();
+    cache_key.sort_unstable();
+    let cacheable = context.is_top_of_chain();
+    if cacheable && let Some(cached) = state.fields_cache.get(&cache_key).await {
+        return Ok(cached);
+    }
+
+    let outcomes = state
+        .federation
+        .fan_out_per_source(&sources, &state.public_base_url, context, |source| {
+            Some(request_for(source))
+        })
+        .await;
+    let response = build_response(&outcomes);
+
+    if cacheable {
+        state.fields_cache.insert(cache_key, response.clone()).await;
+    }
+    Ok(response)
+}
+
+/// `GET /api/search/fields` - what can be filtered on across the active sources.
+///
+/// # Errors
+///
+/// See [`collect_fields`].
 #[utoipa::path(
     get,
     path = "/search/fields",
@@ -91,29 +192,24 @@ fn build_response(outcomes: &[(FdpSource, SourceOutcome)]) -> SearchFieldsRespon
 pub async fn search_fields(
     State(state): State<AppState>,
 ) -> Result<Json<SearchFieldsResponse>, AppError> {
-    let sources = crate::sources::list_active(&state.db).await?;
-    let mut cache_key: Vec<Uuid> = sources.iter().map(|source| source.id).collect();
-    cache_key.sort_unstable();
-    if let Some(cached) = state.fields_cache.get(&cache_key).await {
-        return Ok(Json(cached));
-    }
+    let context = FederationContext::from_headers(&HeaderMap::new(), state.federation_max_hops);
+    Ok(Json(collect_fields(&state, &context).await?))
+}
 
-    let context =
-        FederationContext::from_headers(&axum::http::HeaderMap::new(), state.federation_max_hops);
-    let outcomes = state
-        .federation
-        .fan_out_per_source(
-            MEDIA_TYPE_TURTLE,
-            &sources,
-            &state.public_base_url,
-            &context,
-            |_| Some(SHAPES_QUERY.to_owned()),
-        )
-        .await;
-
-    let response = build_response(&outcomes);
-    state.fields_cache.insert(cache_key, response.clone()).await;
-    Ok(Json(response))
+/// `POST /api/federation/fields` - the same, for another catalog that has this one as a source.
+///
+/// Public like a FAIR Data Point's SPARQL endpoint, since that catalog has no user token to send;
+/// the hop budget and path on the request keep catalogs registered with each other from looping.
+///
+/// # Errors
+///
+/// See [`collect_fields`].
+pub async fn federation_fields(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<SearchFieldsResponse>, AppError> {
+    let context = FederationContext::from_headers(&headers, state.federation_max_hops);
+    Ok(Json(collect_fields(&state, &context).await?))
 }
 
 #[cfg(test)]
@@ -122,6 +218,7 @@ mod tests {
     use chrono::Utc;
 
     use super::*;
+    use crate::federation::MEDIA_TYPE_TURTLE;
     use crate::sources::SourceKind;
 
     fn source(label: &str) -> FdpSource {
@@ -130,7 +227,7 @@ mod tests {
             label: label.to_owned(),
             kind: SourceKind::Fdp,
             base_url: format!("http://{label}.example"),
-            sparql_endpoint_url: format!("http://{label}.example/sparql"),
+            endpoint_url: format!("http://{label}.example/sparql"),
             active: true,
             last_health_check_at: None,
             last_health_status: None,

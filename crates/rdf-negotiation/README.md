@@ -21,10 +21,8 @@ factored out once so neither server hand-rolls its own copy or depends on the ot
 Both functions are generic over the caller's own error type, so this crate depends on neither
 server's `AppError`.
 
-This crate has no DCAT-specific content — it's plain HTTP content negotiation via
+This crate has no vocabulary-specific content — it's plain HTTP content negotiation via
 [`shacl-validation`]'s RDF (re)serialization, usable by any endpoint that needs to choose between
-an RDF and a JSON representation of the same resource. DCAT-AP vocabulary and the federated
-dataset-search query template used only by `federated-catalog-server` live in the separate
-[`dcat`](../dcat) crate instead.
+an RDF and a JSON representation of the same resource.
 
 [`shacl-validation`]: ../shacl-validation

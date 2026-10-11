@@ -46,13 +46,21 @@ describe('buildExecutableQuery', () => {
 
   it('returns null when there are no candidate resource graphs', () => {
     const field = fieldOf('urn:dct:title', { datatype: XSD_STRING });
-    const row = rowOf({ fieldPath: 'urn:dct:title', operator: FilterOperator.Contains, value: 'x' });
+    const row = rowOf({
+      fieldPath: 'urn:dct:title',
+      operator: FilterOperator.Contains,
+      value: 'x',
+    });
     expect(buildExecutableQuery([], [field], [row])).toBeNull();
   });
 
   it('builds a contains filter with escaped values for a text field', () => {
     const field = fieldOf('urn:dct:title', { datatype: XSD_STRING });
-    const row = rowOf({ fieldPath: 'urn:dct:title', operator: FilterOperator.Contains, value: 'say "hi"' });
+    const row = rowOf({
+      fieldPath: 'urn:dct:title',
+      operator: FilterOperator.Contains,
+      value: 'say "hi"',
+    });
 
     const query = buildExecutableQuery(graphIris, [field], [row]);
 
@@ -63,7 +71,11 @@ describe('buildExecutableQuery', () => {
 
   it('builds an exact-match triple for equals on a text field', () => {
     const field = fieldOf('urn:dct:title', { datatype: XSD_STRING });
-    const row = rowOf({ fieldPath: 'urn:dct:title', operator: FilterOperator.Equals, value: 'Exact Title' });
+    const row = rowOf({
+      fieldPath: 'urn:dct:title',
+      operator: FilterOperator.Equals,
+      value: 'Exact Title',
+    });
 
     expect(buildExecutableQuery(graphIris, [field], [row])).toContain(
       '?resource <urn:dct:title> "Exact Title" .',
@@ -85,7 +97,11 @@ describe('buildExecutableQuery', () => {
 
   it('builds a typed-literal triple for is on a boolean field', () => {
     const field = fieldOf('urn:example:active', { datatype: XSD_BOOLEAN });
-    const row = rowOf({ fieldPath: 'urn:example:active', operator: FilterOperator.Is, value: 'true' });
+    const row = rowOf({
+      fieldPath: 'urn:example:active',
+      operator: FilterOperator.Is,
+      value: 'true',
+    });
 
     expect(buildExecutableQuery(graphIris, [field], [row])).toContain(
       `?resource <urn:example:active> "true"^^<${XSD_BOOLEAN}> .`,
@@ -136,19 +152,29 @@ describe('buildExecutableQuery', () => {
     const createdField = fieldOf('urn:dct:created', { datatype: XSD_DATE });
     const rows = [
       rowOf({ fieldPath: 'urn:dct:title', operator: FilterOperator.Contains, value: 'report' }),
-      rowOf({ id: 'row-2', fieldPath: 'urn:dct:created', operator: FilterOperator.After, value: '2024-01-01' }),
+      rowOf({
+        id: 'row-2',
+        fieldPath: 'urn:dct:created',
+        operator: FilterOperator.After,
+        value: '2024-01-01',
+      }),
     ];
 
     const query = buildExecutableQuery(graphIris, [titleField, createdField], rows);
 
     expect(query).toContain('?resource <urn:dct:title> ?v0 .');
     expect(query).toContain('?resource <urn:dct:created> ?v1 .');
-    expect(query).toMatch(/GRAPH \?g \{ .*\?resource <urn:dct:title>.*\?resource <urn:dct:created>.*\}/);
+    expect(query).toMatch(
+      /GRAPH \?g \{ .*\?resource <urn:dct:title>.*\?resource <urn:dct:created>.*\}/,
+    );
   });
 
   it('skips an incomplete row while still applying a complete one', () => {
     const field = fieldOf('urn:dct:title', { datatype: XSD_STRING });
-    const rows = [rowOf({ fieldPath: 'urn:dct:title', operator: FilterOperator.Equals, value: 'x' }), rowOf({ id: 'row-2' })];
+    const rows = [
+      rowOf({ fieldPath: 'urn:dct:title', operator: FilterOperator.Equals, value: 'x' }),
+      rowOf({ id: 'row-2' }),
+    ];
 
     expect(buildExecutableQuery(graphIris, [field], rows)).toContain(
       '?resource <urn:dct:title> "x" .',

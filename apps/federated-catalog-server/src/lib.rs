@@ -3,18 +3,19 @@
 //! `OpenAPI` document from it — without needing a database connection, Keycloak config, or any
 //! other piece of runtime state that only `main.rs` actually has.
 
-pub mod catalog;
+pub mod compile;
 pub mod error;
 pub mod federation;
 pub mod fields;
 pub mod health;
+pub mod search;
 pub mod search_fields;
 pub mod sources;
 
 use auth_core::Principal;
 use axum::Json;
 use axum::extract::State;
-use axum::routing::get;
+use axum::routing::post;
 use moka::future::Cache;
 use serde::Serialize;
 use utoipa::{OpenApi, ToSchema};
@@ -27,7 +28,6 @@ use error::ApiErrorBody;
 pub struct AppState {
     pub db: sqlx::PgPool,
     pub federation: std::sync::Arc<federation::FederationEngine>,
-    pub catalog_cache: Cache<catalog::CatalogCacheKey, catalog::CachedCatalog>,
     /// Keyed by the ids of the active sources, so a changed source set is never answered from
     /// an older result.
     pub fields_cache: Cache<Vec<uuid::Uuid>, search_fields::SearchFieldsResponse>,
@@ -85,23 +85,22 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(sources::update, sources::delete))
         .routes(routes!(health::check_one))
         .routes(routes!(health::check_all))
-        .route("/catalog", get(catalog::get_catalog))
-        .routes(routes!(catalog::search))
+        .routes(routes!(search::search))
         .routes(routes!(search_fields::search_fields))
 }
 
 /// The routes served under `/api` without authentication, kept apart from [`protected_router`]
 /// so `main.rs` never wraps them in the Keycloak middleware.
 ///
-/// Only the SPARQL fan-out proxy is public: a parent catalog queries this one on its own behalf
-/// with no user token to forward, exactly as this catalog queries FDPs' public SPARQL endpoints.
-/// Each request is bounded by the hop limit, the concurrency and response-size limits, and the
-/// result cache.
+/// These are what another catalog calls when this one is its source: it has no user token to
+/// send, exactly as this catalog has none for a FAIR Data Point's public SPARQL endpoint. They are
+/// a private protocol between catalogs, so they stay out of the `OpenAPI` document. Each request
+/// is validated and bounded like a user's (see [`compile`]), and the hop budget and path it
+/// carries keep catalogs registered with each other from looping.
 pub fn public_router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new().route(
-        "/search/sparql",
-        get(federation::query_get).post(federation::query_post),
-    )
+    OpenApiRouter::new()
+        .route("/federation/search", post(search::federation_search))
+        .route("/federation/fields", post(search_fields::federation_fields))
 }
 
 #[utoipa::path(
