@@ -2,13 +2,14 @@
 //!
 //! The catalog knows no metadata vocabulary, so it can't list searchable fields itself. Each
 //! FAIR Data Point's published SHACL schemas say what it holds; this fetches them live over its
-//! public SPARQL endpoint (nothing is added to the FDP for this). A nested catalog is asked for
+//! public SPARQL endpoint (nothing is added to the FDP for this), and, alongside, which properties
+//! its resources really have values for, since a schema declares far more than gets filled in. A nested catalog is asked for
 //! its own merged fields instead, which carry who declares each one, so the merge here sees the
 //! FDPs behind it as if they were connected directly. The merge itself is in [`crate::fields`]:
 //! the server owns it so the client only renders it, and a structured search can be checked
 //! against the very same fields.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use axum::Json;
 use axum::extract::State;
@@ -18,12 +19,14 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::compile::used_predicates_query;
 use crate::error::AppError;
 use crate::federation::{
-    FederationContext, OutboundRequest, SourceOutcome, SourceReport, SourceStatus,
+    CatalogOperation, FederationContext, OutboundRequest, SourceOutcome, SourceReport, SourceStatus,
 };
 use crate::fields::{SearchField, SourceShapes, merge_fields, parse_property_shapes};
 use crate::sources::{FdpSource, SourceKind};
+use crate::sparql_results::read_column;
 
 /// Everything a filter UI needs from a source's schemas: every `sh:NodeShape` with its property
 /// shapes, and the `rdf:List` cells of their `sh:in` value lists (a property shape's blank-node
@@ -58,10 +61,11 @@ impl SearchFieldsResponse {
     }
 }
 
-/// What one source's answer adds: the shapes it declares, and for a nested catalog how its own
-/// sources fared.
+/// What one source's answer adds: the shapes it declares, and for a nested catalog the fields its
+/// sources use and how they fared.
 struct Declared {
     shapes: Vec<SourceShapes>,
+    used: BTreeSet<String>,
     children: Vec<SourceReport>,
 }
 
@@ -77,6 +81,7 @@ fn read_answer(source: &FdpSource, body: &[u8]) -> Option<Declared> {
                     base_url: source.base_url.clone(),
                     shapes,
                 }],
+                used: BTreeSet::new(),
                 children: Vec::new(),
             })
         }
@@ -84,6 +89,12 @@ fn read_answer(source: &FdpSource, body: &[u8]) -> Option<Declared> {
             let response: SearchFieldsResponse = serde_json::from_slice(body).ok()?;
             Some(Declared {
                 shapes: shapes_by_origin(&response.fields),
+                used: response
+                    .fields
+                    .iter()
+                    .filter(|field| field.in_use())
+                    .map(|field| field.path().to_owned())
+                    .collect(),
                 children: response.sources,
             })
         }
@@ -109,9 +120,22 @@ fn shapes_by_origin(fields: &[SearchField]) -> Vec<SourceShapes> {
     by_source.into_values().collect()
 }
 
-/// Builds the response from what each source answered with. A source whose answer isn't usable is
-/// reported as failed; one with no shapes is answered but contributes no fields.
-fn build_response(outcomes: &[(FdpSource, SourceOutcome)]) -> SearchFieldsResponse {
+/// Builds the response from what each source answered with: `outcomes` to the request for its
+/// fields, `usage` to the one for the properties a FAIR Data Point's resources use. A source whose
+/// answer about its fields isn't usable is reported as failed; one with no shapes is answered but
+/// contributes no fields. An unusable answer about usage only leaves that source's fields unused.
+fn build_response(
+    outcomes: &[(FdpSource, SourceOutcome)],
+    usage: &[(FdpSource, SourceOutcome)],
+) -> SearchFieldsResponse {
+    let mut used: BTreeSet<String> = usage
+        .iter()
+        .filter_map(|(_, outcome)| match outcome {
+            SourceOutcome::Answered(body) => read_column(body, "predicate"),
+            _ => None,
+        })
+        .flatten()
+        .collect();
     let mut declared = Vec::new();
     let mut sources = Vec::new();
     for (source, outcome) in outcomes {
@@ -120,6 +144,7 @@ fn build_response(outcomes: &[(FdpSource, SourceOutcome)]) -> SearchFieldsRespon
         if let SourceOutcome::Answered(body) = outcome {
             if let Some(answer) = read_answer(source, body) {
                 declared.extend(answer.shapes);
+                used.extend(answer.used);
                 report = report.with_children(answer.children);
             } else {
                 tracing::warn!(source = %source.label, "federated source returned unreadable schemas");
@@ -131,7 +156,7 @@ fn build_response(outcomes: &[(FdpSource, SourceOutcome)]) -> SearchFieldsRespon
     }
     SourceReport::sort(&mut sources);
     SearchFieldsResponse {
-        fields: merge_fields(&declared),
+        fields: merge_fields(&declared, &used),
         sources,
     }
 }
@@ -141,7 +166,9 @@ fn build_response(outcomes: &[(FdpSource, SourceOutcome)]) -> SearchFieldsRespon
 fn request_for(source: &FdpSource) -> OutboundRequest {
     match source.kind {
         SourceKind::Fdp => OutboundRequest::sparql_for_turtle(SHAPES_QUERY.to_owned()),
-        SourceKind::FederatedCatalog => OutboundRequest::json(String::new()),
+        SourceKind::FederatedCatalog => {
+            OutboundRequest::catalog(CatalogOperation::Fields, String::new())
+        }
     }
 }
 
@@ -164,13 +191,26 @@ pub async fn collect_fields(
         return Ok(cached);
     }
 
-    let outcomes = state
-        .federation
-        .fan_out_per_source(&sources, &state.public_base_url, context, |source| {
-            Some(request_for(source))
-        })
-        .await;
-    let response = build_response(&outcomes);
+    // A nested catalog says which of its fields are in use in its own answer.
+    let fdps: Vec<FdpSource> = sources
+        .iter()
+        .filter(|source| source.kind == SourceKind::Fdp)
+        .cloned()
+        .collect();
+    let used_query = used_predicates_query();
+    let (outcomes, usage) = tokio::join!(
+        state
+            .federation
+            .fan_out_per_source(&sources, &state.public_base_url, context, |source| {
+                Some(request_for(source))
+            }),
+        state
+            .federation
+            .fan_out_per_source(&fdps, &state.public_base_url, context, |_| {
+                Some(OutboundRequest::sparql(used_query.clone()))
+            }),
+    );
+    let response = build_response(&outcomes, &usage);
 
     if cacheable {
         state.fields_cache.insert(cache_key, response.clone()).await;
@@ -254,10 +294,13 @@ mod tests {
 
     #[test]
     fn sources_that_agree_give_one_field() {
-        let response = build_response(&[
-            (source("alpha"), shapes_with("string")),
-            (source("beta"), shapes_with("string")),
-        ]);
+        let response = build_response(
+            &[
+                (source("alpha"), shapes_with("string")),
+                (source("beta"), shapes_with("string")),
+            ],
+            &[],
+        );
 
         assert_eq!(response.fields.len(), 1);
         assert_eq!(statuses(&response), [SourceStatus::Answered; 2]);
@@ -265,7 +308,10 @@ mod tests {
 
     #[test]
     fn a_source_without_shapes_is_answered_but_adds_no_fields() {
-        let response = build_response(&[(source("alpha"), SourceOutcome::Answered(Vec::new()))]);
+        let response = build_response(
+            &[(source("alpha"), SourceOutcome::Answered(Vec::new()))],
+            &[],
+        );
 
         assert!(response.fields.is_empty());
         assert_eq!(statuses(&response), [SourceStatus::Answered]);
@@ -273,10 +319,13 @@ mod tests {
 
     #[test]
     fn an_unreadable_answer_counts_as_failed() {
-        let response = build_response(&[(
-            source("alpha"),
-            SourceOutcome::Answered(b"this is not turtle".to_vec()),
-        )]);
+        let response = build_response(
+            &[(
+                source("alpha"),
+                SourceOutcome::Answered(b"this is not turtle".to_vec()),
+            )],
+            &[],
+        );
 
         assert!(response.fields.is_empty());
         assert_eq!(statuses(&response), [SourceStatus::Failed]);
@@ -284,11 +333,14 @@ mod tests {
 
     #[test]
     fn sources_that_did_not_answer_are_reported_in_label_order() {
-        let response = build_response(&[
-            (source("zeta"), shapes_with("string")),
-            (source("down"), SourceOutcome::TimedOut),
-            (source("alpha"), shapes_with("string")),
-        ]);
+        let response = build_response(
+            &[
+                (source("zeta"), shapes_with("string")),
+                (source("down"), SourceOutcome::TimedOut),
+                (source("alpha"), shapes_with("string")),
+            ],
+            &[],
+        );
 
         let labels: Vec<&str> = response.fields[0].origin_labels().collect();
         assert_eq!(labels, ["alpha", "zeta"]);
@@ -327,7 +379,10 @@ mod tests {
         let outcome = store
             .query(SHAPES_QUERY, &[MEDIA_TYPE_TURTLE])
             .expect("query");
-        let response = build_response(&[(source("alpha"), SourceOutcome::Answered(outcome.body))]);
+        let response = build_response(
+            &[(source("alpha"), SourceOutcome::Answered(outcome.body))],
+            &[],
+        );
 
         assert_eq!(response.fields.len(), 1);
         let json = serde_json::to_string(&response).expect("serializes");
@@ -337,5 +392,54 @@ mod tests {
         );
         assert!(json.contains("Title"));
         assert!(!json.contains("private value"), "no resource data: {json}");
+    }
+
+    fn used(predicates: &[&str]) -> SourceOutcome {
+        let bindings: Vec<String> = predicates
+            .iter()
+            .map(|predicate| format!(r#"{{"predicate":{{"type":"uri","value":"{predicate}"}}}}"#))
+            .collect();
+        SourceOutcome::Answered(
+            format!(
+                r#"{{"head":{{"vars":["predicate"]}},"results":{{"bindings":[{}]}}}}"#,
+                bindings.join(",")
+            )
+            .into_bytes(),
+        )
+    }
+
+    #[test]
+    fn a_field_is_in_use_when_some_fdp_or_nested_catalog_says_so() {
+        let alpha = source("alpha");
+        let mut nested = source("nested");
+        nested.kind = SourceKind::FederatedCatalog;
+        let nested_fields = build_response(
+            &[(source("gamma"), shapes_with("string"))],
+            &[(source("gamma"), used(&["urn:title"]))],
+        );
+        assert!(nested_fields.fields[0].in_use());
+
+        let unused = build_response(
+            &[(alpha.clone(), shapes_with("string"))],
+            &[(alpha.clone(), used(&["urn:other"]))],
+        );
+        assert!(!unused.fields[0].in_use());
+
+        let through_nested = build_response(
+            &[
+                (alpha.clone(), shapes_with("string")),
+                (
+                    nested,
+                    SourceOutcome::Answered(serde_json::to_vec(&nested_fields).expect("json")),
+                ),
+            ],
+            &[(alpha, SourceOutcome::TimedOut)],
+        );
+        assert!(through_nested.fields[0].in_use());
+        assert_eq!(
+            statuses(&through_nested),
+            [SourceStatus::Answered; 2],
+            "a source that doesn't say what it uses still answered about its fields"
+        );
     }
 }

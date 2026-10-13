@@ -1,0 +1,72 @@
+[
+  {
+    "name": "a declaration with no constraints agrees with any other",
+    "shapes": [{}, { "datatype": "http://www.w3.org/2001/XMLSchema#dateTime" }],
+    "merged": { "datatype": "http://www.w3.org/2001/XMLSchema#dateTime" }
+  },
+  {
+    "name": "a literal node kind fits a datatype",
+    "shapes": [
+      { "nodeKind": "Literal" },
+      { "datatype": "http://www.w3.org/2001/XMLSchema#dateTime" }
+    ],
+    "merged": { "datatype": "http://www.w3.org/2001/XMLSchema#dateTime", "nodeKind": "Literal" }
+  },
+  {
+    "name": "a date and a date-time are both dates, and the first declaration's datatype is kept",
+    "shapes": [
+      { "datatype": "http://www.w3.org/2001/XMLSchema#date" },
+      { "datatype": "http://www.w3.org/2001/XMLSchema#dateTime" }
+    ],
+    "merged": { "datatype": "http://www.w3.org/2001/XMLSchema#date" }
+  },
+  {
+    "name": "two kinds of integer are both numbers",
+    "shapes": [
+      { "datatype": "http://www.w3.org/2001/XMLSchema#nonNegativeInteger" },
+      { "datatype": "http://www.w3.org/2001/XMLSchema#integer" }
+    ],
+    "merged": { "datatype": "http://www.w3.org/2001/XMLSchema#nonNegativeInteger" }
+  },
+  {
+    "name": "an IRI fits a blank node or IRI, and the narrower kind is kept",
+    "shapes": [{ "nodeKind": "BlankNodeOrIRI" }, {}, { "nodeKind": "IRI" }],
+    "merged": { "nodeKind": "IRI" }
+  },
+  {
+    "name": "allowed values and no allowed values",
+    "shapes": [{ "in": ["a", "b"] }, { "nodeKind": "IRI" }],
+    "merged": { "in": ["a", "b"], "nodeKind": "IRI" }
+  },
+  {
+    "name": "the same allowed values",
+    "shapes": [{ "in": ["a", "b"] }, { "in": ["a", "b"] }],
+    "merged": { "in": ["a", "b"] }
+  },
+  {
+    "name": "different datatypes conflict",
+    "shapes": [
+      { "datatype": "http://www.w3.org/2001/XMLSchema#string" },
+      { "datatype": "http://www.w3.org/2001/XMLSchema#integer" }
+    ],
+    "merged": null
+  },
+  {
+    "name": "a date and a number conflict",
+    "shapes": [
+      { "datatype": "http://www.w3.org/2001/XMLSchema#date" },
+      { "datatype": "http://www.w3.org/2001/XMLSchema#integer" }
+    ],
+    "merged": null
+  },
+  {
+    "name": "a literal and an IRI conflict",
+    "shapes": [{ "nodeKind": "Literal" }, { "nodeKind": "BlankNodeOrIRI" }, { "nodeKind": "IRI" }],
+    "merged": null
+  },
+  {
+    "name": "different allowed values conflict",
+    "shapes": [{ "in": ["a"] }, { "in": ["b"] }],
+    "merged": null
+  }
+]

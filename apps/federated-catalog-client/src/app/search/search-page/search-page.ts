@@ -1,46 +1,68 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { FilterRowsEditor, FilterRowsState, type RowPatch } from '@health-ri/search-builder-ui';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  EMPTY_FACET_SEARCH,
+  type FacetSearch,
+  facetSearchFromQueryParams,
+  facetSearchToQueryParams,
+  isFacetSearchEmpty,
+} from '@health-ri/search-builder';
+import { type CountNoun, FacetPanel, SearchSummary } from '@health-ri/search-builder-ui';
 import { Checkbox } from '@health-ri/ui';
-import { of } from 'rxjs';
+import { map } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error.model';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
-import type { SearchFilter } from '../catalog-search.model';
 import { CatalogSearchService } from '../catalog-search.service';
+import { FacetValuesService } from '../facet-values.service';
 import { SearchFieldsService } from '../search-fields.service';
 import { SourceStatusList } from '../source-status-list/source-status-list';
 
-/** A search as submitted: a fresh object each time, so running the same search again reruns it. */
-interface Submission {
-  filters: SearchFilter[];
-}
+const RESOURCES: CountNoun = { one: 'resource', other: 'resources' };
 
 /**
- * Searches every connected source at once: filter rows over the fields the sources declare, the
- * resources found with where each was found, and how every source fared.
+ * Searches every connected source at once: a facet panel over the fields the sources declare, the
+ * resources found with where each was found, and how every source fared. The search lives in the
+ * URL, so it survives a reload and can be shared as a link; every change to it runs it again.
  */
 @Component({
   selector: 'fc-search-page',
-  imports: [Checkbox, ErrorBanner, FilterRowsEditor, SourceStatusList],
+  imports: [Checkbox, ErrorBanner, FacetPanel, SearchSummary, SourceStatusList],
   templateUrl: './search-page.html',
   styleUrl: './search-page.scss',
 })
 export class SearchPage {
   private readonly fieldsService = inject(SearchFieldsService);
   private readonly searchService = inject(CatalogSearchService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  protected readonly facetValues = inject(FacetValuesService);
+  protected readonly resources = RESOURCES;
 
   protected readonly fields = rxResource({ stream: () => this.fieldsService.load() });
-  protected readonly filters = new FilterRowsState();
 
-  private readonly submission = signal<Submission | null>(null);
+  protected readonly facetSearch = toSignal(
+    this.route.queryParamMap.pipe(map(facetSearchFromQueryParams)),
+    { initialValue: EMPTY_FACET_SEARCH },
+  );
+  protected readonly isFiltered = computed(() => !isFacetSearchEmpty(this.facetSearch()));
 
   protected readonly results = rxResource({
-    params: () => this.submission() ?? undefined,
-    stream: ({ params }) => this.searchService.search(params.filters),
+    params: () => {
+      const available = this.fields.hasValue() ? this.fields.value() : undefined;
+      return available === undefined
+        ? undefined
+        : this.searchService.requestFor(this.facetSearch(), available.fields);
+    },
+    stream: ({ params }) => this.searchService.search(params),
   });
 
-  /** FAIR Data Points whose results are hidden, by base URL. */
-  protected readonly hiddenOrigins = signal<ReadonlySet<string>>(new Set());
+  /** FAIR Data Points whose results are hidden, by base URL; every new search shows them all. */
+  protected readonly hiddenOrigins = linkedSignal<FacetSearch, ReadonlySet<string>>({
+    source: this.facetSearch,
+    computation: () => new Set(),
+  });
 
   protected readonly origins = computed(() =>
     this.searchService.origins(this.results.value()?.results ?? []),
@@ -55,22 +77,15 @@ export class SearchPage {
     apiErrorMessage(this.results.error(), 'Unable to run this search.'),
   );
 
-  // Existing values aren't offered as suggestions: the catalog has no way yet to list the values a
-  // field takes across its sources.
-  protected readonly noSuggestions = () => of<string[]>([]);
-
-  protected onRowChanged({ id, patch }: RowPatch): void {
-    this.filters.updateRow(id, patch);
+  protected onSearchChange(search: FacetSearch): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: facetSearchToQueryParams(search),
+    });
   }
 
-  protected search(): void {
-    this.hiddenOrigins.set(new Set());
-    this.submission.set({ filters: this.searchService.filtersFrom(this.filters.rows()) });
-  }
-
-  protected clear(): void {
-    this.filters.clear();
-    this.submission.set(null);
+  protected clearAll(): void {
+    this.onSearchChange(EMPTY_FACET_SEARCH);
   }
 
   protected toggleOrigin(baseUrl: string): void {

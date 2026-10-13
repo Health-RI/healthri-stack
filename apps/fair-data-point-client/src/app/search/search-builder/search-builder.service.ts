@@ -1,18 +1,28 @@
-import { Service, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { Service, computed, inject } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, type ParamMap, Router } from '@angular/router';
 import {
+  type FacetQueryParams,
+  type FacetSearch,
+  type FacetValues,
   type FilterField,
-  type FilterRow,
+  type NumberBounds,
   type SchemaPropertyShapes,
-  buildExecutableQuery,
-  buildPreviewQuery,
-  buildValueSuggestionQuery,
+  buildFacetExecutableQuery,
+  buildFacetPreviewQuery,
+  buildFacetValuesQuery,
+  buildNumberBoundsQuery,
+  buildUsedPredicatesQuery,
+  facetSearchFromQueryParams,
+  facetSearchToQueryParams,
   mergeFilterFields,
-  parseValueSuggestions,
+  parseFacetValues,
+  parseNumberBounds,
+  parseUsedPredicates,
 } from '@health-ri/search-builder';
-import { FilterRowsState } from '@health-ri/search-builder-ui';
+import type { FacetValueSource } from '@health-ri/search-builder-ui';
 import { parsePropertyShapes } from '@health-ri/shacl-form';
-import { forkJoin, map, of, type Observable } from 'rxjs';
+import { type Observable, filter, forkJoin, map, of, startWith } from 'rxjs';
 import {
   resourceGraphIri,
   resourceIdsFromGraphBindings,
@@ -22,31 +32,56 @@ import { ResourceService } from '../../resources/resource.service';
 import { SchemaService } from '../../schemas/schema.service';
 import { SearchService } from '../search.service';
 
+/** The URL query parameter holding each selected schema's id, next to the search's own. */
+export const SCHEMA_QUERY_PARAM = 'schema';
+
+/** How many values a facet is offered at once; narrowing by text finds the rest. */
+export const FACET_VALUES_LIMIT = 50;
+
 interface SearchResult {
   summaries: ResourceSummary[];
-  /** `null` while no filter row is complete yet — the REST-scoped list is shown as-is, no SPARQL call made. */
+  /** `null` while the search filters on nothing - the REST-scoped list is shown as-is, no SPARQL call made. */
   executedQuery: string | null;
-  /** The resource graphs the schema-scoping REST call resolved to, kept for `suggestValues`. */
-  graphIris: string[];
 }
 
+/** Whether two values read from the URL are the same, so an unrelated navigation reruns nothing. */
+const sameValue = <T>(a: T, b: T): boolean => JSON.stringify(a) === JSON.stringify(b);
+
 /**
- * Owns the search builder's state: which schema(s) are selected, the current filter rows, the
- * merged field list they can filter on, and the resulting resource list. Scoping a search to one
- * or more schemas is a two-step process — see this package's README / the `resources.rs` server
- * comment on `ListQuery` — so `results` first resolves the schema-scoped resource ids via the
- * plain REST `ResourceService.list`, then (only once a row is actually complete) runs a generated
- * SPARQL query scoped to just those resources' graphs and intersects the two.
+ * Owns the faceted search: which schema(s) it is scoped to, the search itself, the merged fields
+ * it can filter on, what each facet offers, and the resulting resource list. Both the schemas and
+ * the search live in the URL (read here, written by the page through `queryParams`), so a search
+ * survives a reload and can be shared as a link.
+ *
+ * Scoping a search to one or more schemas is a two-step process (see the `resources.rs` server
+ * comment on `ListQuery`): `results` first resolves the schema-scoped resource ids via the plain
+ * REST `ResourceService.list`, then (only once the search filters on something) runs a generated
+ * SPARQL query scoped to just those resources' graphs and intersects the two. A facet's values are
+ * looked up across the same scoped resources.
  */
 @Service()
-export class SearchBuilderService {
+export class SearchBuilderService implements FacetValueSource {
   private readonly schemaService = inject(SchemaService);
   private readonly resourceService = inject(ResourceService);
   private readonly searchService = inject(SearchService);
+  private readonly router = inject(Router);
 
-  readonly selectedSchemaIds = signal<string[]>([]);
-  private readonly filters = new FilterRowsState();
-  readonly rows = this.filters.rows;
+  /** The current URL's query parameters, updated after every navigation. */
+  private readonly query = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map((): ParamMap => this.router.routerState.snapshot.root.queryParamMap),
+    ),
+    { requireSync: true },
+  );
+
+  readonly selectedSchemaIds = computed(() => this.query().getAll(SCHEMA_QUERY_PARAM), {
+    equal: sameValue,
+  });
+  readonly facetSearch = computed(() => facetSearchFromQueryParams(this.query()), {
+    equal: sameValue,
+  });
 
   private readonly schemaShapes = rxResource({
     params: () => ({ schemaIds: this.selectedSchemaIds() }),
@@ -75,20 +110,32 @@ export class SearchBuilderService {
     (this.schemaShapes.value() ?? []).map((s) => s.schemaLabel),
   );
 
-  readonly fields = computed((): FilterField[] =>
+  /** The fields the selected schemas declare: all a search needs to compile. */
+  private readonly declaredFields = computed((): FilterField[] =>
     mergeFilterFields(this.schemaShapes.value() ?? []),
   );
+
+  /**
+   * The same fields, each marked in use once that is known, for the panel to rank by. Kept apart
+   * from `declaredFields` so learning which are in use doesn't run the search again.
+   */
+  readonly fields = computed((): FilterField[] => {
+    const used = this.usedPredicates.hasValue() ? this.usedPredicates.value() : null;
+    return used === null
+      ? this.declaredFields()
+      : this.declaredFields().map((field) => ({ ...field, inUse: used.has(field.path) }));
+  });
 
   readonly previewQuery = computed(() => {
     const labels = this.schemaLabels();
     const scopeLabel = labels.length === 0 ? 'no schema selected' : labels.join(', ');
-    return buildPreviewQuery(this.fields(), this.rows(), scopeLabel);
+    return buildFacetPreviewQuery(this.declaredFields(), this.facetSearch(), scopeLabel);
   });
 
   /**
-   * The schema-scoped resource list — refetched only when `selectedSchemaIds` changes, not on
-   * every filter-row edit (that's `results`' job, below, kept as a separate resource precisely so
-   * typing into a filter value doesn't needlessly re-hit `/api/resources` on every keystroke).
+   * The schema-scoped resource list - refetched only when the selected schemas change, not on
+   * every change to the search (that's `results`' job, below, kept as a separate resource
+   * precisely so picking a value doesn't needlessly re-hit `/api/resources`).
    */
   private readonly scopedResources = rxResource({
     params: () => ({ schemaIds: this.selectedSchemaIds() }),
@@ -96,21 +143,37 @@ export class SearchBuilderService {
       this.resourceService.list(params.schemaIds.length === 0 ? undefined : params.schemaIds),
   });
 
+  /** The graphs of the schema-scoped resources: what a search and a facet's values range over. */
+  private readonly scopedGraphIris = computed(() =>
+    (this.scopedResources.value() ?? []).map((summary) => resourceGraphIri(summary.id)),
+  );
+
+  /** Which properties the schema-scoped resources have values for, so the panel can rank by it. */
+  private readonly usedPredicates = rxResource({
+    params: () => ({ graphIris: this.scopedGraphIris() }),
+    stream: ({ params }): Observable<Set<string>> =>
+      params.graphIris.length === 0
+        ? of(new Set<string>())
+        : this.searchService
+            .query(buildUsedPredicatesQuery(params.graphIris))
+            .pipe(map(parseUsedPredicates)),
+  });
+
   readonly results = rxResource({
     params: () => {
       const summaries = this.scopedResources.value();
       return summaries === undefined
         ? null
-        : { summaries, rows: this.filters.submittedRows(), fields: this.fields() };
+        : { summaries, search: this.facetSearch(), fields: this.declaredFields() };
     },
     stream: ({ params }): Observable<SearchResult> => {
       if (params === null) {
-        return of({ summaries: [], executedQuery: null, graphIris: [] });
+        return of({ summaries: [], executedQuery: null });
       }
       const graphIris = params.summaries.map((summary) => resourceGraphIri(summary.id));
-      const query = buildExecutableQuery(graphIris, params.fields, params.rows);
+      const query = buildFacetExecutableQuery(graphIris, params.fields, params.search);
       if (query === null) {
-        return of({ summaries: params.summaries, executedQuery: null, graphIris });
+        return of({ summaries: params.summaries, executedQuery: null });
       }
       return this.searchService.query(query).pipe(
         map((raw) => {
@@ -118,7 +181,6 @@ export class SearchBuilderService {
           return {
             summaries: params.summaries.filter((summary) => matchingIds.has(summary.id)),
             executedQuery: query,
-            graphIris,
           };
         }),
       );
@@ -127,45 +189,33 @@ export class SearchBuilderService {
 
   readonly lastExecutedQuery = computed(() => this.results.value()?.executedQuery ?? null);
 
-  setSelectedSchemaIds(schemaIds: string[]): void {
-    this.selectedSchemaIds.set(schemaIds);
+  /** The URL query a search scoped to `schemaIds` is kept in. */
+  queryParams(search: FacetSearch, schemaIds: readonly string[]): FacetQueryParams {
+    return {
+      ...facetSearchToQueryParams(search),
+      [SCHEMA_QUERY_PARAM]: schemaIds.length === 0 ? undefined : [...schemaIds],
+    };
   }
 
-  addRow(): void {
-    this.filters.addRow();
-  }
-
-  removeRow(id: string): void {
-    this.filters.removeRow(id);
-  }
-
-  updateRow(id: string, patch: Partial<FilterRow>): void {
-    this.filters.updateRow(id, patch);
-  }
-
-  /** Narrows `results` to the current filter rows - the explicit action `previewQuery` only previews. */
-  search(): void {
-    this.filters.search();
-  }
-
-  /** Resets both the editable rows and whatever was last submitted, back to the unfiltered list. */
-  clearFilters(): void {
-    this.filters.clear();
-  }
-
-  /**
-   * Real existing values for `fieldPath` (optionally narrowed to those containing `prefix`)
-   * across the currently schema-scoped resources — powers a value-input autocomplete so the user
-   * picks among values that actually exist instead of guessing an exact match blind. Empty until
-   * `results` has resolved at least once.
-   */
-  suggestValues(fieldPath: string, prefix: string): Observable<string[]> {
-    const graphIris = this.results.value()?.graphIris ?? [];
+  /** The values `field` has across the schema-scoped resources (see `FacetValueSource`). */
+  values(field: FilterField, contains: string): Observable<FacetValues> {
+    const graphIris = this.scopedGraphIris();
     if (graphIris.length === 0) {
-      return of([]);
+      return of({ values: [], complete: true });
     }
     return this.searchService
-      .query(buildValueSuggestionQuery(fieldPath, prefix, graphIris))
-      .pipe(map(parseValueSuggestions));
+      .query(buildFacetValuesQuery(field.path, contains, graphIris, FACET_VALUES_LIMIT))
+      .pipe(map((raw) => parseFacetValues(raw, FACET_VALUES_LIMIT)));
+  }
+
+  /** The smallest and largest number `field` has across the schema-scoped resources. */
+  bounds(field: FilterField): Observable<NumberBounds | null> {
+    const graphIris = this.scopedGraphIris();
+    if (graphIris.length === 0) {
+      return of(null);
+    }
+    return this.searchService
+      .query(buildNumberBoundsQuery(field.path, graphIris))
+      .pipe(map(parseNumberBounds));
   }
 }

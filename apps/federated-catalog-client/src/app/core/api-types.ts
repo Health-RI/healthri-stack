@@ -42,6 +42,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/facet-values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/search/facet-values` - what a facet on a field offers, across the active sources.
+         * @description # Errors
+         *
+         *     See [`run_facet_values`].
+         */
+        post: operations["search_facet_values"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search/fields": {
         parameters: {
             query?: never;
@@ -187,6 +209,41 @@ export interface components {
         ApiErrorBody: {
             error: string;
         };
+        /** @description One facet of a search: what the resources must have for one field. */
+        FacetFilter: {
+            field_path: string;
+            /** @enum {string} */
+            kind: "values";
+            values: string[];
+        } | {
+            field_path: string;
+            from?: string | null;
+            /** @enum {string} */
+            kind: "range";
+            to?: string | null;
+        };
+        /**
+         * @description Which field's values to list: those containing `contains` (ignoring case) when given, and at
+         *     most `limit` of them, which can't exceed what this node allows.
+         */
+        FacetValuesRequest: {
+            contains?: string | null;
+            field_path: string;
+            /** Format: int32 */
+            limit?: number | null;
+        };
+        /** @description What a facet offers, and how every source fared. */
+        FacetValuesResponse: {
+            bounds?: null | components["schemas"]["NumberBounds"];
+            /**
+             * @description Whether `values` holds every matching value the sources that answered have. When it
+             *     doesn't, narrowing with `contains` finds the rest.
+             */
+            complete: boolean;
+            sources: components["schemas"]["SourceReport"][];
+            /** @description The distinct values, as text, sorted; empty for a number field. */
+            values: string[];
+        };
         FdpSource: {
             active: boolean;
             base_url: string;
@@ -211,26 +268,13 @@ export interface components {
             /** Format: uuid */
             source_id: string;
         };
-        /** @description The values a resource has for a field that was filtered on. */
+        /** @description The values a resource has for a field a facet filtered on. */
         FieldValues: {
             /** @description The field's `sh:name`, when its schema gives one. */
             name?: string | null;
             path: string;
             values: string[];
         };
-        /** @description One filter row: `field_path` compared to `value` with `operator`. */
-        Filter: {
-            field_path: string;
-            operator: components["schemas"]["FilterOperator"];
-            value: string;
-            /** @description The upper end of a `between` filter. */
-            value_to?: string | null;
-        };
-        /**
-         * @description The comparisons a filter can apply to a field's value.
-         * @enum {string}
-         */
-        FilterOperator: "contains" | "equals" | "before" | "after" | "between" | "is";
         /** @description `GET /health`'s response shape. */
         HealthStatus: {
             status: components["schemas"]["Status"];
@@ -241,6 +285,13 @@ export interface components {
             preferred_username?: string | null;
             roles: string[];
             sub: string;
+        };
+        /** @description The smallest and largest value a number field has. */
+        NumberBounds: {
+            /** Format: double */
+            max: number;
+            /** Format: double */
+            min: number;
         };
         /**
          * @description Where a resource was found: a FAIR Data Point, by the label and base URL its catalog knows it
@@ -255,15 +306,30 @@ export interface components {
             datatype?: string | null;
             /** @description The values `sh:in` allows, if it is present. */
             in?: string[] | null;
+            /**
+             * Format: int64
+             * @description The schema's `sh:minCount`; at least one means every resource must have the property.
+             */
+            min_count?: number | null;
             name?: string | null;
             /** @description The `sh:nodeKind` local name, e.g. `IRI` or `Literal`. */
             node_kind?: string | null;
+            /**
+             * Format: int64
+             * @description The schema's `sh:order` for the property, which a UI uses to put fields in order.
+             */
+            order?: number | null;
             path: string;
         };
         /** @description One property a search can filter on, merged across the sources that declare it. */
         SearchField: {
             /** @description Whether the declarations disagree on datatype, node kind or allowed values. */
             has_datatype_conflict: boolean;
+            /**
+             * @description Whether some resource at a source that answered has a value for the field. A schema can
+             *     declare far more than any resource fills in, and a facet on an unused field finds nothing.
+             */
+            in_use: boolean;
             /** @description Every source's declaration, so a UI can say who defines the field and how. */
             origins: components["schemas"]["FieldOrigin"][];
             path: string;
@@ -282,13 +348,17 @@ export interface components {
             sources: components["schemas"]["SourceReport"][];
         };
         /**
-         * @description A search: the filters to apply (all of them must match), and optionally how many resources each
-         *     source may contribute, which can't exceed what this node allows.
+         * @description A search: free text, facets, and how many resources each source may contribute.
+         *
+         *     Some value of a resource must contain the text, and the resource must match every facet. The
+         *     limit can't exceed what this node allows. Every part is optional; an empty search lists
+         *     resources.
          */
         SearchRequest: {
-            filters: components["schemas"]["Filter"][];
+            facets?: components["schemas"]["FacetFilter"][];
             /** Format: int32 */
             limit?: number | null;
+            text?: string | null;
         };
         /** @description A search's answer: the resources found, and how every source fared. */
         SearchResponse: {
@@ -384,6 +454,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    search_facet_values: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FacetValuesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacetValuesResponse"];
                 };
             };
             400: {

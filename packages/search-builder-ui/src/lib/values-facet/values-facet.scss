@@ -1,0 +1,156 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// One accordion row of the facet panel: a full-width toggle with a rule under it, like the
+// reference catalogue's facet list.
+.values-facet {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.values-facet__toggle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.5rem;
+  padding: 0.9rem 0;
+  font: inherit;
+  text-align: left;
+  color: var(--color-heading);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.values-facet__label {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.values-facet__chevron {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentcolor;
+  transition: transform 0.15s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  [aria-expanded='true'] > & {
+    transform: rotate(180deg);
+  }
+}
+
+.values-facet__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+// A picked value, as a pill like the reference's chips. White text on --color-accent measures
+// 10.67:1 in the light palette and 6.23:1 in the dark one.
+.values-facet__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 0.25rem;
+  padding: 0.15rem 0.25rem 0.15rem 0.65rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-on-primary);
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+}
+
+.values-facet__chip-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.values-facet__chip-remove {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0.1rem;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    fill: currentcolor;
+  }
+}
+
+.values-facet__body {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 0.9rem;
+
+  > * {
+    min-width: 0;
+  }
+}
+
+// A fieldset is as wide as its content by default (min-inline-size: min-content).
+.values-facet__options {
+  display: grid;
+  min-inline-size: 0;
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+}
+
+.values-facet__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.35rem 0.25rem;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background: var(--color-surface);
+  }
+
+  input {
+    flex-shrink: 0;
+    margin-top: 0.3rem;
+  }
+}
+
+// A value, and under an IRI's short form the full IRI, wrapping anywhere: an IRI has no spaces
+// to break at, and cutting it off would hide the end that tells two apart.
+.values-facet__option-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.values-facet__option-iri {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-muted);
+}
+
+.values-facet__note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+}

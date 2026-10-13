@@ -4,6 +4,7 @@ import {
   betaFdp,
   nestedCatalog,
   parentCatalog,
+  type DatasetFacts,
   publishDataset,
   registerSource,
   removeSource,
@@ -17,7 +18,7 @@ export interface Registered {
   source: Source;
 }
 
-export interface Dataset {
+export interface Dataset extends DatasetFacts {
   iri: string;
   title: string;
 }
@@ -25,17 +26,34 @@ export interface Dataset {
 /**
  * The federation the specs search, as in playwright.config.mts: one dataset on each of two FAIR
  * Data Points, the parent catalog connected to alpha and to a nested catalog, and the nested
- * catalog connected to alpha and beta. `run` makes the datasets unique to this run, since the FDPs'
- * and catalogs' databases persist across runs.
+ * catalog connected to alpha and beta. `run` makes the datasets (and their themes) unique to this
+ * run, since the FDPs' and catalogs' databases persist across runs. Their release dates and record
+ * counts differ, so a range can tell them apart.
  */
 export async function arrangeFederation(
   request: APIRequestContext,
   run: number,
 ): Promise<{ alphaDataset: Dataset; betaDataset: Dataset; registered: Registered[] }> {
-  const alphaDataset = { iri: `urn:e2e:federation:${run}:alpha`, title: `Federation ${run} alpha` };
-  const betaDataset = { iri: `urn:e2e:federation:${run}:beta`, title: `Federation ${run} beta` };
-  await publishDataset(request, alphaFdp, alphaDataset.iri, alphaDataset.title);
-  await publishDataset(request, betaFdp, betaDataset.iri, betaDataset.title);
+  const alphaDataset: Dataset = {
+    iri: `urn:e2e:federation:${run}:alpha`,
+    title: `Federation ${run} alpha`,
+    theme: `urn:e2e:theme:${run}:health`,
+    issued: '2024-03-01',
+    records: 120,
+  };
+  const betaDataset: Dataset = {
+    iri: `urn:e2e:federation:${run}:beta`,
+    title: `Federation ${run} beta`,
+    theme: `urn:e2e:theme:${run}:genetics`,
+    issued: '2022-06-01',
+    records: 72359,
+  };
+  for (const [fdp, dataset] of [
+    [alphaFdp, alphaDataset],
+    [betaFdp, betaDataset],
+  ] as const) {
+    await publishDataset(request, fdp, dataset.iri, dataset.title, dataset);
+  }
 
   const connections: [Node, string, Node][] = [
     [nestedCatalog, 'E2E alpha', alphaFdp],

@@ -1,0 +1,121 @@
+:host {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+// A light-blue rounded block, like the reference catalogue's filter panel; the facets inside
+// draw their own rules between them.
+.facet-panel {
+  display: grid;
+  min-width: 0;
+  padding: 1.25rem 1.5rem;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+
+// Each facet is a grid item, otherwise as wide as its longest value (a long IRI), not its column.
+.facet-panel > *,
+.facet-panel__more > * {
+  min-width: 0;
+}
+
+.facet-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+}
+
+.facet-panel__icon {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: var(--color-link);
+}
+
+.facet-panel__search {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.facet-panel__search-label {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-heading);
+}
+
+.facet-panel__search-box {
+  position: relative;
+}
+
+// The pill-shaped search box of the reference, with its magnifier button inside the right end.
+.facet-panel__search-input {
+  width: 100%;
+  padding-right: 3rem;
+  padding-left: 1rem;
+  border-radius: var(--radius-pill);
+}
+
+.facet-panel__search-submit {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  display: inline-flex;
+  padding: 0.35rem;
+  color: var(--color-link);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  transform: translateY(-50%);
+
+  svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    fill: currentcolor;
+  }
+}
+
+.facet-panel__more-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+  color: var(--color-heading);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.facet-panel__count {
+  font-weight: normal;
+  color: var(--color-text-muted);
+}
+
+.facet-panel__more {
+  display: grid;
+  margin-top: 0.75rem;
+}
+
+.facet-panel__find {
+  margin-bottom: 0.25rem;
+}
+
+.facet-panel__note {
+  margin: 0.75rem 0 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+}

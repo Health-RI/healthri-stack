@@ -1,7 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { createReleasedSchema, createResource } from './support/api-client';
-
-const TITLE_PATH = 'http://purl.org/dc/terms/title';
 
 const SHACL = `
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -26,7 +24,12 @@ function turtleFor(subject: string, title: string): string {
   );
 }
 
-test('narrows results with a single-schema filter row', async ({ page, request }) => {
+const textBox = (page: Page) => page.getByRole('searchbox', { name: 'Search', exact: true });
+
+test('narrows results by a picked value, shown as a chip that takes it away again', async ({
+  page,
+  request,
+}) => {
   const suffix = Date.now();
   const schema = await createReleasedSchema(request, `E2E Search Builder Schema ${suffix}`, SHACL);
   const matchingTitle = `Findable Widget ${suffix}`;
@@ -48,16 +51,51 @@ test('narrows results with a single-schema filter row', async ({ page, request }
   // Selecting the schema alone (no filter yet) already scopes the unfiltered list to it.
   await expect(page.getByRole('link', { name: matchingId })).toBeVisible();
   await expect(page.getByRole('link', { name: otherId })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.searchParams.getAll('schema').includes(schema.id));
 
-  await page.getByLabel('Field').selectOption(TITLE_PATH);
-  await page.getByLabel('Operator').selectOption('contains');
-  await page.getByLabel('Value').fill('Findable');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Title', exact: true }).click();
+  await page.getByRole('checkbox', { name: matchingTitle }).check();
+
+  await expect(page.getByRole('status')).toHaveText('1 resource');
+  await expect(page.getByRole('link', { name: matchingId })).toBeVisible();
+  await expect(page.getByRole('link', { name: otherId })).toHaveCount(0);
+
+  await page.getByRole('button', { name: `Remove ${matchingTitle}` }).click();
+  await expect(page.getByRole('link', { name: otherId })).toBeVisible();
+});
+
+test('searches text, and keeps the search and the schema in a link that can be shared', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(request, `E2E Search Builder Text ${suffix}`, SHACL);
+  const matchingId = await createResource(
+    request,
+    schema.id,
+    turtleFor(`urn:e2e:searchbuilder:text:${suffix}`, `Annual report ${suffix}`),
+  );
+  const otherId = await createResource(
+    request,
+    schema.id,
+    turtleFor(`urn:e2e:searchbuilder:other-text:${suffix}`, `Quarterly memo ${suffix}`),
+  );
+
+  await page.goto('/search');
+  await page.getByLabel('Schema(s)').selectOption([schema.id]);
+  await textBox(page).fill('annual report');
+  await textBox(page).press('Enter');
 
   await expect(page.getByRole('link', { name: matchingId })).toBeVisible();
   await expect(page.getByRole('link', { name: otherId })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Clear' }).click();
+  // The same search, opened afresh from its URL.
+  await page.goto(page.url());
+  await expect(textBox(page)).toHaveValue('annual report');
+  await expect(page.getByRole('link', { name: matchingId })).toBeVisible();
+  await expect(page.getByRole('link', { name: otherId })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Clear all filters' }).click();
   await expect(page.getByRole('link', { name: otherId })).toBeVisible();
 });
 
@@ -66,8 +104,16 @@ test('selecting multiple schemas shows resources conforming to either one', asyn
   request,
 }) => {
   const suffix = Date.now();
-  const schemaA = await createReleasedSchema(request, `E2E Search Builder Schema A ${suffix}`, SHACL);
-  const schemaB = await createReleasedSchema(request, `E2E Search Builder Schema B ${suffix}`, SHACL);
+  const schemaA = await createReleasedSchema(
+    request,
+    `E2E Search Builder Schema A ${suffix}`,
+    SHACL,
+  );
+  const schemaB = await createReleasedSchema(
+    request,
+    `E2E Search Builder Schema B ${suffix}`,
+    SHACL,
+  );
   const resourceAId = await createResource(
     request,
     schemaA.id,
@@ -85,12 +131,12 @@ test('selecting multiple schemas shows resources conforming to either one', asyn
   await expect(page.getByRole('link', { name: resourceAId })).toBeVisible();
   await expect(page.getByRole('link', { name: resourceBId })).toBeVisible();
 
-  // The field list is the union of both schemas' shapes - only one "Title" entry, not two,
-  // since both schemas declare the same property identically.
-  await expect(page.getByLabel('Field').getByRole('option', { name: 'Title' })).toHaveCount(1);
+  // The facets are the union of both schemas' shapes - only one "Title" facet, not two, since
+  // both schemas declare the same property identically.
+  await expect(page.getByRole('button', { name: 'Title', exact: true })).toHaveCount(1);
 });
 
-test('the Advanced tab can be filled from the builder\'s generated query', async ({
+test("the Advanced tab can be filled from the builder's generated query", async ({
   page,
   request,
 }) => {
@@ -103,9 +149,8 @@ test('the Advanced tab can be filled from the builder\'s generated query', async
 
   await page.goto('/search');
   await page.getByLabel('Schema(s)').selectOption([schema.id]);
-  await page.getByLabel('Field').selectOption(TITLE_PATH);
-  await page.getByLabel('Operator').selectOption('contains');
-  await page.getByLabel('Value').fill(`report-${suffix}`);
+  await textBox(page).fill(`report-${suffix}`);
+  await textBox(page).press('Enter');
 
   await page.getByRole('button', { name: 'Advanced' }).click();
   await page.getByRole('button', { name: 'Copy from builder' }).click();

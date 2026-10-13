@@ -25,8 +25,8 @@ pub enum AppError {
     /// would be a self-registration, and similar validation failures.
     #[error("invalid request: {0}")]
     InvalidRequest(String),
-    /// A search that can't be run: too big, or naming a field no source declares, or an operator
-    /// the field doesn't take, or a value that isn't valid for it.
+    /// A search (or a request for a facet's values) that can't be run: too big, or naming a field
+    /// no source declares, or filtering a field the wrong way, or a value that isn't valid for it.
     #[error("invalid search: {0}")]
     InvalidSearch(#[from] crate::compile::CompileError),
 }
@@ -57,8 +57,8 @@ impl IntoResponse for AppError {
             Self::InvalidRequest(_) | Self::InvalidSearch(_) => StatusCode::BAD_REQUEST,
         };
         if let Self::InvalidSearch(_) = &self {
-            // A search's filters can hold anything a user typed, health terms included, so the
-            // log says only that one was refused; the caller gets the reason in the response.
+            // A search's text and facets can hold anything a user typed, health terms included, so
+            // the log says only that one was refused; the caller gets the reason in the response.
             tracing::warn!("search rejected as invalid");
         } else {
             tracing::warn!(error = %self, "request failed");

@@ -2,9 +2,18 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FilterOperator } from '@health-ri/search-builder';
+import { Router, provideRouter } from '@angular/router';
+import {
+  EMPTY_FACET_SEARCH,
+  FacetQueryParam,
+  type FacetValues,
+  type FilterField,
+  type NumberBounds,
+  toggleValue,
+  withText,
+} from '@health-ri/search-builder';
 import { environment } from '../../../environments/environment';
-import { SearchBuilderService } from './search-builder.service';
+import { SCHEMA_QUERY_PARAM, SearchBuilderService } from './search-builder.service';
 
 const resourcesUrl = `${environment.apiBaseUrl}/api/resources`;
 const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
@@ -34,6 +43,46 @@ function schemaSummary(id: string, label: string) {
   };
 }
 
+const TITLE = 'http://purl.org/dc/terms/title';
+
+const titleField = {
+  path: TITLE,
+  origins: [],
+  representativeShape: {
+    path: TITLE,
+    name: 'Title',
+    datatype: null,
+    nodeKind: null,
+    in: null,
+    minCount: null,
+    maxCount: null,
+    order: null,
+    editor: null,
+  },
+  hasDatatypeConflict: false,
+} satisfies FilterField;
+
+/** Matches a SPARQL request whose query starts with `prefix`: a search (`SELECT DISTINCT ?g`), a
+ * facet's values (`?value`), a number's bounds (`SELECT (MIN`) or the fields in use (`?predicate`). */
+const sparql =
+  (prefix: string, containing = '') =>
+  (request: { url: string; params: { get(name: string): string | null } }): boolean => {
+    const query = request.params.get('query') ?? '';
+    return request.url === searchUrl && query.startsWith(prefix) && query.includes(containing);
+  };
+const SEARCH = 'SELECT DISTINCT ?g';
+const VALUES = 'SELECT DISTINCT ?value';
+const BOUNDS = 'SELECT (MIN';
+const USAGE = 'SELECT DISTINCT ?predicate';
+
+/** A SPARQL JSON answer binding `variable` once per value. */
+function sparqlAnswer(variable: string, values: string[]): string {
+  return JSON.stringify({
+    head: { vars: [variable] },
+    results: { bindings: values.map((value) => ({ [variable]: { type: 'literal', value } })) },
+  });
+}
+
 const resourceFixture = {
   id: '33333333-3333-3333-3333-333333333333',
   owner_subject: 'alice',
@@ -58,67 +107,126 @@ describe('SearchBuilderService', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<TestHost>>;
   let service: SearchBuilderService;
   let httpMock: HttpTestingController;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [TestHost],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    });
-    fixture = TestBed.createComponent(TestHost);
-    service = fixture.componentInstance.service;
-    httpMock = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-  });
-
-  afterEach(() => {
-    httpMock.verify();
-  });
+  let router: Router;
 
   async function settle(): Promise<void> {
     await Promise.resolve();
     fixture.detectChanges();
   }
 
-  /** Flushes the initial unscoped `/api/resources` fetch every `SearchBuilderService` starts with. */
-  async function flushInitialResourceList(
-    resources: (typeof resourceFixture)[] = [],
-  ): Promise<void> {
+  /** Creates the service at `url`, whose query holds the schemas and the search. */
+  async function start(url = '/search'): Promise<void> {
+    TestBed.configureTestingModule({
+      imports: [TestHost],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'search', component: TestHost }]),
+      ],
+    });
+    router = TestBed.inject(Router);
+    await router.navigateByUrl(url);
+    fixture = TestBed.createComponent(TestHost);
+    service = fixture.componentInstance.service;
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+  }
+
+  /** Moves to `url` and lets the service react to it. */
+  async function navigate(url: string): Promise<void> {
+    await router.navigateByUrl(url);
+    await settle();
+  }
+
+  const url = (...params: [string, string][]): string =>
+    `/search?${new URLSearchParams(params).toString()}`;
+
+  /**
+   * Answers which properties the scoped resources use - asked once there are any - with
+   * `predicates`.
+   */
+  async function flushUsage(predicates: string[] = []): Promise<void> {
+    httpMock.expectOne(sparql(USAGE)).flush(sparqlAnswer('predicate', predicates));
+    await settle();
+  }
+
+  /** Flushes the unscoped `/api/resources` fetch a service with no schema selected makes. */
+  async function flushUnscopedResources(resources: (typeof resourceFixture)[] = []): Promise<void> {
     httpMock
       .expectOne((request) => request.url === resourcesUrl && !request.params.has('schema_ids'))
       .flush(resources);
     await settle();
+    if (resources.length > 0) {
+      await flushUsage();
+    }
   }
 
-  it('lists every resource unfiltered when no schema is selected and no row is complete', async () => {
-    await flushInitialResourceList([resourceFixture]);
+  /** Flushes what selecting schema A costs: its summary, its SHACL, and the scoped resource list. */
+  async function flushSchemaA(resources: (typeof resourceFixture)[] = []): Promise<void> {
+    httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
+    httpMock.expectOne(`${schemasUrl}/${schemaAId}/effective-shacl`).flush(titleShacl);
+    httpMock
+      .expectOne(
+        (candidate) =>
+          candidate.url === resourcesUrl && candidate.params.get('schema_ids') === schemaAId,
+      )
+      .flush(resources);
+    await settle();
+    if (resources.length > 0) {
+      await flushUsage([TITLE]);
+    }
+  }
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('lists every resource unfiltered when no schema is selected and the search is empty', async () => {
+    await start();
+    await flushUnscopedResources([resourceFixture]);
+
     expect(service.results.value()?.summaries).toEqual([resourceFixture]);
     expect(service.results.value()?.executedQuery).toBeNull();
     expect(service.fields()).toEqual([]);
   });
 
-  it('fetches each selected schema and merges their property shapes into fields', async () => {
-    await flushInitialResourceList([]);
-
-    service.setSelectedSchemaIds([schemaAId]);
+  it('reads the selected schemas from the URL, and merges their property shapes into fields', async () => {
+    await start(url([SCHEMA_QUERY_PARAM, schemaAId]));
     await settle();
+    await flushSchemaA();
 
-    httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
-    httpMock.expectOne(`${schemasUrl}/${schemaAId}/effective-shacl`).flush(titleShacl);
-    httpMock
-      .expectOne(
-        (request) => request.url === resourcesUrl && request.params.get('schema_ids') === schemaAId,
-      )
-      .flush([]);
-    await settle();
-
-    expect(service.fields().map((field) => field.path)).toEqual(['http://purl.org/dc/terms/title']);
+    expect(service.selectedSchemaIds()).toEqual([schemaAId]);
+    expect(service.fields().map((field) => field.path)).toEqual([TITLE]);
     expect(service.schemaLabels()).toEqual(['Schema A']);
   });
 
-  it('scopes the resources REST call to every selected schema, comma-joined', async () => {
-    await flushInitialResourceList([]);
+  it('marks each field in use or not by the properties the scoped resources have', async () => {
+    const shacl = titleShacl.replace(
+      ' ] .',
+      ' ] ;\n  sh:property [ sh:path <urn:e2e:unused> ; sh:name "Unused" ] .',
+    );
+    await start(url([SCHEMA_QUERY_PARAM, schemaAId]));
+    await settle();
+    httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
+    httpMock.expectOne(`${schemasUrl}/${schemaAId}/effective-shacl`).flush(shacl);
+    httpMock
+      .expectOne(
+        (candidate) => candidate.url === resourcesUrl && candidate.params.has('schema_ids'),
+      )
+      .flush([resourceFixture]);
+    await settle();
+    expect(service.fields().every((field) => field.inUse === undefined)).toBe(true);
 
-    service.setSelectedSchemaIds([schemaAId, schemaBId]);
+    await flushUsage([TITLE]);
+
+    expect(service.fields().map((field) => [field.path, field.inUse])).toEqual([
+      [TITLE, true],
+      ['urn:e2e:unused', false],
+    ]);
+  });
+
+  it('scopes the resources REST call to every selected schema, comma-joined', async () => {
+    await start(url([SCHEMA_QUERY_PARAM, schemaAId], [SCHEMA_QUERY_PARAM, schemaBId]));
     await settle();
 
     httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
@@ -134,118 +242,106 @@ describe('SearchBuilderService', () => {
     request.flush([]);
   });
 
-  it("ignores a complete row whose field path isn't among the current fields", async () => {
-    await flushInitialResourceList([resourceFixture]);
+  it("ignores a selection on a field that isn't among the current fields", async () => {
+    await start(url([FacetQueryParam.value, `${TITLE}|report`]));
+    await flushUnscopedResources([resourceFixture]);
 
-    service.updateRow(service.rows()[0].id, {
-      fieldPath: 'http://purl.org/dc/terms/title',
-      operator: FilterOperator.Contains,
-      value: 'report',
-    });
-    service.search();
-    await settle();
-
-    // No field known yet (no schema selected) - the row can't resolve to a real field, so no
-    // SPARQL call happens even though every row property is set, and the REST-scoped list isn't
-    // refetched either (only `results`' cheap in-memory filtering step re-runs).
+    // No field known yet (no schema selected), so the selection can't resolve to a real field:
+    // no SPARQL call happens, and the REST-scoped list is shown as is.
+    httpMock.expectNone(sparql(SEARCH));
     expect(service.results.value()?.executedQuery).toBeNull();
     expect(service.results.value()?.summaries).toEqual([resourceFixture]);
   });
 
-  it('does not narrow results until search() is called, even after editing a row', async () => {
-    await flushInitialResourceList([]);
-    service.setSelectedSchemaIds([schemaAId]);
-    await settle();
-    httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
-    httpMock.expectOne(`${schemasUrl}/${schemaAId}/effective-shacl`).flush(titleShacl);
-    httpMock
-      .expectOne(
-        (candidate) =>
-          candidate.url === resourcesUrl && candidate.params.get('schema_ids') === schemaAId,
-      )
-      .flush([resourceFixture]);
-    await settle();
-
-    service.updateRow(service.rows()[0].id, {
-      fieldPath: 'http://purl.org/dc/terms/title',
-      operator: FilterOperator.Contains,
-      value: 'report',
-    });
-    await settle();
-
-    expect(service.results.value()?.executedQuery).toBeNull();
-    httpMock.expectNone(searchUrl);
-  });
-
-  it('runs a scoped SPARQL query once a filter row matches a known field, and intersects the results', async () => {
-    await flushInitialResourceList([]);
-    service.setSelectedSchemaIds([schemaAId]);
-    await settle();
-    httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
-    httpMock.expectOne(`${schemasUrl}/${schemaAId}/effective-shacl`).flush(titleShacl);
-    httpMock
-      .expectOne(
-        (candidate) =>
-          candidate.url === resourcesUrl && candidate.params.get('schema_ids') === schemaAId,
-      )
-      .flush([resourceFixture]);
-    await settle();
-
-    service.updateRow(service.rows()[0].id, {
-      fieldPath: 'http://purl.org/dc/terms/title',
-      operator: FilterOperator.Contains,
-      value: 'report',
-    });
-    service.search();
-    await settle();
-
-    const request = httpMock.expectOne(
-      (candidate) =>
-        candidate.url === searchUrl && candidate.params.get('query')?.includes('report') === true,
+  it('runs a scoped SPARQL query for a search on a known field, and intersects the results', async () => {
+    await start(
+      url([SCHEMA_QUERY_PARAM, schemaAId], [FacetQueryParam.value, `${TITLE}|Annual report`]),
     );
-    request.flush(
-      JSON.stringify({
-        head: { vars: ['g'] },
-        results: {
-          bindings: [
-            { g: { type: 'uri', value: `urn:fair-data-point:resources:${resourceFixture.id}` } },
-          ],
-        },
-      }),
-    );
+    await settle();
+    await flushSchemaA([resourceFixture]);
+
+    const request = httpMock.expectOne(sparql(SEARCH, 'Annual report'));
+    request.flush(sparqlAnswer('g', [`urn:fair-data-point:resources:${resourceFixture.id}`]));
     await settle();
 
     expect(service.results.value()?.summaries).toEqual([resourceFixture]);
-    expect(service.lastExecutedQuery()).toContain('report');
+    expect(service.lastExecutedQuery()).toContain('Annual report');
   });
 
-  it('returns no suggestions before any resource has been scoped', (done) => {
-    service.suggestValues('http://purl.org/dc/terms/title', 'a').subscribe((values) => {
-      expect(values).toEqual([]);
-      done();
-    });
-    httpMock.expectOne((request) => request.url === resourcesUrl).flush([]);
+  it('searches text across every resource, with no schema needed', async () => {
+    await start(url([FacetQueryParam.text, 'cohort']));
+    await flushUnscopedResources([resourceFixture]);
+
+    httpMock.expectOne(sparql(SEARCH, 'cohort')).flush(sparqlAnswer('g', []));
+    await settle();
+
+    expect(service.results.value()?.summaries).toEqual([]);
   });
 
-  it('suggests real existing values once resources are scoped', async () => {
-    await flushInitialResourceList([resourceFixture]);
+  it('runs only the search again when the search in the URL changes, not the scoped list', async () => {
+    await start();
+    await flushUnscopedResources([resourceFixture]);
 
-    let suggestions: string[] | undefined;
-    service
-      .suggestValues('http://purl.org/dc/terms/title', 'ann')
-      .subscribe((values) => (suggestions = values));
+    await navigate(url([FacetQueryParam.text, 'cohort']));
 
-    const request = httpMock.expectOne(
-      (candidate) =>
-        candidate.url === searchUrl && candidate.params.get('query')?.includes('ann') === true,
+    httpMock.expectNone((request) => request.url === resourcesUrl);
+    httpMock.expectNone(sparql(USAGE));
+    httpMock.expectOne(sparql(SEARCH)).flush(sparqlAnswer('g', []));
+    await settle();
+    expect(service.facetSearch()).toEqual(withText(EMPTY_FACET_SEARCH, 'cohort'));
+  });
+
+  it('keeps the schemas and the search together in the URL', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const params = TestBed.inject(SearchBuilderService).queryParams(
+      toggleValue(EMPTY_FACET_SEARCH, TITLE, 'x'),
+      [schemaAId],
     );
-    request.flush(
+
+    expect(params).toEqual({
+      [FacetQueryParam.text]: undefined,
+      [FacetQueryParam.value]: [`${TITLE}|x`],
+      [FacetQueryParam.range]: undefined,
+      [SCHEMA_QUERY_PARAM]: [schemaAId],
+    });
+  });
+
+  it('offers no values before any resource has been scoped', async () => {
+    await start();
+    let received: FacetValues | undefined;
+
+    service.values(titleField, 'a').subscribe((values) => (received = values));
+
+    expect(received).toEqual({ values: [], complete: true });
+    await flushUnscopedResources([]);
+  });
+
+  it('offers the values that exist across the scoped resources, narrowed by text', async () => {
+    await start();
+    await flushUnscopedResources([resourceFixture]);
+
+    let received: FacetValues | undefined;
+    service.values(titleField, 'ann').subscribe((values) => (received = values));
+
+    httpMock.expectOne(sparql(VALUES, 'ann')).flush(sparqlAnswer('value', ['Annual report']));
+
+    expect(received).toEqual({ values: ['Annual report'], complete: true });
+  });
+
+  it("reads a number field's bounds across the scoped resources", async () => {
+    await start();
+    await flushUnscopedResources([resourceFixture]);
+
+    let received: NumberBounds | null | undefined;
+    service.bounds(titleField).subscribe((bounds) => (received = bounds));
+
+    httpMock.expectOne(sparql(BOUNDS)).flush(
       JSON.stringify({
-        head: { vars: ['value'] },
-        results: { bindings: [{ value: { type: 'literal', value: 'Annual report' } }] },
+        head: { vars: ['min', 'max'] },
+        results: { bindings: [{ min: { value: '1' }, max: { value: '9' } }] },
       }),
     );
 
-    expect(suggestions).toEqual(['Annual report']);
+    expect(received).toEqual({ min: 1, max: 9 });
   });
 });

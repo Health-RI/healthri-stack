@@ -1,0 +1,69 @@
+<fieldset class="range-facet">
+  <legend class="range-facet__label">{{ label() }}</legend>
+
+  @if (thumbs(); as thumbs) {
+    @if (sliderBounds(); as bounds) {
+      <div
+        class="range-facet__slider"
+        [style.--range-from]="thumbs.fromPercent + '%'"
+        [style.--range-to]="thumbs.toPercent + '%'"
+      >
+        <input
+          type="range"
+          class="range-facet__thumb"
+          [attr.aria-label]="'Lowest ' + label()"
+          [min]="bounds.min"
+          [max]="bounds.max"
+          [step]="step()"
+          [value]="thumbs.from"
+          (input)="onSlide('from', $event)"
+          (change)="commit()"
+        />
+        <input
+          type="range"
+          class="range-facet__thumb"
+          [attr.aria-label]="'Highest ' + label()"
+          [min]="bounds.min"
+          [max]="bounds.max"
+          [step]="step()"
+          [value]="thumbs.to"
+          (input)="onSlide('to', $event)"
+          (change)="commit()"
+        />
+      </div>
+    }
+  }
+
+  <div class="range-facet__ends">
+    <label class="range-facet__end">
+      <span class="range-facet__end-label">From</span>
+      <input
+        uiTextField
+        [type]="isDate() ? 'date' : 'number'"
+        [attr.placeholder]="isDate() ? null : sliderBounds()?.min"
+        [attr.aria-label]="label() + ', from'"
+        [value]="draft().from"
+        (input)="onInput('from', $event)"
+        (change)="commit()"
+        (blur)="commit()"
+      />
+    </label>
+    <label class="range-facet__end">
+      <span class="range-facet__end-label">To</span>
+      <input
+        uiTextField
+        [type]="isDate() ? 'date' : 'number'"
+        [attr.placeholder]="isDate() ? null : sliderBounds()?.max"
+        [attr.aria-label]="label() + ', to'"
+        [value]="draft().to"
+        (input)="onInput('to', $event)"
+        (change)="commit()"
+        (blur)="commit()"
+      />
+    </label>
+  </div>
+
+  @if (isSet()) {
+    <button type="button" class="range-facet__clear" (click)="clear()">Clear {{ label() }}</button>
+  }
+</fieldset>

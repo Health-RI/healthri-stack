@@ -2,13 +2,16 @@ import { test, expect } from '@playwright/test';
 import {
   alphaFdp,
   betaFdp,
+  facetValues,
+  ISSUED_PATH,
   nestedCatalog,
   parentCatalog,
+  RECORDS_PATH,
   registerSource,
   search,
   searchFields,
   searchRaw,
-  titleContains,
+  THEME_PATH,
   TITLE_PATH,
 } from './support/federation-api';
 import {
@@ -22,9 +25,10 @@ import {
  * Federated search over the topology in playwright.config.mts: the parent catalog (the client's
  * own API) has the alpha FDP and a nested catalog as sources, and the nested catalog has alpha
  * and beta. So alpha's dataset reaches the parent along two paths, and beta's only through the
- * nested catalog. There's no search UI yet, so these specs drive the catalog's API directly; the
- * UI's own specs build on this topology. Searches are structured (a field, an operator, a value);
- * a nested catalog is sent the same search and runs it against its own sources.
+ * nested catalog. These specs drive the catalog's API directly; the search page's own specs
+ * (search.spec.ts) build on the same topology. A search is free text and facets (a field with the
+ * values to pick, or a range); a nested catalog is sent the same search and runs it against its
+ * own sources, and the same goes for what a facet offers.
  */
 
 test.describe.configure({ mode: 'serial' });
@@ -45,9 +49,9 @@ test.afterAll(async ({ request }) => {
 });
 
 test('finds datasets from an FDP and from FDPs behind a nested catalog', async ({ request }) => {
-  const { results, sources } = await search(request, parentCatalog, [
-    titleContains(`Federation ${run}`),
-  ]);
+  const { results, sources } = await search(request, parentCatalog, {
+    text: `Federation ${run}`,
+  });
 
   expect(results.map((result) => result.iri).sort()).toEqual([alphaDataset.iri, betaDataset.iri]);
   expect(sources.map(({ label, status }) => [label, status])).toEqual([
@@ -57,7 +61,7 @@ test('finds datasets from an FDP and from FDPs behind a nested catalog', async (
 });
 
 test('says how the FDPs behind a nested catalog fared', async ({ request }) => {
-  const { sources } = await search(request, parentCatalog, [titleContains(`Federation ${run}`)]);
+  const { sources } = await search(request, parentCatalog, { text: `Federation ${run}` });
 
   const nested = sources.find(({ label }) => label === 'E2E nested');
   expect(nested?.children.map(({ label, status }) => [label, status])).toEqual([
@@ -69,7 +73,12 @@ test('says how the FDPs behind a nested catalog fared', async ({ request }) => {
 test('shows each result with its filtered values, named by the schema, and where it was found', async ({
   request,
 }) => {
-  const { results } = await search(request, parentCatalog, [titleContains(`Federation ${run}`)]);
+  const { results } = await search(request, parentCatalog, {
+    text: `Federation ${run}`,
+    facets: [
+      { kind: 'values', field_path: TITLE_PATH, values: [alphaDataset.title, betaDataset.title] },
+    ],
+  });
 
   const alpha = results.find((result) => result.iri === alphaDataset.iri);
   const beta = results.find((result) => result.iri === betaDataset.iri);
@@ -90,9 +99,9 @@ test('reports an unreachable source as failed without losing the others', async 
   });
   registered.push({ catalog: parentCatalog, source: unreachable });
 
-  const { results, sources } = await search(request, parentCatalog, [
-    titleContains(`Federation ${run} alpha`),
-  ]);
+  const { results, sources } = await search(request, parentCatalog, {
+    text: `Federation ${run} alpha`,
+  });
 
   expect(results.map((result) => result.iri)).toEqual([alphaDataset.iri]);
   expect(sources.find(({ label }) => label === 'E2E unreachable')?.status).toBe('failed');
@@ -105,9 +114,9 @@ test('terminates and adds nothing when two catalogs are registered with each oth
   const loop = await registerSource(request, nestedCatalog, 'E2E parent', parentCatalog);
   registered.push({ catalog: nestedCatalog, source: loop });
 
-  const { results, sources } = await search(request, parentCatalog, [
-    titleContains(`Federation ${run} beta`),
-  ]);
+  const { results, sources } = await search(request, parentCatalog, {
+    text: `Federation ${run} beta`,
+  });
 
   expect(results.map((result) => result.iri)).toEqual([betaDataset.iri]);
   // The nested catalog didn't ask the parent again: it's on the request's path already.
@@ -116,39 +125,102 @@ test('terminates and adds nothing when two catalogs are registered with each oth
 });
 
 test('searches a newly registered source right away', async ({ request }) => {
-  const filters = [titleContains(`federation ${run}`)];
-  const before = await search(request, parentCatalog, filters);
+  const query = { text: `federation ${run}` };
+  const before = await search(request, parentCatalog, query);
   expect(before.sources.map(({ label }) => label)).not.toContain('E2E beta direct');
 
   const direct = await registerSource(request, parentCatalog, 'E2E beta direct', betaFdp);
   registered.push({ catalog: parentCatalog, source: direct });
-  const after = await search(request, parentCatalog, filters);
+  const after = await search(request, parentCatalog, query);
 
   expect(after.sources.find(({ label }) => label === 'E2E beta direct')?.status).toBe('answered');
 });
 
 test('refuses a search that names a field no source declares, saying why', async ({ request }) => {
-  const response = await searchRaw(request, parentCatalog, [
-    { field_path: 'urn:e2e:no-such-field', operator: 'equals', value: 'x' },
-  ]);
+  const response = await searchRaw(request, parentCatalog, {
+    facets: [{ kind: 'values', field_path: 'urn:e2e:no-such-field', values: ['x'] }],
+  });
 
   expect(response.status()).toBe(400);
   expect(await response.text()).toContain('urn:e2e:no-such-field');
 });
 
-test('refuses an operator the field does not take', async ({ request }) => {
+test('refuses to filter a field the wrong way, saying why', async ({ request }) => {
   // Titles are text, so a range makes no sense.
-  const response = await searchRaw(request, parentCatalog, [
-    { field_path: TITLE_PATH, operator: 'between', value: 'a', value_to: 'b' },
-  ]);
+  const response = await searchRaw(request, parentCatalog, {
+    facets: [{ kind: 'range', field_path: TITLE_PATH, from: 'a', to: 'b' }],
+  });
 
   expect(response.status()).toBe(400);
+  expect(await response.text()).toContain('is filtered by picking values, not by a range');
+});
+
+test('matches any of the values picked for a field, across an FDP and a nested catalog', async ({
+  request,
+}) => {
+  const pick = async (themes: string[]) =>
+    (
+      await search(request, parentCatalog, {
+        facets: [{ kind: 'values', field_path: THEME_PATH, values: themes }],
+      })
+    ).results.map((result) => result.iri);
+
+  expect(await pick([alphaDataset.theme])).toEqual([alphaDataset.iri]);
+  expect((await pick([alphaDataset.theme, betaDataset.theme])).sort()).toEqual([
+    alphaDataset.iri,
+    betaDataset.iri,
+  ]);
+});
+
+test('filters by a date range and a number range, both ends included', async ({ request }) => {
+  const within = async (facet: { field_path: string; from?: string; to?: string }) =>
+    (
+      await search(request, parentCatalog, {
+        text: `Federation ${run}`,
+        facets: [{ kind: 'range', ...facet }],
+      })
+    ).results.map((result) => result.iri);
+
+  expect(await within({ field_path: ISSUED_PATH, from: alphaDataset.issued })).toEqual([
+    alphaDataset.iri,
+  ]);
+  expect(await within({ field_path: ISSUED_PATH, to: betaDataset.issued })).toEqual([
+    betaDataset.iri,
+  ]);
+  expect(await within({ field_path: RECORDS_PATH, from: '100', to: '1000' })).toEqual([
+    alphaDataset.iri,
+  ]);
+});
+
+test('offers the values a field has, merged across an FDP and the FDPs behind a nested catalog', async ({
+  request,
+}) => {
+  const themes = await facetValues(request, parentCatalog, {
+    field_path: THEME_PATH,
+    contains: String(run),
+  });
+
+  expect(themes.values).toEqual([betaDataset.theme, alphaDataset.theme].sort());
+  expect(themes.complete).toBe(true);
+  // The FDPs behind the nested catalog answered too.
+  const nested = themes.sources.find(({ label }) => label === 'E2E nested');
+  for (const label of ['E2E alpha', 'E2E beta']) {
+    expect(nested?.children.find((child) => child.label === label)?.status).toBe('answered');
+  }
+});
+
+test("offers a number field's bounds across the federation", async ({ request }) => {
+  const { bounds } = await facetValues(request, parentCatalog, { field_path: RECORDS_PATH });
+
+  // Other runs' datasets are there too, so only check this run's lie within them.
+  expect(bounds?.min).toBeLessThanOrEqual(alphaDataset.records);
+  expect(bounds?.max).toBeGreaterThanOrEqual(betaDataset.records);
 });
 
 test("keeps a user's search behind login but lets a catalog that has this one as a source in", async ({
   request,
 }) => {
-  const body = { filters: [titleContains(`Federation ${run} beta`)] };
+  const body = { text: `Federation ${run} beta` };
 
   const asAnonymousUser = await request.post(`${nestedCatalog.baseUrl}/api/search`, { data: body });
   const asAnotherCatalog = await request.post(`${nestedCatalog.baseUrl}/api/federation/search`, {
@@ -157,6 +229,18 @@ test("keeps a user's search behind login but lets a catalog that has this one as
 
   expect(asAnonymousUser.status()).toBe(401);
   expect(asAnotherCatalog.ok()).toBe(true);
+
+  const valuesRequest = { data: { field_path: THEME_PATH } };
+  const valuesAsUser = await request.post(
+    `${nestedCatalog.baseUrl}/api/search/facet-values`,
+    valuesRequest,
+  );
+  const valuesAsCatalog = await request.post(
+    `${nestedCatalog.baseUrl}/api/federation/facet-values`,
+    valuesRequest,
+  );
+  expect(valuesAsUser.status()).toBe(401);
+  expect(valuesAsCatalog.ok()).toBe(true);
 });
 
 test('offers one merged field for the schemas of an FDP and of the FDPs behind a nested catalog', async ({
@@ -174,5 +258,7 @@ test('offers one merged field for the schemas of an FDP and of the FDPs behind a
   expect(title[0].origins.map((origin) => origin.label)).toEqual(
     expect.arrayContaining(['E2E alpha', 'E2E beta']),
   );
+  // Every resource has a title, so the field is in use, including through the nested catalog.
+  expect(title[0].in_use).toBe(true);
   expect(sources.find(({ label }) => label === 'E2E alpha')?.status).toBe('answered');
 });

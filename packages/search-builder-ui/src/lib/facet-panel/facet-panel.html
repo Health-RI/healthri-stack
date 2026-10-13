@@ -1,0 +1,102 @@
+<ng-template #facet let-field>
+  @if (kindOf(field) === FacetKind.Values) {
+    <sb-values-facet
+      [field]="field"
+      [selected]="valuesOf(field)"
+      [source]="source()"
+      (toggled)="toggle(field, $event)"
+    />
+  } @else {
+    <sb-range-facet
+      [field]="field"
+      [range]="rangeOf(field)"
+      [source]="source()"
+      (changed)="changeRange(field, $event)"
+    />
+  }
+</ng-template>
+
+<section class="facet-panel" [attr.aria-labelledby]="id + '-title'">
+  <h2 class="facet-panel__title" [id]="id + '-title'">
+    <svg class="facet-panel__icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"
+      />
+    </svg>
+    Filters
+  </h2>
+
+  <form class="facet-panel__search" role="search" (submit)="submitText($event)">
+    <label class="facet-panel__search-label" [for]="id + '-text'">Search</label>
+    <div class="facet-panel__search-box">
+      <input
+        uiTextField
+        type="search"
+        class="facet-panel__search-input"
+        [id]="id + '-text'"
+        placeholder="Search…"
+        [value]="textDraft()"
+        (input)="onTextInput($event)"
+      />
+      <button type="submit" class="facet-panel__search-submit" aria-label="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+          />
+        </svg>
+      </button>
+    </div>
+  </form>
+
+  @if (fields().length === 0) {
+    <p class="facet-panel__note">{{ noFieldsMessage() }}</p>
+  }
+  @for (field of split().main; track field.path) {
+    <ng-container [ngTemplateOutlet]="facet" [ngTemplateOutletContext]="{ $implicit: field }" />
+  }
+</section>
+
+@if (split().more.length > 0) {
+  <section class="facet-panel facet-panel--more">
+    <button
+      type="button"
+      class="facet-panel__more-toggle"
+      [attr.aria-expanded]="moreOpen()"
+      [attr.aria-controls]="moreOpen() ? id + '-more' : null"
+      (click)="toggleMore()"
+    >
+      <svg class="facet-panel__icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"
+        />
+      </svg>
+      More filters
+      <span class="facet-panel__count">({{ split().more.length }})</span>
+    </button>
+
+    @if (moreOpen()) {
+      <div class="facet-panel__more" [id]="id + '-more'">
+        @if (showFindBox()) {
+          <label class="visually-hidden" [for]="id + '-find'">Find a filter</label>
+          <input
+            uiTextField
+            type="search"
+            class="facet-panel__find"
+            [id]="id + '-find'"
+            placeholder="Find a filter…"
+            [value]="findText()"
+            (input)="onFindInput($event)"
+          />
+        }
+        @for (field of moreShown(); track field.path) {
+          <ng-container
+            [ngTemplateOutlet]="facet"
+            [ngTemplateOutletContext]="{ $implicit: field }"
+          />
+        } @empty {
+          <p class="facet-panel__note">No filter matches.</p>
+        }
+      </div>
+    }
+  </section>
+}

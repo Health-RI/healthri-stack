@@ -1,10 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import { type FilterRow, FilterOperator, isFilterRowComplete } from '@health-ri/search-builder';
+import {
+  FacetKind,
+  type FacetSearch,
+  type FilterField,
+  deriveFacetWidget,
+  facetKindOf,
+} from '@health-ri/search-builder';
 import type { Observable } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import type {
-  SearchFilter,
+  SearchFacet,
   SearchOrigin,
   SearchRequest,
   SearchResponse,
@@ -15,26 +21,42 @@ import type { SourceReport } from './search-fields.model';
 /**
  * Running a federated search and reading its answer. The server checks a search against what the
  * sources declare and runs it (see `federated-catalog-server`'s `search.rs`); this only turns the
- * search builder's rows into a request and picks what to show from the response.
+ * facet panel's search into a request and picks what to show from the response.
  */
 @Service()
 export class CatalogSearchService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ConfigService);
 
-  /** The filters the rows say; a row that isn't complete yet is left out rather than an error. */
-  filtersFrom(rows: readonly FilterRow[]): SearchFilter[] {
-    return rows.filter(isFilterRowComplete).map((row) => ({
-      // `isFilterRowComplete` has checked that a field and an operator are chosen.
-      field_path: row.fieldPath ?? '',
-      operator: row.operator ?? FilterOperator.Equals,
-      value: row.value.trim(),
-      value_to: row.operator === FilterOperator.Between ? row.valueTo.trim() : null,
-    }));
+  /**
+   * The request a faceted search makes. A search read from a URL can name a field no source
+   * declares any more, or filter one the wrong way (a source's schema changed since the link was
+   * made); such a selection is left out instead of failing the whole search.
+   */
+  requestFor(search: FacetSearch, fields: readonly FilterField[]): SearchRequest {
+    const kinds = new Map(
+      fields.map((field) => [
+        field.path,
+        facetKindOf(deriveFacetWidget(field.representativeShape)),
+      ]),
+    );
+    const facets = search.selections
+      .filter((selection) => kinds.get(selection.fieldPath) === selection.kind)
+      .map((selection): SearchFacet =>
+        selection.kind === FacetKind.Values
+          ? { kind: 'values', field_path: selection.fieldPath, values: [...selection.values] }
+          : {
+              kind: 'range',
+              field_path: selection.fieldPath,
+              from: selection.from === '' ? null : selection.from,
+              to: selection.to === '' ? null : selection.to,
+            },
+      );
+    const text = search.text.trim();
+    return { text: text === '' ? null : text, facets };
   }
 
-  search(filters: readonly SearchFilter[]): Observable<SearchResponse> {
-    const request: SearchRequest = { filters: [...filters] };
+  search(request: SearchRequest): Observable<SearchResponse> {
     return this.http.post<SearchResponse>(`${this.config.apiBaseUrl}/api/search`, request);
   }
 

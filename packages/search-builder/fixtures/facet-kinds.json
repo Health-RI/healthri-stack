@@ -1,63 +1,81 @@
 [
-  { "name": "no constraints", "shape": {}, "widget": "text", "operators": ["contains", "equals"] },
+  { "name": "no constraints", "shape": {}, "widget": "text", "facet": "values" },
   {
     "name": "a string",
     "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#string" },
     "widget": "text",
-    "operators": ["contains", "equals"]
+    "facet": "values"
   },
   {
-    "name": "an integer, which has no widget of its own",
+    "name": "an integer",
     "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#integer" },
+    "widget": "number",
+    "facet": "range"
+  },
+  {
+    "name": "a non-negative integer",
+    "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#nonNegativeInteger" },
+    "widget": "number",
+    "facet": "range"
+  },
+  {
+    "name": "a decimal",
+    "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#decimal" },
+    "widget": "number",
+    "facet": "range"
+  },
+  {
+    "name": "a duration, which is not a number",
+    "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#duration" },
     "widget": "text",
-    "operators": ["contains", "equals"]
+    "facet": "values"
   },
   {
     "name": "a date",
     "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#date" },
     "widget": "date",
-    "operators": ["before", "after", "equals", "between"]
+    "facet": "range"
   },
   {
     "name": "a date and time",
     "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#dateTime" },
     "widget": "date",
-    "operators": ["before", "after", "equals", "between"]
+    "facet": "range"
   },
   {
     "name": "a boolean",
     "shape": { "datatype": "http://www.w3.org/2001/XMLSchema#boolean" },
     "widget": "boolean",
-    "operators": ["is"]
+    "facet": "values"
   },
   {
     "name": "a list of allowed values",
     "shape": { "in": ["a", "b"] },
     "widget": "select",
-    "operators": ["equals"]
+    "facet": "values"
   },
   {
     "name": "allowed values win over a datatype",
     "shape": { "in": ["a"], "datatype": "http://www.w3.org/2001/XMLSchema#date" },
     "widget": "select",
-    "operators": ["equals"]
+    "facet": "values"
   },
   {
     "name": "an IRI with no datatype",
     "shape": { "nodeKind": "IRI" },
     "widget": "uri",
-    "operators": ["equals"]
+    "facet": "values"
   },
   {
     "name": "a datatype wins over an IRI node kind",
     "shape": { "nodeKind": "IRI", "datatype": "http://www.w3.org/2001/XMLSchema#string" },
     "widget": "text",
-    "operators": ["contains", "equals"]
+    "facet": "values"
   },
   {
     "name": "a literal node kind",
     "shape": { "nodeKind": "Literal" },
     "widget": "text",
-    "operators": ["contains", "equals"]
+    "facet": "values"
   }
 ]

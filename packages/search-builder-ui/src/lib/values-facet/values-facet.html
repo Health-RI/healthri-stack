@@ -1,0 +1,84 @@
+<div class="values-facet">
+  <button
+    type="button"
+    class="values-facet__toggle"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="expanded() ? id : null"
+    (click)="toggleOpen()"
+  >
+    <span class="values-facet__label">{{ label() }}</span>
+    <svg class="values-facet__chevron" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 10l5 5 5-5z" />
+    </svg>
+  </button>
+
+  @if (selected().length > 0) {
+    <ul class="values-facet__chips" [attr.aria-label]="'Selected ' + label()">
+      @for (value of selected(); track value) {
+        <li class="values-facet__chip">
+          <span class="values-facet__chip-text" [title]="value">{{ display(value) }}</span>
+          <button
+            type="button"
+            class="values-facet__chip-remove"
+            [attr.aria-label]="'Remove ' + display(value)"
+            (click)="toggled.emit(value)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+              />
+            </svg>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (expanded()) {
+    <div class="values-facet__body" [id]="id">
+      @if (showFilterBox()) {
+        <label class="visually-hidden" [for]="id + '-find'">Find a value in {{ label() }}</label>
+        <input
+          uiTextField
+          type="search"
+          class="values-facet__find"
+          [id]="id + '-find'"
+          placeholder="Find a value…"
+          [value]="filterText()"
+          (input)="onFilterInput($event)"
+        />
+      }
+
+      @if (fetched.error()) {
+        <p class="values-facet__note" role="alert">Unable to load the values.</p>
+      } @else if (fetched.isLoading() && options().length === 0) {
+        <p class="values-facet__note">Loading…</p>
+      } @else if (options().length === 0) {
+        <p class="values-facet__note">No values found.</p>
+      } @else {
+        <fieldset class="values-facet__options">
+          <legend class="visually-hidden">{{ label() }}</legend>
+          @for (value of options(); track value) {
+            <label class="values-facet__option">
+              <input
+                type="checkbox"
+                uiCheckbox
+                [checked]="selected().includes(value)"
+                (change)="toggled.emit(value)"
+              />
+              <span class="values-facet__option-text">
+                {{ display(value) }}
+                @if (!isBoolean() && display(value) !== value) {
+                  <span class="values-facet__option-iri">{{ value }}</span>
+                }
+              </span>
+            </label>
+          }
+        </fieldset>
+        @if (!complete()) {
+          <p class="values-facet__note">There are more values; type to find others.</p>
+        }
+      }
+    </div>
+  }
+</div>

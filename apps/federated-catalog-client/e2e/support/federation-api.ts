@@ -28,7 +28,9 @@ export type SourceStatus = components['schemas']['SourceStatus'];
 export type Source = components['schemas']['FdpSource'];
 export type SearchFieldsResponse = components['schemas']['SearchFieldsResponse'];
 export type SearchRequest = components['schemas']['SearchRequest'];
-export type Filter = components['schemas']['Filter'];
+export type SearchFacet = components['schemas']['FacetFilter'];
+export type FacetValuesRequest = components['schemas']['FacetValuesRequest'];
+export type FacetValuesResponse = components['schemas']['FacetValuesResponse'];
 export type SearchResult = components['schemas']['SearchResult'];
 export type SourceReport = components['schemas']['SourceReport'];
 
@@ -57,30 +59,44 @@ const dcatDatasetShape = (shapeIri: string): string => `
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix dct: <http://purl.org/dc/terms/> .
 @prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <${shapeIri}> a sh:NodeShape ;
     sh:targetClass dcat:Dataset ;
-    sh:property [ sh:path dct:title ; sh:name "Title" ; sh:minCount 1 ] .
+    sh:property [ sh:path dct:title ; sh:name "Title" ; sh:minCount 1 ] ;
+    sh:property [ sh:path dcat:theme ; sh:name "Theme" ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path dct:issued ; sh:name "Release date" ; sh:datatype xsd:date ] ;
+    sh:property [ sh:path <${RECORDS_PATH}> ; sh:name "Number of records" ; sh:datatype xsd:integer ] .
 `;
 
-const datasetTurtle = (datasetIri: string, title: string): string => `
+/** What a fixture dataset says about itself, besides its title. */
+export interface DatasetFacts {
+  theme: string;
+  issued: string;
+  records: number;
+}
+
+const datasetTurtle = (datasetIri: string, title: string, facts: DatasetFacts): string => `
 @prefix dct: <http://purl.org/dc/terms/> .
 @prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<${datasetIri}> a dcat:Dataset ; dct:title "${title}" .
+<${datasetIri}> a dcat:Dataset ; dct:title "${title}" ; dcat:theme <${facts.theme}> ;
+    dct:issued "${facts.issued}"^^xsd:date ; <${RECORDS_PATH}> ${facts.records} .
 `;
 
 /**
  * Publishes one `dcat:Dataset` on the given FAIR Data Point, through its real API: a throwaway
  * schema with a `dcat:Dataset` target, released, then a conforming resource. The catalog knows no
- * vocabulary, but its current search still looks for DCAT datasets (until structured search
- * replaces it), so that is what the fixtures are.
+ * vocabulary; DCAT is just what such metadata usually looks like. The schema gives the facet panel
+ * one field of each kind: free text (the title), IRIs (the theme), a date and a number.
  */
 export async function publishDataset(
   request: APIRequestContext,
   fdp: Node,
   datasetIri: string,
   title: string,
+  facts: DatasetFacts,
 ): Promise<void> {
   const api = `${fdp.baseUrl}/api`;
   const headers = await bearer(request, FDP_CLIENT_ID, 'testuser');
@@ -101,7 +117,7 @@ export async function publishDataset(
   });
   const resource = await request.post(`${api}/resources?schema_ids=${schemaId}`, {
     headers: { ...headers, 'Content-Type': 'text/turtle' },
-    data: datasetTurtle(datasetIri, title),
+    data: datasetTurtle(datasetIri, title, facts),
   });
   if (!resource.ok()) {
     throw new Error(`publishing ${datasetIri} on ${fdp.baseUrl} failed: ${resource.status()}`);
@@ -162,23 +178,19 @@ export async function removeSource(
 }
 
 export const TITLE_PATH = 'http://purl.org/dc/terms/title';
-
-/** A filter on the title field, which every fixture schema declares. */
-export const titleContains = (text: string): Filter => ({
-  field_path: TITLE_PATH,
-  operator: 'contains',
-  value: text,
-});
+export const THEME_PATH = 'http://www.w3.org/ns/dcat#theme';
+export const ISSUED_PATH = 'http://purl.org/dc/terms/issued';
+export const RECORDS_PATH = 'urn:e2e:federation:records';
 
 /** Sends a structured search to `catalog` as the seeded (non-admin) testuser, whatever it answers. */
 export async function searchRaw(
   request: APIRequestContext,
   catalog: Node,
-  filters: Filter[],
+  search: SearchRequest,
 ): Promise<APIResponse> {
   return request.post(`${catalog.baseUrl}/api/search`, {
     headers: await bearer(request, CATALOG_CLIENT_ID, 'testuser'),
-    data: { filters } satisfies SearchRequest,
+    data: search,
   });
 }
 
@@ -186,13 +198,29 @@ export async function searchRaw(
 export async function search(
   request: APIRequestContext,
   catalog: Node,
-  filters: Filter[],
+  search: SearchRequest,
 ): Promise<SearchResponse> {
-  const response = await searchRaw(request, catalog, filters);
+  const response = await searchRaw(request, catalog, search);
   if (!response.ok()) {
     throw new Error(`search on ${catalog.baseUrl} failed: ${response.status()}`);
   }
   return (await response.json()) as SearchResponse;
+}
+
+/** Asks `catalog` what a facet offers, as the seeded (non-admin) testuser. */
+export async function facetValues(
+  request: APIRequestContext,
+  catalog: Node,
+  body: FacetValuesRequest,
+): Promise<FacetValuesResponse> {
+  const response = await request.post(`${catalog.baseUrl}/api/search/facet-values`, {
+    headers: await bearer(request, CATALOG_CLIENT_ID, 'testuser'),
+    data: body,
+  });
+  if (!response.ok()) {
+    throw new Error(`facet values from ${catalog.baseUrl} failed: ${response.status()}`);
+  }
+  return (await response.json()) as FacetValuesResponse;
 }
 
 /** What can be filtered on across the sources of `catalog`, merged by the catalog. */
