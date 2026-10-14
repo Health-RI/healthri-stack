@@ -1,0 +1,52 @@
+<!-- @dsCard group="Forms" height=80 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Checkbox</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+    />
+    <style>
+      body {
+        padding: 16px;
+        font-size: var(--font-size-md);
+        line-height: var(--line-height-md);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        max-width: 560px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-sm);
+        color: var(--color-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <label
+        for="cb-1"
+        style="display: flex; gap: 8px; align-items: center; color: var(--color-text)"
+        ><input id="cb-1" class="field-checkbox" type="checkbox" checked /> Include child
+        catalogs</label
+      >
+      <label
+        for="cb-2"
+        style="display: flex; gap: 8px; align-items: center; color: var(--color-text)"
+        ><input id="cb-2" class="field-checkbox" type="checkbox" /> Abstract shapes only</label
+      >
+    </div>
+  </body>
+</html>
