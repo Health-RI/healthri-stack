@@ -68,7 +68,9 @@ validating Keycloak-issued JWTs, and two shared TS/JS libraries so far: `package
 (framework-agnostic SHACL parsing/widget-derivation/serialization, used by
 `fair-data-point-client`'s `resource-editor`) and `packages/health-ri-theme` (the shared
 CSS-custom-property theme + a few reusable UI primitives both client apps use — see the
-`angular-keycloak-app` skill's "Shared styling" section for how an app wires itself up to it).
+`angular-keycloak-app` skill's "Shared styling" section for how an app wires itself up to it). Its claude.ai
+design-system artifact is generated from the theme by `pnpm nx run health-ri-theme:design-system`
+(deterministic; see that package's README for the docs folder and the publish step).
 
 Shared TS/JS libraries live under `packages/*` (per `pnpm-workspace.yaml`'s `packages: ['packages/*']`
 glob). A library with actual TypeScript/runtime logic is scaffolded with `pnpm nx g @nx/js:library

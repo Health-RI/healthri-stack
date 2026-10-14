@@ -96,3 +96,30 @@ Two ways, depending on how much you want to change:
 | `_content.scss`        | Recurring page content: `.code-block` (read-only Turtle/SPARQL output), `.meta-list` (a two-column metadata `<dl>`), `.data-table` (listing tables), `.callout` (a muted, neutral status box).                                                                                                      |
 | `_breakpoints.scss`    | Shared layout breakpoint(s) as Sass variables (`$wide`), in `rem`. Emits no CSS and isn't `@forward`ed; a component uses it with `@use 'breakpoints';`.                                                                                                                                             |
 | `health-ri-theme.scss` | Public entry point — `@forward`s the above.                                                                                                                                                                                                                                                         |
+
+## Design system artifact
+
+This theme is also published as a browsable design system on claude.ai
+(<https://claude.ai/artifact/TGGobUXLB1ALGQpyGb5NMT>): tokens in both palettes, the type scale,
+every primitive with a preview and guidelines, and a brand book. Designers browse it, and Claude
+reads it when making slides, mockups or pages in Health-RI's style.
+
+It is generated, not hand-maintained, by a deterministic script (no AI involved):
+
+```
+pnpm nx run health-ri-theme:design-system    # writes dist/design-system/project/
+```
+
+- **Values come from code only.** `scripts/build-design-system.mjs` compiles `_tokens.scss` with
+  Sass (so the dark palette is resolved exactly as the apps get it), reads `_breakpoints.scss`,
+  and compiles the theme's partials plus `@health-ri/ui`'s dropdown and the FAIR Data Point
+  header into the previews' `bundle.css`.
+- **Prose lives in `design-system/`**: the brand book (`README.md`), each component's guidelines
+  and static HTML preview, the cover, and `token-notes.json` with a usage note per token. The
+  build fails when the two drift: a new token with no note, a note for a removed token, or a
+  custom property in no known family. Add or update the note in the same change as the token.
+- **Publishing is a separate step.** The output is the artifact's `project/` folder minus its
+  index (`design-system.json`, which the artifact owns). Publishing needs the Artifact tool, which
+  exists only inside a Claude session: run the target, then ask Claude to "publish
+  dist/design-system to the Health-RI design system artifact". Edits made on the artifact page
+  itself are overwritten by the next publish, so change the sources here instead.
