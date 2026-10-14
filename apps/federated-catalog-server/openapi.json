@@ -27,47 +27,20 @@
       }
     },
     "/api/search": {
-      "get": {
-        "summary": "`GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for\n`federated-catalog-client` rather than raw RDF or SPARQL-results JSON.",
-        "description": "A source that doesn't answer never fails the search; it shows up in `sources` with a\nnon-`answered` status instead.\n\n# Errors\n\nReturns an error if any registered source fails to answer, or if the merged federated result\nfails to parse back out as dataset rows.",
+      "post": {
+        "summary": "`POST /api/search` - runs a structured search across the active sources.",
+        "description": "# Errors\n\nSee [`run_search`].",
         "operationId": "search_catalog",
-        "parameters": [
-          {
-            "name": "text",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
             }
           },
-          {
-            "name": "theme",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          {
-            "name": "limit",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "format": "int32",
-              "minimum": 0
-            }
-          }
-        ],
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "",
@@ -78,6 +51,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -85,7 +68,7 @@
     "/api/search/fields": {
       "get": {
         "summary": "`GET /api/search/fields` - what can be filtered on across the active sources.",
-        "description": "# Errors\n\nReturns an error if the list of sources can't be read. A source that doesn't answer is\nreported in the response, not an error.",
+        "description": "# Errors\n\nSee [`collect_fields`].",
         "operationId": "search_fields",
         "responses": {
           "200": {
@@ -255,36 +238,6 @@
           }
         }
       },
-      "DatasetSummary": {
-        "type": "object",
-        "description": "One dataset, merged by IRI across every source that returned it.",
-        "required": [
-          "id",
-          "title",
-          "sources"
-        ],
-        "properties": {
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Every source this dataset was found at, sorted."
-          },
-          "title": {
-            "type": "string"
-          }
-        }
-      },
       "FdpSource": {
         "type": "object",
         "required": [
@@ -292,7 +245,7 @@
           "label",
           "kind",
           "base_url",
-          "sparql_endpoint_url",
+          "endpoint_url",
           "active",
           "created_at",
           "updated_at"
@@ -307,6 +260,9 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "endpoint_url": {
+            "type": "string"
           },
           "id": {
             "type": "string",
@@ -335,9 +291,6 @@
               }
             ]
           },
-          "sparql_endpoint_url": {
-            "type": "string"
-          },
           "updated_at": {
             "type": "string",
             "format": "date-time"
@@ -350,9 +303,13 @@
         "required": [
           "source_id",
           "label",
+          "base_url",
           "shape"
         ],
         "properties": {
+          "base_url": {
+            "type": "string"
+          },
           "label": {
             "type": "string"
           },
@@ -364,6 +321,71 @@
             "format": "uuid"
           }
         }
+      },
+      "FieldValues": {
+        "type": "object",
+        "description": "The values a resource has for a field that was filtered on.",
+        "required": [
+          "path",
+          "values"
+        ],
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The field's `sh:name`, when its schema gives one."
+          },
+          "path": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Filter": {
+        "type": "object",
+        "description": "One filter row: `field_path` compared to `value` with `operator`.",
+        "required": [
+          "field_path",
+          "operator",
+          "value"
+        ],
+        "properties": {
+          "field_path": {
+            "type": "string"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/FilterOperator"
+          },
+          "value": {
+            "type": "string"
+          },
+          "value_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The upper end of a `between` filter."
+          }
+        }
+      },
+      "FilterOperator": {
+        "type": "string",
+        "description": "The comparisons a filter can apply to a field's value.",
+        "enum": [
+          "contains",
+          "equals",
+          "before",
+          "after",
+          "between",
+          "is"
+        ]
       },
       "HealthStatus": {
         "type": "object",
@@ -404,6 +426,22 @@
             }
           },
           "sub": {
+            "type": "string"
+          }
+        }
+      },
+      "Origin": {
+        "type": "object",
+        "description": "Where a resource was found: a FAIR Data Point, by the label and base URL its catalog knows it\nby. The base URL is what identifies it across catalogs.",
+        "required": [
+          "label",
+          "base_url"
+        ],
+        "properties": {
+          "base_url": {
+            "type": "string"
+          },
+          "label": {
             "type": "string"
           }
         }
@@ -481,7 +519,7 @@
       },
       "SearchFieldsResponse": {
         "type": "object",
-        "description": "`GET /api/search/fields`'s response: the merged fields, plus how each source fared (a source\nthat didn't answer says nothing about what it holds, so its fields are simply missing).",
+        "description": "What can be filtered on, merged across the sources, plus how each source fared (a source that\ndidn't answer says nothing about what it holds, so its fields are simply missing).",
         "required": [
           "fields",
           "sources"
@@ -501,9 +539,32 @@
           }
         }
       },
+      "SearchRequest": {
+        "type": "object",
+        "description": "A search: the filters to apply (all of them must match), and optionally how many resources each\nsource may contribute, which can't exceed what this node allows.",
+        "required": [
+          "filters"
+        ],
+        "properties": {
+          "filters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            }
+          },
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "SearchResponse": {
         "type": "object",
-        "description": "`GET /api/search`'s response: the merged results, plus per-source status so an unreachable\nsource reads as \"didn't answer\" rather than \"has nothing\".",
+        "description": "A search's answer: the resources found, and how every source fared.",
         "required": [
           "results",
           "sources"
@@ -512,13 +573,39 @@
           "results": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DatasetSummary"
+              "$ref": "#/components/schemas/SearchResult"
             }
           },
           "sources": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SourceReport"
+            }
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "description": "One resource, merged across every source it was found at.",
+        "required": [
+          "iri",
+          "values",
+          "found_at"
+        ],
+        "properties": {
+          "found_at": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Origin"
+            }
+          },
+          "iri": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldValues"
             }
           }
         }
@@ -546,7 +633,7 @@
           "label",
           "kind",
           "base_url",
-          "sparql_endpoint_url"
+          "endpoint_url"
         ],
         "properties": {
           "active": {
@@ -555,13 +642,13 @@
           "base_url": {
             "type": "string"
           },
+          "endpoint_url": {
+            "type": "string"
+          },
           "kind": {
             "$ref": "#/components/schemas/SourceKind"
           },
           "label": {
-            "type": "string"
-          },
-          "sparql_endpoint_url": {
             "type": "string"
           }
         }
@@ -572,9 +659,17 @@
         "required": [
           "id",
           "label",
-          "status"
+          "status",
+          "children"
         ],
         "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceReport"
+            },
+            "description": "For a nested catalog, how its own sources fared; empty for a FAIR Data Point."
+          },
           "id": {
             "type": "string",
             "format": "uuid"

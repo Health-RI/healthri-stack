@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use oxigraph::io::RdfFormat;
 use oxigraph::model::{NamedNodeRef, NamedOrBlankNode, Term};
 use oxigraph::store::Store;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -37,6 +37,10 @@ const RDF_REST: NamedNodeRef<'static> =
     NamedNodeRef::new_unchecked("http://www.w3.org/1999/02/22-rdf-syntax-ns#rest");
 const RDF_NIL: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil";
 
+const XSD_BOOLEAN: &str = "http://www.w3.org/2001/XMLSchema#boolean";
+const XSD_DATE: &str = "http://www.w3.org/2001/XMLSchema#date";
+const XSD_DATE_TIME: &str = "http://www.w3.org/2001/XMLSchema#dateTime";
+
 /// The longest `sh:in` list read. A source is a remote party, so a list that is absurdly long (or
 /// loops back on itself) must not be able to stall or exhaust this node.
 const MAX_LIST_ITEMS: usize = 1000;
@@ -46,7 +50,7 @@ const MAX_LIST_ITEMS: usize = 1000;
 pub struct UnreadableShapes(String);
 
 /// One `sh:property` block, reduced to what a filter needs.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, ToSchema)]
 pub struct PropertyShape {
     pub path: String,
     pub name: Option<String>,
@@ -79,24 +83,116 @@ impl PropertyShape {
     }
 }
 
+/// The comparisons a filter can apply to a field's value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FilterOperator {
+    Contains,
+    Equals,
+    Before,
+    After,
+    Between,
+    Is,
+}
+
+/// What kind of value a field takes, which decides the operators it accepts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Widget {
+    Text,
+    Uri,
+    Date,
+    Boolean,
+    Select,
+}
+
+impl Widget {
+    /// The operators that make sense for this kind of value: a date has ranges, a boolean only an
+    /// exact match.
+    #[must_use]
+    pub const fn operators(self) -> &'static [FilterOperator] {
+        match self {
+            Self::Text => &[FilterOperator::Contains, FilterOperator::Equals],
+            Self::Uri | Self::Select => &[FilterOperator::Equals],
+            Self::Boolean => &[FilterOperator::Is],
+            Self::Date => &[
+                FilterOperator::Before,
+                FilterOperator::After,
+                FilterOperator::Equals,
+                FilterOperator::Between,
+            ],
+        }
+    }
+}
+
+impl PropertyShape {
+    /// Which kind of value this shape takes: allowed values first, then the datatype, then an IRI
+    /// node kind, and plain text otherwise. The same rule the client's search builder uses to
+    /// pick an input (they share a test table, `widget-operators.json`), so the operators the UI
+    /// offers are the ones this node accepts.
+    #[must_use]
+    pub fn widget(&self) -> Widget {
+        if self.in_values.is_some() {
+            return Widget::Select;
+        }
+        match self.datatype.as_deref() {
+            Some(XSD_BOOLEAN) => Widget::Boolean,
+            Some(XSD_DATE | XSD_DATE_TIME) => Widget::Date,
+            Some(_) => Widget::Text,
+            None => {
+                if self.node_kind.as_deref() == Some("IRI") {
+                    Widget::Uri
+                } else {
+                    Widget::Text
+                }
+            }
+        }
+    }
+}
+
 /// A source's shapes, ready to merge.
 #[derive(Debug, Clone)]
 pub struct SourceShapes {
     pub source_id: Uuid,
     pub label: String,
+    /// What identifies the source across catalogs: the same FAIR Data Point reached through two
+    /// catalogs has two ids, but one base URL.
+    pub base_url: String,
     pub shapes: Vec<PropertyShape>,
 }
 
 /// One source's declaration of a field.
-#[derive(Debug, Clone, Serialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct FieldOrigin {
     source_id: Uuid,
     label: String,
+    base_url: String,
     shape: PropertyShape,
 }
 
+impl FieldOrigin {
+    #[must_use]
+    pub const fn source_id(&self) -> Uuid {
+        self.source_id
+    }
+
+    #[must_use]
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    #[must_use]
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
+    #[must_use]
+    pub const fn shape(&self) -> &PropertyShape {
+        &self.shape
+    }
+}
+
 /// One property a search can filter on, merged across the sources that declare it.
-#[derive(Debug, Clone, Serialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct SearchField {
     path: String,
     /// What to derive a widget and operators from: the shared shape when every declaration
@@ -109,6 +205,22 @@ pub struct SearchField {
 }
 
 impl SearchField {
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    #[must_use]
+    pub const fn representative_shape(&self) -> &PropertyShape {
+        &self.representative_shape
+    }
+
+    /// Every source's declaration of this field.
+    #[must_use]
+    pub fn origins(&self) -> &[FieldOrigin] {
+        &self.origins
+    }
+
     /// The labels of the sources that declare this field, in the order they are listed.
     pub fn origin_labels(&self) -> impl Iterator<Item = &str> {
         self.origins.iter().map(|origin| origin.label.as_str())
@@ -126,13 +238,30 @@ pub fn merge_fields(sources: &[SourceShapes]) -> Vec<SearchField> {
     let mut ordered: Vec<&SourceShapes> = sources.iter().collect();
     ordered.sort_by(|a, b| a.label.cmp(&b.label).then(a.source_id.cmp(&b.source_id)));
 
+    // The same node reached along two paths is one source: its shapes are pooled under the
+    // first label and id it was seen with.
+    let mut nodes: BTreeMap<&str, (&SourceShapes, BTreeSet<&PropertyShape>)> = BTreeMap::new();
+    for source in &ordered {
+        nodes
+            .entry(source.base_url.as_str())
+            .or_insert_with(|| (source, BTreeSet::new()))
+            .1
+            .extend(source.shapes.iter());
+    }
+    let mut nodes: Vec<(&SourceShapes, BTreeSet<&PropertyShape>)> = nodes.into_values().collect();
+    nodes.sort_by(|a, b| {
+        a.0.label
+            .cmp(&b.0.label)
+            .then(a.0.source_id.cmp(&b.0.source_id))
+    });
+
     let mut by_path: BTreeMap<&str, Vec<FieldOrigin>> = BTreeMap::new();
-    for source in ordered {
-        let distinct: BTreeSet<&PropertyShape> = source.shapes.iter().collect();
-        for shape in distinct {
+    for (source, shapes) in nodes {
+        for shape in shapes {
             by_path.entry(&shape.path).or_default().push(FieldOrigin {
                 source_id: source.source_id,
                 label: source.label.clone(),
+                base_url: source.base_url.clone(),
                 shape: shape.clone(),
             });
         }
@@ -253,6 +382,8 @@ fn read_list(store: &Store, head: Term) -> Result<Vec<String>, UnreadableShapes>
     Ok(items)
 }
 
+// A term can also be a quoted triple (RDF-star) when a dependency turns that on; neither is a node.
+#[allow(clippy::match_wildcard_for_single_variants)]
 fn as_subject(term: Term) -> Option<NamedOrBlankNode> {
     match term {
         Term::NamedNode(node) => Some(NamedOrBlankNode::NamedNode(node)),
@@ -262,6 +393,7 @@ fn as_subject(term: Term) -> Option<NamedOrBlankNode> {
 }
 
 /// A term's plain text: a literal's value, or an IRI.
+#[allow(clippy::match_wildcard_for_single_variants)] // a quoted triple exists only with RDF-star on
 fn text(term: &Term) -> String {
     match term {
         Term::NamedNode(node) => node.as_str().to_owned(),
@@ -275,7 +407,7 @@ fn local_name(iri: &str) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::expect_used)]
+#[allow(clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 
@@ -302,6 +434,7 @@ mod tests {
         SourceShapes {
             source_id: Uuid::new_v4(),
             label: label.to_owned(),
+            base_url: format!("http://{label}.example"),
             shapes,
         }
     }
@@ -452,5 +585,74 @@ mod tests {
 
         assert_eq!(fields[0].origins.len(), 1);
         assert!(!fields[0].has_datatype_conflict);
+    }
+
+    #[test]
+    fn the_same_node_reached_by_two_paths_is_one_source() {
+        let alpha = source("Alpha", vec![shape("urn:p", Some(XSD_STRING))]);
+        let mut via_catalog = source(
+            "Nested view of alpha",
+            vec![shape("urn:p", Some(XSD_STRING))],
+        );
+        via_catalog.base_url.clone_from(&alpha.base_url);
+
+        let fields = merge_fields(&[alpha, via_catalog]);
+
+        assert_eq!(fields[0].origins.len(), 1, "listed once, not once per path");
+        assert_eq!(fields[0].origins[0].label, "Alpha");
+    }
+
+    #[derive(serde::Deserialize)]
+    struct WidgetCase {
+        name: String,
+        shape: FixtureShape,
+        widget: String,
+        operators: Vec<FilterOperator>,
+    }
+
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct FixtureShape {
+        datatype: Option<String>,
+        node_kind: Option<String>,
+        #[serde(rename = "in")]
+        in_values: Option<Vec<String>>,
+    }
+
+    /// The table the client's search builder is tested against too (see its
+    /// `widget-operators.spec.ts`): both sides must pick the same widget and operators.
+    #[test]
+    fn widget_and_operators_match_the_table_shared_with_the_client() {
+        let cases: Vec<WidgetCase> = serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../packages/search-builder/fixtures/widget-operators.json"
+        )))
+        .expect("fixture parses");
+
+        for case in cases {
+            let shape = PropertyShape {
+                path: "urn:test:path".to_owned(),
+                name: None,
+                datatype: case.shape.datatype,
+                node_kind: case.shape.node_kind,
+                in_values: case.shape.in_values,
+            };
+            let widget = shape.widget();
+            let expected = match case.widget.as_str() {
+                "text" => Widget::Text,
+                "uri" => Widget::Uri,
+                "date" => Widget::Date,
+                "boolean" => Widget::Boolean,
+                "select" => Widget::Select,
+                other => panic!("unknown widget {other} in {}", case.name),
+            };
+            assert_eq!(widget, expected, "{}", case.name);
+            assert_eq!(
+                widget.operators(),
+                case.operators.as_slice(),
+                "{}",
+                case.name
+            );
+        }
     }
 }

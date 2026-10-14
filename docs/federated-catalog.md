@@ -35,10 +35,10 @@ named with its property shape's `sh:name`), and which FDP it came from. If resul
 to scan, the fallback option is a catalog-side setting where an admin picks the title property
 per schema, stored in the catalog's own database, still without touching the FDPs.
 
-The current DCAT-specific code (the per-FDP DCAT `CONSTRUCT` template, `GET /api/catalog`'s
-`dcat:Catalog` self-description, `DatasetSummary`, the free-text/`dcat:theme` search
-parameters) and the `crates/dcat` crate it's the only user of are removed together with the
-structured search that replaces them, not before, so search keeps working in between.
+The DCAT-specific code (the per-FDP DCAT `CONSTRUCT` template, `GET /api/catalog`'s
+`dcat:Catalog` self-description, `DatasetSummary`, the free-text/`dcat:theme` search parameters)
+and the `crates/dcat` crate it was the only user of were removed together with the structured
+search that replaced them (step 6), not before, so search kept working in between.
 
 ## Structured search, not a SPARQL passthrough
 
@@ -77,20 +77,21 @@ One PR each, in this order:
 5. Search fields across FDPs: fetch and merge every FDP's schemas (`mergeFilterFields` already
    handles conflicts), and move the search-builder components out of `fair-data-point-client`
    into a shared library (done).
-6. Structured search, with the DCAT-specific code and `crates/dcat` removed.
+6. Structured search, with the DCAT-specific code and `crates/dcat` removed (done).
 7. The catalog UI: the search page, results filterable by source, and the per-source status.
 
 ### Step 2 as built
 
-`GET /api/search` returns `{ results, sources }`. `sources` has one entry per connected source
+`/api/search` returns `{ results, sources }` (a `GET` with DCAT parameters in step 2, a structured
+`POST` since step 6). `sources` has one entry per connected source
 with a `status` of `answered`, `timed_out`, `failed` or `skipped_loop`, so a missing result can be
 told apart from a source that simply didn't answer. `results` has one entry per dataset IRI, with
 every source it was found at in `sources` (sorted). Work per search is bounded by
 `FEDERATION_MAX_CONCURRENCY` (sources queried at once), `FEDERATION_MAX_RESPONSE_BYTES` (a larger
 response counts as `failed`) and `FEDERATION_MAX_RESULTS_PER_SOURCE` (default and ceiling for the
-`limit` parameter). The raw `/api/search/sparql` proxy returns SPARQL results and so has nowhere
-to put per-source status; it is restricted or removed in step 6. Statuses of FDPs behind a nested
-catalog arrive with the source kinds in step 4.
+`limit` parameter). The raw `/api/search/sparql` proxy returned SPARQL results and so had nowhere
+to put per-source status; it was removed in step 6, and statuses of FDPs behind a nested catalog
+are reported there.
 
 ### Step 3 as built
 
@@ -99,9 +100,9 @@ token to forward (a user's token is audience-scoped to the catalog, by design), 
 `/api/search/sparql` is served without authentication on both `fair-data-point-server` and
 `federated-catalog-server`, via a `public_router()` kept apart from `protected_router()` so the
 Keycloak middleware never wraps it. For an FDP that exposes exactly what it publishes: only
-published resources are indexed in the triple store. For a catalog it is the fan-out proxy, bounded
-by the hop limit, the concurrency and response-size limits, and the cache. Everything else,
-including all writes and `/api/search` itself, stays authenticated.
+published resources are indexed in the triple store. (For a catalog the public route started as
+the SPARQL fan-out proxy; step 6 replaced it with the structured federation endpoints.)
+Everything else, including all writes and a user's own `/api/search`, stays authenticated.
 
 **E2E topology.** `federated-catalog-client`'s Playwright config starts, besides the app's own
 catalog (the "parent", :8082), two extra FDPs (alpha :8091, beta :8092, own databases and
@@ -114,15 +115,15 @@ registered afterwards.
 ### Step 4 as built
 
 A source has a `kind`, `fdp` or `federated_catalog`, chosen when it is added; `base_url` is unique
-(registering a node twice answers `409`). The kind records what sits behind the endpoint; the
-fan-out treats both the same, since a nested catalog's SPARQL proxy answers like an FDP's. Nested
-statuses (the FDPs behind a nested catalog) are not yet reported, because a catalog's proxy
-returns SPARQL results with nowhere to put them; that arrives with structured search in step 6.
+(registering a node twice answers `409`). The kind decides what a search sends the source: a SPARQL
+query for an FDP, the structured search itself for a nested catalog (step 6; in step 4 both were
+sent SPARQL). The source's `endpoint_url` is where that goes (an FDP's SPARQL endpoint, a
+catalog's `/api/federation/search`), and the sources form suggests it from the base URL and kind.
 
 Health checks are on request, not on a timer. `POST /api/sources/{id}/health-check` and
-`POST /api/sources/health-check` (all sources) send each source a trivial `ASK {}` (a nested
-catalog gets an exhausted hop budget, so it answers for itself rather than probing its own
-sources), store `healthy`, `timed_out` or `failed` with the time, and return the updated rows. A
+`POST /api/sources/health-check` (all sources) send each source a cheap request (a trivial `ASK {}`
+to an FDP, an empty search to a nested catalog, which gets an exhausted hop budget so it answers
+for itself rather than probing its own sources), store `healthy`, `timed_out` or `failed` with the time, and return the updated rows. A
 search already reports how every source fared when it ran, so a background loop would add
 configuration and traffic for little.
 
@@ -159,9 +160,10 @@ conflict rule that could drift apart.
 
 The client only renders the result. `SearchFieldsService` (`federated-catalog-client`) maps the
 response to the `FilterField`s `@health-ri/search-builder`'s UI works with; the library's own
-widget and operator choice stays presentation. A nested catalog answers for the FDPs behind it as
-one source, so the origin of such a field is the nested catalog, not each FDP. Nothing renders the
-fields yet: that is the search page in step 7.
+widget and operator choice stays presentation. A nested catalog is asked for its own merged
+fields, which say who declares each one, so the merge sees the FDPs behind it as if they were
+connected directly (step 6; the same FDP reached twice counts once, by base URL). Nothing renders
+the fields yet: that is the search page in step 7.
 
 **One shared UI library.** `packages/search-builder-ui` (`@health-ri/search-builder-ui`, prefix
 `sb`) holds the Angular half of the search builder, next to the framework-agnostic
@@ -169,6 +171,41 @@ fields yet: that is the search page in step 7.
 add/search/clear) and `FilterRowEditor` (one row). It knows no server; the app passes a
 `ValueSuggester` for where existing values come from. `fair-data-point-client` now uses it, with
 its filter-row component, spec and rows logic moved over.
+
+### Step 6 as built
+
+**A search is filter rows, never SPARQL.** `POST /api/search` takes `{ filters, limit? }`, each
+filter a `field_path`, an `operator` (`contains`, `equals`, `before`, `after`, `between`, `is`), a
+`value` and, for `between`, a `value_to`; all filters must match. `compile.rs` checks it against
+the merged fields (step 5) and compiles it to SPARQL for the FAIR Data Points. It is refused with
+a `400` and the reason if there are more than 20 filters, a value is over 1000 characters, a field
+isn't one any source declares, the operator isn't one the field's kind takes (a date takes ranges,
+a boolean only `is`, a list of allowed values only `equals`), a value is missing, or an IRI field
+gets something that isn't an absolute IRI. Values are escaped as string literals, and the paths and
+datatypes that come from a _source's_ schemas are refused unless safe to embed, so nothing from
+outside can end up as query text. The rule for which operators a field takes is also in the
+client's search builder; both are tested against one shared table
+(`packages/search-builder/fixtures/widget-operators.json`) so they can't drift apart. A search with
+no filters lists resources, up to the per-source limit. The filter-error log line carries no
+filter values: a search can hold health terms.
+
+**Results.** One result per resource IRI, merged across sources, with the values of each filtered
+field (named with its `sh:name`) and `found_at`: the FAIR Data Points that have it, identified by
+base URL, so the same FDP reached along two paths is one origin. Shapes are never results: a
+resource is an IRI subject that isn't a `sh:NodeShape`. Each source asks for at most the
+per-source limit, so a search returns up to that many per source.
+
+**Nested catalogs get the search, not SPARQL.** A catalog source is sent the same structured
+search at `POST /api/federation/search` (and asked for its fields at `POST
+/api/federation/fields`); it validates and compiles it against its own sources and answers in the
+same shape. These two are public, like an FDP's SPARQL endpoint, since a parent has no user token
+to send, and are kept out of the OpenAPI document as a private protocol between catalogs. They are
+validated and bounded exactly like a user's search, and the hop budget and path headers still stop
+catalogs registered with each other from looping. Because the answer is JSON, a nested catalog's
+own sources come back as `children` of its status, so a failed FDP behind a nested catalog is
+visible. The raw `/api/search/sparql` proxy, `GET /api/catalog` and `DatasetSummary` are gone, with
+`crates/dcat`, the SPARQL merging and the result cache that served them; `FIELDS_CACHE_TTL_SECS`
+(formerly `DCAT_CACHE_TTL_SECS`) now only governs the cache of merged fields.
 
 Later, optionally: showing results as they arrive rather than after every source answers, and
 ontology/SNOMED search through a terminology service.

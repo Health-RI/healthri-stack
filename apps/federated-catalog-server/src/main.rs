@@ -48,25 +48,19 @@ async fn main() -> anyhow::Result<()> {
         .context("FEDERATION_MAX_RESULTS_PER_SOURCE must be set")?
         .parse()
         .context("FEDERATION_MAX_RESULTS_PER_SOURCE must be a valid u32")?;
-    let cache_ttl_secs: u64 = env::var("DCAT_CACHE_TTL_SECS")
-        .context("DCAT_CACHE_TTL_SECS must be set")?
+    let fields_cache_ttl_secs: u64 = env::var("FIELDS_CACHE_TTL_SECS")
+        .context("FIELDS_CACHE_TTL_SECS must be set")?
         .parse()
-        .context("DCAT_CACHE_TTL_SECS must be a valid u64")?;
+        .context("FIELDS_CACHE_TTL_SECS must be a valid u64")?;
 
-    let federation = FederationEngine::new(
-        FederationLimits {
-            request_timeout: Duration::from_secs(request_timeout_secs),
-            max_concurrency,
-            max_response_bytes,
-        },
-        Duration::from_secs(cache_ttl_secs),
-    )
+    let federation = FederationEngine::new(FederationLimits {
+        request_timeout: Duration::from_secs(request_timeout_secs),
+        max_concurrency,
+        max_response_bytes,
+    })
     .context("failed to build federation engine")?;
-    let catalog_cache = Cache::builder()
-        .time_to_live(Duration::from_secs(cache_ttl_secs))
-        .build();
     let fields_cache = Cache::builder()
-        .time_to_live(Duration::from_secs(cache_ttl_secs))
+        .time_to_live(Duration::from_secs(fields_cache_ttl_secs))
         .build();
 
     let keycloak = KeycloakAuth::new(KeycloakConfig {
@@ -78,7 +72,6 @@ async fn main() -> anyhow::Result<()> {
     let state = AppState {
         db,
         federation: std::sync::Arc::new(federation),
-        catalog_cache,
         fields_cache,
         public_base_url,
         federation_max_hops,

@@ -35,7 +35,7 @@ pub struct FdpSource {
     pub label: String,
     pub kind: SourceKind,
     pub base_url: String,
-    pub sparql_endpoint_url: String,
+    pub endpoint_url: String,
     pub active: bool,
     pub last_health_check_at: Option<DateTime<Utc>>,
     pub last_health_status: Option<SourceHealth>,
@@ -43,7 +43,7 @@ pub struct FdpSource {
     pub updated_at: DateTime<Utc>,
 }
 
-const SOURCE_COLUMNS: &str = "id, label, kind, base_url, sparql_endpoint_url, active, \
+const SOURCE_COLUMNS: &str = "id, label, kind, base_url, endpoint_url, active, \
      last_health_check_at, last_health_status, created_at, updated_at";
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -51,7 +51,7 @@ pub struct SourcePayload {
     label: String,
     kind: SourceKind,
     base_url: String,
-    sparql_endpoint_url: String,
+    endpoint_url: String,
     #[serde(default = "default_active")]
     active: bool,
 }
@@ -80,14 +80,13 @@ pub(crate) fn require_admin(principal: &Principal) -> Result<(), AuthzError> {
 /// than only surfacing later as a runtime federation cycle.
 fn validate_source_urls(
     base_url: &str,
-    sparql_endpoint_url: &str,
+    endpoint_url: &str,
     public_base_url: &str,
 ) -> Result<(), AppError> {
     let base = Url::parse(base_url)
         .map_err(|error| AppError::InvalidRequest(format!("invalid base_url: {error}")))?;
-    let sparql = Url::parse(sparql_endpoint_url).map_err(|error| {
-        AppError::InvalidRequest(format!("invalid sparql_endpoint_url: {error}"))
-    })?;
+    let sparql = Url::parse(endpoint_url)
+        .map_err(|error| AppError::InvalidRequest(format!("invalid endpoint_url: {error}")))?;
     for url in [&base, &sparql] {
         if !matches!(url.scheme(), "http" | "https") {
             return Err(AppError::InvalidRequest(
@@ -126,18 +125,18 @@ pub async fn create(
     require_admin(&principal)?;
     validate_source_urls(
         &payload.base_url,
-        &payload.sparql_endpoint_url,
+        &payload.endpoint_url,
         &state.public_base_url,
     )?;
 
     let row: FdpSource = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO fdp_sources (label, kind, base_url, sparql_endpoint_url, active) \
+        "INSERT INTO fdp_sources (label, kind, base_url, endpoint_url, active) \
          VALUES ($1, $2, $3, $4, $5) RETURNING {SOURCE_COLUMNS}"
     )))
     .bind(&payload.label)
     .bind(payload.kind)
     .bind(&payload.base_url)
-    .bind(&payload.sparql_endpoint_url)
+    .bind(&payload.endpoint_url)
     .bind(payload.active)
     .fetch_one(&state.db)
     .await
@@ -185,18 +184,18 @@ pub async fn update(
     require_admin(&principal)?;
     validate_source_urls(
         &payload.base_url,
-        &payload.sparql_endpoint_url,
+        &payload.endpoint_url,
         &state.public_base_url,
     )?;
 
     let result = sqlx::query(
-        "UPDATE fdp_sources SET label = $1, kind = $2, base_url = $3, sparql_endpoint_url = $4, \
+        "UPDATE fdp_sources SET label = $1, kind = $2, base_url = $3, endpoint_url = $4, \
          active = $5, updated_at = now() WHERE id = $6",
     )
     .bind(&payload.label)
     .bind(payload.kind)
     .bind(&payload.base_url)
-    .bind(&payload.sparql_endpoint_url)
+    .bind(&payload.endpoint_url)
     .bind(payload.active)
     .bind(id)
     .execute(&state.db)

@@ -33,12 +33,12 @@
   </label>
 
   <label class="source-form__field">
-    SPARQL endpoint URL
+    Endpoint URL
     <input
       uiTextField
       type="url"
       required
-      [value]="draft().sparql_endpoint_url"
+      [value]="draft().endpoint_url"
       (input)="onEndpointInput($event)"
     />
   </label>

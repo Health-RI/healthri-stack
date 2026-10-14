@@ -4,14 +4,7 @@
   "projectType": "application",
   "sourceRoot": "apps/federated-catalog-server/src",
   "tags": ["type:rust"],
-  "implicitDependencies": [
-    "auth-core",
-    "dcat",
-    "keycloak-auth",
-    "rdf-negotiation",
-    "shacl-validation",
-    "triple-store"
-  ],
+  "implicitDependencies": ["auth-core", "keycloak-auth", "triple-store"],
   "targets": {
     "build": {
       "executor": "nx:run-commands",

@@ -35,9 +35,7 @@ test('adds a source, which then shows as not yet checked', async ({ page }) => {
   await page.getByLabel('Label').fill(`${LABEL_PREFIX} add`);
   await page.getByLabel('Base URL').fill(betaFdp.baseUrl);
   // Follows the base URL until it is edited by hand.
-  await expect(page.getByLabel('SPARQL endpoint URL')).toHaveValue(
-    `${betaFdp.baseUrl}/api/search/sparql`,
-  );
+  await expect(page.getByLabel('Endpoint URL')).toHaveValue(`${betaFdp.baseUrl}/api/search/sparql`);
   await page.getByLabel('Kind').selectOption({ label: 'FAIR Data Point' });
   await page.getByRole('button', { name: 'Save' }).click();
 

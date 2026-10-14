@@ -48,7 +48,7 @@ export class SourceForm {
 
   protected onKindChange(event: Event): void {
     const kind = (event.target as HTMLSelectElement).value as SourceKind;
-    this.draft.update((draft) => ({ ...draft, kind }));
+    this.draft.update((draft) => this.forms.withKind(draft, kind));
   }
 
   protected onBaseUrlInput(event: Event): void {
@@ -57,8 +57,8 @@ export class SourceForm {
   }
 
   protected onEndpointInput(event: Event): void {
-    const sparqlEndpointUrl = (event.target as HTMLInputElement).value;
-    this.draft.update((draft) => ({ ...draft, sparql_endpoint_url: sparqlEndpointUrl }));
+    const endpointUrl = (event.target as HTMLInputElement).value;
+    this.draft.update((draft) => ({ ...draft, endpoint_url: endpointUrl }));
   }
 
   protected onActiveChange(event: Event): void {

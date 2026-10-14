@@ -27,20 +27,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * `GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for
-         *     `federated-catalog-client` rather than raw RDF or SPARQL-results JSON.
-         * @description A source that doesn't answer never fails the search; it shows up in `sources` with a
-         *     non-`answered` status instead.
-         *
-         *     # Errors
-         *
-         *     Returns an error if any registered source fails to answer, or if the merged federated result
-         *     fails to parse back out as dataset rows.
-         */
-        get: operations["search_catalog"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * `POST /api/search` - runs a structured search across the active sources.
+         * @description # Errors
+         *
+         *     See [`run_search`].
+         */
+        post: operations["search_catalog"];
         delete?: never;
         options?: never;
         head?: never;
@@ -58,8 +53,7 @@ export interface paths {
          * `GET /api/search/fields` - what can be filtered on across the active sources.
          * @description # Errors
          *
-         *     Returns an error if the list of sources can't be read. A source that doesn't answer is
-         *     reported in the response, not an error.
+         *     See [`collect_fields`].
          */
         get: operations["search_fields"];
         put?: never;
@@ -193,19 +187,12 @@ export interface components {
         ApiErrorBody: {
             error: string;
         };
-        /** @description One dataset, merged by IRI across every source that returned it. */
-        DatasetSummary: {
-            description?: string | null;
-            id: string;
-            /** @description Every source this dataset was found at, sorted. */
-            sources: string[];
-            title: string;
-        };
         FdpSource: {
             active: boolean;
             base_url: string;
             /** Format: date-time */
             created_at: string;
+            endpoint_url: string;
             /** Format: uuid */
             id: string;
             kind: components["schemas"]["SourceKind"];
@@ -213,17 +200,37 @@ export interface components {
             /** Format: date-time */
             last_health_check_at?: string | null;
             last_health_status?: null | components["schemas"]["SourceHealth"];
-            sparql_endpoint_url: string;
             /** Format: date-time */
             updated_at: string;
         };
         /** @description One source's declaration of a field. */
         FieldOrigin: {
+            base_url: string;
             label: string;
             shape: components["schemas"]["PropertyShape"];
             /** Format: uuid */
             source_id: string;
         };
+        /** @description The values a resource has for a field that was filtered on. */
+        FieldValues: {
+            /** @description The field's `sh:name`, when its schema gives one. */
+            name?: string | null;
+            path: string;
+            values: string[];
+        };
+        /** @description One filter row: `field_path` compared to `value` with `operator`. */
+        Filter: {
+            field_path: string;
+            operator: components["schemas"]["FilterOperator"];
+            value: string;
+            /** @description The upper end of a `between` filter. */
+            value_to?: string | null;
+        };
+        /**
+         * @description The comparisons a filter can apply to a field's value.
+         * @enum {string}
+         */
+        FilterOperator: "contains" | "equals" | "before" | "after" | "between" | "is";
         /** @description `GET /health`'s response shape. */
         HealthStatus: {
             status: components["schemas"]["Status"];
@@ -234,6 +241,14 @@ export interface components {
             preferred_username?: string | null;
             roles: string[];
             sub: string;
+        };
+        /**
+         * @description Where a resource was found: a FAIR Data Point, by the label and base URL its catalog knows it
+         *     by. The base URL is what identifies it across catalogs.
+         */
+        Origin: {
+            base_url: string;
+            label: string;
         };
         /** @description One `sh:property` block, reduced to what a filter needs. */
         PropertyShape: {
@@ -259,20 +274,32 @@ export interface components {
             representative_shape: components["schemas"]["PropertyShape"];
         };
         /**
-         * @description `GET /api/search/fields`'s response: the merged fields, plus how each source fared (a source
-         *     that didn't answer says nothing about what it holds, so its fields are simply missing).
+         * @description What can be filtered on, merged across the sources, plus how each source fared (a source that
+         *     didn't answer says nothing about what it holds, so its fields are simply missing).
          */
         SearchFieldsResponse: {
             fields: components["schemas"]["SearchField"][];
             sources: components["schemas"]["SourceReport"][];
         };
         /**
-         * @description `GET /api/search`'s response: the merged results, plus per-source status so an unreachable
-         *     source reads as "didn't answer" rather than "has nothing".
+         * @description A search: the filters to apply (all of them must match), and optionally how many resources each
+         *     source may contribute, which can't exceed what this node allows.
          */
+        SearchRequest: {
+            filters: components["schemas"]["Filter"][];
+            /** Format: int32 */
+            limit?: number | null;
+        };
+        /** @description A search's answer: the resources found, and how every source fared. */
         SearchResponse: {
-            results: components["schemas"]["DatasetSummary"][];
+            results: components["schemas"]["SearchResult"][];
             sources: components["schemas"]["SourceReport"][];
+        };
+        /** @description One resource, merged across every source it was found at. */
+        SearchResult: {
+            found_at: components["schemas"]["Origin"][];
+            iri: string;
+            values: components["schemas"]["FieldValues"][];
         };
         /**
          * @description The outcome of a source's last health check.
@@ -287,12 +314,14 @@ export interface components {
         SourcePayload: {
             active?: boolean;
             base_url: string;
+            endpoint_url: string;
             kind: components["schemas"]["SourceKind"];
             label: string;
-            sparql_endpoint_url: string;
         };
         /** @description How one connected source fared in a search, as reported to the caller. */
         SourceReport: {
+            /** @description For a nested catalog, how its own sources fared; empty for a FAIR Data Point. */
+            children: components["schemas"]["SourceReport"][];
             /** Format: uuid */
             id: string;
             label: string;
@@ -340,14 +369,14 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                text: string | null;
-                theme: string | null;
-                limit: number | null;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -355,6 +384,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
         };
