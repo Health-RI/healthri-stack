@@ -1,7 +1,7 @@
 import { deriveWidget } from '@health-ri/shacl-form';
 import type { FilterField } from './filter-field';
 import { FilterOperator } from './filter-operator';
-import type { FilterRow } from './filter-row';
+import { type FilterRow, isFilterRowComplete } from './filter-row';
 import { escapeSparqlStringLiteral, sparqlIriTerm, sparqlTypedLiteral } from './sparql-value';
 
 const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
@@ -25,7 +25,8 @@ function buildRowPattern(field: FilterField, row: FilterRow, varName: string): R
 
   switch (deriveWidget(shape)) {
     case 'date': {
-      const literal = (value: string): string => sparqlTypedLiteral(value, shape.datatype ?? XSD_DATE);
+      const literal = (value: string): string =>
+        sparqlTypedLiteral(value, shape.datatype ?? XSD_DATE);
       const comparison: Partial<Record<FilterOperator, string>> = {
         [FilterOperator.Before]: `${varName} < ${literal(row.value)}`,
         [FilterOperator.After]: `${varName} > ${literal(row.value)}`,
@@ -47,10 +48,16 @@ function buildRowPattern(field: FilterField, row: FilterRow, varName: string): R
       }
       return shape.nodeKind === 'IRI'
         ? { triple: `?resource ${pathTerm} ${sparqlIriTerm(row.value)} .`, filter: null }
-        : { triple: `?resource ${pathTerm} "${escapeSparqlStringLiteral(row.value)}" .`, filter: null };
+        : {
+            triple: `?resource ${pathTerm} "${escapeSparqlStringLiteral(row.value)}" .`,
+            filter: null,
+          };
     default:
       if (row.operator === FilterOperator.Equals) {
-        return { triple: `?resource ${pathTerm} "${escapeSparqlStringLiteral(row.value)}" .`, filter: null };
+        return {
+          triple: `?resource ${pathTerm} "${escapeSparqlStringLiteral(row.value)}" .`,
+          filter: null,
+        };
       }
       if (row.operator === FilterOperator.Contains) {
         return {
@@ -62,24 +69,20 @@ function buildRowPattern(field: FilterField, row: FilterRow, varName: string): R
   }
 }
 
-function isRowComplete(row: FilterRow): boolean {
-  if (row.fieldPath === null || row.operator === null || row.value.trim() === '') {
-    return false;
-  }
-  return row.operator !== FilterOperator.Between || row.valueTo.trim() !== '';
-}
-
 /**
  * Combines every complete row's triple pattern into one shared `?resource` subject — AND-across-
  * rows falls out of plain SPARQL basic-graph-pattern conjunction, no explicit "AND" needed.
  * `null` when no row is complete yet (nothing to filter on).
  */
-function buildFilterPattern(fields: readonly FilterField[], rows: readonly FilterRow[]): string | null {
+function buildFilterPattern(
+  fields: readonly FilterField[],
+  rows: readonly FilterRow[],
+): string | null {
   const fieldsByPath = new Map(fields.map((field) => [field.path, field]));
   const patterns: RowPattern[] = [];
   let variableIndex = 0;
   for (const row of rows) {
-    if (!isRowComplete(row)) {
+    if (!isFilterRowComplete(row)) {
       continue;
     }
     const field = row.fieldPath === null ? undefined : fieldsByPath.get(row.fieldPath);
