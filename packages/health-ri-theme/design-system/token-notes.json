@@ -1,0 +1,102 @@
+{
+  "$comment": "Usage notes for the design system that scripts/build-design-system.mjs generates from this package's SCSS. Values never live here, only prose: the build fails when a token has no note or a note names a token the SCSS no longer declares.",
+  "tokens": {
+    "color-primary": "Deep navy brand surface: the app header/footer background in BOTH themes (it does not change in dark). Never use it as text colour; use `color-heading` / `color-link-hover` instead.",
+    "color-primary-dark": "Hover/focus fill of the primary button (`.btn--primary`).",
+    "color-accent": "Fill of the primary button; checkbox `accent-color`. White text on it: 11.2:1 light, 6.23:1 dark.",
+    "color-link": "Link text and the outline button's border/text, on `color-surface` and `color-surface-muted` (6.6:1 light, 7.59-8.56:1 dark).",
+    "color-highlight": "Amber accent: fills and boundaries only (active nav underline, dot-grid brand mark). 1.89:1 on white, so NEVER text on a light surface; 8.96:1 on `color-primary`.",
+    "color-heading": "Heading text (h1-h6) on page surfaces. Navy in light, light blue in dark (14.16:1).",
+    "color-link-hover": "Link text on hover/focus-visible (links darken rather than turning amber).",
+    "color-surface": "Page background; field background; popover background; inner ring of the focus indicator.",
+    "color-surface-muted": "Code blocks, callouts, hovered outline button, hovered/active dropdown option.",
+    "color-surface-alt": "Badge background.",
+    "color-border": "Decorative rules and frames only (table rows, code blocks, callouts, popovers) - 1.43:1 on white, so never a control edge.",
+    "color-border-control": "Form control edge, WCAG 1.4.11: 3.69:1 on surface, 3.43:1 on surface-muted, 3.18:1 on surface-alt (dark >= 3.76:1).",
+    "color-text": "Body text on every surface (17.4:1 on white; 14.58:1 dark); outer ring of the focus indicator.",
+    "color-text-muted": "Secondary text and badge text, on surface, surface-muted and surface-alt (>= 6.24:1 dark).",
+    "color-text-on-primary": "Text on `color-primary` (header) and `color-accent` (primary button).",
+    "color-danger-bg": "Danger banner background.",
+    "color-danger-border": "Danger banner border; source for danger tints via color-mix at the point of use.",
+    "color-danger-text": "Danger banner text, on `color-danger-bg` (>= 9:1 dark).",
+    "color-success-bg": "Success banner background.",
+    "color-success-border": "Success banner border.",
+    "color-success-text": "Success banner text, on `color-success-bg` (>= 9:1 dark).",
+    "radius-sm": "Form fields, code blocks, callouts, dropdown popover.",
+    "radius-md": "Banners.",
+    "radius-pill": "Buttons and badges - the signature pill shape.",
+    "shadow-popover": "A floating surface above the page (the dropdown's suggestion list). Heavier in dark, where 15% black is invisible.",
+    "shadow-focus": "The global :focus-visible double ring: inner `color-surface`, outer `color-text`, so one of them keeps well over 3:1 on light surfaces and on the navy header.",
+    "font-size-xs": "Badges, fine print.",
+    "font-size-sm": "Secondary text, compact UI.",
+    "font-size-md": "Body text, buttons, form fields (the default).",
+    "font-size-lg": "Header brand name, lead text.",
+    "line-height-xs": "Pairs with font-size-xs.",
+    "line-height-sm": "Pairs with font-size-sm.",
+    "line-height-md": "Pairs with font-size-md.",
+    "line-height-lg": "Pairs with font-size-lg.",
+    "font-weight-bold": "Headings, buttons, badges, meta-list labels, active nav link.",
+    "breakpoint-wide": "Main column plus a sidebar (e.g. resource-editor's validation sidebar). 960px at the default font size."
+  },
+  "familyNotes": {
+    "fontSize": "The type scale as custom properties, exactly as the source declares them. Always pair a size with the same step's line-height.",
+    "lineHeight": "Unitless leading per step: small text gets relatively more.",
+    "breakpoint": "A Sass variable in source (custom properties can't be used in media queries): `@use 'breakpoints'; @media (width >= breakpoints.$wide)`."
+  },
+  "textSample": "FAIR metadata for health research data",
+  "typeStyles": [
+    {
+      "group": "Emphasis",
+      "family": "font-family-base",
+      "styles": [
+        {
+          "name": "brand",
+          "step": "lg",
+          "weight": "font-weight-bold",
+          "usage": "App name in the navy header.",
+          "sample": "FAIR Data Point"
+        },
+        {
+          "name": "button",
+          "step": "md",
+          "weight": "font-weight-bold",
+          "usage": "Button labels (`.btn`).",
+          "sample": "Save resource"
+        },
+        {
+          "name": "badge",
+          "step": "xs",
+          "weight": "font-weight-bold",
+          "usage": "Uppercase status pill (`.badge`); the class adds `text-transform: uppercase`.",
+          "sample": "LATEST"
+        }
+      ]
+    },
+    {
+      "group": "Code",
+      "family": "font-family-mono",
+      "styles": [
+        {
+          "name": "code",
+          "step": "md",
+          "usage": "Read-only Turtle / SPARQL output in `.code-block`.",
+          "sample": "dcat:Dataset a sh:NodeShape ;"
+        }
+      ]
+    }
+  ],
+  "components": {
+    "Button": "packages/ui/src/lib/button/button.ts",
+    "TextField": "packages/ui/src/lib/text-field/text-field.ts",
+    "Select": "packages/ui/src/lib/select/select.ts",
+    "Checkbox": "packages/ui/src/lib/checkbox/checkbox.ts",
+    "Dropdown": "packages/ui/src/lib/dropdown/dropdown.ts",
+    "Banner": "packages/health-ri-theme/src/_banners.scss",
+    "Badge": "packages/health-ri-theme/src/_badges.scss",
+    "CodeBlock": "packages/health-ri-theme/src/_content.scss",
+    "MetaList": "packages/health-ri-theme/src/_content.scss",
+    "DataTable": "packages/health-ri-theme/src/_content.scss",
+    "Callout": "packages/health-ri-theme/src/_content.scss",
+    "Header": "apps/fair-data-point-client/src/app/layout/header/header.scss"
+  }
+}

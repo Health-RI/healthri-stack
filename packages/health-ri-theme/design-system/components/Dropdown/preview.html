@@ -1,0 +1,66 @@
+<!-- @dsCard group="Forms" height=240 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Dropdown</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+    />
+    <style>
+      body {
+        padding: 16px;
+        font-size: var(--font-size-md);
+        line-height: var(--line-height-md);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        max-width: 560px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-sm);
+        color: var(--color-text-muted);
+      }
+      .ui-dropdown,
+      .ui-dropdown__input {
+        width: 100%;
+        max-width: 560px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ui-dropdown">
+      <input
+        class="ui-dropdown__input field"
+        type="url"
+        role="combobox"
+        aria-label="Theme"
+        aria-expanded="true"
+        aria-controls="dd-list"
+        value="http://publications.europa.eu/resource/authority/data-theme/HE"
+      />
+      <ul class="ui-dropdown__suggestions" id="dd-list" role="listbox">
+        <li role="option" aria-selected="true" class="ui-dropdown__suggestion--active">
+          http://publications.europa.eu/resource/authority/data-theme/HEAL
+        </li>
+        <li role="option" aria-selected="false">
+          http://publications.europa.eu/resource/authority/data-theme/HE
+        </li>
+        <li role="option" aria-selected="false">
+          http://publications.europa.eu/resource/authority/data-theme/SOCI
+        </li>
+      </ul>
+    </div>
+  </body>
+</html>

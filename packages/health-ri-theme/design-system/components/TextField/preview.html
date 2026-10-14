@@ -1,0 +1,52 @@
+<!-- @dsCard group="Forms" height=150 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>TextField</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+    />
+    <style>
+      body {
+        padding: 16px;
+        font-size: var(--font-size-md);
+        line-height: var(--line-height-md);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        max-width: 560px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-sm);
+        color: var(--color-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stack">
+      <label for="tf-title"
+        >Title<input id="tf-title" class="field" type="text" value="Rotterdam Study cohort 2024"
+      /></label>
+      <label for="tf-uri"
+        >Landing page (disabled)<input
+          id="tf-uri"
+          class="field"
+          type="url"
+          value="https://example.org/datasets/rss-2024"
+          disabled
+      /></label>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+<!-- @dsCard group="Navigation" height=90 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Header</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+    />
+    <style>
+      body {
+        padding: 16px;
+        font-size: var(--font-size-md);
+        line-height: var(--line-height-md);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        max-width: 560px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-sm);
+        color: var(--color-text-muted);
+      }
+      body {
+        padding: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a class="header__brand" href="#home"
+        ><span class="header__brand-mark" aria-hidden="true"></span>FAIR Data Point</a
+      >
+      <nav class="header__nav">
+        <a class="header__nav-link" href="#schemas">Schemas</a>
+        <a class="header__nav-link header__nav-link--active" href="#resources">Resources</a>
+        <a class="header__nav-link" href="#search">Search</a>
+      </nav>
+      <div class="header__auth">
+        <span>testuser</span
+        ><button class="btn btn--outline header__auth-button" type="button">Log out</button>
+      </div>
+    </header>
+  </body>
+</html>
