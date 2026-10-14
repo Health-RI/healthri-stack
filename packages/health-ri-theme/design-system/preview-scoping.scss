@@ -1,0 +1,17 @@
+// Compensates, in the design system's static previews only, for Angular's component style
+// scoping. In the apps, header.scss is emulated-encapsulated (an extra attribute selector per
+// rule), so `.header__nav-link` outranks the theme's global `a:hover`. Compiled to plain global
+// CSS for the previews it no longer does, and a hovered nav link would turn `--color-link-hover`
+// navy on the navy header. These rules restore what the apps actually render; they are appended
+// to the generated bundle.css by scripts/build-design-system.mjs and never reach an app.
+.header__brand:hover,
+.header__brand:focus-visible,
+.header__nav-link:hover,
+.header__nav-link:focus-visible {
+  color: var(--color-text-on-primary);
+}
+
+.header__auth-button.btn--outline {
+  border-color: var(--color-text-on-primary);
+  color: var(--color-text-on-primary);
+}
