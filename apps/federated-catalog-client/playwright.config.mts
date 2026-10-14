@@ -3,7 +3,7 @@ import { nxE2EPreset } from '@nx/playwright/preset';
 import { workspaceRoot } from '@nx/devkit';
 
 const baseURL = process.env['BASE_URL'] || 'http://localhost:4201';
-const authFile = './e2e/.auth/user.json';
+const userAuthFile = './e2e/.auth/user.json';
 
 /**
  * The federation topology the specs run against (see `e2e/federation.spec.ts`):
@@ -29,9 +29,7 @@ const fdpEnv = (name: string, port: number) => ({
 const catalogEnv = {
   ...keycloakEnv,
   KEYCLOAK_AUDIENCE: 'federated-catalog-client',
-  // A short cache, so a search made right after a source is added or removed isn't answered
-  // from an earlier result.
-  DCAT_CACHE_TTL_SECS: '1',
+  DCAT_CACHE_TTL_SECS: '60',
   FEDERATION_REQUEST_TIMEOUT_SECS: '10',
   FEDERATION_MAX_HOPS: '6',
   FEDERATION_MAX_CONCURRENCY: '8',
@@ -55,6 +53,9 @@ const catalogEnv = {
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './e2e' }),
+  // One spec file at a time: they share the parent catalog's database, and a source one file
+  // adds would show up in another's search results.
+  workers: 1,
   use: {
     baseURL,
     trace: 'on-first-retry',
@@ -114,7 +115,7 @@ export default defineConfig({
     },
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], storageState: authFile },
+      use: { ...devices['Desktop Chrome'], storageState: userAuthFile },
       dependencies: ['setup'],
     },
   ],

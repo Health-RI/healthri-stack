@@ -79,6 +79,7 @@ test('reports an unreachable source as failed without losing the others', async 
   // Nothing listens on port 1.
   const unreachable = await registerSource(request, parentCatalog, 'E2E unreachable', {
     baseUrl: 'http://localhost:1',
+    kind: 'fdp',
   });
   registered.push({ catalog: parentCatalog, source: unreachable });
 
@@ -99,4 +100,18 @@ test('terminates and adds nothing when two catalogs are registered with each oth
 
   expect(results.map((result) => result.id)).toEqual([betaDataset.iri]);
   expect(results[0]?.sources).toEqual([nestedCatalog.baseUrl]);
+});
+
+test('searches a newly registered source right away, not after the cache expires', async ({
+  request,
+}) => {
+  const text = `federation ${run}`;
+  const before = await search(request, parentCatalog, text);
+  expect(before.sources.map(({ label }) => label)).not.toContain('E2E beta direct');
+
+  const direct = await registerSource(request, parentCatalog, 'E2E beta direct', betaFdp);
+  registered.push({ catalog: parentCatalog, source: direct });
+  const after = await search(request, parentCatalog, text);
+
+  expect(after.sources.find(({ label }) => label === 'E2E beta direct')?.status).toBe('answered');
 });

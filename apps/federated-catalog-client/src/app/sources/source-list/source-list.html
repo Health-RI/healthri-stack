@@ -1,0 +1,112 @@
+<h1>Connected sources</h1>
+
+@if (me.isLoading()) {
+  <p>Loading…</p>
+} @else if (me.error()) {
+  <fc-error-banner message="Unable to load your account." />
+} @else if (!canManage()) {
+  <p class="banner banner--danger" role="alert">Managing sources needs the admin role.</p>
+} @else {
+  <p>
+    Every search is sent live to the active sources below. A source is either a FAIR Data Point or
+    another federated catalog, which passes the search on to its own sources.
+  </p>
+
+  <p class="source-list__toolbar">
+    <button uiButton type="button" (click)="add()">Add source</button>
+    <button
+      uiButton
+      variant="outline"
+      type="button"
+      [disabled]="checkingAll()"
+      (click)="checkAll()"
+    >
+      Check all
+    </button>
+  </p>
+
+  @if (actionError(); as message) {
+    <fc-error-banner [message]="message" />
+  }
+
+  @if (form(); as state) {
+    <fc-source-form [source]="editing()" (saved)="onSaved()" (cancelled)="closeForm()" />
+  }
+
+  @if (sources.error()) {
+    <fc-error-banner message="Unable to load the sources." />
+  } @else if (sources.isLoading() && !sources.hasValue()) {
+    <p>Loading…</p>
+  } @else if (sources.value(); as list) {
+    @if (list.length === 0) {
+      <p>No sources are connected yet.</p>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Label</th>
+            <th>Kind</th>
+            <th>Base URL</th>
+            <th>Status</th>
+            <th>Last checked</th>
+            <th><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (source of list; track source.id) {
+            <tr>
+              <td>
+                {{ source.label }}
+                @if (!source.active) {
+                  <span class="badge">inactive</span>
+                }
+              </td>
+              <td>{{ kindLabel[source.kind] }}</td>
+              <td>
+                <code>{{ source.base_url }}</code>
+              </td>
+              <td>
+                @if (source.last_health_status; as status) {
+                  {{ healthLabel[status] }}
+                } @else {
+                  Not checked
+                }
+              </td>
+              <td>
+                @if (source.last_health_check_at; as checkedAt) {
+                  {{ checkedAt | date: 'medium' }}
+                }
+              </td>
+              <td class="source-list__actions">
+                @if (confirmingDelete() === source.id) {
+                  <button uiButton type="button" (click)="confirmDelete(source)">
+                    Confirm delete
+                  </button>
+                  <button uiButton variant="outline" type="button" (click)="cancelDelete()">
+                    Cancel
+                  </button>
+                } @else {
+                  <button
+                    uiButton
+                    variant="outline"
+                    type="button"
+                    [disabled]="checking().has(source.id)"
+                    (click)="checkOne(source)"
+                  >
+                    Check
+                  </button>
+                  <button uiButton variant="outline" type="button" (click)="edit(source)">
+                    Edit
+                  </button>
+                  <button uiButton variant="outline" type="button" (click)="askDelete(source)">
+                    Delete
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+}

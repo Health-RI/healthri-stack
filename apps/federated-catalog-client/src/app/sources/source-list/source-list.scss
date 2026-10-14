@@ -1,0 +1,12 @@
+.source-list {
+  &__toolbar,
+  &__actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+}
+
+code {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}

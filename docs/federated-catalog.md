@@ -72,7 +72,8 @@ One PR each, in this order:
    concurrency and per-source result limits, and merging duplicates by IRI.
 3. E2E setup with several FDPs and a nested federated catalog, so every later step ships with
    e2e coverage (done).
-4. Managing connected sources: an admin page, health checks, and the FDP-or-catalog source kind.
+4. Managing connected sources: an admin page, health checks, and the FDP-or-catalog source kind
+   (done).
 5. Search fields across FDPs: fetch and merge every FDP's schemas (`mergeFilterFields` already
    handles conflicts), and move the search-builder components out of `fair-data-point-client`
    into a shared library.
@@ -109,6 +110,31 @@ alpha and the nested catalog; the nested catalog's are alpha and beta. So alpha'
 the parent along two paths (and are merged), and beta's only through the nested catalog.
 `e2e/federation.spec.ts` arranges its fixtures through the real APIs and removes the sources it
 registered afterwards.
+
+### Step 4 as built
+
+A source has a `kind`, `fdp` or `federated_catalog`, chosen when it is added; `base_url` is unique
+(registering a node twice answers `409`). The kind records what sits behind the endpoint; the
+fan-out treats both the same, since a nested catalog's SPARQL proxy answers like an FDP's. Nested
+statuses (the FDPs behind a nested catalog) are not yet reported, because a catalog's proxy
+returns SPARQL results with nowhere to put them; that arrives with structured search in step 6.
+
+Health checks are on request, not on a timer. `POST /api/sources/{id}/health-check` and
+`POST /api/sources/health-check` (all sources) send each source a trivial `ASK {}` (a nested
+catalog gets an exhausted hop budget, so it answers for itself rather than probing its own
+sources), store `healthy`, `timed_out` or `failed` with the time, and return the updated rows. A
+search already reports how every source fared when it ran, so a background loop would add
+configuration and traffic for little.
+
+The catalog's result cache is now keyed by the set of active sources as well as the search, so
+adding, removing or deactivating a source takes effect on the next search instead of after the
+cache TTL.
+
+The client's first real page is `/sources`, for the `admin` role (checked in the UI against
+`Me.roles` with the role name next to the feature; the server enforces it): a table with each
+source's kind and last health result, and add, edit, check, check-all and delete (with a
+confirmation step, not `window.confirm`). Anyone else sees a notice and the page asks the server
+for nothing.
 
 Later, optionally: showing results as they arrive rather than after every source answers, and
 ontology/SNOMED search through a terminology service.

@@ -1,0 +1,64 @@
+<form #sourceForm class="source-form" (submit)="$event.preventDefault()">
+  <h2>{{ source() ? 'Edit source' : 'Add source' }}</h2>
+
+  <label class="source-form__field">
+    Label
+    <input
+      uiTextField
+      type="text"
+      required
+      [value]="draft().label"
+      (input)="onLabelInput($event)"
+    />
+  </label>
+
+  <label class="source-form__field">
+    Kind
+    <select uiSelect [value]="draft().kind" (change)="onKindChange($event)">
+      @for (kind of kinds; track kind) {
+        <option [value]="kind" [selected]="kind === draft().kind">{{ kindLabel[kind] }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="source-form__field">
+    Base URL
+    <input
+      uiTextField
+      type="url"
+      required
+      [value]="draft().base_url"
+      (input)="onBaseUrlInput($event)"
+    />
+  </label>
+
+  <label class="source-form__field">
+    SPARQL endpoint URL
+    <input
+      uiTextField
+      type="url"
+      required
+      [value]="draft().sparql_endpoint_url"
+      (input)="onEndpointInput($event)"
+    />
+  </label>
+
+  <label class="source-form__checkbox">
+    <input
+      uiCheckbox
+      type="checkbox"
+      [checked]="draft().active"
+      (change)="onActiveChange($event)"
+    />
+    Active (included in searches)
+  </label>
+
+  @if (error(); as message) {
+    <fc-error-banner [message]="message" />
+  }
+
+  <div class="source-form__actions">
+    <button uiButton type="button" [disabled]="saving()" (click)="save()">Save</button>
+    <button uiButton variant="outline" type="button" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

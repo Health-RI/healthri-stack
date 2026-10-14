@@ -73,6 +73,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources/health-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/sources/health-check` — checks every source, active or not, and returns them all
+         *     with their new statuses.
+         * @description # Errors
+         *
+         *     Returns an error if the caller isn't an admin or the database fails.
+         */
+        post: operations["check_all_sources_health"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources/{id}": {
         parameters: {
             query?: never;
@@ -95,6 +118,29 @@ export interface paths {
          *     doesn't exist, or [`AppError::Database`] on failure.
          */
         delete: operations["delete_source"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{id}/health-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/sources/{id}/health-check` — checks one source and returns it with its new status.
+         * @description # Errors
+         *
+         *     Returns an error if the caller isn't an admin, the source doesn't exist, or the database
+         *     fails.
+         */
+        post: operations["check_source_health"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -139,10 +185,11 @@ export interface components {
             created_at: string;
             /** Format: uuid */
             id: string;
+            kind: components["schemas"]["SourceKind"];
             label: string;
             /** Format: date-time */
             last_health_check_at?: string | null;
-            last_health_status?: string | null;
+            last_health_status?: null | components["schemas"]["SourceHealth"];
             sparql_endpoint_url: string;
             /** Format: date-time */
             updated_at: string;
@@ -166,9 +213,20 @@ export interface components {
             results: components["schemas"]["DatasetSummary"][];
             sources: components["schemas"]["SourceReport"][];
         };
+        /**
+         * @description The outcome of a source's last health check.
+         * @enum {string}
+         */
+        SourceHealth: "healthy" | "timed_out" | "failed";
+        /**
+         * @description What a source is, which decides what sits behind its SPARQL endpoint.
+         * @enum {string}
+         */
+        SourceKind: "fdp" | "federated_catalog";
         SourcePayload: {
             active?: boolean;
             base_url: string;
+            kind: components["schemas"]["SourceKind"];
             label: string;
             sparql_endpoint_url: string;
         };
@@ -282,6 +340,25 @@ export interface operations {
             };
         };
     };
+    check_all_sources_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FdpSource"][];
+                };
+            };
+        };
+    };
     update_source: {
         parameters: {
             query?: never;
@@ -317,6 +394,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    check_source_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FdpSource"];
+                };
             };
         };
     };

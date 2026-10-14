@@ -16,26 +16,40 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
+use crate::health::SourceHealth;
+
+/// What a source is, which decides what sits behind its SPARQL endpoint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type, Serialize, Deserialize, ToSchema)]
+#[sqlx(type_name = "TEXT", rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
+pub enum SourceKind {
+    /// A FAIR Data Point, which answers the query from its own published resources.
+    Fdp,
+    /// Another federated catalog, which fans the query out to its own sources.
+    FederatedCatalog,
+}
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize, ToSchema)]
 pub struct FdpSource {
     pub id: Uuid,
     pub label: String,
+    pub kind: SourceKind,
     pub base_url: String,
     pub sparql_endpoint_url: String,
     pub active: bool,
     pub last_health_check_at: Option<DateTime<Utc>>,
-    pub last_health_status: Option<String>,
+    pub last_health_status: Option<SourceHealth>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
 
-const SOURCE_COLUMNS: &str = "id, label, base_url, sparql_endpoint_url, active, \
+const SOURCE_COLUMNS: &str = "id, label, kind, base_url, sparql_endpoint_url, active, \
      last_health_check_at, last_health_status, created_at, updated_at";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct SourcePayload {
     label: String,
+    kind: SourceKind,
     base_url: String,
     sparql_endpoint_url: String,
     #[serde(default = "default_active")]
@@ -53,7 +67,7 @@ const fn default_active() -> bool {
 /// later.
 const ROLE_ADMIN: &str = "admin";
 
-fn require_admin(principal: &Principal) -> Result<(), AuthzError> {
+pub(crate) fn require_admin(principal: &Principal) -> Result<(), AuthzError> {
     if principal.has_role(ROLE_ADMIN) {
         Ok(())
     } else {
@@ -117,15 +131,17 @@ pub async fn create(
     )?;
 
     let row: FdpSource = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO fdp_sources (label, base_url, sparql_endpoint_url, active) \
-         VALUES ($1, $2, $3, $4) RETURNING {SOURCE_COLUMNS}"
+        "INSERT INTO fdp_sources (label, kind, base_url, sparql_endpoint_url, active) \
+         VALUES ($1, $2, $3, $4, $5) RETURNING {SOURCE_COLUMNS}"
     )))
     .bind(&payload.label)
+    .bind(payload.kind)
     .bind(&payload.base_url)
     .bind(&payload.sparql_endpoint_url)
     .bind(payload.active)
     .fetch_one(&state.db)
-    .await?;
+    .await
+    .map_err(AppError::from_source_write)?;
 
     Ok((StatusCode::CREATED, Json(row)).into_response())
 }
@@ -145,12 +161,7 @@ pub async fn list(
     principal: Principal,
 ) -> Result<Json<Vec<FdpSource>>, AppError> {
     require_admin(&principal)?;
-    let rows: Vec<FdpSource> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {SOURCE_COLUMNS} FROM fdp_sources ORDER BY label"
-    )))
-    .fetch_all(&state.db)
-    .await?;
-    Ok(Json(rows))
+    Ok(Json(list_all(&state.db).await?))
 }
 
 /// # Errors
@@ -179,10 +190,11 @@ pub async fn update(
     )?;
 
     let result = sqlx::query(
-        "UPDATE fdp_sources SET label = $1, base_url = $2, sparql_endpoint_url = $3, \
-         active = $4, updated_at = now() WHERE id = $5",
+        "UPDATE fdp_sources SET label = $1, kind = $2, base_url = $3, sparql_endpoint_url = $4, \
+         active = $5, updated_at = now() WHERE id = $6",
     )
     .bind(&payload.label)
+    .bind(payload.kind)
     .bind(&payload.base_url)
     .bind(&payload.sparql_endpoint_url)
     .bind(payload.active)
@@ -221,6 +233,34 @@ pub async fn delete(
         return Err(AppError::NotFound);
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Every registered source, active or not.
+///
+/// # Errors
+///
+/// Returns an error if the query fails.
+pub async fn list_all(db: &sqlx::PgPool) -> Result<Vec<FdpSource>, sqlx::Error> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {SOURCE_COLUMNS} FROM fdp_sources ORDER BY label"
+    )))
+    .fetch_all(db)
+    .await
+}
+
+/// One source by id.
+///
+/// # Errors
+///
+/// Returns [`AppError::NotFound`] if there is no such source, or a database error.
+pub async fn get(db: &sqlx::PgPool, id: Uuid) -> Result<FdpSource, AppError> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {SOURCE_COLUMNS} FROM fdp_sources WHERE id = $1"
+    )))
+    .bind(id)
+    .fetch_optional(db)
+    .await?
+    .ok_or(AppError::NotFound)
 }
 
 /// The active sources a federated query should be fanned out to. Kept as a free function (not an
