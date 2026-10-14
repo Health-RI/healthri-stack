@@ -24,11 +24,13 @@ use error::ApiErrorBody;
 pub struct AppState {
     pub db: sqlx::PgPool,
     pub federation: std::sync::Arc<federation::FederationEngine>,
-    pub catalog_cache: Cache<catalog::CatalogCacheKey, String>,
+    pub catalog_cache: Cache<catalog::CatalogCacheKey, catalog::CachedCatalog>,
     /// This instance's own externally-reachable base URL: the fixed catalog IRI embedded in
     /// every federated query, and this node's own identity when detecting federation cycles.
     pub public_base_url: String,
     pub federation_max_hops: u32,
+    /// Default and ceiling for how many datasets one source may contribute to a search.
+    pub federation_max_results_per_source: u32,
 }
 
 /// `GET /api/me`'s response shape.

@@ -12,6 +12,8 @@
 //! describing itself and its datasets is exactly what a higher-level catalog needs to treat this
 //! instance as just another source.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use axum::Json;
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
@@ -24,10 +26,11 @@ use oxigraph::sparql::results::{
 use serde::{Deserialize, Serialize};
 use triple_store::TripleStore;
 use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::federation::FederationContext;
+use crate::federation::{FederationContext, SourceOutcome, SourceStatus};
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct SearchQuery {
@@ -37,11 +40,15 @@ pub struct SearchQuery {
 }
 
 impl SearchQuery {
-    fn into_search_params(self) -> SearchParams {
+    /// `max_results_per_source` is both the default and the ceiling for `limit`, so a caller
+    /// can ask for fewer results per source but never more than this node allows.
+    fn into_search_params(self, max_results_per_source: u32) -> SearchParams {
         SearchParams {
             text: self.text,
             theme: self.theme,
-            limit: self.limit.unwrap_or(100),
+            limit: self.limit.map_or(max_results_per_source, |limit| {
+                limit.min(max_results_per_source)
+            }),
         }
     }
 }
@@ -63,19 +70,46 @@ impl CatalogCacheKey {
     }
 }
 
+/// One dataset, merged by IRI across every source that returned it.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct DatasetSummary {
     id: String,
     title: String,
     description: Option<String>,
-    source: Option<String>,
+    /// Every source this dataset was found at, sorted.
+    sources: Vec<String>,
+}
+
+/// How one connected source fared in a search.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct SourceReport {
+    id: Uuid,
+    label: String,
+    status: SourceStatus,
+}
+
+/// `GET /api/search`'s response: the merged results, plus per-source status so an unreachable
+/// source reads as "didn't answer" rather than "has nothing".
+#[derive(Debug, Serialize, ToSchema)]
+pub struct SearchResponse {
+    results: Vec<DatasetSummary>,
+    sources: Vec<SourceReport>,
+}
+
+/// A merged federated result with the per-source status it was built from, cached together so a
+/// cache hit reports the same source statuses as the fetch that produced it.
+#[derive(Debug, Clone)]
+pub struct CachedCatalog {
+    turtle: String,
+    sources: Vec<SourceReport>,
 }
 
 fn catalog_iri(public_base_url: &str) -> String {
     format!("{}/api/catalog", public_base_url.trim_end_matches('/'))
 }
 
-/// Builds (or returns a cached copy of) the merged Turtle document for `search`: one CONSTRUCT
+/// Builds (or returns a cached copy of) the merged Turtle document for `search`, with how each
+/// source fared: one CONSTRUCT
 /// query per active, reachable source — each tagging its datasets with its own `dct:source` —
 /// fanned out via [`crate::federation::FederationEngine::fan_out_per_source`] and merged.
 ///
@@ -87,7 +121,7 @@ fn catalog_iri(public_base_url: &str) -> String {
 async fn federated_catalog_turtle(
     state: &AppState,
     search: &SearchParams,
-) -> Result<String, AppError> {
+) -> Result<CachedCatalog, AppError> {
     let cache_key = CatalogCacheKey::new(search);
     if let Some(cached) = state.catalog_cache.get(&cache_key).await {
         return Ok(cached);
@@ -111,16 +145,30 @@ async fn federated_catalog_turtle(
         )
         .await;
 
+    let mut sources: Vec<SourceReport> = per_source_bodies
+        .iter()
+        .map(|(source, outcome)| SourceReport {
+            id: source.id,
+            label: source.label.clone(),
+            status: outcome.status(),
+        })
+        .collect();
+    sources.sort_by(|a, b| a.label.cmp(&b.label).then(a.id.cmp(&b.id)));
+
     let documents: Vec<String> = per_source_bodies
         .into_iter()
-        .filter_map(|(_, body)| String::from_utf8(body).ok())
+        .filter_map(|(_, outcome)| match outcome {
+            SourceOutcome::Answered(body) => String::from_utf8(body).ok(),
+            _ => None,
+        })
         .collect();
     let refs: Vec<&str> = documents.iter().map(String::as_str).collect();
-    let merged = shacl_validation::merge_turtle(&refs)
+    let turtle = shacl_validation::merge_turtle(&refs)
         .map_err(|error| AppError::MergeFailed(error.to_string()))?;
 
-    state.catalog_cache.insert(cache_key, merged.clone()).await;
-    Ok(merged)
+    let catalog = CachedCatalog { turtle, sources };
+    state.catalog_cache.insert(cache_key, catalog.clone()).await;
+    Ok(catalog)
 }
 
 /// `GET /api/catalog` — this node's aggregated, flattened `dcat:Catalog`, RDF content-negotiated
@@ -135,7 +183,8 @@ pub async fn get_catalog(
     Query(query): Query<SearchQuery>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let merged = federated_catalog_turtle(&state, &query.into_search_params()).await?;
+    let search = query.into_search_params(state.federation_max_results_per_source);
+    let merged = federated_catalog_turtle(&state, &search).await?.turtle;
     rdf_negotiation::negotiate_rdf_only(&headers, &merged, |error| {
         AppError::MergeFailed(error.to_string())
     })
@@ -143,6 +192,9 @@ pub async fn get_catalog(
 
 /// `GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for
 /// `federated-catalog-client` rather than raw RDF or SPARQL-results JSON.
+///
+/// A source that doesn't answer never fails the search; it shows up in `sources` with a
+/// non-`answered` status instead.
 ///
 /// # Errors
 ///
@@ -153,13 +205,17 @@ pub async fn get_catalog(
     path = "/search",
     operation_id = "search_catalog",
     params(SearchQuery),
-    responses((status = axum::http::StatusCode::OK, body = Vec<DatasetSummary>))
+    responses((status = axum::http::StatusCode::OK, body = SearchResponse))
 )]
 pub async fn search(
     State(state): State<AppState>,
     Query(query): Query<SearchQuery>,
-) -> Result<Json<Vec<DatasetSummary>>, AppError> {
-    let merged = federated_catalog_turtle(&state, &query.into_search_params()).await?;
+) -> Result<Json<SearchResponse>, AppError> {
+    let search = query.into_search_params(state.federation_max_results_per_source);
+    let CachedCatalog {
+        turtle: merged,
+        sources,
+    } = federated_catalog_turtle(&state, &search).await?;
     let graph_iri = catalog_iri(&state.public_base_url);
 
     let store =
@@ -183,9 +239,12 @@ pub async fn search(
         .query(&select, &["application/sparql-results+json"])
         .map_err(|error| AppError::MergeFailed(error.to_string()))?;
 
-    parse_dataset_summaries(&outcome.body).map(Json)
+    let results = parse_dataset_summaries(&outcome.body)?;
+    Ok(Json(SearchResponse { results, sources }))
 }
 
+/// Parses the SELECT rows into one [`DatasetSummary`] per dataset IRI: the same dataset reached
+/// through several sources (or several paths) yields several rows, which are merged here.
 fn parse_dataset_summaries(json_body: &[u8]) -> Result<Vec<DatasetSummary>, AppError> {
     let parsed = QueryResultsParser::from_format(QueryResultsFormat::Json)
         .for_reader(json_body)
@@ -194,7 +253,7 @@ fn parse_dataset_summaries(json_body: &[u8]) -> Result<Vec<DatasetSummary>, AppE
         return Ok(Vec::new());
     };
 
-    let mut summaries = Vec::new();
+    let mut by_id: BTreeMap<String, (String, Option<String>, BTreeSet<String>)> = BTreeMap::new();
     for solution in solutions {
         let solution = solution.map_err(|error| AppError::MergeFailed(error.to_string()))?;
         let (Some(id), Some(title)) = (
@@ -203,14 +262,36 @@ fn parse_dataset_summaries(json_body: &[u8]) -> Result<Vec<DatasetSummary>, AppE
         ) else {
             continue;
         };
-        summaries.push(DatasetSummary {
+        let description = solution.get("description").map(term_to_string);
+        let source = solution.get("source").map(term_to_string);
+
+        let (merged_title, merged_description, sources) = by_id
+            .entry(id)
+            .or_insert_with(|| (title.clone(), None, BTreeSet::new()));
+        // Sources may title the same dataset differently; the lexicographically smallest title
+        // and description win, so the choice doesn't depend on the order sources answered in.
+        if title < *merged_title {
+            merged_title.clone_from(&title);
+        }
+        if let Some(description) = description
+            && merged_description
+                .as_ref()
+                .is_none_or(|current| description < *current)
+        {
+            *merged_description = Some(description);
+        }
+        sources.extend(source);
+    }
+
+    Ok(by_id
+        .into_iter()
+        .map(|(id, (title, description, sources))| DatasetSummary {
             id,
             title,
-            description: solution.get("description").map(term_to_string),
-            source: solution.get("source").map(term_to_string),
-        });
-    }
-    Ok(summaries)
+            description,
+            sources: sources.into_iter().collect(),
+        })
+        .collect())
 }
 
 fn term_to_string(term: &Term) -> String {
@@ -218,5 +299,54 @@ fn term_to_string(term: &Term) -> String {
         Term::NamedNode(node) => node.as_str().to_owned(),
         Term::Literal(literal) => literal.value().to_owned(),
         other => other.to_string(),
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::parse_dataset_summaries;
+
+    fn row(dataset: &str, title: &str, source: &str) -> String {
+        format!(
+            r#"{{"dataset":{{"type":"uri","value":"{dataset}"}},"title":{{"type":"literal","value":"{title}"}},"source":{{"type":"uri","value":"{source}"}}}}"#
+        )
+    }
+
+    fn body(rows: &[String]) -> Vec<u8> {
+        format!(
+            r#"{{"head":{{"vars":["dataset","title","source"]}},"results":{{"bindings":[{}]}}}}"#,
+            rows.join(",")
+        )
+        .into_bytes()
+    }
+
+    #[test]
+    fn merges_the_same_dataset_found_at_several_sources() {
+        let rows = [
+            row("http://x/d1", "Beta title", "http://fdp-b"),
+            row("http://x/d1", "Alpha title", "http://fdp-a"),
+            row("http://x/d2", "Other", "http://fdp-a"),
+        ];
+
+        let summaries = parse_dataset_summaries(&body(&rows)).expect("parses");
+
+        assert_eq!(summaries.len(), 2, "one summary per dataset IRI");
+        let d1 = &summaries[0];
+        assert_eq!(d1.id, "http://x/d1");
+        assert_eq!(d1.title, "Alpha title");
+        assert_eq!(d1.sources, ["http://fdp-a", "http://fdp-b"]);
+    }
+
+    #[test]
+    fn the_same_source_is_listed_once() {
+        let rows = [
+            row("http://x/d1", "T", "http://fdp-a"),
+            row("http://x/d1", "T", "http://fdp-a"),
+        ];
+
+        let summaries = parse_dataset_summaries(&body(&rows)).expect("parses");
+
+        assert_eq!(summaries[0].sources, ["http://fdp-a"]);
     }
 }

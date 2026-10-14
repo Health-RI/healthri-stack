@@ -68,7 +68,7 @@ two paths is merged by IRI, and the per-source status includes FDPs behind a nes
 One PR each, in this order:
 
 1. Rename `catalog-*` to `federated-catalog-*` (selector prefix `fc`), and this document.
-2. Per-source status in search responses (answered, timed out, failed, skipped as a loop),
+2. Per-source status in search responses (done) (answered, timed out, failed, skipped as a loop),
    concurrency and per-source result limits, and merging duplicates by IRI.
 3. E2E setup with several FDPs and a nested federated catalog, so every later step ships with
    e2e coverage.
@@ -78,6 +78,18 @@ One PR each, in this order:
    into a shared library.
 6. Structured search, with the DCAT-specific code and `crates/dcat` removed.
 7. The catalog UI: the search page, results filterable by source, and the per-source status.
+
+### Step 2 as built
+
+`GET /api/search` returns `{ results, sources }`. `sources` has one entry per connected source
+with a `status` of `answered`, `timed_out`, `failed` or `skipped_loop`, so a missing result can be
+told apart from a source that simply didn't answer. `results` has one entry per dataset IRI, with
+every source it was found at in `sources` (sorted). Work per search is bounded by
+`FEDERATION_MAX_CONCURRENCY` (sources queried at once), `FEDERATION_MAX_RESPONSE_BYTES` (a larger
+response counts as `failed`) and `FEDERATION_MAX_RESULTS_PER_SOURCE` (default and ceiling for the
+`limit` parameter). The raw `/api/search/sparql` proxy returns SPARQL results and so has nowhere
+to put per-source status; it is restricted or removed in step 6. Statuses of FDPs behind a nested
+catalog arrive with the source kinds in step 4.
 
 Later, optionally: showing results as they arrive rather than after every source answers, and
 ontology/SNOMED search through a terminology service.

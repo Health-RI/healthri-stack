@@ -29,7 +29,7 @@
     "/api/search": {
       "get": {
         "summary": "`GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for\n`federated-catalog-client` rather than raw RDF or SPARQL-results JSON.",
-        "description": "# Errors\n\nReturns an error if any registered source fails to answer, or if the merged federated result\nfails to parse back out as dataset rows.",
+        "description": "A source that doesn't answer never fails the search; it shows up in `sources` with a\nnon-`answered` status instead.\n\n# Errors\n\nReturns an error if any registered source fails to answer, or if the merged federated result\nfails to parse back out as dataset rows.",
         "operationId": "search_catalog",
         "parameters": [
           {
@@ -74,10 +74,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/DatasetSummary"
-                  }
+                  "$ref": "#/components/schemas/SearchResponse"
                 }
               }
             }
@@ -200,9 +197,11 @@
       },
       "DatasetSummary": {
         "type": "object",
+        "description": "One dataset, merged by IRI across every source that returned it.",
         "required": [
           "id",
-          "title"
+          "title",
+          "sources"
         ],
         "properties": {
           "description": {
@@ -214,11 +213,12 @@
           "id": {
             "type": "string"
           },
-          "source": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every source this dataset was found at, sorted."
           },
           "title": {
             "type": "string"
@@ -319,6 +319,28 @@
           }
         }
       },
+      "SearchResponse": {
+        "type": "object",
+        "description": "`GET /api/search`'s response: the merged results, plus per-source status so an unreachable\nsource reads as \"didn't answer\" rather than \"has nothing\".",
+        "required": [
+          "results",
+          "sources"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatasetSummary"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceReport"
+            }
+          }
+        }
+      },
       "SourcePayload": {
         "type": "object",
         "required": [
@@ -340,6 +362,37 @@
             "type": "string"
           }
         }
+      },
+      "SourceReport": {
+        "type": "object",
+        "description": "How one connected source fared in a search.",
+        "required": [
+          "id",
+          "label",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SourceStatus"
+          }
+        }
+      },
+      "SourceStatus": {
+        "type": "string",
+        "description": "How one source fared in a fan-out, as reported to the caller of a search.",
+        "enum": [
+          "answered",
+          "timed_out",
+          "failed",
+          "skipped_loop"
+        ]
       },
       "Status": {
         "type": "string",

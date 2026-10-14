@@ -30,7 +30,10 @@ export interface paths {
         /**
          * `GET /api/search` — the same federated data as [`get_catalog`], as a JSON DTO for
          *     `federated-catalog-client` rather than raw RDF or SPARQL-results JSON.
-         * @description # Errors
+         * @description A source that doesn't answer never fails the search; it shows up in `sources` with a
+         *     non-`answered` status instead.
+         *
+         *     # Errors
          *
          *     Returns an error if any registered source fails to answer, or if the merged federated result
          *     fails to parse back out as dataset rows.
@@ -121,10 +124,12 @@ export interface components {
         ApiErrorBody: {
             error: string;
         };
+        /** @description One dataset, merged by IRI across every source that returned it. */
         DatasetSummary: {
             description?: string | null;
             id: string;
-            source?: string | null;
+            /** @description Every source this dataset was found at, sorted. */
+            sources: string[];
             title: string;
         };
         FdpSource: {
@@ -153,12 +158,32 @@ export interface components {
             roles: string[];
             sub: string;
         };
+        /**
+         * @description `GET /api/search`'s response: the merged results, plus per-source status so an unreachable
+         *     source reads as "didn't answer" rather than "has nothing".
+         */
+        SearchResponse: {
+            results: components["schemas"]["DatasetSummary"][];
+            sources: components["schemas"]["SourceReport"][];
+        };
         SourcePayload: {
             active?: boolean;
             base_url: string;
             label: string;
             sparql_endpoint_url: string;
         };
+        /** @description How one connected source fared in a search. */
+        SourceReport: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            status: components["schemas"]["SourceStatus"];
+        };
+        /**
+         * @description How one source fared in a fan-out, as reported to the caller of a search.
+         * @enum {string}
+         */
+        SourceStatus: "answered" | "timed_out" | "failed" | "skipped_loop";
         /**
          * @description The value of [`HealthStatus`]'s `status` field.
          * @enum {string}
@@ -210,7 +235,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DatasetSummary"][];
+                    "application/json": components["schemas"]["SearchResponse"];
                 };
             };
         };
