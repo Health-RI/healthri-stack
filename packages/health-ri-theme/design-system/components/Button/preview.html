@@ -1,0 +1,45 @@
+<!-- @dsCard group="Actions" height=96 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Button</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+    />
+    <style>
+      body {
+        padding: 16px;
+        font-size: var(--font-size-md);
+        line-height: var(--line-height-md);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        max-width: 560px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-sm);
+        color: var(--color-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <button class="btn btn--primary" type="button">Save resource</button>
+      <button class="btn btn--outline" type="button">Cancel</button>
+      <button class="btn btn--primary" type="button" disabled>Publishing…</button>
+      <a class="btn btn--outline" href="#schemas">View schemas</a>
+    </div>
+  </body>
+</html>

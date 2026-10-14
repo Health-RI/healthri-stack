@@ -1,0 +1,112 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Cover</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 288px;
+        background: var(--color-surface);
+      }
+      .cover {
+        position: relative;
+        width: 960px;
+        height: 288px;
+        overflow: hidden;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+      }
+      .navy {
+        fill: var(--color-primary);
+      }
+      [data-theme='dark'] .navy {
+        fill: var(--color-primary-dark);
+      }
+      .accent {
+        fill: var(--color-accent);
+      }
+      .link {
+        fill: var(--color-link);
+      }
+      .amber,
+      .dot {
+        fill: var(--color-highlight);
+      }
+      .pill {
+        rx: 20px;
+      }
+      .text {
+        position: absolute;
+        left: 40px;
+        bottom: 40px;
+        max-width: 440px;
+      }
+      h1 {
+        margin: 0;
+        font-family: var(--font-family-base);
+        font-weight: var(--font-weight-bold);
+        font-size: 80px;
+        line-height: 0.92;
+        color: var(--color-heading);
+      }
+      p {
+        margin: 12px 0 0;
+        font-family: var(--font-family-base);
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--color-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cover">
+      <svg viewBox="0 0 960 288" width="960" height="288" aria-hidden="true">
+        <!-- blocks: color-primary 256x288 slab, color-accent 176x192, color-link 176x96, color-highlight 128x40 pill (radius-pill = half the short side)
+         arrangement: one tall navy slab bleeding top and bottom with two flush satellites on the right edge, like the header framing the page
+         pattern: the brand mark's own dot grid (amber dots at 35% of the pitch), because the system's one literal motif is .header__brand-mark
+         scales: 16px (1rem) multiples for sides, 32px dot pitch (2 x the 0.4rem mark pitch scaled), pill rx from radius-pill; dark binds the slab to color-primary-dark so it stays off the dark ground -->
+        <rect class="navy" x="528" y="0" width="256" height="288" />
+        <rect class="accent" x="784" y="0" width="176" height="192" />
+        <rect class="link" x="784" y="192" width="176" height="96" />
+        <rect class="amber pill" x="560" y="216" width="128" height="40" />
+        <circle class="dot" cx="576" cy="40" r="5.6" />
+        <circle class="dot" cx="608" cy="40" r="5.6" />
+        <circle class="dot" cx="640" cy="40" r="5.6" />
+        <circle class="dot" cx="672" cy="40" r="5.6" />
+        <circle class="dot" cx="704" cy="40" r="5.6" />
+        <circle class="dot" cx="736" cy="40" r="5.6" />
+        <circle class="dot" cx="576" cy="72" r="5.6" />
+        <circle class="dot" cx="608" cy="72" r="5.6" />
+        <circle class="dot" cx="640" cy="72" r="5.6" />
+        <circle class="dot" cx="672" cy="72" r="5.6" />
+        <circle class="dot" cx="704" cy="72" r="5.6" />
+        <circle class="dot" cx="736" cy="72" r="5.6" />
+        <circle class="dot" cx="576" cy="104" r="5.6" />
+        <circle class="dot" cx="608" cy="104" r="5.6" />
+        <circle class="dot" cx="640" cy="104" r="5.6" />
+        <circle class="dot" cx="672" cy="104" r="5.6" />
+        <circle class="dot" cx="704" cy="104" r="5.6" />
+        <circle class="dot" cx="736" cy="104" r="5.6" />
+        <circle class="dot" cx="576" cy="136" r="5.6" />
+        <circle class="dot" cx="608" cy="136" r="5.6" />
+        <circle class="dot" cx="640" cy="136" r="5.6" />
+        <circle class="dot" cx="672" cy="136" r="5.6" />
+        <circle class="dot" cx="704" cy="136" r="5.6" />
+        <circle class="dot" cx="736" cy="136" r="5.6" />
+      </svg>
+      <div class="text">
+        <h1>Health-RI</h1>
+        <p>Calm, precise interfaces for Dutch health-data infrastructure.</p>
+      </div>
+    </div>
+  </body>
+</html>

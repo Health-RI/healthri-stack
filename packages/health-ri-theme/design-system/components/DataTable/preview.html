@@ -1,0 +1,65 @@
+<!-- @dsCard group="Content" height=190 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>DataTable</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+    />
+    <style>
+      body {
+        padding: 16px;
+        font-size: var(--font-size-md);
+        line-height: var(--line-height-md);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        max-width: 560px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-sm);
+        color: var(--color-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Type</th>
+          <th>Modified</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="#r1">Rotterdam Study cohort 2024</a></td>
+          <td>Dataset</td>
+          <td>2026-09-02</td>
+        </tr>
+        <tr>
+          <td><a href="#r2">Lifelines biobank catalog</a></td>
+          <td>Catalog</td>
+          <td>2026-08-21</td>
+        </tr>
+        <tr>
+          <td><a href="#r3">Imaging subset (DICOM)</a></td>
+          <td>Distribution</td>
+          <td>2026-07-30</td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>
