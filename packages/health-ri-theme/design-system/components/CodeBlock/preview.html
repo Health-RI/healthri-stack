@@ -1,0 +1,45 @@
+<!-- @dsCard group="Content" height=170 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>CodeBlock</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+    />
+    <style>
+      body {
+        padding: 16px;
+        font-size: var(--font-size-md);
+        line-height: var(--line-height-md);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        max-width: 560px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-sm);
+        color: var(--color-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <pre class="code-block">
+@prefix dcat: &lt;http://www.w3.org/ns/dcat#&gt; .
+@prefix dct:  &lt;http://purl.org/dc/terms/&gt; .
+
+&lt;https://fdp.example.org/dataset/rss-2024&gt; a dcat:Dataset ;
+    dct:title "Rotterdam Study cohort 2024"@en .</pre>
+  </body>
+</html>
