@@ -7,13 +7,16 @@ import {
   buildExecutableQuery,
   buildPreviewQuery,
   buildValueSuggestionQuery,
-  createEmptyFilterRow,
   mergeFilterFields,
   parseValueSuggestions,
 } from '@health-ri/search-builder';
+import { FilterRowsState } from '@health-ri/search-builder-ui';
 import { parsePropertyShapes } from '@health-ri/shacl-form';
 import { forkJoin, map, of, type Observable } from 'rxjs';
-import { resourceGraphIri, resourceIdsFromGraphBindings } from '../../resources/resource-graph.util';
+import {
+  resourceGraphIri,
+  resourceIdsFromGraphBindings,
+} from '../../resources/resource-graph.util';
 import type { ResourceSummary } from '../../resources/resource.model';
 import { ResourceService } from '../../resources/resource.service';
 import { SchemaService } from '../../schemas/schema.service';
@@ -42,11 +45,8 @@ export class SearchBuilderService {
   private readonly searchService = inject(SearchService);
 
   readonly selectedSchemaIds = signal<string[]>([]);
-  readonly rows = signal<FilterRow[]>([createEmptyFilterRow()]);
-  // Only what `search()` last submitted actually narrows `results` — matches this app's explicit-
-  // submit convention (`resource-list.ts`/`search-page.ts`'s own "no live/debounced search"
-  // rows), so typing into a filter's value doesn't re-run a SPARQL query per keystroke.
-  private readonly submittedRows = signal<FilterRow[]>([]);
+  private readonly filters = new FilterRowsState();
+  readonly rows = this.filters.rows;
 
   private readonly schemaShapes = rxResource({
     params: () => ({ schemaIds: this.selectedSchemaIds() }),
@@ -60,22 +60,24 @@ export class SearchBuilderService {
             summary: this.schemaService.get(schemaId),
             shacl: this.schemaService.getEffectiveShaclDocument(schemaId),
           }).pipe(
-            map(
-              ({ summary, shacl }): SchemaPropertyShapes => ({
-                schemaId,
-                schemaLabel: summary.label,
-                shapes: parsePropertyShapes(shacl, summary.target_classes),
-              }),
-            ),
+            map(({ summary, shacl }): SchemaPropertyShapes => ({
+              schemaId,
+              schemaLabel: summary.label,
+              shapes: parsePropertyShapes(shacl, summary.target_classes),
+            })),
           ),
         ),
       );
     },
   });
 
-  readonly schemaLabels = computed(() => (this.schemaShapes.value() ?? []).map((s) => s.schemaLabel));
+  readonly schemaLabels = computed(() =>
+    (this.schemaShapes.value() ?? []).map((s) => s.schemaLabel),
+  );
 
-  readonly fields = computed((): FilterField[] => mergeFilterFields(this.schemaShapes.value() ?? []));
+  readonly fields = computed((): FilterField[] =>
+    mergeFilterFields(this.schemaShapes.value() ?? []),
+  );
 
   readonly previewQuery = computed(() => {
     const labels = this.schemaLabels();
@@ -99,7 +101,7 @@ export class SearchBuilderService {
       const summaries = this.scopedResources.value();
       return summaries === undefined
         ? null
-        : { summaries, rows: this.submittedRows(), fields: this.fields() };
+        : { summaries, rows: this.filters.submittedRows(), fields: this.fields() };
     },
     stream: ({ params }): Observable<SearchResult> => {
       if (params === null) {
@@ -130,29 +132,25 @@ export class SearchBuilderService {
   }
 
   addRow(): void {
-    this.rows.update((rows) => [...rows, createEmptyFilterRow()]);
+    this.filters.addRow();
   }
 
   removeRow(id: string): void {
-    this.rows.update((rows) => {
-      const next = rows.filter((row) => row.id !== id);
-      return next.length > 0 ? next : [createEmptyFilterRow()];
-    });
+    this.filters.removeRow(id);
   }
 
   updateRow(id: string, patch: Partial<FilterRow>): void {
-    this.rows.update((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    this.filters.updateRow(id, patch);
   }
 
-  /** Narrows `results` to the current filter rows — the explicit action `previewQuery` only previews. */
+  /** Narrows `results` to the current filter rows - the explicit action `previewQuery` only previews. */
   search(): void {
-    this.submittedRows.set(this.rows());
+    this.filters.search();
   }
 
   /** Resets both the editable rows and whatever was last submitted, back to the unfiltered list. */
   clearFilters(): void {
-    this.rows.set([createEmptyFilterRow()]);
-    this.submittedRows.set([]);
+    this.filters.clear();
   }
 
   /**

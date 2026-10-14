@@ -80,7 +80,9 @@ describe('SearchBuilderService', () => {
   }
 
   /** Flushes the initial unscoped `/api/resources` fetch every `SearchBuilderService` starts with. */
-  async function flushInitialResourceList(resources: (typeof resourceFixture)[] = []): Promise<void> {
+  async function flushInitialResourceList(
+    resources: (typeof resourceFixture)[] = [],
+  ): Promise<void> {
     httpMock
       .expectOne((request) => request.url === resourcesUrl && !request.params.has('schema_ids'))
       .flush(resources);
@@ -103,7 +105,9 @@ describe('SearchBuilderService', () => {
     httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
     httpMock.expectOne(`${schemasUrl}/${schemaAId}/effective-shacl`).flush(titleShacl);
     httpMock
-      .expectOne((request) => request.url === resourcesUrl && request.params.get('schema_ids') === schemaAId)
+      .expectOne(
+        (request) => request.url === resourcesUrl && request.params.get('schema_ids') === schemaAId,
+      )
       .flush([]);
     await settle();
 
@@ -155,7 +159,10 @@ describe('SearchBuilderService', () => {
     httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
     httpMock.expectOne(`${schemasUrl}/${schemaAId}/effective-shacl`).flush(titleShacl);
     httpMock
-      .expectOne((candidate) => candidate.url === resourcesUrl && candidate.params.get('schema_ids') === schemaAId)
+      .expectOne(
+        (candidate) =>
+          candidate.url === resourcesUrl && candidate.params.get('schema_ids') === schemaAId,
+      )
       .flush([resourceFixture]);
     await settle();
 
@@ -177,7 +184,10 @@ describe('SearchBuilderService', () => {
     httpMock.expectOne(`${schemasUrl}/${schemaAId}`).flush(schemaSummary(schemaAId, 'Schema A'));
     httpMock.expectOne(`${schemasUrl}/${schemaAId}/effective-shacl`).flush(titleShacl);
     httpMock
-      .expectOne((candidate) => candidate.url === resourcesUrl && candidate.params.get('schema_ids') === schemaAId)
+      .expectOne(
+        (candidate) =>
+          candidate.url === resourcesUrl && candidate.params.get('schema_ids') === schemaAId,
+      )
       .flush([resourceFixture]);
     await settle();
 
@@ -190,13 +200,16 @@ describe('SearchBuilderService', () => {
     await settle();
 
     const request = httpMock.expectOne(
-      (candidate) => candidate.url === searchUrl && candidate.params.get('query')?.includes('report') === true,
+      (candidate) =>
+        candidate.url === searchUrl && candidate.params.get('query')?.includes('report') === true,
     );
     request.flush(
       JSON.stringify({
         head: { vars: ['g'] },
         results: {
-          bindings: [{ g: { type: 'uri', value: `urn:fair-data-point:resources:${resourceFixture.id}` } }],
+          bindings: [
+            { g: { type: 'uri', value: `urn:fair-data-point:resources:${resourceFixture.id}` } },
+          ],
         },
       }),
     );
@@ -218,10 +231,13 @@ describe('SearchBuilderService', () => {
     await flushInitialResourceList([resourceFixture]);
 
     let suggestions: string[] | undefined;
-    service.suggestValues('http://purl.org/dc/terms/title', 'ann').subscribe((values) => (suggestions = values));
+    service
+      .suggestValues('http://purl.org/dc/terms/title', 'ann')
+      .subscribe((values) => (suggestions = values));
 
     const request = httpMock.expectOne(
-      (candidate) => candidate.url === searchUrl && candidate.params.get('query')?.includes('ann') === true,
+      (candidate) =>
+        candidate.url === searchUrl && candidate.params.get('query')?.includes('ann') === true,
     );
     request.flush(
       JSON.stringify({

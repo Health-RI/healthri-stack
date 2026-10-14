@@ -82,6 +82,25 @@
         }
       }
     },
+    "/api/search/fields": {
+      "get": {
+        "summary": "`GET /api/search/fields` - what can be filtered on across the active sources.",
+        "description": "# Errors\n\nReturns an error if the list of sources can't be read. A source that doesn't answer is\nreported in the response, not an error.",
+        "operationId": "search_fields",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFieldsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources": {
       "get": {
         "summary": "# Errors",
@@ -325,6 +344,27 @@
           }
         }
       },
+      "FieldOrigin": {
+        "type": "object",
+        "description": "One source's declaration of a field.",
+        "required": [
+          "source_id",
+          "label",
+          "shape"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/PropertyShape"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "HealthStatus": {
         "type": "object",
         "description": "`GET /health`'s response shape.",
@@ -365,6 +405,99 @@
           },
           "sub": {
             "type": "string"
+          }
+        }
+      },
+      "PropertyShape": {
+        "type": "object",
+        "description": "One `sh:property` block, reduced to what a filter needs.",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "datatype": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "in": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The values `sh:in` allows, if it is present."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "node_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `sh:nodeKind` local name, e.g. `IRI` or `Literal`."
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchField": {
+        "type": "object",
+        "description": "One property a search can filter on, merged across the sources that declare it.",
+        "required": [
+          "path",
+          "representative_shape",
+          "origins",
+          "has_datatype_conflict"
+        ],
+        "properties": {
+          "has_datatype_conflict": {
+            "type": "boolean",
+            "description": "Whether the declarations disagree on datatype, node kind or allowed values."
+          },
+          "origins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldOrigin"
+            },
+            "description": "Every source's declaration, so a UI can say who defines the field and how."
+          },
+          "path": {
+            "type": "string"
+          },
+          "representative_shape": {
+            "$ref": "#/components/schemas/PropertyShape",
+            "description": "What to derive a widget and operators from: the shared shape when every declaration\nagrees, plain text when they don't."
+          }
+        }
+      },
+      "SearchFieldsResponse": {
+        "type": "object",
+        "description": "`GET /api/search/fields`'s response: the merged fields, plus how each source fared (a source\nthat didn't answer says nothing about what it holds, so its fields are simply missing).",
+        "required": [
+          "fields",
+          "sources"
+        ],
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchField"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceReport"
+            }
           }
         }
       },
@@ -435,7 +568,7 @@
       },
       "SourceReport": {
         "type": "object",
-        "description": "How one connected source fared in a search.",
+        "description": "How one connected source fared in a search, as reported to the caller.",
         "required": [
           "id",
           "label",

@@ -111,9 +111,7 @@ export class ResourceEditor {
     if (shacl === undefined || shacl === null || targetClasses === undefined) {
       return [];
     }
-    return targetClasses.filter(
-      (candidate) => parsePropertyShapes(shacl, [candidate]).length > 0,
-    );
+    return targetClasses.filter((candidate) => parsePropertyShapes(shacl, [candidate]).length > 0);
   });
 
   /**
@@ -434,4 +432,3 @@ export class ResourceEditor {
     }
   }
 }
-

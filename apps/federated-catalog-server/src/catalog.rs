@@ -30,7 +30,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::federation::{FederationContext, SourceOutcome, SourceStatus};
+use crate::federation::{FederationContext, SourceOutcome, SourceReport};
 use crate::sources::FdpSource;
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -85,14 +85,6 @@ pub struct DatasetSummary {
     description: Option<String>,
     /// Every source this dataset was found at, sorted.
     sources: Vec<String>,
-}
-
-/// How one connected source fared in a search.
-#[derive(Debug, Clone, Serialize, ToSchema)]
-pub struct SourceReport {
-    id: Uuid,
-    label: String,
-    status: SourceStatus,
 }
 
 /// `GET /api/search`'s response: the merged results, plus per-source status so an unreachable
@@ -152,15 +144,7 @@ async fn federated_catalog_turtle(
         )
         .await;
 
-    let mut sources: Vec<SourceReport> = per_source_bodies
-        .iter()
-        .map(|(source, outcome)| SourceReport {
-            id: source.id,
-            label: source.label.clone(),
-            status: outcome.status(),
-        })
-        .collect();
-    sources.sort_by(|a, b| a.label.cmp(&b.label).then(a.id.cmp(&b.id)));
+    let sources = SourceReport::sorted(&per_source_bodies);
 
     let documents: Vec<String> = per_source_bodies
         .into_iter()

@@ -12,7 +12,10 @@ const PREFIXES = `
 describe('SchemaShapeDiagram', () => {
   it('shows a message instead of an empty diagram when there is no sh:NodeShape', () => {
     const fixture = TestBed.createComponent(SchemaShapeDiagram);
-    fixture.componentRef.setInput('shaclTurtle', `${PREFIXES} <urn:test:x> dct:title "not a shape" .`);
+    fixture.componentRef.setInput(
+      'shaclTurtle',
+      `${PREFIXES} <urn:test:x> dct:title "not a shape" .`,
+    );
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain(
@@ -36,9 +39,9 @@ describe('SchemaShapeDiagram', () => {
 
     const boxes = fixture.nativeElement.querySelectorAll('.schema-shape-diagram__box');
     expect(boxes.length).toBe(1);
-    expect(fixture.nativeElement.querySelector('.schema-shape-diagram__title').textContent.trim()).toBe(
-      'Dataset',
-    );
+    expect(
+      fixture.nativeElement.querySelector('.schema-shape-diagram__title').textContent.trim(),
+    ).toBe('Dataset');
     expect(
       fixture.nativeElement.querySelector('.schema-shape-diagram__property').textContent.trim(),
     ).toBe('title: XMLSchema#string [1..1]');

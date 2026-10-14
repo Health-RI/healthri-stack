@@ -1,38 +1,36 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { FilterField, FilterRow as FilterRowModel } from '@health-ri/search-builder';
 import { FilterOperator, OPERATOR_LABELS, OPERATORS_BY_WIDGET } from '@health-ri/search-builder';
 import { deriveWidget, type WidgetKind } from '@health-ri/shacl-form';
 import { Button, Dropdown, Select, TextField } from '@health-ri/ui';
 import { Subject, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
-import { SearchBuilderService } from '../search-builder.service';
+import type { ValueSuggester } from '../value-suggester';
 
 const SUGGESTION_DEBOUNCE_MS = 300;
 const SUGGESTIBLE_WIDGETS: ReadonlySet<WidgetKind> = new Set(['text', 'textarea', 'uri']);
 
 /**
- * One field/operator/value row, presentational: all state lives in `SearchBuilderService`
- * (injected directly, not threaded through further `@Input`s — see that service's doc comment),
- * this component only renders the current `row()` and emits the patches a user's interaction
- * implies via `changed`/`removed`. Value-suggestion *fetching* is this component's job (deciding
- * when/what to ask `SearchBuilderService.suggestValues` for, and debouncing it) — rendering the
- * suggestion list itself is `@health-ri/ui`'s `Dropdown` component's job, a generic, reusable
- * piece shared with anything else that needs an explicitly-styled autocomplete popup.
+ * One field/operator/value row, presentational: it renders the current `row()` and emits the
+ * patches a user's interaction implies via `changed`/`removed`; the owner keeps the state.
+ * Value-suggestion *fetching* is this component's job (deciding when/what to ask `suggest` for,
+ * and debouncing it) - where the suggestions come from is the owner's, passed in as `suggest`.
+ * Rendering the suggestion list is `@health-ri/ui`'s `Dropdown`, a generic, reusable piece.
  */
 @Component({
-  selector: 'fdp-filter-row',
+  selector: 'sb-filter-row-editor',
   imports: [Button, Select, TextField, Dropdown],
-  templateUrl: './filter-row.html',
-  styleUrl: './filter-row.scss',
+  templateUrl: './filter-row-editor.html',
+  styleUrl: './filter-row-editor.scss',
 })
-export class FilterRow {
+export class FilterRowEditor {
   readonly row = input.required<FilterRowModel>();
-  readonly fields = input.required<FilterField[]>();
+  readonly fields = input.required<readonly FilterField[]>();
+  /** Looks up real existing values for a field, to offer as suggestions. */
+  readonly suggest = input.required<ValueSuggester>();
 
   readonly changed = output<Partial<FilterRowModel>>();
   readonly removed = output();
-
-  private readonly searchBuilderService = inject(SearchBuilderService);
 
   protected readonly FilterOperator = FilterOperator;
   protected readonly operatorLabels = OPERATOR_LABELS;
@@ -66,9 +64,7 @@ export class FilterRow {
       distinctUntilChanged(),
       switchMap((prefix) => {
         const field = this.selectedField();
-        return field === null
-          ? of([])
-          : this.searchBuilderService.suggestValues(field.path, prefix);
+        return field === null ? of([]) : this.suggest()(field.path, prefix);
       }),
     ),
     { initialValue: [] as string[] },

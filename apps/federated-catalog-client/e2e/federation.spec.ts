@@ -8,6 +8,7 @@ import {
   registerSource,
   removeSource,
   search,
+  searchFields,
   type Node,
   type Source,
 } from './support/federation-api';
@@ -114,4 +115,21 @@ test('searches a newly registered source right away, not after the cache expires
   const after = await search(request, parentCatalog, text);
 
   expect(after.sources.find(({ label }) => label === 'E2E beta direct')?.status).toBe('answered');
+});
+
+test('offers one merged field for the schemas of an FDP and of the FDPs behind a nested catalog', async ({
+  request,
+}) => {
+  const { fields, sources } = await searchFields(request, parentCatalog);
+
+  // Every fixture schema declares the same dct:title property the same way: one field, not one
+  // per schema and source, however many runs' schemas the FDPs hold.
+  const title = fields.filter((field) => field.path === 'http://purl.org/dc/terms/title');
+  expect(title).toHaveLength(1);
+  expect(title[0].has_datatype_conflict).toBe(false);
+  expect(title[0].representative_shape.name).toBe('Title');
+  expect(title[0].origins.map((origin) => origin.label)).toEqual(
+    expect.arrayContaining(['E2E alpha', 'E2E nested']),
+  );
+  expect(sources.find(({ label }) => label === 'E2E alpha')?.status).toBe('answered');
 });

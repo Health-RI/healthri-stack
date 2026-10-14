@@ -14,26 +14,16 @@
     </select>
   </label>
 
-  <form #builderForm (submit)="$event.preventDefault()">
-    @for (row of service.rows(); track row.id) {
-      <fdp-filter-row
-        [row]="row"
-        [fields]="service.fields()"
-        (changed)="service.updateRow(row.id, $event)"
-        (removed)="service.removeRow(row.id)"
-      />
-    }
-
-    <p class="search-builder__actions">
-      <button uiButton variant="outline" type="button" (click)="service.addRow()">
-        + Add filter
-      </button>
-      <button uiButton type="button" (click)="search()">Search</button>
-      <button uiButton variant="outline" type="button" (click)="service.clearFilters()">
-        Clear
-      </button>
-    </p>
-  </form>
+  <sb-filter-rows-editor
+    [rows]="service.rows()"
+    [fields]="service.fields()"
+    [suggest]="suggestValues"
+    (rowChanged)="service.updateRow($event.id, $event.patch)"
+    (rowRemoved)="service.removeRow($event)"
+    (rowAdded)="service.addRow()"
+    (searched)="service.search()"
+    (cleared)="service.clearFilters()"
+  />
 }
 
 @if (service.results.error()) {

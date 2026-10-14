@@ -31,4 +31,3 @@ export function isSchemaValidationResults(value: unknown): value is SchemaValida
     )
   );
 }
-

@@ -71,6 +71,8 @@ CSS-custom-property theme + a few reusable UI primitives both client apps use â€
 `angular-keycloak-app` skill's "Shared styling" section for how an app wires itself up to it). Its claude.ai
 design-system artifact is generated from the theme by `pnpm nx run health-ri-theme:design-system`
 (deterministic; see that package's README for the docs folder and the publish step).
+`packages/search-builder` (framework-agnostic filter rows and SPARQL generation) has an Angular
+counterpart, `packages/search-builder-ui`, for the filter-row components both clients share.
 
 Shared TS/JS libraries live under `packages/*` (per `pnpm-workspace.yaml`'s `packages: ['packages/*']`
 glob). A library with actual TypeScript/runtime logic is scaffolded with `pnpm nx g @nx/js:library

@@ -64,7 +64,8 @@ export class SearchPage {
 
   /** Copies the builder's generated SPARQL into the Advanced tab, preferring the query it last actually ran. */
   protected copyFromBuilder(): void {
-    const query = this.searchBuilderService.lastExecutedQuery() ?? this.searchBuilderService.previewQuery();
+    const query =
+      this.searchBuilderService.lastExecutedQuery() ?? this.searchBuilderService.previewQuery();
     this.queryText.set(query);
   }
 }

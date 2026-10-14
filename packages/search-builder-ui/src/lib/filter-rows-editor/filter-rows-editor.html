@@ -1,0 +1,17 @@
+<form #rowsForm (submit)="$event.preventDefault()">
+  @for (row of rows(); track row.id) {
+    <sb-filter-row-editor
+      [row]="row"
+      [fields]="fields()"
+      [suggest]="suggest()"
+      (changed)="rowChanged.emit({ id: row.id, patch: $event })"
+      (removed)="rowRemoved.emit(row.id)"
+    />
+  }
+
+  <p class="filter-rows-editor__actions">
+    <button uiButton variant="outline" type="button" (click)="rowAdded.emit()">+ Add filter</button>
+    <button uiButton type="button" (click)="search()">Search</button>
+    <button uiButton variant="outline" type="button" (click)="cleared.emit()">Clear</button>
+  </p>
+</form>

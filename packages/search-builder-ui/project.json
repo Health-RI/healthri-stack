@@ -1,0 +1,35 @@
+{
+  "name": "search-builder-ui",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/search-builder-ui/src",
+  "prefix": "sb",
+  "projectType": "library",
+  "tags": [],
+  "targets": {
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "packages/search-builder-ui/jest.config.cts",
+        "tsConfig": "packages/search-builder-ui/tsconfig.spec.json"
+      }
+    },
+    "stylelint": {},
+    "lint": {
+      "dependsOn": ["ui-imports"]
+    },
+    "ui-imports": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/src/**/*.html",
+        "{projectRoot}/src/**/*.ts",
+        "{workspaceRoot}/packages/ui/src/**/*.ts",
+        "{workspaceRoot}/scripts/check-ui-imports.mjs"
+      ],
+      "options": {
+        "command": "node scripts/check-ui-imports.mjs packages/search-builder-ui/src/lib"
+      }
+    }
+  }
+}

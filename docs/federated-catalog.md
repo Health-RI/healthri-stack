@@ -76,7 +76,7 @@ One PR each, in this order:
    (done).
 5. Search fields across FDPs: fetch and merge every FDP's schemas (`mergeFilterFields` already
    handles conflicts), and move the search-builder components out of `fair-data-point-client`
-   into a shared library.
+   into a shared library (done).
 6. Structured search, with the DCAT-specific code and `crates/dcat` removed.
 7. The catalog UI: the search page, results filterable by source, and the per-source status.
 
@@ -135,6 +135,40 @@ The client's first real page is `/sources`, for the `admin` role (checked in the
 source's kind and last health result, and add, edit, check, check-all and delete (with a
 confirmation step, not `window.confirm`). Anyone else sees a notice and the page asks the server
 for nothing.
+
+### Step 5 as built
+
+**Fields come from the sources' own schemas, over the public SPARQL endpoint.** Nothing is added
+to an FDP for this (the "nothing is added to the FDP" decision above). `GET /api/search/fields`
+sends each active source one `CONSTRUCT` for its `sh:NodeShape`s, their property shapes and the
+`sh:in` list cells (resources and their data are not selected, only shapes), and returns the
+merged fields plus the same per-source status as a search. A source that answers with no shapes
+is `answered` but adds no fields; one whose answer isn't Turtle is reported `failed`. Results are
+cached per set of active sources.
+
+**The server reads and merges the shapes, once.** `fields.rs` reads each `sh:property` block that
+has an IRI as its `sh:path` (path, name, datatype, node kind, `sh:in` values; sub-shapes, grouping
+and composition are ignored, as in the client's form code), then merges by path. Where every
+source agrees on datatype, node kind and allowed values, the field behaves like that shared shape;
+where they don't, it still appears, as plain text, flagged `has_datatype_conflict`, with every
+source's own declaration kept in `origins`. The result is sorted, so it doesn't depend on which
+source answered first. A remote source can't stall the node: `sh:in` lists are capped and loops
+are cut. This is on the server because step 6's structured search has to validate and compile a
+filter against the same fields; merging in the client would have meant two implementations of the
+conflict rule that could drift apart.
+
+The client only renders the result. `SearchFieldsService` (`federated-catalog-client`) maps the
+response to the `FilterField`s `@health-ri/search-builder`'s UI works with; the library's own
+widget and operator choice stays presentation. A nested catalog answers for the FDPs behind it as
+one source, so the origin of such a field is the nested catalog, not each FDP. Nothing renders the
+fields yet: that is the search page in step 7.
+
+**One shared UI library.** `packages/search-builder-ui` (`@health-ri/search-builder-ui`, prefix
+`sb`) holds the Angular half of the search builder, next to the framework-agnostic
+`@health-ri/search-builder`: `FilterRowsState` (the rows), `FilterRowsEditor` (rows plus
+add/search/clear) and `FilterRowEditor` (one row). It knows no server; the app passes a
+`ValueSuggester` for where existing values come from. `fair-data-point-client` now uses it, with
+its filter-row component, spec and rows logic moved over.
 
 Later, optionally: showing results as they arrive rather than after every source answers, and
 ontology/SNOMED search through a terminology service.

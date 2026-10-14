@@ -47,6 +47,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/search/fields` - what can be filtered on across the active sources.
+         * @description # Errors
+         *
+         *     Returns an error if the list of sources can't be read. A source that doesn't answer is
+         *     reported in the response, not an error.
+         */
+        get: operations["search_fields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources": {
         parameters: {
             query?: never;
@@ -194,6 +217,13 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @description One source's declaration of a field. */
+        FieldOrigin: {
+            label: string;
+            shape: components["schemas"]["PropertyShape"];
+            /** Format: uuid */
+            source_id: string;
+        };
         /** @description `GET /health`'s response shape. */
         HealthStatus: {
             status: components["schemas"]["Status"];
@@ -204,6 +234,37 @@ export interface components {
             preferred_username?: string | null;
             roles: string[];
             sub: string;
+        };
+        /** @description One `sh:property` block, reduced to what a filter needs. */
+        PropertyShape: {
+            datatype?: string | null;
+            /** @description The values `sh:in` allows, if it is present. */
+            in?: string[] | null;
+            name?: string | null;
+            /** @description The `sh:nodeKind` local name, e.g. `IRI` or `Literal`. */
+            node_kind?: string | null;
+            path: string;
+        };
+        /** @description One property a search can filter on, merged across the sources that declare it. */
+        SearchField: {
+            /** @description Whether the declarations disagree on datatype, node kind or allowed values. */
+            has_datatype_conflict: boolean;
+            /** @description Every source's declaration, so a UI can say who defines the field and how. */
+            origins: components["schemas"]["FieldOrigin"][];
+            path: string;
+            /**
+             * @description What to derive a widget and operators from: the shared shape when every declaration
+             *     agrees, plain text when they don't.
+             */
+            representative_shape: components["schemas"]["PropertyShape"];
+        };
+        /**
+         * @description `GET /api/search/fields`'s response: the merged fields, plus how each source fared (a source
+         *     that didn't answer says nothing about what it holds, so its fields are simply missing).
+         */
+        SearchFieldsResponse: {
+            fields: components["schemas"]["SearchField"][];
+            sources: components["schemas"]["SourceReport"][];
         };
         /**
          * @description `GET /api/search`'s response: the merged results, plus per-source status so an unreachable
@@ -230,7 +291,7 @@ export interface components {
             label: string;
             sparql_endpoint_url: string;
         };
-        /** @description How one connected source fared in a search. */
+        /** @description How one connected source fared in a search, as reported to the caller. */
         SourceReport: {
             /** Format: uuid */
             id: string;
@@ -294,6 +355,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+        };
+    };
+    search_fields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchFieldsResponse"];
                 };
             };
         };

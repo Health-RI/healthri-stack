@@ -79,15 +79,12 @@ describe('SearchBuilder', () => {
     await settle();
     fixture.detectChanges();
 
-    httpMock
-      .expectOne(`${schemasUrl}/${schemaFixture.id}`)
-      .flush(schemaFixture);
-    httpMock
-      .expectOne(`${schemasUrl}/${schemaFixture.id}/effective-shacl`)
-      .flush('');
+    httpMock.expectOne(`${schemasUrl}/${schemaFixture.id}`).flush(schemaFixture);
+    httpMock.expectOne(`${schemasUrl}/${schemaFixture.id}/effective-shacl`).flush('');
     httpMock
       .expectOne(
-        (request) => request.url === resourcesUrl && request.params.get('schema_ids') === schemaFixture.id,
+        (request) =>
+          request.url === resourcesUrl && request.params.get('schema_ids') === schemaFixture.id,
       )
       .flush([resourceFixture]);
     await settle();
@@ -107,7 +104,9 @@ describe('SearchBuilder', () => {
     await settle();
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Unable to run this search.');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Unable to run this search.',
+    );
   });
 
   it('adds and removes filter rows', async () => {
@@ -124,6 +123,6 @@ describe('SearchBuilder', () => {
     addButton.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelectorAll('fdp-filter-row').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('sb-filter-row-editor').length).toBe(2);
   });
 });

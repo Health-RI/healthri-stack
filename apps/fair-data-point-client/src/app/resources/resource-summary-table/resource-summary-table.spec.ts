@@ -39,7 +39,12 @@ describe('ResourceSummaryTable', () => {
   it('uses a custom resourceLink function when given one', () => {
     const fixture = TestBed.createComponent(ResourceSummaryTable);
     fixture.componentRef.setInput('resources', [resourceFixture()]);
-    fixture.componentRef.setInput('resourceLink', (id: string) => ['/schemas', schemaId, 'resources', id]);
+    fixture.componentRef.setInput('resourceLink', (id: string) => [
+      '/schemas',
+      schemaId,
+      'resources',
+      id,
+    ]);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
