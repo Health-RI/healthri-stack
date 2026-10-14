@@ -71,7 +71,7 @@ One PR each, in this order:
 2. Per-source status in search responses (done) (answered, timed out, failed, skipped as a loop),
    concurrency and per-source result limits, and merging duplicates by IRI.
 3. E2E setup with several FDPs and a nested federated catalog, so every later step ships with
-   e2e coverage.
+   e2e coverage (done).
 4. Managing connected sources: an admin page, health checks, and the FDP-or-catalog source kind.
 5. Search fields across FDPs: fetch and merge every FDP's schemas (`mergeFilterFields` already
    handles conflicts), and move the search-builder components out of `fair-data-point-client`
@@ -90,6 +90,25 @@ response counts as `failed`) and `FEDERATION_MAX_RESULTS_PER_SOURCE` (default an
 `limit` parameter). The raw `/api/search/sparql` proxy returns SPARQL results and so has nowhere
 to put per-source status; it is restricted or removed in step 6. Statuses of FDPs behind a nested
 catalog arrive with the source kinds in step 4.
+
+### Step 3 as built
+
+**SPARQL endpoints are public.** A catalog queries its sources on its own behalf and has no user
+token to forward (a user's token is audience-scoped to the catalog, by design), so
+`/api/search/sparql` is served without authentication on both `fair-data-point-server` and
+`federated-catalog-server`, via a `public_router()` kept apart from `protected_router()` so the
+Keycloak middleware never wraps it. For an FDP that exposes exactly what it publishes: only
+published resources are indexed in the triple store. For a catalog it is the fan-out proxy, bounded
+by the hop limit, the concurrency and response-size limits, and the cache. Everything else,
+including all writes and `/api/search` itself, stays authenticated.
+
+**E2E topology.** `federated-catalog-client`'s Playwright config starts, besides the app's own
+catalog (the "parent", :8082), two extra FDPs (alpha :8091, beta :8092, own databases and
+triple-store directories) and a nested catalog (:8093, own database). The parent's sources are
+alpha and the nested catalog; the nested catalog's are alpha and beta. So alpha's datasets reach
+the parent along two paths (and are merged), and beta's only through the nested catalog.
+`e2e/federation.spec.ts` arranges its fixtures through the real APIs and removes the sources it
+registered afterwards.
 
 Later, optionally: showing results as they arrive rather than after every source answers, and
 ontology/SNOMED search through a terminology service.

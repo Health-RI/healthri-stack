@@ -3,7 +3,7 @@ use std::{env, net::SocketAddr, time::Duration};
 use anyhow::Context;
 use axum::middleware;
 use federated_catalog_server::federation::{FederationEngine, FederationLimits};
-use federated_catalog_server::{AppState, health_router, protected_router};
+use federated_catalog_server::{AppState, health_router, protected_router, public_router};
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
 use moka::future::Cache;
 use sqlx::postgres::PgPoolOptions;
@@ -81,11 +81,13 @@ async fn main() -> anyhow::Result<()> {
         federation_max_results_per_source,
     };
 
-    let protected =
-        protected_router().route_layer(middleware::from_fn_with_state(keycloak, auth_middleware));
+    // The auth layer is applied to the protected routes alone, before the public ones are merged in.
+    let api = protected_router()
+        .route_layer(middleware::from_fn_with_state(keycloak, auth_middleware))
+        .merge(public_router());
 
     let (router, _openapi) = health_router()
-        .nest("/api", protected)
+        .nest("/api", api)
         .with_state(state)
         .split_for_parts();
 

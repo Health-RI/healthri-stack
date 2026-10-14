@@ -3,3 +3,11 @@ CREATE DATABASE fair_data_point OWNER fdp;
 
 CREATE USER federated_catalog WITH PASSWORD 'federated_catalog';
 CREATE DATABASE federated_catalog OWNER federated_catalog;
+
+-- Extra instances for federated-catalog-client's e2e suite: two more FAIR Data Points and a
+-- nested federated catalog, each needing a database of its own (see that suite's
+-- playwright.config.mts). Postgres only runs this directory on a fresh volume, so an existing
+-- local volume needs `docker compose down -v` once to pick these up.
+CREATE DATABASE fdp_e2e_alpha OWNER fdp;
+CREATE DATABASE fdp_e2e_beta OWNER fdp;
+CREATE DATABASE federated_catalog_e2e_nested OWNER federated_catalog;

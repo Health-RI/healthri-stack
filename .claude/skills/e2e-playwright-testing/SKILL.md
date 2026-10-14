@@ -48,6 +48,16 @@ CLAUDE.md's "no hardcoded defaults" rule; this is the test harness's own config,
 same role `.env.example` plays for a human) and the Angular dev server, both with
 `reuseExistingServer: true` so it's fast to iterate if you already have them running manually.
 
+**Multi-instance topologies.** `federated-catalog-client` tests federation, which needs several
+servers at once. Its `playwright.config.mts` starts the same Rust binaries several times with
+different env (`PORT`, `DATABASE_URL`, `PUBLIC_BASE_URL`, and `TRIPLE_STORE_DIR` for FDPs) and
+documents the topology in a comment at the top. Each extra instance needs its own database, added to
+`tools/docker/postgres-init/01-create-databases.sql`; Postgres only runs that on a fresh volume, so
+an existing local one needs `docker compose down -v` once. `e2e/support/federation-api.ts` has the
+fixture helpers (publish a dataset on an FDP, register or remove a source, run a search). Specs
+remove the sources they register in `afterAll`, so a dev catalog isn't left pointing at e2e-only
+instances.
+
 ## Auth: log in once, reuse the session
 
 `e2e/auth.setup.ts` drives the _real_ Keycloak login redirect once (`#username`/`#password`/
