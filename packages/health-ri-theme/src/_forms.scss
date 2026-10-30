@@ -113,3 +113,11 @@
   padding: 0;
   border: 0;
 }
+
+// A form laid out as one column of questions with even spacing between them; a page or step that
+// is just a list of fields needs nothing more than this class.
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
