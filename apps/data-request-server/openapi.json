@@ -546,6 +546,105 @@
         }
       }
     },
+    "/api/requests/{id}/comments": {
+      "get": {
+        "operationId": "list_comments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Comment"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "add_comment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewComment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/requests/{id}/confirmation": {
       "put": {
         "operationId": "save_confirmation_section",
@@ -1089,6 +1188,37 @@
           "dmp"
         ]
       },
+      "Comment": {
+        "type": "object",
+        "description": "One message on a request.",
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who wrote it, by the name they signed in with."
+          },
+          "created_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When Dataverse stored it, as an RFC 3339 timestamp."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "ConfirmationSection": {
         "type": "object",
         "description": "Step 4: scientific quality, terms, and confirmation.",
@@ -1228,6 +1358,19 @@
             "type": "string"
           }
         }
+      },
+      "NewComment": {
+        "type": "object",
+        "description": "`POST /api/requests/{id}/comments`'s body.",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "ProjectSection": {
         "type": "object",

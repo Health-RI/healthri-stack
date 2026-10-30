@@ -23,6 +23,7 @@ use serde_json::{Map, Value};
 use uuid::Uuid;
 
 use crate::attachment::{AttachmentInfo, AttachmentKind};
+use crate::comment::Comment;
 use crate::request::{Case, ContactId, DatasetRef, Request, RequestStatus, SectionUpdate};
 use crate::sections::{
     ApprovalsSection, ConfirmationSection, DataKind, ProjectSection, Purpose, RequesterKind,
@@ -30,6 +31,24 @@ use crate::sections::{
 };
 
 pub const CASES: &str = "incidents";
+
+// The conversation on a case: Dataverse portal comments (`adx_portalcomment`, an activity).
+//
+// UNCONFIRMED, all of it: the export names the relationship (`incident_adx_portalcomments`) but not
+// the columns. These are the standard ones for an activity: the text in `description`, the
+// author's name in `subject`, the case in `regardingobjectid` (written under the name that
+// carries the target table, read back as `_regardingobjectid_value`) and a direction code. Confirm
+// each against the schema metadata before this writes to a real environment.
+pub const COMMENTS: &str = "adx_portalcomments";
+pub const COMMENT_ID: &str = "adx_portalcommentid";
+pub const COMMENT_TEXT: &str = "description";
+pub const COMMENT_AUTHOR: &str = "subject";
+pub const COMMENT_REGARDING_BIND: &str = "regardingobjectid_incident_adx_portalcomment";
+pub const COMMENT_REGARDING: &str = "_regardingobjectid_value";
+/// Which way a comment travels: from a portal user towards Health-RI staff is "incoming".
+pub const COMMENT_DIRECTION: &str = "adx_portalcommentdirectioncode";
+pub const COMMENT_DIRECTION_INCOMING: i64 = 1;
+pub const COMMENT_COLUMNS: &[&str] = &[COMMENT_ID, COMMENT_TEXT, COMMENT_AUTHOR, CREATED_ON];
 pub const CONTACTS: &str = "contacts";
 
 pub const CASE_ID: &str = "incidentid";
@@ -347,6 +366,18 @@ pub fn dataset_columns(dataset: &DatasetRef) -> Map<String, Value> {
         ),
         (DATASET_TITLE.to_owned(), text(dataset.title.as_ref())),
     ])
+}
+
+/// Reads a stored comment, or `None` for one with no id or no text.
+#[must_use]
+pub fn read_comment(record: &Value) -> Option<Comment> {
+    let record = record.as_object()?;
+    Some(Comment {
+        id: read_uuid(record, COMMENT_ID)?,
+        author: read_text(record, COMMENT_AUTHOR),
+        text: read_text(record, COMMENT_TEXT)?,
+        created_on: read_text(record, CREATED_ON),
+    })
 }
 
 #[derive(Debug, thiserror::Error)]

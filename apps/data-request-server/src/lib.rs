@@ -11,6 +11,8 @@ pub mod access;
 pub mod attachment;
 pub mod attachments;
 pub mod catalog;
+pub mod comment;
+pub mod comments;
 pub mod dataset;
 pub mod datasets;
 pub mod error;
@@ -90,6 +92,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(requests::save_spe))
         .routes(routes!(requests::save_confirmation))
         .routes(routes!(requests::submit))
+        .routes(routes!(comments::list, comments::add))
         .routes(routes!(
             attachments::upload,
             attachments::download,

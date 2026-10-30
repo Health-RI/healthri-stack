@@ -18,6 +18,7 @@ use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
 use crate::attachment::AttachmentKind;
+use crate::comment::Comment;
 use crate::request::{Case, ContactId, DatasetRef, SectionUpdate};
 use crate::schema::{self, ReadError};
 
@@ -93,6 +94,17 @@ pub trait CaseStore: Debug + Send + Sync {
 
     /// Removes an attachment.
     fn detach(&self, id: Uuid, kind: AttachmentKind) -> BoxFuture<'_, Result<(), StoreError>>;
+
+    /// The comments on a request, oldest first.
+    fn comments(&self, id: Uuid) -> BoxFuture<'_, Result<Vec<Comment>, StoreError>>;
+
+    /// Adds a comment, written by `author`.
+    fn comment<'a>(
+        &'a self,
+        id: Uuid,
+        author: &'a str,
+        text: &'a str,
+    ) -> BoxFuture<'a, Result<Comment, StoreError>>;
 
     /// An attachment's content, or `None` if there is none of that kind.
     fn download(
@@ -225,6 +237,41 @@ impl CaseStore for DataverseCaseStore {
                 .client
                 .delete_file(schema::CASES, id, schema::attachment_column(kind))
                 .await?)
+        })
+    }
+
+    fn comments(&self, id: Uuid) -> BoxFuture<'_, Result<Vec<Comment>, StoreError>> {
+        Box::pin(async move {
+            let records: Vec<Value> = self
+                .client
+                .list(
+                    schema::COMMENTS,
+                    &Query::new()
+                        .select(schema::COMMENT_COLUMNS)
+                        .filter(Filter::eq_guid(schema::COMMENT_REGARDING, id))
+                        .order_by(schema::CREATED_ON, Direction::Ascending),
+                )
+                .await?;
+            Ok(records.iter().filter_map(schema::read_comment).collect())
+        })
+    }
+
+    fn comment<'a>(
+        &'a self,
+        id: Uuid,
+        author: &'a str,
+        text: &'a str,
+    ) -> BoxFuture<'a, Result<Comment, StoreError>> {
+        Box::pin(async move {
+            let (key, target) = lookup(schema::COMMENT_REGARDING_BIND, schema::CASES, id);
+            let body = json!({
+                schema::COMMENT_TEXT: text,
+                schema::COMMENT_AUTHOR: author,
+                schema::COMMENT_DIRECTION: schema::COMMENT_DIRECTION_INCOMING,
+                key: target,
+            });
+            let created: Value = self.client.create(schema::COMMENTS, &body).await?;
+            schema::read_comment(&created).ok_or(StoreError::Unreadable(ReadError::MissingId))
         })
     }
 

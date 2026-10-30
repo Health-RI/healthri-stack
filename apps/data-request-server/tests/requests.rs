@@ -902,3 +902,105 @@ mod attachments {
         );
     }
 }
+
+mod comments {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_requester_and_their_provider_talk_on_a_request_oldest_first() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        h.assign(&id, "provider").await;
+        let path = format!("/requests/{id}/comments");
+
+        let (status, first) = h
+            .post(
+                &path,
+                "provider",
+                Some(json!({ "text": "Please add the DMP." })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED, "{first}");
+        assert_eq!(first["author"], "provider");
+        h.post(&path, "alice", Some(json!({ "text": "Added." })))
+            .await;
+
+        for user in ["alice", "provider"] {
+            let (status, thread) = h.get(&path, user).await;
+            assert_eq!(status, StatusCode::OK);
+            let texts: Vec<_> = thread
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| c["text"].as_str().unwrap())
+                .collect();
+            assert_eq!(texts, ["Please add the DMP.", "Added."], "as {user}");
+            assert!(thread[0]["created_on"].is_string());
+        }
+    }
+
+    #[tokio::test]
+    async fn a_conversation_belongs_to_its_request() {
+        let h = start().await;
+        let one = h.draft("alice").await;
+        let two = h.draft("alice").await;
+        h.post(
+            &format!("/requests/{one}/comments"),
+            "alice",
+            Some(json!({ "text": "About one" })),
+        )
+        .await;
+
+        let (_, thread) = h.get(&format!("/requests/{two}/comments"), "alice").await;
+        assert!(thread.as_array().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn anyone_else_cannot_read_or_write_the_conversation() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        let path = format!("/requests/{id}/comments");
+        h.post(&path, "alice", Some(json!({ "text": "Private" })))
+            .await;
+
+        let (status, _) = h.get(&path, "bob").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _) = h.post(&path, "bob", Some(json!({ "text": "Hi" }))).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (_, thread) = h.get(&path, "alice").await;
+        assert_eq!(thread.as_array().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_empty_comment_is_refused() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        let (status, body) = h
+            .post(
+                &format!("/requests/{id}/comments"),
+                "alice",
+                Some(json!({ "text": "   " })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(body["problems"][0]["field"], "comment.text");
+    }
+
+    #[tokio::test]
+    async fn the_conversation_stays_open_after_the_request_is_submitted() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        h.fill(&id, "alice").await;
+        h.post(&format!("/requests/{id}/submit"), "alice", None)
+            .await;
+
+        let (status, _) = h
+            .post(
+                &format!("/requests/{id}/comments"),
+                "alice",
+                Some(json!({ "text": "Any news?" })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED);
+    }
+}
