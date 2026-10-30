@@ -224,6 +224,106 @@ describe('RequestEditor', () => {
     expect(root(fixture).querySelector('dr-requestor-step')).not.toBeNull();
   });
 
+  describe('documents', () => {
+    async function onApprovals(request: Request = aRequest()) {
+      const fixture = await open(request);
+      (root(fixture).querySelectorAll('.ui-stepper__step')[2] as HTMLButtonElement).click();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    const pdf = () => new File([new Uint8Array(10)], 'plan.pdf', { type: 'application/pdf' });
+
+    function choose(fixture: ComponentFixture<RequestEditor>, file: File) {
+      const input = root(fixture).querySelector('input[type=file]') as HTMLInputElement;
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+
+    it('uploads a chosen document, then shows it attached', async () => {
+      const fixture = await onApprovals(
+        aRequest({ approvals: { ...aRequest().approvals, has_dmp: true } }),
+      );
+      choose(fixture, pdf());
+
+      const put = http.expectOne(`${api}/${ID}/attachments/dmp`);
+      expect(put.request.method).toBe('PUT');
+      await answer(
+        fixture,
+        put,
+        aRequest({ attachments: [{ kind: 'dmp', file_name: 'plan.pdf' }] }),
+      );
+
+      expect(root(fixture).querySelector('.ui-file-upload__name')?.textContent).toBe('plan.pdf');
+    });
+
+    it('does not send a file that is not accepted, and says why', async () => {
+      const fixture = await onApprovals(
+        aRequest({ approvals: { ...aRequest().approvals, has_dmp: true } }),
+      );
+      choose(fixture, new File(['<html>'], 'x.html', { type: 'text/html' }));
+
+      http.expectNone(`${api}/${ID}/attachments/dmp`);
+      expect(root(fixture).querySelector('ui-file-upload .field-error')?.textContent).toContain(
+        'not accepted',
+      );
+    });
+
+    it('keeps answers typed but not yet saved when a document is attached', async () => {
+      const fixture = await onApprovals();
+      // Answer "yes" to the DMP question, which has not been saved, so the upload appears.
+      const dmp = Array.from(root(fixture).querySelectorAll('fieldset')).find((group) =>
+        group.textContent?.includes('data management plan'),
+      ) as HTMLElement;
+      (dmp.querySelectorAll('input[type=radio]')[0] as HTMLInputElement).dispatchEvent(
+        new Event('change'),
+      );
+      fixture.detectChanges();
+      choose(fixture, pdf());
+
+      const put = http.expectOne(`${api}/${ID}/attachments/dmp`);
+      await answer(
+        fixture,
+        put,
+        aRequest({ attachments: [{ kind: 'dmp', file_name: 'plan.pdf' }] }),
+      );
+
+      // The upload's answer did not throw the unsaved "yes" away: the upload is still offered.
+      expect(root(fixture).querySelector('.ui-file-upload__name')?.textContent).toBe('plan.pdf');
+    });
+
+    it('says so when an upload fails', async () => {
+      const fixture = await onApprovals(
+        aRequest({ approvals: { ...aRequest().approvals, has_dmp: true } }),
+      );
+      choose(fixture, pdf());
+      await answer(
+        fixture,
+        http.expectOne(`${api}/${ID}/attachments/dmp`),
+        { error: 'the file is too large' },
+        413,
+      );
+      expect(root(fixture).querySelector('ui-file-upload .field-error')?.textContent).toContain(
+        'too large',
+      );
+    });
+
+    it('removes an attached document', async () => {
+      const fixture = await onApprovals(
+        aRequest({
+          approvals: { ...aRequest().approvals, has_dmp: true },
+          attachments: [{ kind: 'dmp', file_name: 'plan.pdf' }],
+        }),
+      );
+      (root(fixture).querySelector('ui-file-upload button') as HTMLButtonElement).click();
+      const del = http.expectOne(`${api}/${ID}/attachments/dmp`);
+      expect(del.request.method).toBe('DELETE');
+      await answer(fixture, del, aRequest());
+      expect(root(fixture).querySelector('.ui-file-upload__name')).toBeNull();
+    });
+  });
+
   describe('submitting', () => {
     async function onLastSection() {
       const fixture = await open(aRequest());
@@ -270,8 +370,15 @@ describe('RequestEditor', () => {
   });
 
   it('shows a request that is not theirs to change as a read-only summary, with no stepper', async () => {
-    const fixture = await open(aRequest({ can_edit: false, stage: 'Pre-Screening' }));
+    const fixture = await open(
+      aRequest({
+        can_edit: false,
+        stage: 'Pre-Screening',
+        attachments: [{ kind: 'dmp', file_name: 'plan.pdf' }],
+      }),
+    );
     expect(root(fixture).querySelector('dr-request-summary')).not.toBeNull();
+    expect(root(fixture).querySelector('dr-attachment-list')?.textContent).toContain('plan.pdf');
     expect(root(fixture).querySelector('ui-stepper')).toBeNull();
     expect(text(fixture)).toContain('Pre-Screening');
   });

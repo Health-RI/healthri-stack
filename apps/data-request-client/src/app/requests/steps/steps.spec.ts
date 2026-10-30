@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { aRequest } from '../request.fixture';
+import { ApprovalsStep } from './approvals-step';
 import { ConfirmationStep } from './confirmation-step';
 import { ProjectStep } from './project-step';
 import { RequestorStep } from './requestor-step';
@@ -116,5 +117,60 @@ describe('ConfirmationStep', () => {
     expect(root.querySelector('.field-error')?.textContent).toBe(
       'This must be confirmed to submit.',
     );
+  });
+});
+
+describe('ApprovalsStep documents', () => {
+  const uploads = (root: HTMLElement) =>
+    Array.from(root.querySelectorAll('ui-file-upload .field-label')).map((l) => l.textContent);
+
+  it('asks for a document only where the answers call for one', () => {
+    expect(uploads(render(ApprovalsStep, aRequest().approvals).root)).toEqual([]);
+
+    const answered = {
+      ...aRequest().approvals,
+      ethics_approval: true,
+      has_research_proposal: true,
+      has_dmp: false,
+    };
+    expect(uploads(render(ApprovalsStep, answered).root)).toEqual([
+      'Approvals and statements',
+      'Research proposal plan',
+    ]);
+  });
+
+  it('shows an attached file by name and says how an upload is going', () => {
+    const { fixture, root } = render(ApprovalsStep, { ...aRequest().approvals, has_dmp: true });
+    fixture.componentRef.setInput('attachments', [{ kind: 'dmp', file_name: 'plan.pdf' }]);
+    fixture.componentRef.setInput('uploads', { dmp: { progress: 40, error: null } });
+    fixture.detectChanges();
+    expect(root.querySelector('.ui-file-upload__name')?.textContent).toBe('plan.pdf');
+    expect((root.querySelector('progress') as HTMLProgressElement).value).toBe(40);
+  });
+
+  it('shows why an upload failed', () => {
+    const { fixture, root } = render(ApprovalsStep, { ...aRequest().approvals, has_dmp: true });
+    fixture.componentRef.setInput('uploads', { dmp: { progress: null, error: 'Too big.' } });
+    fixture.detectChanges();
+    expect(root.querySelector('ui-file-upload .field-error')?.textContent).toBe('Too big.');
+  });
+
+  it('reports a chosen file with its kind, and a removal by kind', () => {
+    const { fixture, root } = render(ApprovalsStep, { ...aRequest().approvals, has_dmp: true });
+    const chosen: unknown[] = [];
+    const removed: unknown[] = [];
+    fixture.componentInstance.fileChosen.subscribe((c) => chosen.push(c));
+    fixture.componentInstance.fileRemoved.subscribe((k) => removed.push(k));
+
+    const file = new File(['x'], 'plan.pdf', { type: 'application/pdf' });
+    const input = root.querySelector('input[type=file]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    expect(chosen).toEqual([{ kind: 'dmp', file }]);
+
+    fixture.componentRef.setInput('attachments', [{ kind: 'dmp', file_name: 'plan.pdf' }]);
+    fixture.detectChanges();
+    (root.querySelector('ui-file-upload button') as HTMLButtonElement).click();
+    expect(removed).toEqual(['dmp']);
   });
 });

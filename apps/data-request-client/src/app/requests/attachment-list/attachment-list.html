@@ -1,0 +1,13 @@
+@if (error(); as message) {
+  <ui-banner>{{ message }}</ui-banner>
+}
+<ul class="attachment-list">
+  @for (attachment of attachments(); track attachment.kind) {
+    <li>
+      <strong>{{ labels[attachment.kind] }}:</strong> {{ attachment.file_name }}
+      <button uiButton variant="outline" type="button" (click)="download(attachment)">
+        Download
+      </button>
+    </li>
+  }
+</ul>

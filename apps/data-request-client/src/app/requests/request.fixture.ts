@@ -45,6 +45,7 @@ export function aRequest(overrides: Partial<Request> = {}): Request {
     },
     spe: { use_health_ri_spe: null, alternative_spe: null, is_workspace_requester: null },
     confirmation: { outcome_measures: null, terms_accepted: null, information_correct: null },
+    attachments: [],
     missing: [],
     can_edit: true,
     ...overrides,

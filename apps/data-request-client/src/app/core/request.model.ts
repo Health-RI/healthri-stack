@@ -13,6 +13,8 @@ export type RequestSummary = Schemas['RequestSummary'];
 export type RequestStatus = Schemas['RequestStatus'];
 export type DatasetRef = Schemas['DatasetRef'];
 export type DatasetSummary = Schemas['DatasetSummary'];
+export type AttachmentKind = Schemas['AttachmentKind'];
+export type AttachmentInfo = Schemas['AttachmentInfo'];
 export type FieldError = Schemas['FieldError'];
 export type ValidationErrorBody = Schemas['ValidationErrorBody'];
 

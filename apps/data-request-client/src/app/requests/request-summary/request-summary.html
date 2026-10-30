@@ -1,3 +1,9 @@
+@if (request().attachments.length > 0) {
+  <section>
+    <h2>Documents</h2>
+    <dr-attachment-list [requestId]="request().id" [attachments]="request().attachments" />
+  </section>
+}
 @for (section of sections(); track section.id) {
   <section>
     <h2>{{ section.title }}</h2>

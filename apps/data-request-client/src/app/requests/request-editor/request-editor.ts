@@ -4,7 +4,9 @@ import { RouterLink } from '@angular/router';
 import { Banner, Button, Stepper } from '@health-ri/ui';
 import type { Observable } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error.model';
-import type { Request } from '../../core/request.model';
+import type { AttachmentInfo, AttachmentKind, Request } from '../../core/request.model';
+import { AttachmentService } from '../attachment.service';
+import type { UploadState } from '../attachment.model';
 import { RequestFormService, type FieldErrors, type Outcome } from '../request-form.service';
 import { RequestService } from '../request.service';
 import {
@@ -13,7 +15,7 @@ import {
   SectionId,
   type SectionContent,
 } from '../section.model';
-import { ApprovalsStep } from '../steps/approvals-step';
+import { ApprovalsStep, type ChosenFile } from '../steps/approvals-step';
 import { ConfirmationStep } from '../steps/confirmation-step';
 import { ProjectStep } from '../steps/project-step';
 import { RequestorStep } from '../steps/requestor-step';
@@ -23,6 +25,8 @@ import { RequestSummary } from '../request-summary/request-summary';
 const LOAD_FAILED = 'Unable to load this request.';
 const SAVE_FAILED = 'Unable to save this section.';
 const SUBMIT_FAILED = 'Unable to submit this request.';
+const UPLOAD_FAILED = 'Unable to upload this file.';
+const REMOVE_FAILED = 'Unable to remove this file.';
 const SUBMITTED_NOTICE = 'Your request has been submitted. Health-RI will contact you.';
 const SAVE_REJECTED = 'Some answers in this section need attention.';
 const SUBMIT_REJECTED = 'This request cannot be submitted yet. Check the sections marked below.';
@@ -58,6 +62,7 @@ export class RequestEditor {
 
   private readonly requests = inject(RequestService);
   private readonly forms = inject(RequestFormService);
+  private readonly attachmentService = inject(AttachmentService);
 
   protected readonly request = rxResource({
     params: () => ({ id: this.id() }),
@@ -78,6 +83,15 @@ export class RequestEditor {
     this.request.hasValue() ? this.forms.contentOf(this.request.value()) : null,
   );
 
+  /**
+   * The attached documents. Held apart from the request on purpose: attaching one answers with the
+   * whole request, and swapping that in would throw away answers typed but not saved yet.
+   */
+  protected readonly attachments = linkedSignal<readonly AttachmentInfo[]>(() =>
+    this.request.hasValue() ? this.request.value().attachments : [],
+  );
+  protected readonly uploads = signal<Readonly<Partial<Record<AttachmentKind, UploadState>>>>({});
+
   protected readonly steps = computed(() => {
     const request = this.request.hasValue() ? this.request.value() : null;
     return request ? this.forms.steps(request, this.current(), this.errors()) : [];
@@ -88,6 +102,42 @@ export class RequestEditor {
   protected readonly isLast = computed(() => this.forms.isLast(this.current()));
   protected readonly canGoBack = computed(() => this.forms.previous(this.current()) !== null);
   protected readonly currentLabel = computed(() => SECTION_LABELS[this.current()]);
+
+  protected attach({ kind, file }: ChosenFile): void {
+    const problem = this.attachmentService.problemWith(file);
+    if (problem) {
+      this.setUpload(kind, { progress: null, error: problem });
+      return;
+    }
+    this.setUpload(kind, { progress: 0, error: null });
+    this.attachmentService.upload(this.id(), kind, file).subscribe({
+      next: (update) => {
+        if (update.kind === 'progress') {
+          this.setUpload(kind, { progress: update.percent, error: null });
+        } else {
+          this.attachments.set(update.request.attachments);
+          this.setUpload(kind, { progress: null, error: null });
+        }
+      },
+      error: (error: unknown) =>
+        this.setUpload(kind, { progress: null, error: apiErrorMessage(error, UPLOAD_FAILED) }),
+    });
+  }
+
+  protected detach(kind: AttachmentKind): void {
+    this.attachmentService.remove(this.id(), kind).subscribe({
+      next: (request) => {
+        this.attachments.set(request.attachments);
+        this.setUpload(kind, { progress: null, error: null });
+      },
+      error: (error: unknown) =>
+        this.setUpload(kind, { progress: null, error: apiErrorMessage(error, REMOVE_FAILED) }),
+    });
+  }
+
+  private setUpload(kind: AttachmentKind, state: UploadState): void {
+    this.uploads.update((uploads) => ({ ...uploads, [kind]: state }));
+  }
 
   protected loadError(): string {
     return apiErrorMessage(this.request.error(), LOAD_FAILED);

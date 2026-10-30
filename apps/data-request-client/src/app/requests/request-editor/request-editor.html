@@ -54,7 +54,11 @@
         <dr-approvals-step
           [value]="content.approvals"
           [errors]="currentErrors()"
+          [attachments]="attachments()"
+          [uploads]="uploads()"
           (changed)="edit(sectionId.approvals, $event)"
+          (fileChosen)="attach($event)"
+          (fileRemoved)="detach($event)"
         />
       }
       @case (sectionId.spe) {

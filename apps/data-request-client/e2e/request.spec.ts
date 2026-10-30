@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect, type Browser } from '@playwright/test';
 import { otherUserAuthFile } from './support/auth-files';
-import { fillEverything, saveAndContinue, startRequest } from './support/form';
+import { answer, fillEverything, saveAndContinue, startRequest } from './support/form';
 
 // What the mock stands for in place of Dataverse is shared by every spec and never reset, so each
 // test names its own request.
@@ -129,4 +130,64 @@ test('someone else cannot open a request, and it is not in their list', async ({
     await expect(other.getByRole('heading', { name: 'My requests' })).toBeVisible();
     await expect(other.getByText(title)).toBeHidden();
   });
+});
+
+const PLAN = Buffer.from('%PDF-1.7 the data management plan');
+
+test('attaches a document, keeps it across a reload, and downloads it once submitted', async ({
+  page,
+}) => {
+  const title = unique('With plan');
+  const id = await startRequest(page, DATASET);
+  await fillEverything(page, title);
+
+  // Answering yes to the DMP question is what asks for the document.
+  await page.getByRole('button', { name: /Approvals and plans/ }).click();
+  await answer(page, /data management plan/, true);
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: PLAN });
+  await expect(page.locator('.ui-file-upload__name')).toHaveText('plan.pdf');
+
+  // It is attached on the server now, not just shown: a reload still has it.
+  await page.goto(`/requests/${id}`);
+  await page.getByRole('button', { name: /Approvals and plans/ }).click();
+  await answer(page, /data management plan/, true);
+  await expect(page.locator('.ui-file-upload__name')).toHaveText('plan.pdf');
+
+  await page.getByRole('button', { name: /Confirmation/ }).click();
+  await page.getByRole('button', { name: 'Submit request' }).click();
+  await expect(page.getByText('Your request has been submitted')).toBeVisible();
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('plan.pdf');
+  expect(await readFile(await download.path())).toEqual(PLAN);
+});
+
+test('does not send a document of a kind that is not accepted, and says why', async ({ page }) => {
+  await startRequest(page, DATASET);
+  await page.getByRole('button', { name: /Approvals and plans/ }).click();
+  await answer(page, /data management plan/, true);
+
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'page.html', mimeType: 'text/html', buffer: Buffer.from('<h1>x</h1>') });
+  await expect(page.getByText('That kind of file is not accepted')).toBeVisible();
+  await expect(page.locator('.ui-file-upload__name')).toBeHidden();
+});
+
+test('removes an attached document', async ({ page }) => {
+  await startRequest(page, DATASET);
+  await page.getByRole('button', { name: /Approvals and plans/ }).click();
+  await answer(page, /data management plan/, true);
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: PLAN });
+  await expect(page.locator('.ui-file-upload__name')).toHaveText('plan.pdf');
+
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await expect(page.locator('.ui-file-upload__name')).toBeHidden();
 });

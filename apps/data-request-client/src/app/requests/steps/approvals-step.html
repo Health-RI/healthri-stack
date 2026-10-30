@@ -92,4 +92,21 @@
     [error]="errors()['project_end'] ?? null"
     (valueChange)="change({ project_end: $event })"
   />
+  @if (wanted().length > 0) {
+    <h3>Documents</h3>
+    @for (kind of wanted(); track kind) {
+      <ui-file-upload
+        [label]="labels[kind]"
+        [hint]="hint"
+        chooseLabel="Choose a file or drop it here"
+        removeLabel="Remove"
+        [accept]="accept"
+        [file]="fileOf(kind)"
+        [progress]="stateOf(kind)?.progress ?? null"
+        [error]="stateOf(kind)?.error ?? null"
+        (fileSelected)="fileChosen.emit({ kind, file: $event })"
+        (fileRemoved)="fileRemoved.emit(kind)"
+      />
+    }
+  }
 </div>
