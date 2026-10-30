@@ -527,7 +527,37 @@ The original plan for this step follows.
   mock, and, only when its env vars are set, against a real environment.
 - `cargo deny check` for every new dependency.
 
-### Step 3: server skeleton and the Case sections (`apps/data-request-server`)
+### Step 3: server skeleton and the Case sections (`apps/data-request-server`) (done)
+
+As built: port 8083, no database of its own. Five section DTOs (`requestor`, `project`,
+`approvals`, `spe`, `confirmation`), each saved with its own `PUT /api/requests/{id}/<section>`
+that replaces the whole section (a field left out is cleared) and each with two checks: format
+(runs on every save, so a draft can be half-filled) and completeness (runs on submit). Also
+`POST /api/requests`, `GET /api/requests` (mine), `GET /api/assigned-requests`,
+`GET /api/requests/{id}`, `POST /api/requests/{id}/submit` and `GET /api/me`. A submitted request
+is read-only (409); someone else's request answers 404, exactly like a missing one; a provider
+may read an assigned request but not change it (403).
+
+There is no role anywhere: a person relates to a request as its requester (`primarycontactid`) or
+its provider (`gacheal_applicationreviewerid`), see `access.rs`. `schema.rs` is the only file that
+knows Dataverse's table and columns. `CaseStore` and `ContactDirectory` are traits, with Dataverse
+implementations; there is no second hand-written fake, because the endpoint tests run the real
+implementations against `dataverse-mock` over HTTP (13 of them).
+
+**Provisional or unconfirmed, all marked in `schema.rs`:**
+
+- The choice enums (`RequesterKind`, `Purpose`, `DataKind`): the integers are real, which variant
+  each means is an assumption read off the form's wording, and `Purpose` is the weakest guess.
+  Confirm against the option-set metadata before anything is written to a real environment.
+- `CONTACT_SUBJECT` (`gacheal_keycloaksubject`) is a column that does not exist yet and must be
+  added to `contact`.
+- `SUBMITTED` (`gac_requestsubmitted`): the obvious "handed in" column, but how staff use it is
+  not known.
+
+**Left out on purpose:** the organisation and country lookups (writing a custom lookup needs its
+navigation-property name, which only the schema metadata gives), the file columns (step 6), and the
+dataset identifier and title still come from the caller (step 5 resolves them). Text length limits
+are our own, not Dataverse's.
 
 - Scaffold per `rust-axum-sqlx-service` (workspace member, `project.json` with the OpenAPI
   targets, `lib.rs`/`main.rs`/`export_openapi` split, `default-run`, `[lints] workspace`, Keycloak
