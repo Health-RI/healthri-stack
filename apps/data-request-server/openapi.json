@@ -1,0 +1,1192 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "data-request-server",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/assigned-requests": {
+      "get": {
+        "operationId": "list_assigned_requests",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests": {
+      "get": {
+        "operationId": "list_my_requests",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}": {
+      "get": {
+        "operationId": "get_request",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/approvals": {
+      "put": {
+        "operationId": "save_approvals_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalsSection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/confirmation": {
+      "put": {
+        "operationId": "save_confirmation_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmationSection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/project": {
+      "put": {
+        "operationId": "save_project_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectSection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/requestor": {
+      "put": {
+        "operationId": "save_requestor_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestorSection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/spe": {
+      "put": {
+        "operationId": "save_spe_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeSection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/submit": {
+      "post": {
+        "summary": "Hands a request in. Everything required must be there, and afterwards it is read-only for the\nrequester: what Health-RI starts handling must not change underneath them.",
+        "operationId": "submit_request",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The request's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiErrorBody": {
+        "type": "object",
+        "description": "Every non-2xx JSON response from this server uses this shape, except a validation failure,\nwhich adds its list of problems ([`ValidationErrorBody`]).",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "ApprovalsSection": {
+        "type": "object",
+        "description": "Step 3: approvals, plans and statements. The files themselves are uploaded separately.",
+        "properties": {
+          "cohort_size": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "data_subjects": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "design_methods": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "ethics_approval": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "has_dmp": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "has_research_proposal": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "institute_approval": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "non_wmo_declaration": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "project_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "default": null
+          },
+          "project_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "project_start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "default": null
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "time_periods": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConfirmationSection": {
+        "type": "object",
+        "description": "Step 4: scientific quality, terms, and confirmation.",
+        "properties": {
+          "information_correct": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "outcome_measures": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "terms_accepted": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateRequest": {
+        "type": "object",
+        "description": "`POST /api/requests`'s body.\n\nThe dataset's identifier and title come from the caller for now. Step 5 of the plan replaces\nthat with the server resolving the identifier in the catalog and taking the title from there.",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetRef"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DataKind": {
+        "type": "string",
+        "description": "Whether the data can be traced to a person. PROVISIONAL (see the module docs).",
+        "enum": [
+          "anonymous",
+          "pseudonymous"
+        ]
+      },
+      "DatasetRef": {
+        "type": "object",
+        "description": "The dataset a request is about.\n\nThe title is a snapshot of what the catalog called it when the request was made, so a later\nrename there doesn't rewrite what was requested.",
+        "required": [
+          "identifier"
+        ],
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "The dataset's IRI in the catalog."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "FieldError": {
+        "type": "object",
+        "description": "One thing wrong with a field, addressed by its path in the request, like `project.title`.",
+        "required": [
+          "field",
+          "message"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthStatus": {
+        "type": "object",
+        "description": "`GET /health`'s response shape.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "description": "`GET /api/me`'s response shape.",
+        "required": [
+          "sub"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preferred_username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sub": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectSection": {
+        "type": "object",
+        "description": "Step 2: what the project is and which data it needs.",
+        "properties": {
+          "data_kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DataKind"
+              }
+            ],
+            "default": null
+          },
+          "dataset_description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "linked_to_other_sources": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "linking_method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when `linked_to_other_sources` is true.",
+            "default": null
+          },
+          "purpose": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Purpose"
+              }
+            ],
+            "default": null
+          },
+          "purpose_of_project": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "required_variables": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
+      "Purpose": {
+        "type": "string",
+        "description": "What the data will be used for. PROVISIONAL, and the weakest guess of the three: the form text\ngives no labels at all, only that there are three.",
+        "enum": [
+          "research",
+          "policy",
+          "innovation"
+        ]
+      },
+      "Request": {
+        "type": "object",
+        "description": "A whole request, as read.",
+        "required": [
+          "id",
+          "status",
+          "requestor",
+          "project",
+          "approvals",
+          "spe",
+          "confirmation"
+        ],
+        "properties": {
+          "approvals": {
+            "$ref": "#/components/schemas/ApprovalsSection"
+          },
+          "confirmation": {
+            "$ref": "#/components/schemas/ConfirmationSection"
+          },
+          "created_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When Dataverse created it, as an RFC 3339 timestamp."
+          },
+          "dataset": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DatasetRef"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectSection"
+          },
+          "requestor": {
+            "$ref": "#/components/schemas/RequestorSection"
+          },
+          "spe": {
+            "$ref": "#/components/schemas/SpeSection"
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Health-RI's handling stage (e.g. pre-screening), written by staff in Dataverse and only\never read here. Free text: the stages are Health-RI's process, not ours to enumerate."
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "ticket_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Assigned by Dataverse (an autonumber), e.g. shown to the requester as their reference."
+          }
+        }
+      },
+      "RequestStatus": {
+        "type": "string",
+        "description": "Where a request is from the requester's side: still theirs to edit, or handed in.",
+        "enum": [
+          "draft",
+          "submitted"
+        ]
+      },
+      "RequestSummary": {
+        "type": "object",
+        "description": "One line of a list of requests.",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "created_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dataset_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "ticket_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RequesterKind": {
+        "type": "string",
+        "description": "Who is asking. PROVISIONAL (see the module docs).",
+        "enum": [
+          "legal_entity",
+          "natural_person",
+          "other"
+        ]
+      },
+      "RequestorSection": {
+        "type": "object",
+        "description": "Step 1: who is asking.",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "requester_kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequesterKind"
+              }
+            ],
+            "default": null
+          },
+          "requester_kind_other": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when `requester_kind` is `other`.",
+            "default": null
+          },
+          "responsible_person": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person responsible when asking on behalf of an organisation: a PI, a head of department.",
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
+      "SpeSection": {
+        "type": "object",
+        "description": "The secure processing environment (SPE) the data will be analysed in.",
+        "properties": {
+          "alternative_spe": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when `use_health_ri_spe` is false.",
+            "default": null
+          },
+          "is_workspace_requester": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "use_health_ri_spe": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
+      "Status": {
+        "type": "string",
+        "description": "The value of [`HealthStatus`]'s `status` field.",
+        "enum": [
+          "ok"
+        ]
+      },
+      "ValidationErrorBody": {
+        "type": "object",
+        "required": [
+          "error",
+          "problems"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        }
+      }
+    }
+  }
+}

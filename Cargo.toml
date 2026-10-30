@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "apps/data-request-server",
     "apps/fair-data-point-server",
     "apps/federated-catalog-server",
     "crates/auth-core",

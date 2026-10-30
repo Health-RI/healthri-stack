@@ -1,0 +1,233 @@
+//! Where requests are kept, as the rest of the server sees it.
+//!
+//! [`CaseStore`] and [`ContactDirectory`] are the two things handlers need from Dataverse; the
+//! handlers depend on these traits and never on the Dataverse client. Their implementations here
+//! map to the real Web API through [`crate::schema`]; tests run those same implementations against
+//! `dataverse-mock` rather than keeping a second, hand-written fake in step with them.
+
+use std::fmt::Debug;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+
+use auth_core::Principal;
+use dataverse::{ClientCredentials, Direction, Error as DataverseError, Filter, Query, lookup};
+use serde_json::{Map, Value, json};
+use uuid::Uuid;
+
+use crate::request::{Case, ContactId, DatasetRef, SectionUpdate};
+use crate::schema::{self, ReadError};
+
+pub type DataverseClient = dataverse::Client<ClientCredentials>;
+
+/// A boxed future, so the traits below can be used as `Arc<dyn ...>` (an `async fn` in a trait
+/// can't be).
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// The most requests one list returns: a person's own requests are few, and a list is one page.
+const LIST_LIMIT: u32 = 100;
+
+#[derive(Debug, thiserror::Error)]
+pub enum StoreError {
+    #[error("the case store failed")]
+    Dataverse(#[from] DataverseError),
+    #[error("a stored case could not be read")]
+    Unreadable(#[from] ReadError),
+}
+
+pub trait CaseStore: Debug + Send + Sync {
+    /// Starts a draft owned by `owner`.
+    fn create<'a>(
+        &'a self,
+        owner: ContactId,
+        dataset: &'a DatasetRef,
+    ) -> BoxFuture<'a, Result<Case, StoreError>>;
+
+    fn get(&self, id: Uuid) -> BoxFuture<'_, Result<Option<Case>, StoreError>>;
+
+    /// The requests `contact` made, newest first.
+    fn list_owned(&self, contact: ContactId) -> BoxFuture<'_, Result<Vec<Case>, StoreError>>;
+
+    /// The requests assigned to `contact` as provider, newest first.
+    fn list_assigned(&self, contact: ContactId) -> BoxFuture<'_, Result<Vec<Case>, StoreError>>;
+
+    /// Replaces one section's content.
+    fn save_section(
+        &self,
+        id: Uuid,
+        update: SectionUpdate,
+    ) -> BoxFuture<'_, Result<(), StoreError>>;
+
+    /// Marks a request as handed in.
+    fn submit(&self, id: Uuid) -> BoxFuture<'_, Result<(), StoreError>>;
+}
+
+/// Finds the Dataverse contact for a signed-in person, making one on first sight.
+pub trait ContactDirectory: Debug + Send + Sync {
+    fn resolve<'a>(
+        &'a self,
+        principal: &'a Principal,
+    ) -> BoxFuture<'a, Result<ContactId, StoreError>>;
+}
+
+#[derive(Debug, Clone)]
+pub struct DataverseCaseStore {
+    client: Arc<DataverseClient>,
+}
+
+impl DataverseCaseStore {
+    #[must_use]
+    pub const fn new(client: Arc<DataverseClient>) -> Self {
+        Self { client }
+    }
+
+    async fn list_where(&self, filter: Filter) -> Result<Vec<Case>, StoreError> {
+        let records: Vec<Value> = self
+            .client
+            .list(
+                schema::CASES,
+                &Query::new()
+                    .select(schema::CASE_COLUMNS)
+                    .filter(filter)
+                    .order_by(schema::CREATED_ON, Direction::Descending)
+                    .top(LIST_LIMIT),
+            )
+            .await?;
+        records
+            .iter()
+            .map(|record| schema::read_case(record).map_err(StoreError::from))
+            .collect()
+    }
+}
+
+impl CaseStore for DataverseCaseStore {
+    fn create<'a>(
+        &'a self,
+        owner: ContactId,
+        dataset: &'a DatasetRef,
+    ) -> BoxFuture<'a, Result<Case, StoreError>> {
+        Box::pin(async move {
+            let mut body = schema::dataset_columns(dataset);
+            let (key, target) = lookup(schema::OWNER_BIND, schema::CONTACTS, owner.0);
+            body.insert(key, Value::String(target));
+            let created: Value = self.client.create(schema::CASES, &body).await?;
+            Ok(schema::read_case(&created)?)
+        })
+    }
+
+    fn get(&self, id: Uuid) -> BoxFuture<'_, Result<Option<Case>, StoreError>> {
+        Box::pin(async move {
+            match self
+                .client
+                .get::<Value>(schema::CASES, id, schema::CASE_COLUMNS)
+                .await
+            {
+                Ok(record) => Ok(Some(schema::read_case(&record)?)),
+                Err(DataverseError::NotFound) => Ok(None),
+                Err(error) => Err(error.into()),
+            }
+        })
+    }
+
+    fn list_owned(&self, contact: ContactId) -> BoxFuture<'_, Result<Vec<Case>, StoreError>> {
+        Box::pin(self.list_where(Filter::eq_guid(schema::OWNER, contact.0)))
+    }
+
+    fn list_assigned(&self, contact: ContactId) -> BoxFuture<'_, Result<Vec<Case>, StoreError>> {
+        Box::pin(self.list_where(Filter::eq_guid(schema::REVIEWER, contact.0)))
+    }
+
+    fn save_section(
+        &self,
+        id: Uuid,
+        update: SectionUpdate,
+    ) -> BoxFuture<'_, Result<(), StoreError>> {
+        Box::pin(async move {
+            let columns = schema::section_columns(&update);
+            Ok(self.client.update(schema::CASES, id, &columns).await?)
+        })
+    }
+
+    fn submit(&self, id: Uuid) -> BoxFuture<'_, Result<(), StoreError>> {
+        Box::pin(async move {
+            let changes = json!({ schema::SUBMITTED: true });
+            Ok(self.client.update(schema::CASES, id, &changes).await?)
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct DataverseContactDirectory {
+    client: Arc<DataverseClient>,
+}
+
+impl DataverseContactDirectory {
+    #[must_use]
+    pub const fn new(client: Arc<DataverseClient>) -> Self {
+        Self { client }
+    }
+}
+
+impl ContactDirectory for DataverseContactDirectory {
+    /// Matches on the Keycloak subject, which is stable and was issued by the realm this server
+    /// trusts. Two first requests from one person arriving at the same instant can each create a
+    /// contact; an alternate key on the subject column in Dataverse would rule that out.
+    fn resolve<'a>(
+        &'a self,
+        principal: &'a Principal,
+    ) -> BoxFuture<'a, Result<ContactId, StoreError>> {
+        Box::pin(async move {
+            let existing: Vec<Value> = self
+                .client
+                .list(
+                    schema::CONTACTS,
+                    &Query::new()
+                        .select(&[schema::CONTACT_ID])
+                        .filter(Filter::eq_string(
+                            schema::CONTACT_SUBJECT,
+                            &principal.subject,
+                        ))
+                        .top(1),
+                )
+                .await?;
+            if let Some(id) = existing
+                .first()
+                .and_then(|record| record.get(schema::CONTACT_ID))
+                .and_then(Value::as_str)
+                .and_then(|id| Uuid::parse_str(id).ok())
+            {
+                return Ok(ContactId(id));
+            }
+
+            // Dataverse requires a last name on a contact; the sign-in name is the least we can
+            // store, and the requester's own details live on the request, not here.
+            let mut body = Map::new();
+            body.insert(
+                schema::CONTACT_SUBJECT.to_owned(),
+                Value::String(principal.subject.clone()),
+            );
+            body.insert(
+                schema::CONTACT_LAST_NAME.to_owned(),
+                Value::String(
+                    principal
+                        .display_name
+                        .clone()
+                        .unwrap_or_else(|| principal.subject.clone()),
+                ),
+            );
+            if let Some(email) = &principal.email {
+                body.insert(
+                    schema::CONTACT_EMAIL.to_owned(),
+                    Value::String(email.clone()),
+                );
+            }
+            let created: Value = self.client.create(schema::CONTACTS, &body).await?;
+            created
+                .get(schema::CONTACT_ID)
+                .and_then(Value::as_str)
+                .and_then(|id| Uuid::parse_str(id).ok())
+                .map(ContactId)
+                .ok_or(StoreError::Unreadable(ReadError::MissingId))
+        })
+    }
+}

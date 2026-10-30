@@ -575,6 +575,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "data-request-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "auth-core",
+ "axum",
+ "chrono",
+ "dataverse",
+ "dataverse-mock",
+ "dotenvy",
+ "keycloak-auth",
+ "reqwest 0.13.4",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
 name = "dataverse"
 version = "0.1.0"
 dependencies = [

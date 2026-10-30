@@ -1,0 +1,522 @@
+//! The request endpoints end to end: this server's real router and its real Dataverse store, over
+//! HTTP, against `dataverse-mock`. Only the sign-in is faked (a header names the user), since the
+//! Keycloak middleware needs a live realm and is covered where it lives, in `keycloak-auth`.
+
+// A failed unwrap or panic is the failed assertion in a test.
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use auth_core::Principal;
+use axum::extract::Request;
+use axum::middleware::{self, Next};
+use axum::response::Response;
+use data_request_server::request::ContactId;
+use data_request_server::store::{
+    ContactDirectory, DataverseCaseStore, DataverseClient, DataverseContactDirectory,
+};
+use data_request_server::{AppState, protected_router};
+use dataverse::{ClientCredentials, ClientCredentialsConfig, lookup};
+use dataverse_mock::{MockConfig, app};
+use reqwest::{Method, StatusCode};
+use serde_json::{Value, json};
+use url::Url;
+use uuid::Uuid;
+
+const SUBJECT_HEADER: &str = "x-test-subject";
+const CLIENT_ID: &str = "test-client";
+const CLIENT_SECRET: &str = "test-secret";
+const DATASET: &str = "https://fdp.example/dataset/1";
+
+/// Stands in for the Keycloak middleware: whoever the header names is signed in.
+async fn fake_sign_in(mut request: Request, next: Next) -> Response {
+    let subject = request
+        .headers()
+        .get(SUBJECT_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    if let Some(subject) = subject {
+        request.extensions_mut().insert(Principal {
+            email: Some(format!("{subject}@example.org")),
+            display_name: Some(subject.clone()),
+            subject,
+            roles: std::collections::HashSet::new(),
+        });
+    }
+    next.run(request).await
+}
+
+struct Harness {
+    base: String,
+    http: reqwest::Client,
+    contacts: DataverseContactDirectory,
+    dataverse: Arc<DataverseClient>,
+}
+
+async fn serve(router: axum::Router) -> SocketAddr {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    addr
+}
+
+fn dataverse_client(api: &str, token_url: &str) -> Arc<DataverseClient> {
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(5))
+        .build()
+        .unwrap();
+    let tokens = ClientCredentials::new(
+        http.clone(),
+        ClientCredentialsConfig {
+            token_url: Url::parse(token_url).unwrap(),
+            client_id: CLIENT_ID.into(),
+            client_secret: CLIENT_SECRET.into(),
+            scope: "https://org.example/.default".into(),
+        },
+    );
+    Arc::new(dataverse::Client::new(
+        http,
+        Url::parse(api).unwrap(),
+        tokens,
+    ))
+}
+
+async fn serve_api(dataverse: &Arc<DataverseClient>) -> String {
+    let state = AppState {
+        store: Arc::new(DataverseCaseStore::new(Arc::clone(dataverse))),
+        contacts: Arc::new(DataverseContactDirectory::new(Arc::clone(dataverse))),
+    };
+    let (router, _) = protected_router()
+        .route_layer(middleware::from_fn(fake_sign_in))
+        .with_state(state)
+        .split_for_parts();
+    let addr = serve(axum::Router::new().nest("/api", router)).await;
+    format!("http://{addr}/api")
+}
+
+async fn start() -> Harness {
+    let (mock, _state) = app(MockConfig {
+        client_id: CLIENT_ID.into(),
+        client_secret: CLIENT_SECRET.into(),
+    });
+    let mock_addr = serve(mock).await;
+    let dataverse = dataverse_client(
+        &format!("http://{mock_addr}/api/data/v9.2/"),
+        &format!("http://{mock_addr}/tenant/oauth2/v2.0/token"),
+    );
+    Harness {
+        base: serve_api(&dataverse).await,
+        http: reqwest::Client::new(),
+        contacts: DataverseContactDirectory::new(Arc::clone(&dataverse)),
+        dataverse,
+    }
+}
+
+impl Harness {
+    async fn send(
+        &self,
+        method: Method,
+        path: &str,
+        user: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        let mut request = self
+            .http
+            .request(method, format!("{}{path}", self.base))
+            .header(SUBJECT_HEADER, user);
+        if let Some(body) = body {
+            request = request.json(&body);
+        }
+        let response = request.send().await.unwrap();
+        let status = response.status();
+        let body = response.json().await.unwrap_or(Value::Null);
+        (status, body)
+    }
+
+    async fn get(&self, path: &str, user: &str) -> (StatusCode, Value) {
+        self.send(Method::GET, path, user, None).await
+    }
+
+    async fn put(&self, path: &str, user: &str, body: Value) -> (StatusCode, Value) {
+        self.send(Method::PUT, path, user, Some(body)).await
+    }
+
+    async fn post(&self, path: &str, user: &str, body: Option<Value>) -> (StatusCode, Value) {
+        self.send(Method::POST, path, user, body).await
+    }
+
+    /// Starts a draft as `user` and returns its id.
+    async fn draft(&self, user: &str) -> String {
+        let (status, body) = self
+            .post(
+                "/requests",
+                user,
+                Some(json!({ "dataset": { "identifier": DATASET, "title": "Cohort" } })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        body["id"].as_str().unwrap().to_owned()
+    }
+
+    /// Fills every section so that the request can be submitted.
+    async fn fill(&self, id: &str, user: &str) {
+        let sections = [
+            (
+                "requestor",
+                json!({ "requester_kind": "natural_person", "email": "a@example.org" }),
+            ),
+            (
+                "project",
+                json!({
+                    "title": "T", "purpose": "research", "purpose_of_project": "P",
+                    "dataset_description": "D", "data_kind": "anonymous", "linked_to_other_sources": false
+                }),
+            ),
+            (
+                "approvals",
+                json!({
+                    "institute_approval": true, "ethics_approval": false,
+                    "has_research_proposal": false, "has_dmp": false
+                }),
+            ),
+            ("spe", json!({ "use_health_ri_spe": true })),
+            (
+                "confirmation",
+                json!({
+                    "outcome_measures": "M", "terms_accepted": true, "information_correct": true
+                }),
+            ),
+        ];
+        for (section, body) in sections {
+            let (status, response) = self
+                .put(&format!("/requests/{id}/{section}"), user, body)
+                .await;
+            assert_eq!(status, StatusCode::OK, "{section}: {response}");
+        }
+    }
+
+    /// What staff do in Dataverse: assign a request to a provider.
+    async fn assign(&self, id: &str, provider: &str) {
+        let contact = self
+            .contacts
+            .resolve(&Principal {
+                subject: provider.to_owned(),
+                email: None,
+                display_name: None,
+                roles: std::collections::HashSet::new(),
+            })
+            .await
+            .unwrap();
+        let ContactId(contact) = contact;
+        let (key, target) = lookup("gacheal_applicationreviewerid", "contacts", contact);
+        self.dataverse
+            .update(
+                "incidents",
+                Uuid::parse_str(id).unwrap(),
+                &json!({ key: target }),
+            )
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_draft_is_created_filled_in_section_by_section_and_read_back() {
+    let h = start().await;
+    let id = h.draft("alice").await;
+
+    let (status, request) = h.get(&format!("/requests/{id}"), "alice").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(request["status"], "draft");
+    assert_eq!(request["dataset"]["identifier"], DATASET);
+    assert!(
+        request["ticket_number"]
+            .as_str()
+            .unwrap()
+            .starts_with("CAS-")
+    );
+
+    let (status, request) = h
+        .put(
+            &format!("/requests/{id}/project"),
+            "alice",
+            json!({ "title": "My project", "purpose": "policy", "data_kind": "pseudonymous", "linked_to_other_sources": true }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{request}");
+    assert_eq!(request["project"]["title"], "My project");
+    assert_eq!(request["project"]["purpose"], "policy");
+    assert_eq!(request["project"]["data_kind"], "pseudonymous");
+    assert_eq!(request["project"]["linked_to_other_sources"], true);
+    // Another section is untouched.
+    assert_eq!(request["requestor"]["email"], Value::Null);
+}
+
+#[tokio::test]
+async fn saving_a_section_replaces_it_so_a_field_left_out_is_cleared() {
+    let h = start().await;
+    let id = h.draft("alice").await;
+    h.put(
+        &format!("/requests/{id}/project"),
+        "alice",
+        json!({ "title": "One", "purpose_of_project": "Why" }),
+    )
+    .await;
+
+    let (_, request) = h
+        .put(
+            &format!("/requests/{id}/project"),
+            "alice",
+            json!({ "title": "Two" }),
+        )
+        .await;
+    assert_eq!(request["project"]["title"], "Two");
+    assert_eq!(request["project"]["purpose_of_project"], Value::Null);
+}
+
+#[tokio::test]
+async fn a_person_sees_only_their_own_requests_in_the_list() {
+    let h = start().await;
+    let mine = h.draft("alice").await;
+    h.draft("bob").await;
+
+    let (status, list) = h.get("/requests", "alice").await;
+    assert_eq!(status, StatusCode::OK);
+    let ids: Vec<_> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, [mine.as_str()]);
+}
+
+#[tokio::test]
+async fn someone_elses_request_looks_like_one_that_does_not_exist() {
+    let h = start().await;
+    let id = h.draft("alice").await;
+
+    let (status, _) = h.get(&format!("/requests/{id}"), "bob").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = h
+        .put(
+            &format!("/requests/{id}/project"),
+            "bob",
+            json!({ "title": "mine now" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = h.post(&format!("/requests/{id}/submit"), "bob", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, _) = h
+        .get(&format!("/requests/{}", Uuid::new_v4()), "alice")
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // And Bob changed nothing.
+    let (_, request) = h.get(&format!("/requests/{id}"), "alice").await;
+    assert_eq!(request["project"]["title"], Value::Null);
+}
+
+#[tokio::test]
+async fn a_provider_sees_what_is_assigned_to_them_and_cannot_change_it() {
+    let h = start().await;
+    let assigned = h.draft("alice").await;
+    h.draft("alice").await;
+    h.assign(&assigned, "provider").await;
+
+    let (status, list) = h.get("/assigned-requests", "provider").await;
+    assert_eq!(status, StatusCode::OK);
+    let ids: Vec<_> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, [assigned.as_str()]);
+
+    let (status, _) = h.get(&format!("/requests/{assigned}"), "provider").await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = h
+        .put(
+            &format!("/requests/{assigned}/project"),
+            "provider",
+            json!({ "title": "x" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = h
+        .post(&format!("/requests/{assigned}/submit"), "provider", None)
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // Being a provider on one request gives no view of the others, nor a list of "my" requests.
+    let (_, mine) = h.get("/requests", "provider").await;
+    assert!(mine.as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn submitting_an_incomplete_request_lists_what_is_missing() {
+    let h = start().await;
+    let id = h.draft("alice").await;
+
+    let (status, body) = h
+        .post(&format!("/requests/{id}/submit"), "alice", None)
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let fields: Vec<_> = body["problems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["field"].as_str().unwrap())
+        .collect();
+    for expected in [
+        "requestor.requester_kind",
+        "project.title",
+        "approvals.has_dmp",
+        "spe.use_health_ri_spe",
+        "confirmation.information_correct",
+    ] {
+        assert!(
+            fields.contains(&expected),
+            "{expected} missing from {fields:?}"
+        );
+    }
+    let (_, request) = h.get(&format!("/requests/{id}"), "alice").await;
+    assert_eq!(request["status"], "draft");
+}
+
+#[tokio::test]
+async fn a_submitted_request_is_read_only_for_its_requester() {
+    let h = start().await;
+    let id = h.draft("alice").await;
+    h.fill(&id, "alice").await;
+
+    let (status, request) = h
+        .post(&format!("/requests/{id}/submit"), "alice", None)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{request}");
+    assert_eq!(request["status"], "submitted");
+
+    let (status, _) = h
+        .put(
+            &format!("/requests/{id}/project"),
+            "alice",
+            json!({ "title": "late edit" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, _) = h
+        .post(&format!("/requests/{id}/submit"), "alice", None)
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (_, request) = h.get(&format!("/requests/{id}"), "alice").await;
+    assert_eq!(request["project"]["title"], "T");
+}
+
+#[tokio::test]
+async fn a_malformed_answer_is_refused_and_nothing_is_saved() {
+    let h = start().await;
+    let id = h.draft("alice").await;
+
+    let (status, body) = h
+        .put(
+            &format!("/requests/{id}/requestor"),
+            "alice",
+            json!({ "first_name": "Ada", "email": "not-an-email", "phone": "0612345678" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let fields: Vec<_> = body["problems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["field"].as_str().unwrap())
+        .collect();
+    assert_eq!(fields, ["requestor.email", "requestor.phone"]);
+
+    let (_, request) = h.get(&format!("/requests/{id}"), "alice").await;
+    assert_eq!(request["requestor"]["first_name"], Value::Null);
+}
+
+#[tokio::test]
+async fn a_request_must_name_its_dataset() {
+    let h = start().await;
+    let (status, body) = h
+        .post(
+            "/requests",
+            "alice",
+            Some(json!({ "dataset": { "identifier": "  " } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(body["problems"][0]["field"], "dataset.identifier");
+}
+
+#[tokio::test]
+async fn a_body_with_a_field_the_section_does_not_have_is_refused() {
+    let h = start().await;
+    let id = h.draft("alice").await;
+    let (status, _) = h
+        .put(
+            &format!("/requests/{id}/project"),
+            "alice",
+            json!({ "titel": "typo" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn a_request_without_a_signed_in_user_is_refused() {
+    let h = start().await;
+    let response = h
+        .http
+        .get(format!("{}/requests", h.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn the_same_person_is_the_same_contact_every_time() {
+    let h = start().await;
+    h.draft("alice").await;
+    h.draft("alice").await;
+
+    let (_, list) = h.get("/requests", "alice").await;
+    assert_eq!(list.as_array().unwrap().len(), 2);
+    let contacts: Vec<Value> = h
+        .dataverse
+        .list("contacts", &dataverse::Query::new())
+        .await
+        .unwrap();
+    assert_eq!(contacts.len(), 1, "one person must not become two contacts");
+}
+
+#[tokio::test]
+async fn when_dataverse_is_unreachable_the_answer_is_a_bad_gateway_without_details() {
+    // Nothing listens on this port.
+    let unused = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = unused.local_addr().unwrap().port();
+    drop(unused);
+    let dataverse = dataverse_client(
+        &format!("http://127.0.0.1:{port}/api/data/v9.2/"),
+        &format!("http://127.0.0.1:{port}/tenant/oauth2/v2.0/token"),
+    );
+    let base = serve_api(&dataverse).await;
+
+    let response = reqwest::Client::new()
+        .get(format!("{base}/requests"))
+        .header(SUBJECT_HEADER, "alice")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
+    let body = response.text().await.unwrap();
+    assert!(!body.contains("127.0.0.1"), "leaked: {body}");
+}
