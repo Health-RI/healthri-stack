@@ -1,0 +1,13 @@
+<label class="field-label" [for]="controlId">
+  {{ label() }}
+  @if (required()) {
+    <span aria-hidden="true">*</span>
+  }
+</label>
+@if (hint(); as hint) {
+  <p class="field-hint" [id]="hintId">{{ hint }}</p>
+}
+<ng-content />
+@if (error(); as error) {
+  <p class="field-error" [id]="errorId" role="alert">{{ error }}</p>
+}

@@ -1,0 +1,19 @@
+<nav [attr.aria-label]="ariaLabel()">
+  <ol class="ui-stepper">
+    @for (step of steps(); track step.id; let index = $index) {
+      <li>
+        <button
+          type="button"
+          [class]="'ui-stepper__step ui-stepper__step--' + step.state"
+          [attr.aria-current]="step.state === 'current' ? 'step' : null"
+          [disabled]="!step.reachable"
+          (click)="stepSelected.emit(step.id)"
+        >
+          <span class="ui-stepper__number" aria-hidden="true">{{ index + 1 }}</span>
+          <span>{{ step.label }}</span>
+          <span class="visually-hidden">({{ stateLabels()[step.state] }})</span>
+        </button>
+      </li>
+    }
+  </ol>
+</nav>
