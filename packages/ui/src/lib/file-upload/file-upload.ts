@@ -4,7 +4,8 @@ import { Button } from '../button/button';
 /** The file currently attached: just what's shown, not the file itself. */
 export interface UploadedFile {
   readonly name: string;
-  readonly sizeBytes: number;
+  /** Left out when it isn't known (a file listed by name only), and then not shown. */
+  readonly sizeBytes?: number;
 }
 
 const BYTES_PER_KILOBYTE = 1024;

@@ -6,7 +6,9 @@
   @if (file(); as file) {
     <div class="ui-file-upload__file">
       <span class="ui-file-upload__name">{{ file.name }}</span>
-      <span class="field-hint">{{ formatSize(file.sizeBytes) }}</span>
+      @if (file.sizeBytes !== undefined) {
+        <span class="field-hint">{{ formatSize(file.sizeBytes) }}</span>
+      }
       <button
         uiButton
         variant="outline"

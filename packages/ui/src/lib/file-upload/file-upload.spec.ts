@@ -129,6 +129,12 @@ describe('FileUpload', () => {
       expect(sizeOf(large.root)).toMatch(/5.*MB/i);
     });
 
+    it('shows only the name when the size is not known', () => {
+      const { root } = setup({ file: { name: 'plan.pdf' } });
+      expect(root.querySelector('.ui-file-upload__name')?.textContent).toBe('plan.pdf');
+      expect(root.querySelector('.ui-file-upload__file .field-hint')).toBeNull();
+    });
+
     it('emits fileRemoved from the remove button', () => {
       const { root, removed } = setup({ file: attached });
       const button = root.querySelector('button') as HTMLButtonElement;

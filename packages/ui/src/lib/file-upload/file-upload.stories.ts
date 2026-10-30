@@ -52,6 +52,7 @@ export const AllStates: Story = {
         <ui-file-upload label="With a hint" hint="PDF, up to 10 MB." chooseLabel="Choose a file or drop it here" removeLabel="Remove" />
         <ui-file-upload label="With an error" error="That file is too large (max 10 MB)." chooseLabel="Choose a file or drop it here" removeLabel="Remove" />
         <ui-file-upload label="Uploading" [file]="plan" [progress]="40" chooseLabel="Choose" removeLabel="Remove" />
+        <ui-file-upload label="Uploaded, size unknown" [file]="{ name: 'plan.pdf' }" chooseLabel="Choose" removeLabel="Remove" />
         <ui-file-upload label="Uploaded" [file]="plan" chooseLabel="Choose" removeLabel="Remove" />
         <ui-file-upload label="Long file name" [file]="long" chooseLabel="Choose" removeLabel="Remove" />
         <ui-file-upload label="Disabled" [disabled]="true" chooseLabel="Choose a file or drop it here" removeLabel="Remove" />
