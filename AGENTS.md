@@ -93,10 +93,12 @@ catalogs) and its step-by-step plan are in `docs/federated-catalog.md`; build on
 re-deciding them.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
-library another crate depends on (`crates/`) — currently just `tools/seed-data`, which seeds
+library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
 `fair-data-point-server` with realistic development fixtures by driving its real HTTP API as an
 authenticated client (see that tool's `main.rs` module doc for the full design and
-`pnpm nx run seed-data:run` to use it). A `crates/`-vs-`apps/`-vs-`tools/` placement question
+`pnpm nx run seed-data:run` to use it), and `tools/dataverse-mock`, an in-memory stand-in for the
+slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
+what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors). A `crates/`-vs-`apps/`-vs-`tools/` placement question
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 
