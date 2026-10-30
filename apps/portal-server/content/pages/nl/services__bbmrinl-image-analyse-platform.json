@@ -1,0 +1,93 @@
+{
+  "lang": "nl",
+  "path": "/services/bbmrinl-image-analyse-platform",
+  "kind": "service",
+  "title": "BBMRI.nl Image analyse platform",
+  "description": "Het mogelijk maken voor onderzoekers om medische beeldgegevens en beeldanalysepipelines te delen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/bbmrinl-image-analyse-platform"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/bbmrinl-image-analysis-platform"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "BBMRI.nl Image Analyse Platform",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het mogelijk maken voor onderzoekers om medische beeldgegevens en beeldanalysepipelines te delen.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2>Over</h2><p>Biomedische beeldvorming speelt een sleutelrol in gezondheidsonderzoek. Het beeldvormingsplatform vergemakkelijkt de analyse van medische beeldgegevens en de generatie van beeldvormende biomarkers voor onderzoek. Het platform is eenvoudig te implementeren, zowel in uw lokale instituut als op nationale onderzoeksinfrastructuur. De meegeleverde beeldanalysepipelines zijn gevestigde methoden die hun prestaties hebben bewezen op grote datasets. Beeldanalyseonderzoekers die hun beeldanalysepipelines aanbieden, profiteren ook van het gebruik van deze infrastructuur.</p><p>Het BBMRI.nl Image Analysis Platform vergemakkelijkt het uitvoeren van medische beeldanalysepipelines op medische beelden. Het biedt de gebruiker een <a href=\"/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">XNAT-medische beeldarchief</a> voor het opslaan van beeldgegevens, een flexibel platform voor het uitvoeren van analysepipelines op deze beelden om beeldvormende biomarkers te produceren, en een viewer om tussentijdse en eindresultaten te inspecteren. Beeldanalysepipelines kunnen worden gedeeld om te worden uitgevoerd in uw eigen instituut of op nationale supercomputerfaciliteiten. De tools die worden gebruikt voor verwerking worden geleverd onder een open-source licentie.</p><p>Hier onder in 'Aan de slag' &nbsp;een overzicht van alle componenten van het Image Analysis Platform.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><div><div>&nbsp;</div><article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"596\" height=\"347\" src=\"asset:files/styles/inline_image_768/public/2024-09/infra_overview.png\" alt=\"image_infra_bbmri\"></div></div></article></div><p><br>De bovenstaande afbeelding geeft een overzicht van de componenten:</p><ul><li><a href=\"https://gitlab.com/radiology/infrastructure/study-governor/\">Studiebeheerder</a>: De Studiebeheerder is een geautomatiseerde gegevens- en statusbeheerder. Deze service houdt de status bij van alle gegevensmonsters (meestal scansessies) in de studie en</li><li><a href=\"https://gitlab.com/radiology/infrastructure/task-manager\">Taakmanager</a>: De Taakmanager beheert taken voor handmatige interactie met beeld- en afgeleide gegevens. Taken kunnen aan de Taakmanager worden toegevoegd door de Studiebeheerder via zijn REST API, maar kunnen ook zelfstandig worden gebruikt.</li><li><a href=\"/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">Health-RI XNAT</a>: XNAT is een open source beeldinformatieplatform ontwikkeld door de Neuroinformatics Research Group aan de Washington University. Het vergemakkelijkt gemeenschappelijk beheer, productiviteit en kwaliteitsborgingstaken voor beeldvorming en bijbehorende gegevens. XNAT is een gehoste nationale service van Health-RI, maar kan ook worden gehost in uw instituut.</li><li>ViewR: Aanpasbare kijksoftware gebaseerd op MeVisLab. Deze viewer ontvangt zijn lay-out van de Taakmanager via een sjabloonssysteem en stelt de gebruiker in staat beoordelingen, annotaties of inspecties uit te voeren op medische beelden op gecoördineerde wijze. Een lichtgewicht alternatief voor de ViewR is pysnap. Neem contact op met de platformcoördinator als u geïnteresseerd bent in het gebruik van de ViewR.</li><li><a href=\"https://fastr.readthedocs.io/en/stable/\">FASTR</a>: FASTR is een raamwerk dat helpt bij het creëren van workflows van verschillende tools. De workflows die in FASTR worden gemaakt, worden automatisch versterkt met flexibele gegevensinvoer/uitvoer, uitvoeringsopties (lokaal, cluster, enz.) en solide herkomstgegevens. Deze tool is ontwikkeld door het Erasmus MC in BBMRI WP3 en WP5. (Apache 2.0)</li><li><a href=\"https://gitlab.com/bbmri/pim_v3\">PIM</a>: Webframework voor online Pipeline Inspection and Monitoring. Biedt een REST API voor interoperabiliteit met pipeline-engines. Fastr ondersteunt het visualiseren van de pipelines en hun voortgang in PIM. Deze tool is ontwikkeld door LUMC in BBMRI WP3. (GPL)</li><li><a href=\"https://gitlab.com/bbmri/infra/strongr\">StrongR:</a> maakt echt elastische schaalvergroting van batchprocessen in de cloud mogelijk, waardoor pipeline-frameworks kunnen profiteren van de voordelen van cloud computing. Het zal worker nodes creëren wanneer er verwerkingskracht nodig is en ze uitschakelen wanneer dat niet het geval is. Het staat procesopschaling toe wanneer er meer vraag is naar rekenkracht. StrongR kan communiceren met meerdere cloudproviders, waardoor gebruikers kunnen verwerken in de cloud van hun keuze. StrongR is ontwikkeld door het Erasmus MC in BBMRI WP3. (Apache 2.0)</li></ul><p>Voor informatie over het gebruik van BBMRI-Imaging kunt u contact opnemen met de Imaging Platform Coordinator: <a href=\"mailto:m.koek@erasmusmc.nl\">Marcel Koek</a> of de <a href=\"https://trait.topdesk.net/\">Health-RI Service Desk</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Ondersteuning</h2><p>Onderzoekers kunnen contact opnemen met de <a href=\"https://www.health-ri.nl/health-ri-service-desk\">Health-RI Service Desk</a> voor ondersteuning.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p><strong>Geïmplementeerde pipelines</strong></p><p>Het Image Analysis-platform wordt voortdurend ontwikkeld.</p><p>De volgende beeldanalysepipelines zijn geïmplementeerd in het platform:</p><ul><li>Populatie-gebaseerde statistische analyse van hersenstructuren (LUMC)</li><li>Segmentatie van het hele brein (EMC)</li><li>Segmentatie van weefsels (EMC)</li><li>Segmentatie van witte stofletsels (EMC)</li><li>Segmentatie van hersenstructuren (EMC)</li><li>Segmentatie van epische vet (EMC)</li><li>Intracraniaal volume (UMCU)</li><li>DTI-metingen (UMCU)</li><li>Segmentatie van subcorticale structuren (Donders Institute)</li><li>Onafhankelijke connectiviteitsparcellatie (Donders Institute)</li><li>Ruimtelijke Trend Surface-modellen (Donders Institute)<br><br>&nbsp;</li><li><a href=\"https://www.bbmri.nl/services/research-tools/image-analysis-platform\">Website van BBMRI.nl</a></li><li><a href=\"https://populationimaging.eu/\">Website van de European Population Imaging Infrastructure</a></li><li>Beschrijving van de <a href=\"/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">XNAT-service</a> zoals gehost door Health-RI</li><li>Organisatie op GitLab waar <a href=\"https://gitlab.com/bbmri\">platformspecifieke broncode</a> is geplaatst<br>&nbsp;</li></ul><p><strong>BBMRI.nl WP leaders:</strong></p><ul><li>Aad van der Lugt: <a href=\"mailto:a.vanderlugt@erasmusmc.nl\">a.vanderlugt@erasmusmc.nl</a></li><li>Hilleke Hulshoff Pol: <a href=\"mailto:h.e.hulshoff@umcutrecht.nl\">h.e.hulshoff@umcutrecht.nl</a></li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/Logo_ BBMRI voor Podium.png",
+          "alt": "BBMRInl",
+          "width": 240,
+          "height": 94
+        },
+        "url": "https://www.bbmri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "BBMRI.nl Image analyse platform",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "BBMRI-NL, EPI-2, TraIT",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "BBMRI.nl Image analyse platform | Nationaal Gezondheidsdataportaal"
+}

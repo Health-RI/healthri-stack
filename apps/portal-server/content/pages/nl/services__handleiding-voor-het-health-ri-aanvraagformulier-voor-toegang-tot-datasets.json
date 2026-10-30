@@ -1,0 +1,82 @@
+{
+  "lang": "nl",
+  "path": "/services/handleiding-voor-het-health-ri-aanvraagformulier-voor-toegang-tot-datasets",
+  "kind": "service",
+  "title": "Handleiding voor het Health-RI aanvraagformulier voor toegang tot datasets",
+  "description": "Een handleiding om datagebruikers te ondersteunen bij een correcte en efficiënte data aanvraag.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/handleiding-voor-het-health-ri-aanvraagformulier-voor-toegang-tot-datasets"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/manual-health-ri-dataset-access-request-form"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Handleiding Voor Het Health-RI Aanvraagformulier Voor Toegang Tot Datasets",
+      "url": null
+    }
+  ],
+  "introduction_html": "Een handleiding om datagebruikers te ondersteunen bij een correcte en efficiënte data aanvraag.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>Deze handleiding begeleidt je stap voor stap bij het invullen van het aanvraagformulier voor datasets uit de <a href=\"https://catalogus.healthdata.nl/datasets\">Nationale Gezondheidsdata Catalogus</a> . Het doel van deze handleiding is om datagebruikers te ondersteunen bij een correcte en efficiënte aanvraag.</p>"
+    },
+    {
+      "type": "reference_list",
+      "title": "Handleiding aanvraagformulier",
+      "items": [
+        {
+          "label": "Handleiding data-aanvraagformulier V2.pdf",
+          "url": "/sites/default/files/2025-10/Handleiding%20data-aanvraagformulier%20V2.pdf"
+        }
+      ]
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Handleiding voor het Health-RI aanvraagformulier voor toegang tot datasets",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Handleiding voor het Health-RI aanvraagformulier voor toegang tot datasets | Nationaal Gezondheidsdataportaal"
+}

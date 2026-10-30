@@ -1,0 +1,54 @@
+{
+  "lang": "en",
+  "path": "/en/execute-research-phase",
+  "kind": "page",
+  "title": "Execute research phase",
+  "description": "Get guidance on request and process datasets below",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/onderzoeksfase-uitvoeren"
+    },
+    {
+      "lang": "en",
+      "url": "/en/execute-research-phase"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Execute Research Phase",
+      "url": null
+    }
+  ],
+  "introduction_html": "Get guidance on request and process datasets below",
+  "body": [
+    {
+      "type": "cards",
+      "cards": [
+        {
+          "title": "Request dataset",
+          "image": null,
+          "html": "<p>Steps to request datasets in your data user journey</p>",
+          "link": {
+            "label": "To the user flow",
+            "url": "/en/node/164"
+          }
+        },
+        {
+          "title": "Process dataset using an SPE",
+          "image": null,
+          "html": "<p>Steps to process datasets in an SPE in your data user journey</p>",
+          "link": {
+            "label": "To the user flow",
+            "url": "/en/step-step-guide-process-data-using-secure-processing-environment-spe"
+          }
+        }
+      ]
+    }
+  ],
+  "document_title": "Execute research phase | National Health Data Portal"
+}

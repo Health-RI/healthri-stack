@@ -1,0 +1,121 @@
+{
+  "lang": "en",
+  "path": "/en/health-ri-servicedesk",
+  "kind": "page",
+  "title": "Health-RI Servicedesk",
+  "description": "The Health-RI Servicedesk is here for all your questions.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/health-ri-servicedesk"
+    },
+    {
+      "lang": "en",
+      "url": "/en/health-ri-servicedesk"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Health-RI Servicedesk",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>The Health-RI Servicedesk is here for all your questions. &nbsp;</span>",
+  "body": [
+    {
+      "type": "cards",
+      "cards": [
+        {
+          "title": "Search and find data",
+          "image": null,
+          "html": "<p>FAQs on search and find data(sets) on the Nationaal Gezondheidsdatacatalogus</p>",
+          "link": {
+            "label": "Data catalogues FAQs",
+            "url": "/en/nationale-gezondheidsdata-catalogus-test"
+          }
+        },
+        {
+          "title": "Request data",
+          "image": null,
+          "html": "<p>FAQs on requesting data(sets) for research&nbsp;</p>",
+          "link": {
+            "label": "Data request FAQs",
+            "url": "/en/request-data-faqs"
+          }
+        },
+        {
+          "title": "Process data with SPE",
+          "image": null,
+          "html": "<p>FAQs on analysing data(sets) with Secure processing environment (SPE)</p>",
+          "link": {
+            "label": "Data process FAQs",
+            "url": "/en/process-data-spe-faqs"
+          }
+        },
+        {
+          "title": "Onboard data",
+          "image": null,
+          "html": "<p>FAQs on onboarding data(set) in the Nationaal Gezondheidsdatacatalogus</p>",
+          "link": {
+            "label": "Data onboarding FAQs",
+            "url": "/en/data-onboarding-national-gezondheidscatalogus"
+          }
+        },
+        {
+          "title": "General tools and trainings",
+          "image": null,
+          "html": "<p>FAQs on tools and trainings&nbsp;</p>",
+          "link": {
+            "label": "Tools and trainings FAQs",
+            "url": "/en/general-tools-and-trainings"
+          }
+        },
+        {
+          "title": "Log In",
+          "image": null,
+          "html": "<p>FAQs on Logging In to Portal and catalogue</p>",
+          "link": {
+            "label": "Log in FAQs",
+            "url": "/en/log-faqs"
+          }
+        },
+        {
+          "title": "ELSI Servicedesk",
+          "image": null,
+          "html": "<p>Find information on how to tackle problems in the field of ELSI (Ethical, Legal and Social Issues) (In Dutch only)</p>",
+          "link": {
+            "label": "Visit ELSI Servicedesk",
+            "url": "https://elsi.health-ri.nl/"
+          }
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2025-09/contact-us.png",
+        "alt": "contact us icon",
+        "width": 200,
+        "height": 200
+      },
+      "title": "Email or Telephone",
+      "text": "E-mail @ servicedesk@health-ri.nl OR Call us @+31 88 1167500 - We will respond as soon as possible on weekdays from 9:00-17:30"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2025-09/service.png",
+        "alt": "service desk logo",
+        "width": 200,
+        "height": 200
+      },
+      "title": "Self-service desk",
+      "text": "Reach @ Self Service Desk (https://health-ri.topdesk.net) - In many cases specially when you need to make use of some Health-RI services you will need to have a Self Servicedesk account."
+    }
+  ],
+  "document_title": "Health-RI Servicedesk | National Health Data Portal"
+}

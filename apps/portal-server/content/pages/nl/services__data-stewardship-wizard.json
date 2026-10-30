@@ -1,0 +1,84 @@
+{
+  "lang": "nl",
+  "path": "/services/data-stewardship-wizard",
+  "kind": "service",
+  "title": "Data Stewardship Wizard",
+  "description": "Data Stewardship Wizard is een eenvoudig en krachtig hulpmiddel voor onderzoekers en data stewards om datamanagementplannen te maken. Het helpt om grip te krijgen op goed, FAIR-georiënteerd Data Stewardship en hulp te krijgen van experts.Maak eenvoudig uitgebreide datamanagementplannen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/data-stewardship-wizard"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/data-stewardship-wizard"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Data Stewardship Wizard",
+      "url": null
+    }
+  ],
+  "introduction_html": "Data Stewardship Wizard is een eenvoudig en krachtig hulpmiddel voor onderzoekers en data stewards om datamanagementplannen te maken. Het helpt om grip te krijgen op goed, FAIR-georiënteerd Data Stewardship en hulp te krijgen van experts.<br>Maak eenvoudig uitgebreide datamanagementplannen.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>De <a href=\"https://ds-wizard.org/\">Data Stewardship Wizard </a>begeleidt onderzoekers en data stewards naar een Data Management Plan van hoge kwaliteit dat voldoet aan de FAIR-principes. Een logisch en effectief stroomschema vermindert het risico op het vergeten van belangrijke details in datamanagement. Datamanagementprofessionals kunnen de DS Wizard gebruiken als checklist.</p><p>Met links naar de inhoud van het boek van Barend Mons over data stewardship, externe bronnen en een voorziening waar data stewards kennis kunnen delen door feedback te geven. Data stewards kunnen hun eigen bronnen en nieuwe expertisegebieden toevoegen.</p><p><strong>Het belang van een goed datamanagementplan&nbsp;</strong><br>Een datamanagementplan (DMP) definieert de data die worden gegenereerd in een onderzoeksproject en beschrijft het plan voor het beheren en delen van de data.</p><ul><li>Het bespaart tijd en geld. Een DMP helpt om de benodigde technische expertise voor je onderzoek te voorspellen. Het beheer van digitale gegevens kan een aanzienlijk deel van het totale budget van een biowetenschappelijk onderzoeksproject in beslag nemen.</li><li>Het voorkomt potentiële problemen in projecten zoals het niet exact kunnen reproduceren van resultaten, niet weten wat de laatste versie is of waar specifieke gegevens zijn opgeslagen.</li><li>Het zorgt ervoor dat onderzoeksgegevens worden beveiligd, efficiënt worden geannoteerd en veilig worden opgeslagen. Minder risico op gegevensverlies of gegevensdiefstal. Annotatie zorgt ervoor dat het verkrijgen van gegevens transparant en duidelijk is voor iedereen. Op deze manier kunnen gegevens worden gebruikt en hergebruikt in andere onderzoeksprojecten, andere onderwerpen of zelfs in een ander onderzoeksveld.</li><li>Het is vaak verplicht voor het ontvangen van subsidies van internationale financieringsorganisaties.</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p><a href=\"https://app.dsw.elixir-europe.org/wizard/?originalUrl=%2Fwizard%2F\">Registreer je voor DSW</a> en start een demo van DSW om de functies uit te proberen of download en draai je eigen exemplaar.</p><p>Anonieme gebruikers kunnen de<em><strong></strong></em><a href=\"https://app.dsw.elixir-europe.org/wizard/?originalUrl=%2Fwizard%2F\">Demo Vragenlijst</a> gebruiken. Met deze voorbeeld Data Stewardship Planner is het niet mogelijk om de antwoorden op te slaan of te exporteren.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Ondersteuning</h2><p>Neem voor meer informatie en ondersteuning contact op met&nbsp;<a href=\"mailto:rob.hooft@dtls.nl\">Dr Rob Hooft</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>DTL heeft een Data Stewardship Wizard ontwikkeld in samenwerking met collega's van het Tsjechische ELIXIR knooppunt. De ontwikkeling werd deels gefinancierd door een ELIXIR-implementatiestudie.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/DSW icon.png",
+          "alt": "Data Stewardship Wizard",
+          "width": 240,
+          "height": 120
+        },
+        "url": "https://ds-wizard.org/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Data Stewardship Wizard",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Data Stewardship Wizard | Nationaal Gezondheidsdataportaal"
+}

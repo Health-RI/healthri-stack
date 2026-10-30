@@ -1,0 +1,27 @@
+:host {
+  display: block;
+}
+
+.app-content {
+  min-height: 60vh;
+
+  &:focus {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface);
+  color: var(--color-heading);
+  transform: translateY(-100%);
+
+  &:focus {
+    transform: none;
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/international-course-clinical-epidemiology",
+  "kind": "service",
+  "title": "International course on Clinical Epidemiology",
+  "description": "The aim of this intensive course is to teach participants in one week the basic principles of epidemiological research that are necessary for setting up, conducting, analyzing and interpreting clinical scientific research.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/internationale-cursus-klinische-epidemiologie"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/international-course-clinical-epidemiology"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "International Course On Clinical Epidemiology",
+      "url": null
+    }
+  ],
+  "introduction_html": "The aim of this intensive course is to teach participants in one week the basic principles of epidemiological research that are necessary for setting up, conducting, analyzing and interpreting clinical scientific research.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\"><strong>About</strong></h2><p>This course is intended for those involved in patient-related clinical scientific research. These can be clinically active physicians, assistant physicians, but also specialists and researchers in training (AIOs and OIOs). The course focuses mainly on observational research.</p><p>The aim of this intensive course is to teach participants in one week the basic principles of epidemiological research that are necessary for setting up, conducting, analyzing and interpreting clinical scientific research. Theory will be continuously alternated with exercises, so that participants learn the common epidemiological analysis methods, with pencil and paper and supported by computer demonstrations. Participation is based on selection, due to the limited number of places.</p><p>The course is given in Dutch. Once every 4 years the course is also given in English. See our web page '<a href=\"https://www.lumc.nl/en/afdelingen/Clinical-Epidemiology/international-course-on-clinical-epidemiology/\" title=\"(opens in a new window)\">International Course on Schiermonnikoog'</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm1\"><strong>Getting started</strong></h2><p>Do you want more information about this course?</p><p><a class=\"btn btn-primary\" href=\"https://www.lumc.nl/en/afdelingen/Clinical-Epidemiology/international-course-on-clinical-epidemiology/\" title=\"(opens in a new window)\"><strong>Visit the course here</strong></a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/Boerhaave_nascholing_logo.png",
+          "alt": "Logo Boerhave Nascholing LUMC",
+          "width": 270,
+          "height": 78
+        },
+        "url": "https://www.boerhaavenascholing.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "International course on Clinical Epidemiology",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "International course on Clinical Epidemiology | National Health Data Portal"
+}

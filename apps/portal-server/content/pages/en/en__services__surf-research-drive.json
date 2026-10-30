@@ -1,0 +1,89 @@
+{
+  "lang": "en",
+  "path": "/en/services/surf-research-drive",
+  "kind": "service",
+  "title": "SURF Research Drive",
+  "description": "Does your research team need large storage quotas, and work collaboratively with other educational and governmental institutions or external private parties? Research Drive is a cloud-based shared-storage environment specifically designed for these requirements.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-research-drive"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-research-drive"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "SURF Research Drive",
+      "url": null
+    }
+  ],
+  "introduction_html": "Does your research team need large storage quotas, and work collaboratively with other educational and governmental institutions or external private parties? Research Drive is a cloud-based shared-storage environment specifically designed for these requirements.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Over</strong></h2><p>General facts about the tool, describing</p><ul><li>What ‘the tool’ is used for</li><li>Best suited or mostly used for</li><li>Specific features and characteristics</li><li>pros and cons</li></ul><h4>One view on data</h4><p>Research Drive enables smooth access to multiple storage environments and creates one view on data. In other words: the service offers the possibility to connect to various external file systems, such as local file servers, SURFdrive, Object Store, Dropbox, and Google Drive, whilst accessing the total environment from one common workspace. Hence creating a complete storage eco-system for researchers. The service will also offer&nbsp;a connection to common data science tools and applications, such as R-studio.</p><h4>Safe and structured data sharing</h4><p>The research community has an increasing need for data sharing in a safe and structured manner. This is because of the globalized nature of their work and outreach of the community, where interoperability and flexibility is required to accommodate hybrid scenario’s.</p><h4>Data stewardship</h4><p>Researchers access the service through a user-friendly interface. Institutes and researchers that are using other SURF services can use the same credentials for Research Drive. For institutions and large research projects where own branding is required, we offer a fully hosted institutional instance with the autonomy to configure the environment to your own requirements. A data steward is responsible for managing and creating folder structures, user access, and determining quotas within his/her allocated environment.</p><p>To facilitate contact between experts and users within the Health-RI network. We ask for names and contact details to add them to the tools’ page.</p><ul><li>Please include name, photo, linkedIn address, and emaiI of people we can include on the webportal as expert or user.</li><li>A ‘user-quote’. A single line where a user recommends the tool or articulates specific advantages.&nbsp; We will place this on the page along with the user name, function and preferably a photo.</li></ul></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Getting started</strong></h2><p>What users need to get started.<br>For instance:</p><ul><li>Subscription to a service, member of an organization.</li><li>Login requirements? Where to request? How?</li><li>Other requirements needed before using the tool?</li><li>Visit a webpage</li><li>Follow an introductory course or training</li></ul><h4><strong>Request access</strong></h4><p>Check with your institute’s research support desk if SURF Research Drive is available for your institute. If yes, the research support desk can get you access.</p><p>To request access to this service, please contact us via&nbsp;<a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a>.</p><p>Are you already using compute services at SURF,&nbsp;such as HPC Cloud, Lisa or Snellius?&nbsp;You may be able to use this&nbsp;service via a subsidised 1 year e-infra contract.&nbsp;To apply for this please complete the&nbsp;<a href=\"https://servicedesk.surfsara.nl/\" title=\"(opent in een nieuw venster)\">resource request form</a>. We will then assess your request and will let you know if you are eligible.</p><h4>Team Data &amp; Computing Services</h4><p>Questions? Contact us.<br>+31 88 787 30 00<br>E-mail:<a href=\"mailto:%C2%A0info@surf.nl\">&nbsp;info@surf.nl</a></p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Further information</h2><ul><li>Use case&nbsp;<a href=\"https://www.surf.nl/en/saxion-university-of-applied-sciences-share-data-easily-with-a-whole-range-of-partners\" title=\"(opent in een nieuw venster)\">Saxion:&nbsp;collaborative environment with personalised look and feel</a></li><li><a href=\"https://www.surf.nl/en/node/1553\" title=\"(opent in een nieuw venster)\">Our portfolio of data services</a></li><li>More (technical) information can be found on our&nbsp;<a href=\"https://userinfo.surfsara.nl/systems/researchdrive\" title=\"(opent in een nieuw venster)\">user website</a></li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl/en"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "SURF Research Drive",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "SURF",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF Research Drive | National Health Data Portal"
+}

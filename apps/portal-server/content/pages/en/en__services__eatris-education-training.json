@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/eatris-education-training",
+  "kind": "service",
+  "title": "EATRIS Education & Training",
+  "description": "Education and training opportunities in translational research.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/eatris-education-training"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/eatris-education-training"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "EATRIS Education & Training",
+      "url": null
+    }
+  ],
+  "introduction_html": "Education and training opportunities in translational research.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>As part of its mission to support the development of biomedical discoveries into clinical proof of concept, EATRIS offers learning solutions focused on the requirements of different target groups.</p><p><a class=\"btn btn-primary\" href=\"https://eatris.eu/courses/\">EATRIS training</a>&nbsp;</p><p>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/Eatris.png",
+          "alt": "eatris",
+          "width": 240,
+          "height": 149
+        },
+        "url": "https://eatris.eu/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "EATRIS Education & Training",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "EATRIS Education & Training | National Health Data Portal"
+}

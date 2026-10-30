@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/fair-clinics-principles-practice",
+  "kind": "service",
+  "title": "FAIR Clinics: From Principles to Practice",
+  "description": "Not sure where to start with FAIR? Join the FAIR Clinics and take your first steps.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-clinics-principles-practice"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-clinics-principles-practice"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "FAIR Clinics: From Principles To Practice",
+      "url": null
+    }
+  ],
+  "introduction_html": "Not sure where to start with FAIR? Join the FAIR Clinics and take your first steps.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About&nbsp;</h2><p><span>The FAIR Clinics are short, hands-on sessions to actively work on practical outputs relevant to your own research data. The focus is not just on why FAIR matters, but on how to get started with FAIR in your research.</span></p><p><span>Participation is free, but registration is required as spaces are limited.</span></p><p><span><strong>Date: </strong>8 October 2026</span><br><span><strong>Location: </strong>NH Groningen Hotel</span></p><p><span><strong>Information and registration here</strong>:&nbsp;</span><a href=\"https://umcgresearch.org/w/fair-clinics\"><span><strong>https://umcgresearch.org/w/fair-clinics</strong></span></a></p><p><span>This event is funded by the&nbsp;</span><a href=\"https://www.openscience.nl/\"><span><strong>Open Science NL</strong></span></a><span>.</span></p><h2><span><strong>What are FAIR Clinics?</strong></span></h2><p><span>FAIR Clinics are interactive, one-hour sessions that each focus on a very specific research data management task.</span></p><p><span>In each clinic, you will:</span></p><ul><li><span>Work on a concrete output (e.g. data reuse conditions, readme file, or software repository)</span></li><li><span>Use structured guidance such as templates and checklists</span></li><li><span>Receive support while working on your own material</span></li></ul><p><span>The goal is not to finish everything during the session, but to leave with a clear starting point and practical next steps you can continue independently.</span></p><h2><span><strong>FAIR Clinics you can choose from</strong></span></h2><h3><span><strong>Write effective README</strong></span></h3><p><span>Learn how to create clear and structured README files that make your data or code understandable and reusable by others.</span></p><p><span>You will leave with:</span></p><ul><li><span>A structured README outline tailored to your project</span></li><li><span>A first draft of key sections (description, contents, usage)</span></li><li><span>A short example description of your data or files</span></li><li><span>A basic section covering reuse and contact information</span></li></ul><h3><span><strong>Prepare software for publishing</strong></span></h3><p><span>Learn how to make your research code shareable, reusable, and transparent, and take the first steps towards publishing it.</span></p><p><span>You will leave with:</span></p><ul><li><span>A repository structure ready to expand</span></li><li><span>A draft README skeleton (purpose + basic usage)</span></li><li><span>A first licence choice and draft citation format</span></li><li><span>A checklist of required files (e.g. README, LICENSE, dependencies) and next steps</span></li></ul><h3><span><strong>Draft terms and conditions for data reuse</strong></span></h3><p><span>Explore how to define clear and FAIR conditions for others to access and reuse your data.</span></p><p><span>You will leave with:</span></p><ul><li><span>A first draft of data reuse conditions (what is allowed / not allowed)</span></li><li><span>A short description of data sensitivity and access restrictions</span></li><li><span>A draft data availability statement (e.g. for publications)</span></li><li><span>A structured outline you can refine further</span></li></ul><h3><span><strong>Prepare metadata for registration</strong></span></h3><p><span>Learn what metadata is essential to make your research findable and discoverable, and practise structuring this information for your own project.</span></p><p><span>You will leave with:</span></p><ul><li><span>A partially completed metadata record (e.g. title, description, creators, data types)</span></li><li><span>Core administrative information (e.g. PI, department, contact details)</span></li><li><span>Basic dataset-level metadata (e.g. format, size, sensitivity, access conditions)</span></li><li><span>A clear overview of what information is still missing</span></li></ul><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"624\" src=\"asset:files/styles/inline_image_1500/public/2026-08/UMCG%20Fair%20Clinics%201_0.png\" alt=\"Banner FAIR Clinics: From Principles to Practice\"></div></div></article><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"882\" height=\"870\" src=\"asset:files/styles/inline_image_1500/public/2026-08/UMCG%20Fair%20Clinics%202.png\" alt=\"Programma Fair Clinics\"></div></div></article>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2026-08/Logo UMCG Digital Competence Center.png",
+          "alt": "Logo UMCG Digital Competence Center",
+          "width": 252,
+          "height": 80
+        },
+        "url": "https://umcgresearch.org/w/dcc"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "FAIR Clinics: From Principles to Practice",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR Clinics: From Principles to Practice | National Health Data Portal"
+}

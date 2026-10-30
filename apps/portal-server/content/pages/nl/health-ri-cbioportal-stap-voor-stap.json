@@ -1,0 +1,149 @@
+{
+  "lang": "nl",
+  "path": "/health-ri-cbioportal-stap-voor-stap",
+  "kind": "page",
+  "title": "Health-RI cBioPortal stap-voor-stap",
+  "description": "Om je te helpen beslissen of cBioPortal de juiste tool voor jou is.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/health-ri-cbioportal-stap-voor-stap"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/health-ri-cbioportal/health-ri-cbioportal-step-step"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Health-RI cBioPortal",
+      "url": "/services/health-ri-cbioportal"
+    },
+    {
+      "label": "Health-RI cBioPortal stap-voor-stap",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Om je te helpen beslissen of cBioPortal de juiste tool voor jou is.</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p class=\"text-align-center\"><br><a class=\"btn btn-primary\" href=\"#cbioportal_voorbereiding\">Voorbereiding</a> &nbsp; &nbsp;&gt;&gt; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"#cbioportal_sandbox\">Sandbox</a> &nbsp; &nbsp;&gt;&gt; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"#cbioportal_productie\">Productie</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<p><a class=\"ck-anchor\" id=\"cbioportal_voorbereiding\"></a></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"342\" src=\"asset:files/styles/inline_image_1500/public/2025-01/cBioPrepare.jpg\" alt=\"Preperation\"></div></div></article>"
+    },
+    {
+      "type": "expander",
+      "title": "Voorbereiding",
+      "items": [
+        {
+          "title": "Verzoek om informatie",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Als u meer wilt weten over of en hoe u cBioPortal kunt gebruiken voor uw onderzoeksgegevens, neem dan contact op met de <a href=\"/health-ri-servicedesk-detail\" title=\"Health-RI Servicedesk\">Health-RI Servicedesk</a>.</p><p>Als u nog geen account heeft voor de Health-RI self-service portal, zal er een account voor u worden aangemaakt en zal uw informatieverzoek dienovereenkomstig worden verwerkt. Er zal contact met u worden opgenomen door een lid van het cBioPortal datateam, dat graag al uw vragen zal beantwoorden.</p><p>U kunt demonstratiestudies in cBioPortal bekijken op <a href=\"https://www.cbioportal.org/\">https://www.cbioportal.org/</a>. Voor een meer diepgaande indruk van cBioPortal, de toepassing en het gebruik ervan, kan op verzoek een live demo worden gegeven.</p></div>"
+        },
+        {
+          "title": "Intake onderzoek",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Na de informatieaanvraag zal een lid van het cBioPortal datateam met u bespreken of, en op welke manier, uw datatypes kunnen worden geïmporteerd en gemodelleerd in het cBioPortal data-integratieplatform om de beschikbare data te bekijken, te bevragen en te analyseren.</p><p>Er zal ook worden vastgesteld welke soorten query's en analyses kunnen worden uitgevoerd binnen dit data-integratieplatform en welke mogelijk in een andere omgeving moeten worden uitgevoerd (meer gespecialiseerde query's). Tijdens dit gesprek wordt met u besproken welke stappen door u als data-eigenaar moeten worden uitgevoerd en welke stappen door het datateam.</p><p>In de stap 'data voorbereiden' kun je al lezen hoe je de data moet voorbereiden en wat de vereisten zijn.</p></div>"
+        },
+        {
+          "title": "Beslissing om cBioPortal te gebruiken",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Na de informatieaanvraag en studie-intake bent u vrij om te beslissen of u gebruik wilt maken van cBioPortal. Als u besluit om cBioPortal te gebruiken, kunt u een verzoek indienen om een nieuw onderzoek te laten uitvoeren in de 'sandbox omgeving' van cBioPortal, zoals beschreven in de <a href=\"#cbioportal_sandbox\">volgende stap</a>.</p></div>"
+        },
+        {
+          "title": "Aanvraag onderzoek in sandbox",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Zodra u hebt besloten dat u gebruik wilt maken van cBioPortal voor uw gegevens, kunt u inloggen op de <a href=\"https://health-ri.topdesk.net/\">Health-RI Self-Service Portal</a>, 'Services and Request Forms' selecteren en naar 'cBioPortal' gaan en vervolgens '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=255b497b4632400c9387457adc9402ce&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13&amp;openedFromService=true\">cBioPortal new study request</a>' invoeren.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<p><a href=\"/services/health-ri-cbioportal\" title=\"Health-RI cBioPortal\">&lt;&lt; Terug naar Health-RI cBioPortal</a><br><a class=\"ck-anchor\" id=\"cbioportal_sandbox\"></a>&nbsp;</p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"743\" src=\"asset:files/styles/inline_image_1500/public/2024-12/cBioAccept.jpg\" alt=\"Health-RI cBioPortal accept\"></div></div></article>"
+    },
+    {
+      "type": "expander",
+      "title": "Health-RI cBioPortal Sandbox",
+      "items": [
+        {
+          "title": "Voorbereiding van gegevens",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Tijdens de voorbereidingsfase hebt u contact gehad met het datateam van cBioPortal om een eerste indruk te krijgen van cBioPortal en de gegevens die u wilt opslaan (zie Study intake). Hier vindt u informatie over hoe u uw gegevens moet voorbereiden voor cBioPortal.</p><p>Lees de informatie in het <a href=\"https://docs.cbioportal.org/5.1-data-loading/data-loading/file-formats\">document met gegevensvereisten</a>. Klik op de gegevenstypen die voor u van toepassing zijn (bijvoorbeeld gesegmenteerde gegevens of methyleringsgegevens). Maak een tsv-bestand aan volgens de instructies van deze link.</p><p>Als je voorbeelden wilt zien, kun je demonstratiestudies vinden op <a href=\"https://www.cbioportal.org/\">deze website</a>. De bestanden voor het voorbereiden van gegevens voor deze studies zijn hier te vinden.</p><p>In de <a href=\"https://www.cbioportal.org/study?id=msk_impact_2017\">MSK-IMPACCT-studie</a> zijn bijvoorbeeld klinische, CNA- en mutatiegegevens geüpload voor 10.000 patiënten. Hier kunt u zien hoe de gegevensbestanden zijn voorbereid voor de upload, op basis van de vereisten in het <a href=\"https://docs.cbioportal.org/file-formats/\">document met vereisten voor gegevens</a>.</p></div>"
+        },
+        {
+          "title": "Gegevens delen via sFTP",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Nadat de gegevens zijn voorbereid, moeten ze op een veilige manier worden overgedragen met behulp van het TraIT secure File Transfer Protocol (sFTP). Als u nog geen account hebt voor sFTP, kunt u deze aanvragen via de <a href=\"https://health-ri.topdesk.net/\">Health-RI Self-Service Portal</a>.</p><p>Om een sFTP-account voor bestandsoverdracht aan te vragen, logt u in op de Health-RI Self-Service Portal, selecteert u '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/detail/service?unid=a07d42b077b54253a31c202bfc5d9b9f&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13\">Services en Aanvraagformulieren</a>' en scrolt u naar beneden naar 'cBioPortal' en klikt u op '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=eabd3215f6c74b978d3b24d9eb72cc74&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13&amp;openedFromService=true\">sFTP-account aanvragen</a>'. Nadat de aanvraag is gedaan, ontvangt u inloggegevens en een handleiding waarin wordt uitgelegd hoe u een sFTP-client zoals FileZilla of Cyberduck kunt instellen en gebruiken om de bestanden rechtstreeks over te brengen naar de veilige omgeving van het datateam. Let op: als je in het verleden een sFTP-account hebt ontvangen voor een andere Health-RI tool (bijv. tranSMART), dan kan datzelfde account voor deze stap worden gebruikt.</p><p>Na het uploaden van de gegevens moet u de status van uw initiële cBioPortal studieaanvraag bijwerken om het datateam te informeren dat de bestanden zijn geüpload.</p></div>"
+        },
+        {
+          "title": "Gegevensbeheer",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Nadat het datateam een melding heeft ontvangen dat de gegevens zijn afgeleverd in de veilige omgeving, maken ze een interne werkmap aan voor uw onderzoek op de beveiligde ETL server (Extract, Transform and Load). In deze werkdirectory worden initiële gegevenscontroles uitgevoerd om er zeker van te zijn dat de gegevens klaar zijn om naar cBioPortal te worden geladen.</p><p>De gegevenscontroles omvatten het onderzoeken of de gegevens correct zijn aangeleverd volgens het document met gegevensvereisten (zie 'Voorbereiding van gegevens').</p></div>"
+        },
+        {
+          "title": "Opmerkingen",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Als er fouten worden gevonden in de gegevens, zal het datateam feedback geven. Kleine problemen die niet veel werk vereisen, worden door het datateam opgelost. Fouten zoals ontbrekende verplichte velden zijn fouten die het datateam vaak niet zelf kan oplossen. In deze gevallen moet u - de eigenaar van de gegevens - de gegevens of bestanden corrigeren met behulp van de feedback van het datateam. De feedback zal nauwkeurig genoeg zijn om het probleem op te sporen en te verhelpen.</span></p><p><span>Als de gegevens in orde zijn en de gegevensformulieren volledig lijken, dan zal het datateam een update sturen dat de gegevens in goede orde zijn ontvangen en dat de volgende stappen nu kunnen worden genomen.</span></p></div>"
+        },
+        {
+          "title": "Gegevens ETL naar sandbox",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>De aangeleverde gegevens zijn correct aangeleverd volgens het document met gegevensvereisten (zie 'Voorbereiding van gegevens'). Vervolgens worden de gegevens verwerkt door het datateam op de ETL-server (Extract, Transform, Load), waarna ze worden geüpload naar de cBioPortal acceptatieserver. Dit is een stabiele en veilige cBioPortal omgeving met als doel het modelleren en itereren van uw gegevens.</p></div>"
+        },
+        {
+          "title": "Controle door gegevensexpert",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Nadat de gegevens zijn geladen naar de cBioPortal acceptatieserver, wordt het initiële laadresultaat gecontroleerd door de gegevenslader. Als er iets mis is gegaan bij het uploaden, kan dit worden gecorrigeerd. Als alles goed is gegaan, wordt de eigenaar van de gegevens hiervan op de hoogte gesteld.</p></div>"
+        },
+        {
+          "title": "Gebruiker verkrijgt Google-account",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Om in te loggen in cBioPortal moet de gebruiker een Google-account hebben. Als de gebruiker nog geen Google-account heeft, kan hij/zij er een aanmaken op <a href=\"https://accounts.google.com/signup\">accounts.google.com/signup</a>.</p><p>Nadat de eigenaar van de gegevens een melding heeft ontvangen dat het onderzoek klaar is voor acceptatie, kan toegang worden verleend aan andere gebruikers. Toegang tot het onderzoek bij acceptatie wordt geregeld via de Health-RI <a href=\"https://health-ri.topdesk.net/\">Self-Service Portal</a>. Een verzoek voor toegang kan worden gedaan door '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/detail/service?unid=a07d42b077b54253a31c202bfc5d9b9f&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13\">Services en Aanvraagformulieren</a>' te selecteren, naar beneden te scrollen naar 'cBioPortal' en vervolgens te klikken op '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=7722c8d1c90e411e8900e500dc99bbe1&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13&amp;openedFromService=true\">cBioPortal toegang tot bestaande studie</a>'. Vul het formulier in, zorg ervoor dat u de juiste studienaam, de juiste omgeving (acceptatie) en de juiste rol selecteert.</p></div>"
+        },
+        {
+          "title": "Controle door gegevenseigenaar",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Nadat de gegevens zijn geladen en gecontroleerd, krijgt de eigenaar van de gegevens toegang tot de studie in de acceptatieomgeving voor een eerste controle van hun eigen gegevens in cBioPortal. Eventuele opmerkingen of aanpassingen die passen binnen het cBioPortal model worden opgepakt door het datateam om de weergave van uw data in cBioPortal te verbeteren.</p></div>"
+        },
+        {
+          "title": "Opmerkingen",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Hebt u feedback op het onderzoek zoals het momenteel wordt weergegeven in cBioPortal? Geen probleem; het datateam helpt u graag om de feedback te verwerken in het laadproces van de gegevens. Houd er rekening mee dat uitgebreide wijzigingen in de datamapping of in de brongegevens mogelijk ook vereisen dat u als eigenaar van de gegevens de aangeleverde gegevens aanpast.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<p><a href=\"/services/health-ri-cbioportal\" title=\"Health-RI cBioPortal\">&lt;&lt; Terug naar Health-RI cBioPortal</a>&nbsp;<br><a class=\"ck-anchor\" id=\"cbioportal_productie\"></a></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"360\" src=\"asset:files/styles/inline_image_1500/public/2024-12/cBioProduce.jpg\" alt=\"image process 3\"></div></div></article>"
+    },
+    {
+      "type": "expander",
+      "title": "Health-RI cBioPortal Productie",
+      "items": [
+        {
+          "title": "Onderzoek in productie aanvragen",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Nadat het onderzoek is gemodelleerd in de acceptatieomgeving en u tevreden bent met de weergave in cBioPortal, is de volgende stap het verplaatsen van het onderzoek naar de productieserver. De productieserver is een stabiele omgeving waar versies van de gegevens worden geladen om te gebruiken in uw onderzoek.</p><p>Om uw onderzoek van de acceptatie- naar de productieserver te verplaatsen, moet een formeel verzoek worden ingediend bij het datateam. Het verzoek wordt gedaan door in te loggen op de <a href=\"https://health-ri.topdesk.net/\">Health-RI Self-Service Portal</a>, '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/detail/service?unid=a07d42b077b54253a31c202bfc5d9b9f&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13\">Services and Request Forms</a>' te selecteren, naar 'cBioPortal' te gaan en '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=255b497b4632400c9387457adc9402ce&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13&amp;openedFromService=true\">cBioPortal new study request</a>' in te voeren. Deze keer kan in het formulier het verzoek worden gedaan om uw gegevens naar de <strong>productieomgeving </strong>van cBioPortal te laden.</p></div>"
+        },
+        {
+          "title": "Overdracht onderzoek van acceptatie naar productie",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Nadat het datateam het verzoek heeft ontvangen om de huidige versie van acceptatie naar productie te laden, worden de gegevens naar de productieserver geladen. Na het laden van de gegevens controleert de gegevenslader of de gegevens correct zijn geladen. Wanneer het onderzoek beschikbaar is in productie, wordt toegang verleend aan de hoofdonderzoeker/gedelegeerde en wordt er een melding verstuurd.</p></div>"
+        },
+        {
+          "title": "Gereed",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>U kunt nu gebruik maken van uw studie in cBioPortal. Toegang voor andere gebruikers kan worden aangevraagd via de <a href=\"https://health-ri.topdesk.net/\">Health-RI Self-Service Portal</a>. Als u als data-eigenaar of andere gebruikers een snelle tutorial van 30 minuten over cBioPortal wilt, waarin u alle basisbeginselen leert, dan kunt u het trainingsmateriaal downloaden dat op aanvraag beschikbaar is.</p></div>"
+        },
+        {
+          "title": "Demo van eigen gegevens (optioneel)",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Vervolgens bent u vrij om uw gegevens in cBioPortal aan uw collega's te demonstreren. Indien nodig kan een lid van het datateam aanwezig zijn bij de demo om verdere uitleg of verduidelijking te geven indien nodig.</p></div>"
+        },
+        {
+          "title": "Wijzigingen in onderzoek",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Het is altijd mogelijk dat gegevens na verloop van tijd worden bijgewerkt of dat er fouten in de geleverde invoergegevens worden ontdekt en aanpassingen nodig zijn.</p><p>Om wijzigingen of aanpassingen aan te brengen in een bestaande studie in cBioPortal, kan een verzoek worden ingediend door in te loggen op de <a href=\"https://health-ri.topdesk.net/\">Health-RI Self-Service Portal</a>. Selecteer '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/detail/service?unid=a07d42b077b54253a31c202bfc5d9b9f&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13\">Services en Aanvraagformulieren</a>' en ga naar 'cBioPortal' om een '<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=a59bec89a1fa401b981778e92c496c06&amp;from=2a7609eb-fe93-402b-a3ae-6cb84058ba13&amp;openedFromService=true\">cBioPortal update existing study</a>' formulier in te vullen. Geef in de opmerkingen aan dat de studie moet worden aangepast. Het datateam neemt na ontvangst van de aanvraag contact met u op.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<p><a href=\"/services/health-ri-cbioportal\" title=\"Health-RI cBioPortal\">&lt;&lt; Terug naar Health-RI cBioPortal</a></p>"
+    }
+  ],
+  "document_title": "Health-RI cBioPortal stap-voor-stap | Nationaal Gezondheidsdataportaal"
+}

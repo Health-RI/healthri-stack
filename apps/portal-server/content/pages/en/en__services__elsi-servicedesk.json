@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/elsi-servicedesk",
+  "kind": "service",
+  "title": "ELSI Servicedesk",
+  "description": "Information and advice to researchers and other professionals on ethical, legal and social issues surrounding the use of data and human tissue samples in scientific research.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/elsi-servicedesk"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/elsi-servicedesk"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "ELSI Servicedesk",
+      "url": null
+    }
+  ],
+  "introduction_html": "Information and advice to researchers and other professionals on ethical, legal and social issues surrounding the use of data and human tissue samples in scientific research.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p><a href=\"https://elsi.health-ri.nl/\"><span>The ELSI Servicedesk</span></a><span> helps researchers, professionals, ethicists, legal experts and policy advisors to tackle problems in the field of ELSI (Ethical, Legal, Social Implications) by making information and advice available. For example regarding consent, participant information, applying the GDPR in research, pseudonymization of data, incidental findings, involving patients in the use of data, or what the EHDS will mean for researchers. The website of the ELSI Servicedesk contains a lot of information about this. In addition, questions can be submitted. </span>(The ELSI Servicedesk website is in Dutch.)</p><p>The ELSI Service Desk contains information on topics such as:</p><ul><li>Data protection</li><li>Research assessment</li><li>Implementation of guidelines and legislation</li><li>Consent and objection procedure</li><li>Donor and patient participation</li></ul><a href=\"https://elsi.health-ri.nl/\"><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1346\" height=\"855\" src=\"asset:files/styles/inline_image_1500/public/2024-12/ELSI%20Servicedesk_0.png\" alt=\"ELSI Servicedesk \"></div></div></article></a>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "ELSI Servicedesk",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "ELSI Servicedesk | National Health Data Portal"
+}

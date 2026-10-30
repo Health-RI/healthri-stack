@@ -27,7 +27,7 @@ After generating, copy the Keycloak wiring from an existing client app
 - `src/app/app.config.ts` — copy the `provideKeycloak`/`includeBearerTokenInterceptor` block.
 - In `project.json`, add a `fileReplacements` entry under `build.configurations.development`
   swapping in `environment.development.ts`, and if serving alongside other client apps
-  locally, set a unique `serve.options.port` (4200 and 4201 are already taken).
+  locally, set a unique `serve.options.port` (4200–4203 are already taken).
 - Register the new client in `tools/docker/keycloak/healthri-realm.json`: a `clients` entry
   with a matching `clientId`, `redirectUris` for its dev port, and an `oidc-audience-mapper`
   protocol mapper so its access tokens carry the right `aud` claim (Keycloak does not include
@@ -262,6 +262,14 @@ individual control; it's set once on `:root`. To check a change, render it with
 `colorScheme: 'dark'` in Playwright (or `document.documentElement.dataset.theme = 'dark'`) as well
 as light.
 
+A value only one app needs — a larger type scale, a brand blue — goes in that app's own
+`src/_app-tokens.scss` (declared on `:root`, `@use`d from its `styles.scss`), not in the shared theme.
+Stylelint allows literals in any `apps/*/src/_app-tokens.scss`, and `font-size` must still be a
+`--font-size-[a-z]+` token (letters only, so `--font-size-title`, not `--font-size-card-title`).
+Size an icon with a custom property (`--pt-icon-size`) rather than a `font-size` the lint rule
+would reject. An app that doesn't want the theme's OS-driven dark mode (`portal-client`) pins
+`data-theme="light"` on `<html>` instead of shipping unmeasured dark values.
+
 A new `@health-ri/ui` primitive or variant ships with a Storybook story in the same change,
 including an all-states story; see `packages/ui/README.md`'s Storybook section. Delete any stub
 stories `nx g` generates rather than committing them.
@@ -296,6 +304,23 @@ major version number (see its README's version table), so bumping Angular to a n
 bumping `keycloak-angular` to match, not independently. The one thing in this workspace that is
 _not_ current on its latest major is TypeScript (pinned to 6.0.x, not 7.x) — that's a deliberate
 exception forced by `@angular/compiler-cli`'s own peer dependency, not something to fix here.
+
+## Content-driven apps and URLs from content
+
+`portal-client` has no route per page: one `**` route renders whatever the server has at the
+current path (see `docs/portal.md`). Two gotchas from building it:
+
+- **Never give `routerLink` a URL string that has a query or fragment.** A string is one path
+  segment, so `/services?f[0]=x` navigates to `/services%3Ff…`. Split it (`splitInternalUrl` in
+  `core/link-target.ts`) and bind `[routerLink]`, `[queryParams]` and `[fragment]`. Links inside
+  injected rich-text HTML bypass Angular, so `RichText` intercepts their clicks and calls
+  `router.navigateByUrl`.
+- **Query-string keys are user input.** A filter keyed by `f[0]=<facet>:<value>` must not index a
+  plain object with the facet: `?f[0]=__proto__:x` would reach `Object.prototype`. Read only own
+  properties (`Object.hasOwn`) and build objects with `Object.fromEntries`; see
+  `ServiceFilterService` and its spec.
+- An `<iframe src>` needs `bypassSecurityTrustResourceUrl`; only do that for a URL a service built
+  from a validated host and id (`VideoEmbedService`), never for a URL taken from content as is.
 
 ## Auth model
 

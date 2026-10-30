@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/data-champion-portfolio",
+  "kind": "service",
+  "title": "Data champion portfolio",
+  "description": "Een Data Champion is een expert met kennis van de FAIR principes die ervaring heeft met het in de praktijk brengen van deze principes.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/data-champion-portfolio"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/data-champion-portfolio"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Data Champion Portfolio",
+      "url": null
+    }
+  ],
+  "introduction_html": "Een Data Champion is een expert met kennis van de FAIR principes die ervaring heeft met het in de praktijk brengen van deze principes.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Om de FAIR principes in de praktijk te kunnen brengen heb je specifieke expertise en kennis nodig. FAIR staat voor Findable, Accessible, Interoperable and Reusable (vindbaar, toegankelijk, interoperabel en herbruikbaar). In de Data Champion portfolio stellen we de professionals aan je voor die ervaring hebben met het FAIR maken van data.&nbsp;</p><p><a class=\"btn btn-primary\" href=\"https://www.health-ri.nl/data-champion-portfolio\">Open hier</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Data champion portfolio",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Data champion portfolio | Nationaal Gezondheidsdataportaal"
+}

@@ -1,0 +1,21 @@
+@let s = site();
+@if (s) {
+  @if (page(); as p) {
+    @switch (p.kind) {
+      @case ('landing-page') {
+        <pt-landing-page [page]="p" />
+      }
+      @case ('service') {
+        <pt-service-page [page]="p" [site]="s" />
+      }
+      @case ('overview') {
+        <pt-service-overview-page [page]="p" [site]="s" />
+      }
+      @default {
+        <pt-standard-page [page]="p" [site]="s" />
+      }
+    }
+  } @else if (missing()) {
+    <pt-not-found [lang]="language()" [site]="s" />
+  }
+}

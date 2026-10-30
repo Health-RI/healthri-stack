@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/qualitative-fair-data",
+  "kind": "service",
+  "title": "Qualitative FAIR data",
+  "description": "The following course is for researchers working with qualitative research material and willing to explore how FAIR could fit their work. The course will be informative but also hands-on and practice base.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/kwalitatieve-fair-gegevens"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/qualitative-fair-data"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Qualitative FAIR Data",
+      "url": null
+    }
+  ],
+  "introduction_html": "The following course is for researchers working with qualitative research material and willing to explore how FAIR could fit their work. The course will be informative but also hands-on and practice base.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\"><strong>About</strong></h2><p>Qualitative research materials (e.g. interview transcripts, focus groups, policy notes) can benefit from the application of FAIR principles for scientific discovery. In this workshop, we focus on the essential elements of FAIR practices specific to qualitative research, reviewing the national recommendations for qualitative data reuse. The session offers both informative content and practical examples using the FAIR Research Data Coursebook.&nbsp;</p><p><strong>Learning objectives&nbsp;</strong><br>By the end of this workshop, you will:&nbsp;</p><ul><li>understand the key ideas of research data management, including the importance of FAIR within the context of qualitative research.</li><li>have explored the availability of data tools that can be used for qualitative research.</li><li>have prepared a repository entrance in the DataverseNL sandbox for a qualitative dataset.&nbsp;</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><div><div><h2 id=\"__otpm1\"><strong>Getting started</strong></h2><p>Do you want more information about this course?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/qualitative-fair-data/\" title=\"(opens in a new window)\"><strong>Qualitative FAIR course</strong></a><br>&nbsp;</p></div></div></div></div></div></div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Qualitative FAIR data",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Qualitative FAIR data | National Health Data Portal"
+}

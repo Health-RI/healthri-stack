@@ -1,0 +1,76 @@
+{
+  "lang": "nl",
+  "path": "/services/fair-essentials",
+  "kind": "service",
+  "title": "FAIR Essentials",
+  "description": "Als onderzoeker heb je vast wel eens gehoord van de FAIR (Findable, Accessible, Interoperable, Reusable) principes. Maar hoe maak je onderzoeksdata FAIR? Meld je aan voor deze hands-on training en leer wat FAIR is en wat het betekent voor verschillende disciplines.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-essentials"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-essentials"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "FAIR Essentials",
+      "url": null
+    }
+  ],
+  "introduction_html": "Als onderzoeker heb je vast wel eens gehoord van de FAIR (Findable, Accessible, Interoperable, Reusable) principes. Maar hoe maak je onderzoeksdata FAIR? Meld je aan voor deze hands-on training en leer wat FAIR is en wat het betekent voor verschillende disciplines.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Deze cursus is gebaseerd op de PBL-aanpak van de Universiteit Maastricht. In die zin bouwen we zowel een collectieve discussie op over wat FAIR is als wat het betekent voor verschillende disciplines. Vervolgens integreren we wat we collectief hebben geleerd door FAIR toe te passen in break-out rooms.</p><p><strong>Leerdoelen:</strong></p><ul><li>Verkrijg theoretische basiskennis over wat FAIR is en hoe het kan worden toegepast in alle wetenschappelijke disciplines.</li><li>Beschrijf de voordelen, belemmeringen en uitdagingen bij het FAIR maken van data en andere uitkomsten.</li><li>Leer gezamenlijk door onafhankelijke, praktische ervaring met technieken, diensten en technologieën om uw data FAIR te maken of anderen te helpen om hun data FAIR te maken.</li><li>Samen komen we tot een gezamenlijke roadmap met ideeën over wat het betekent om FAIR te zijn. Dit laatste punt zal worden gebruikt om de cursus in de toekomst verder uit te bouwen.</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Wil je meer weten over deze cursus?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/news/fair-essentials-course/\">FAIR Essentials cursus</a></p><p>Deze cursus is beschikbaar op aanvraag. Wil je deelnemen? Stuur dan een e-mail naar <a href=\"mailto:m.vivasromero@maastrichtuniversity.nl\">m.vivasromero@maastrichtuniversity.nl</a>.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "FAIR Essentials",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR Essentials | Nationaal Gezondheidsdataportaal"
+}

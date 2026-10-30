@@ -1,0 +1,84 @@
+{
+  "lang": "nl",
+  "path": "/services/x-omics-helpdesk",
+  "kind": "service",
+  "title": "X-omics Helpdesk",
+  "description": "De X-omics helpdesk geeft onderzoekers toegang tot de X-omics onderzoeksinfrastructuur. Onderzoekers kunnen contact opnemen met X-omics experts en advies krijgen over een X-omics aanpak.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/x-omics-helpdesk"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/x-omics-helpdesk"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "X-omics Helpdesk",
+      "url": null
+    }
+  ],
+  "introduction_html": "De X-omics helpdesk geeft onderzoekers toegang tot de X-omics onderzoeksinfrastructuur. Onderzoekers kunnen contact opnemen met X-omics experts en advies krijgen over een X-omics aanpak.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>De X-omics onderzoeksinfrastructuur stelt onderzoekers in staat om een geïntegreerde aanpak te gebruiken om biomedische problemen op te lossen. Alle onderzoekers hebben toegang tot de X-omics helpdesk voor hulp en advies tijdens dit proces.</p><p>Onderzoekers kunnen contact opnemen met de X-omics helpdesk voor:</p><ul><li>Onderzoeksvragen: deskundige hulp bij het ontwerpen van een X-omics experiment, het kiezen van een X-omics benadering; experimenteel ontwerp;</li><li>Vragen over uitbesteding: analyses van monsters in een van de faciliteiten.</li><li>Technische vragen: hulp bij monstervoorbereiding en protocollen.</li></ul><p>De belangrijkste expertisegebieden en faciliteiten die deel uitmaken van de X-omics onderzoeksinfrastructuur:</p><ul><li>Genomics: Begeleiding en uitvoering van op sequencing gebaseerde onderzoeksexperimenten.</li><li>Proteomica: Kwantificering van cellulair proteoom, fosfoproteoom en eiwitcomplexen.</li><li>Metabolomics: Geavanceerde metabolomics, lipidomics en aangeboren metabolismefouten.</li><li>Gegevensanalyse, -integratie en -beheer: Integratie van X-omics gegevens, FAIRificatie van -omics gegevens, reproduceerbare gegevensanalyse en workflowbeheer.</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Toegang tot de X-omics diensten, contact met X-omics experts en advies over experimenteel ontwerp worden allemaal geleverd via de <a href=\"https://www.x-omics.nl/helpdesk\">X-omics helpdesk</a> (EN).</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Ondersteuning</h2><p>Onderzoekers kunnen contact opnemen met de <a href=\"https://www.x-omics.nl/helpdesk\">X-omics helpdesk</a> (EN) voor:</p><ul><li>Onderzoeksvragen: deskundige hulp bij het opzetten van uw eigen X-omics experiment.</li><li>Vragen over uitbesteding: analyses van monsters in een van de faciliteiten.</li><li>Technische vragen: hulp bij monstervoorbereiding en protocollen.</li></ul><p>Voor meer algemene informatie of andere vragen kunt u een e-mail sturen naar <a href=\"mailto:info@X-omics.nl\">info@X-omics.nl</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>Dit project werd (gedeeltelijk) gefinancierd door NWO, project 184.034.019.</p><a href=\"https://www.x-omics.nl/helpdesk\"><article class=\"media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"707\" src=\"asset:files/styles/inline_image_500/public/2024-09/Crossy.jpg\" alt=\"Crossy\"></div></div></article></a>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/xomicslogo_0.png",
+          "alt": "X-omics logo",
+          "width": 240,
+          "height": 91
+        },
+        "url": "https://x-omics.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "X-omics Helpdesk",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "X-omics Helpdesk | Nationaal Gezondheidsdataportaal"
+}

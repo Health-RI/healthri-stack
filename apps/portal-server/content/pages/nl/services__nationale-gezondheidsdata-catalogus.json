@@ -1,0 +1,81 @@
+{
+  "lang": "nl",
+  "path": "/services/nationale-gezondheidsdata-catalogus",
+  "kind": "service",
+  "title": "Nationale Gezondheidsdata Catalogus",
+  "description": "Een overzicht van beschikbare gezondheids (onderzoeks)data en life sciences onderzoeksdata in Nederland.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/nationale-gezondheidsdata-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/national-health-data-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Nationale Gezondheidsdata Catalogus",
+      "url": null
+    }
+  ],
+  "introduction_html": "Een overzicht van beschikbare gezondheids (onderzoeks)data en life sciences onderzoeksdata in Nederland.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p><span>De Nationale Gezondheidsdatacatalogus is een overzicht van onderzoeksdata op het gebied van gezondheid en levenswetenschappen in Nederland. Het bevat metadata over de beschikbare datasets, wat betekent dat het de beschrijving van de datasets en andere bronnen bevat. Deze beschrijving omvat bijvoorbeeld de datum waarop de dataset is aangemaakt, de auteurs of een URL waar de data te vinden zijn. De metadata in de Nationale Gezondheidsdatacatalogus zijn afkomstig uit diverse bronnen en domeinen. Deze bronnen kunnen variëren van </span>elektronische dossiers tot afbeeldingen, biomaterialen, omics-data, collecties en nog veel meer.</p><p>Meer informatie: <a href=\"/over-de-catalogus\">Over de Catalogus | Nationaal Gezondheidsdataportaal</a>.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Nationale Gezondheidsdata Catalogus",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "Health-RI",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Nationale Gezondheidsdata Catalogus | Nationaal Gezondheidsdataportaal"
+}

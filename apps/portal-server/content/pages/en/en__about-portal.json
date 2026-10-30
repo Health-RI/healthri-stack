@@ -1,0 +1,42 @@
+{
+  "lang": "en",
+  "path": "/en/about-portal",
+  "kind": "page",
+  "title": "About the Portal",
+  "description": "The National Health Data Portal has been developed for finding and obtaining data, tools, training. Health data is spread across different domains and platforms, which makes it difficult to access. With our services, we integrate access to high-quality health data and provide guidance on how to use it effectively.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/over-het-portaal"
+    },
+    {
+      "lang": "en",
+      "url": "/en/about-portal"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "About The Portal",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>The National Health Data Portal has been developed for finding and obtaining data, tools, training. Health data is spread across different domains and platforms, which makes it difficult to access. With our services, we integrate access to high-quality health data and provide guidance on how to use it effectively.</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p><span>We are continuously committed to improving the portal and working with our partners to meet the needs of data users, data holders and citizens and patients.&nbsp;</span></p><h3><span>We have planned the following developments for 2026:&nbsp;</span></h3><ul><li>A login feature for both the portal and catalogue, allowing you to add datasets to your basket in the catalogue and submit a data request.<span></span></li><li>A dashboard where you can track the status of your data requests.</li><li><span>An operational Secure Processing Environment.&nbsp;</span></li></ul><p><span>For a comprehensive overview of the planned developments in 2026, please refer to the </span><a href=\"https://www.health-ri.nl/health-ri-roadmap-plateauplanning\"><span>Health-RI roadmap and plateau planning</span></a><span> (NL).</span></p><p><a class=\"btn btn-primary\" href=\"/services\">Complete overview of services</a></p><p><span>Are you interested in possible collaborations or ideas that you would like to share with us? Please feel free to contact the </span><a href=\"mailto:servicedesk@health-ri.nl\"><span>Health-RI Service Desk</span></a><span>.</span></p>"
+    },
+    {
+      "type": "highlight",
+      "title": "Join our user panels!",
+      "html": "<p><span>Join our user panels! We would like to invite you to participate in the user panels as a portal user. Here you can give input and feedback on future services.</span></p><p><a class=\"btn btn-outline\" href=\"https://www.health-ri.nl/health-ri-focus-group\"><span>Read more about the user panel</span></a> &nbsp; &nbsp; &nbsp;<a class=\"btn btn-outline\" href=\"https://forms.office.com/pages/responsepage.aspx?id=CuPeS5QMZUi8Uh2fiUpJdesoiwNnH89CiIEpD0A1n69UOTNUU083SkYxWVFDVzVKNUlON1FYU09FNi4u\"><span>Sign up now</span></a></p>",
+      "image": null,
+      "image_align": "left"
+    }
+  ],
+  "document_title": "About the Portal | National Health Data Portal"
+}

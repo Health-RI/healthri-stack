@@ -1,0 +1,81 @@
+{
+  "lang": "en",
+  "path": "/en/services/dtl-course-overview",
+  "kind": "service",
+  "title": "DTL course overview",
+  "description": "Dutch-language courses, training and workshops in the field of data and technologies for the life sciences.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/dtl-cursusoverzicht"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/dtl-course-overview"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "DTL Course Overview",
+      "url": null
+    }
+  ],
+  "introduction_html": "Dutch-language courses, training and workshops in the field of data and technologies for the life sciences.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\">About</h2><p>DTL list of Dutch courses, trainings and workshops.</p><p><a class=\"btn btn-primary\" href=\"https://www.dtls.nl/courses/?filter_course=active\">DTL Course overview</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/DTL_RGB_ddls-0182.png",
+          "alt": "Logo DTL",
+          "width": 285,
+          "height": 100
+        },
+        "url": "https://www.dtls.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "DTL course overview",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "DTL",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "DTL course overview | National Health Data Portal"
+}

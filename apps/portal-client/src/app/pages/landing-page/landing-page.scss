@@ -1,0 +1,130 @@
+@use 'breakpoints';
+
+:host {
+  display: block;
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 3rem;
+  background: var(--color-accent);
+  color: var(--color-on-primary-muted);
+}
+
+.hero__inner {
+  position: relative;
+  z-index: 1;
+  max-width: calc(var(--layout-max-width) - 2 * var(--layout-gutter));
+  margin: 0 auto;
+  padding: 3rem var(--layout-gutter) 3.5rem;
+
+  @media (width >= breakpoints.$wide) {
+    padding-block: 4.6rem 5.5rem;
+  }
+}
+
+.hero__introduction {
+  max-width: 48.5rem;
+  margin-bottom: 1rem;
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-intro);
+
+  @media (width >= breakpoints.$wide) {
+    font-size: var(--font-size-intro);
+  }
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hero__cta-icon {
+  --pt-icon-size: 2rem;
+
+  color: var(--color-highlight);
+}
+
+.hero__cta-arrow {
+  --pt-icon-size: 1.25rem;
+
+  color: var(--color-link-soft);
+}
+
+.hero__cta-label {
+  min-width: 8rem;
+  margin-right: 1rem;
+}
+
+// The wave artwork sits to the right behind the text and is only a backdrop.
+.hero__image {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: none;
+  height: 100%;
+  width: auto;
+  max-width: 45%;
+  object-fit: cover;
+  object-position: left center;
+
+  @media (width >= breakpoints.$wide) {
+    display: block;
+  }
+}
+
+.landing__block {
+  max-width: var(--layout-max-width);
+  margin: 0 auto;
+  padding: 0 var(--layout-gutter);
+}
+
+.counters {
+  display: grid;
+  gap: 1.5rem;
+  max-width: var(--layout-max-width);
+  margin: 0 auto 1.5rem;
+  padding: 0 var(--layout-gutter) 3rem;
+  list-style: none;
+
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (width >= 75rem) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.counter {
+  padding: 2.125rem 3.375rem 3.625rem 3.125rem;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+
+  a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  &--highlight {
+    background: var(--color-surface-accent);
+  }
+}
+
+.counter__value {
+  margin: 0 0 1rem;
+  color: var(--color-accent);
+  font-size: var(--font-size-counter);
+  line-height: var(--line-height-counter);
+  font-weight: 300;
+}

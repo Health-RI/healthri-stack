@@ -1,0 +1,85 @@
+{
+  "lang": "en",
+  "path": "/en/services/technology-hotels",
+  "kind": "service",
+  "title": "Technology Hotels",
+  "description": "Access to high-tech facilities and expertise in life sciences.More than 130 Technology Hotels offer access to cutting-edge technology and expertise in bioimaging, bioinformatics, genomics, medical imaging, metabolomics, phenotyping, proteomics, structural biology and/or systems biology.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/technology-hotels"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/technology-hotels"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Technology Hotels",
+      "url": null
+    }
+  ],
+  "introduction_html": "Access to high-tech facilities and expertise in life sciences.<br>More than 130 Technology Hotels offer access to cutting-edge technology and expertise in bioimaging, bioinformatics, genomics, medical imaging, metabolomics, phenotyping, proteomics, structural biology and/or systems biology.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\">About</h2><p>Technology Hotels are expert groups that offer high-quality technologies, associated expertise and infrastructure. Dutch life science expert groups can register their facilities or expertise as a DTL-associated 'Technology Hotel'. The hotel guests are life scientists who do not have access to these specific technological facilities or expertise in their own institute.</p><h3>Technology Hotels</h3><ul><li>Have an excellent track record in applying specific technology or data expertise in areas such as bioimaging, bioinformatics, genomics, medical imaging, metabolomics, phenotyping, proteomics, structural biology and systems biology.</li><li>Are willing to share their expertise and infrastructure with the DTL network.</li><li>Can be public research organisations or private companies (service providers).</li><li>Work on a collaborative or cost recovery basis.</li></ul><h3>Join the Technology Hotels</h3><p>Public and private research and technology development groups in the life sciences are invited to become members and register as a Technology Hotel. Please contact the DTL Technologies programme manager: <a href=\"mailto:merlijn.van.rijswijk@dtls.nl\">Merlijn van Rijswijk</a>.&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm3\">Get started</h2><p>Search the<a href=\"https://www.dtls.nl/technology-hotels/list/\" title=\"(opens in a new window)\"> Technology Hotels catalogue</a> to quickly find the expert group you need. You can select by specific expertise, life sciences domain, location, public or private companies.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/DTL_RGB_ddls-0182.png",
+          "alt": "Logo DTL",
+          "width": 285,
+          "height": 100
+        },
+        "url": "https://www.dtls.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Technology Hotels",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "DTL",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Technology Hotels | National Health Data Portal"
+}

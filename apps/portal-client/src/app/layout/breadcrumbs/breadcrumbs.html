@@ -1,0 +1,15 @@
+@if (trail().length > 0) {
+  <nav class="breadcrumbs" [attr.aria-label]="label()">
+    <ol class="breadcrumbs__list">
+      @for (item of trail(); track $index; let last = $last) {
+        <li class="breadcrumbs__item">
+          @if (item.url && !last) {
+            <pt-link [url]="item.url">{{ item.label }}</pt-link>
+          } @else {
+            <span [attr.aria-current]="last ? 'page' : null">{{ item.label }}</span>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+}

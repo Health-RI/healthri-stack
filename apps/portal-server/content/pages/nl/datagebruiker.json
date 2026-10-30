@@ -1,0 +1,40 @@
+{
+  "lang": "nl",
+  "path": "/datagebruiker",
+  "kind": "page",
+  "title": "Datagebruiker",
+  "description": "Het belang van hergebruik van gezondheidsgegevens Een nationaal portaal voor gezondheidsgegevens biedt gebruikers een centrale bron van informatie, diensten, ondersteuning en training met betrekking tot het gebruik van gezondheidsgegevens voor wetenschappelijk onderzoek, beleidsvorming en innovatie. Het biedt ook training en hulpmiddelen om kennis te vergroten over onderwerpen zoals het FAIR (Findable, Accessible, Interoperable, Reusable) maken van gegevens en het aanpakken van ethische en juridische kwesties bij het uitvoeren van onderzoek.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datagebruiker"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-user"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Datagebruiker",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h4>Het belang van hergebruik van gezondheidsgegevens</h4><p>Een nationaal portaal voor gezondheidsgegevens biedt gebruikers een centrale bron van informatie, diensten, ondersteuning en training met betrekking tot het gebruik van gezondheidsgegevens voor wetenschappelijk onderzoek, beleidsvorming en innovatie. Het biedt ook training en hulpmiddelen om kennis te vergroten over onderwerpen zoals het FAIR (Findable, Accessible, Interoperable, Reusable) maken van gegevens en het aanpakken van ethische en juridische kwesties bij het uitvoeren van onderzoek.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h4>Ondersteuning voor datagebruikers</h4><ul><li><a href=\"https://catalogus.healthdata.nl/\">Nationale Gezondheidsdata Catalogus</a> voor het zoeken en vinden van data.</li><li><a href=\"https://elsi.health-ri.nl/\">ELSI Servicedesk</a>, Servicedesk voor Ethische, Juridische en Maatschappelijke vraagstukken over gebruik van gegevens en lichaamsmateriaal in gezondheidsonderzoek.</li><li><a href=\"/over-het-portaal/health-ri-academy\" title=\"Health-RI Academy\">Health-RI Academy</a> biedt training en begeleiding voor datagebruikers.</li><li><a href=\"/health-ri-servicedesk-detail\" title=\"Health-RI Servicedesk\">Health-RI Servicedesk</a> voor een overzicht van veel gestelde vragen en &nbsp;rechtstreeks contact met de Health-RI servicedesk.</li></ul><p><a class=\"btn btn-primary\" href=\"/services?f%5B0%5D=roles%3A58\">Bekijk alle beschikbare tools en trainingen&nbsp;</a></p><p>&nbsp;</p>"
+    },
+    {
+      "type": "video",
+      "source_url": "https://vimeo.com/982026197",
+      "title": "Gegevens Verbeteren Levens: \"Onderzoekers aan het woord\""
+    }
+  ],
+  "document_title": "Datagebruiker | Nationaal Gezondheidsdataportaal"
+}

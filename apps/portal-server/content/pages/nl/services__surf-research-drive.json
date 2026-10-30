@@ -1,0 +1,89 @@
+{
+  "lang": "nl",
+  "path": "/services/surf-research-drive",
+  "kind": "service",
+  "title": "SURF Research Drive",
+  "description": "Heeft uw onderzoeksteam grote opslagquota's nodig en werkt het samen met andere onderwijs- en overheidsinstellingen of externe private partijen? Research Drive is een cloud-gebaseerde omgeving voor gedeelde opslag die speciaal is ontworpen voor deze vereisten.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-research-drive"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-research-drive"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "SURF Research Drive",
+      "url": null
+    }
+  ],
+  "introduction_html": "Heeft uw onderzoeksteam grote opslagquota's nodig en werkt het samen met andere onderwijs- en overheidsinstellingen of externe private partijen? Research Drive is een cloud-gebaseerde omgeving voor gedeelde opslag die speciaal is ontworpen voor deze vereisten.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Algemene feiten over het gereedschap, met een beschrijving van</p><ul><li>Waar 'het gereedschap' voor wordt gebruikt</li><li>Het meest geschikt of meestal gebruikt voor</li><li>Specifieke kenmerken en eigenschappen</li><li>Voor- en nadelen</li></ul><h3>Eén overzicht van gegevens</h3><p>Research Drive maakt soepele toegang tot meerdere opslagomgevingen mogelijk en creëert één overzicht van gegevens. Met andere woorden: de service biedt de mogelijkheid om verbinding te maken met verschillende externe bestandssystemen, zoals lokale bestandsservers, SURFdrive, Object Store, Dropbox en Google Drive, terwijl de totale omgeving toegankelijk is vanuit één gemeenschappelijke werkruimte. Zo ontstaat een compleet storage ecosysteem voor onderzoekers. De dienst zal ook een verbinding bieden met veelgebruikte data science tools en applicaties, zoals R-studio.</p><h3>Veilig en gestructureerd gegevens delen</h3><p>De onderzoeksgemeenschap heeft steeds meer behoefte aan het veilig en gestructureerd delen van gegevens. Dit komt door de geglobaliseerde aard van hun werk en het bereik van de gemeenschap, waar interoperabiliteit en flexibiliteit nodig zijn om hybride scenario's te accommoderen.</p><h3>Beheer van gegevens</h3><p>Onderzoekers krijgen toegang tot de dienst via een gebruiksvriendelijke interface. Instellingen en onderzoekers die gebruik maken van andere SURF-diensten kunnen dezelfde inloggegevens gebruiken voor Research Drive. Voor instellingen en grote onderzoeksprojecten waar een eigen branding vereist is, bieden we een volledig gehoste institutionele instance met de autonomie om de omgeving naar eigen wens te configureren. Een data steward is verantwoordelijk voor het beheren en creëren van mapstructuren, gebruikerstoegang en het bepalen van quota's binnen zijn/haar toegewezen omgeving.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Wat gebruikers nodig hebben om aan de slag te gaan<br>Bijvoorbeeld:</p><ul><li>Abonnement op een dienst, lid van een organisatie.</li><li>Inlogvereisten? Waar aanvragen? Hoe?</li><li>Andere vereisten voor het gebruik van de tool?</li><li>Een webpagina bezoeken</li><li>Een introductiecursus of training volgen</li></ul><h3>Toegang aanvragen</h3><p>Informeer bij de onderzoeksondersteuning van uw instituut of SURF Research Drive beschikbaar is voor uw instituut. Zo ja, dan kan de onderzoeksbegeleidingsdesk u toegang verschaffen.</p><p>Neem contact met ons op via <a href=\"mailto:info@surf.nl\">info@surfsara.nl</a> om toegang tot deze dienst aan te vragen.</p><p>Maakt u al gebruik van rekendiensten bij SURF, zoals HPC Cloud, Lisa of Snellius? Dan kunt u mogelijk gebruik maken van deze dienst via een gesubsidieerd 1 jarig e-infra contract. Om dit aan te vragen vult u het <a href=\"https://servicedesk.surfsara.nl/\">resource aanvraagformulier</a> in. Wij beoordelen je aanvraag en laten je weten of je in aanmerking komt.</p><h4>Team Data &amp; Computing Services</h4><p>Vragen? Neem contact met ons op.<br>+31 88 787 30 00<br>E-mail: <a href=\"mailto:info@surf.nl\">info@surf.nl</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><ul><li><a href=\"https://www.surf.nl/portfolio-datadiensten-welke-dienst-heb-je-nodig-voor-beheren-en-opslaan-van-je-data\">Onze portfolio van datadiensten</a></li><li>Meer (technische) informatie is te vinden op onze <a href=\"https://servicedesk.surf.nl/wiki/\">gebruikerswebsite</a></li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "SURF Research Drive",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "SURF",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF Research Drive | Nationaal Gezondheidsdataportaal"
+}

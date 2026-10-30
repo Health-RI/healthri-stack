@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/research-data-management-awareness",
+  "kind": "service",
+  "title": "Research Data Management Awareness",
+  "description": "This awareness module helps you think about different aspects of data management (data collection, organisation, documentation, sharing and storage) in your research project.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/research-data-management-awareness"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/research-data-management-awareness"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Research Data Management Awareness",
+      "url": null
+    }
+  ],
+  "introduction_html": "This awareness module helps you think about different aspects of data management (data collection, organisation, documentation, sharing and storage) in your research project.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>This awareness module helps you think about different aspects of data management, such as data collection, organisation, documentation, sharing and storage within your research project. In addition, the module provides guidelines to ensure that the data in your project is managed in a way that enables verification and reproducibility of the research. It also increases your awareness of the General Data Protection Regulation (GDPR) and the obligation to protect the privacy of participants. Finally, you get basic knowledge on FAIR principles and the Data Life Cycle, as well as practical tools and guidance on creating your own data management plan.</p><h3>Target group</h3><p>This e-learning module is applicable to all research within life sciences. It is free for all interested parties conducting research activities within the UMCG.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p>Want more information about this course?</p><p><a class=\"btn btn-primary\" href=\"https://umcg.capp12.nl/open-courses/recourses/1562\">Click here</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/UMCG logo.png",
+          "alt": "Logo UMCG",
+          "width": 400,
+          "height": 219
+        },
+        "url": "https://onderwijs.umcg.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Research Data Management Awareness",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Research Data Management Awareness | National Health Data Portal"
+}

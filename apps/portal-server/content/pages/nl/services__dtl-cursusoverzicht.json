@@ -1,0 +1,81 @@
+{
+  "lang": "nl",
+  "path": "/services/dtl-cursusoverzicht",
+  "kind": "service",
+  "title": "DTL cursusoverzicht",
+  "description": "Nederlandstalige cursussen, trainingen en workshops op het gebied van data en technologieën voor de biowetenschappen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/dtl-cursusoverzicht"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/dtl-course-overview"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "DTL Cursusoverzicht",
+      "url": null
+    }
+  ],
+  "introduction_html": "Nederlandstalige cursussen, trainingen en workshops op het gebied van data en technologieën voor de biowetenschappen.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Nederlands nationaal platform voor datagestuurde gezondheid en LIFE SCIENCES.</p><p><a class=\"btn btn-primary\" href=\"https://www.dtls.nl/courses/?filter_course=active\">DTL trainingen overzicht</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/DTL_RGB_ddls-0182.png",
+          "alt": "Logo DTL",
+          "width": 285,
+          "height": 100
+        },
+        "url": "https://www.dtls.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "DTL cursusoverzicht",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "DTL",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "DTL cursusoverzicht | Nationaal Gezondheidsdataportaal"
+}

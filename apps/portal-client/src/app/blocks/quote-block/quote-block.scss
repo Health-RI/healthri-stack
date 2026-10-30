@@ -1,0 +1,33 @@
+:host {
+  display: block;
+  margin-bottom: 2rem;
+}
+
+.quote {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  margin: 0;
+  padding: 1.5rem 2rem;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+}
+
+.quote__image {
+  width: 6rem;
+  height: 6rem;
+  flex: none;
+  object-fit: contain;
+}
+
+.quote__title {
+  margin: 0 0 0.25rem;
+  color: var(--color-heading);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.quote__text {
+  margin: 0;
+}

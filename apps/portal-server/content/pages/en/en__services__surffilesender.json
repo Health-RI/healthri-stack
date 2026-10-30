@@ -1,0 +1,80 @@
+{
+  "lang": "en",
+  "path": "/en/services/surffilesender",
+  "kind": "service",
+  "title": "SURFfilesender",
+  "description": "Secure sending and receiving of small to very large files of data.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-filesender"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surffilesender"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "SURFfilesender",
+      "url": null
+    }
+  ],
+  "introduction_html": "Secure sending and receiving of small to very large files of data.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><div><div><div><div><div><h2><strong>About</strong></h2><p>SURFfilesender is a web based application that allows authenticated users to securely and easily send large files to other users. Users without an account can be sent a guest upload voucher by an authenticated user.</p><ul><li>Send&nbsp;files of research data up to 500 GB or smaller files, such as reports.</li><li>Uploaded files are stored securely in the Netherlands for no more than 21 days.</li><li>Optional end-to-end encryption, for files up to 2 GB, providing additional security.</li><li>Send files to anyone, also to people and organisations without a SURFfilesender licence.</li></ul></div></div></div></div></div><p><a class=\"btn btn-primary\" href=\"https://filesender.surf.nl/?s=about\">SURFfilesender</a></p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Getting Started</strong></h2><p>To use SURFfilesender, your institution needs a licence.&nbsp;When you log in to SURFfilesender, you are presented with a screen where you have to select your institution. If your institution is not listed, your institution doesn't have a SURFfilesender licence. Please contact the helpdesk at your institution.</p><p>SURFfilesender is connected to <a href=\"https://www.surf.nl/en/surfconext-global-access-with-1-set-of-credentials\">SURFconext</a>,&nbsp;</p><div><div><div><div><div><p>so you can easily log in using your own institutional account.</p><p>To exchange files securely with people that don’t have a SURFfilesender licence, use guest access.</p><h4><strong>For guests...</strong></h4><p>If you have been sent a guest voucher from Filesender you have been invited to upload files one or more times. The simplest way to do that is using the information contained in the invitation email. When uploading as guest, be sure to verify that any links in the guest invitation email are to a SURFfilesender that is running on a research facility you trust. If you are not expecting a guest link from a facility you know then the email might not be legitimate.</p><p>The user who invited you to this system might have done so allowing you to upload files and get a link to allow other folks to download those files. If you can not get a link then you will have to provide email address(es) of the people who you wish to invite to download the uploaded files.</p><h4><strong>For authenticated users...</strong></h4><p>If this installation of FileSender is on your research facility the login button on the top right of the page should let you login using standard institutional account. If you are unsure about what login credentials to use to access this SURFfilesender then please contact your local IT support.</p><p>As an authenticated user you should be able to upload files one or more times and either have SURFfilesender email the recipients after your upload completes or provide you with a link to allow file download. You should also be able to invite other researchers to the system to upload one or more files as a guest.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Further information</strong></h2><p>Legal note: this service processes personal data. Your educational or research institution is legally accountable for the processing of this personal data and SURF has the role of processor on behalf of the institution.</p><p>For more information and specific questions, you can contact your own institution.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl/en"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "SURFfilesender",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURFfilesender | National Health Data Portal"
+}

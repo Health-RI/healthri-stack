@@ -1,0 +1,76 @@
+{
+  "lang": "nl",
+  "path": "/services/research-data-management-awareness",
+  "kind": "service",
+  "title": "Research Data Management Awareness",
+  "description": "Deze bewustwordings-e-module helpt je na te denken over verschillende aspecten van databeheer (gegevensverzameling, organisatie, documentatie, delen en opslag) in jouw onderzoeksproject.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/research-data-management-awareness"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/research-data-management-awareness"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Research Data Management Awareness",
+      "url": null
+    }
+  ],
+  "introduction_html": "Deze bewustwordings-e-module helpt je na te denken over verschillende aspecten van databeheer (gegevensverzameling, organisatie, documentatie, delen en opslag) in jouw onderzoeksproject.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p><span>Deze bewustwordingsmodule helpt je om na te denken over verschillende aspecten van databeheer, zoals gegevensverzameling, organisatie, documentatie, delen en opslag binnen jouw onderzoeksproject. Daarnaast biedt de module richtlijnen om ervoor te zorgen dat de gegevens in jouw project op een manier worden beheerd die verificatie en reproduceerbaarheid van het onderzoek mogelijk maakt. Ook vergroot het je bewustzijn over de Algemene Verordening Gegevensbescherming (AVG) en de verplichting om de privacy van deelnemers te beschermen. Tot slot krijg je basiskennis over de FAIR-principes en de Data Life Cycle, evenals praktische handvatten en begeleiding bij het opstellen van een eigen datamanagementplan.</span></p><h3>Doelgroep</h3><p>Deze e-learning module is toepasbaar voor al het onderzoek binnen de levenswetenschappen. Het is gratis voor alle geïnteresseerden die onderzoeksactiviteiten verrichten binnen het UMCG.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Wil je meer informatie over deze cursus?</p><p><a class=\"btn btn-primary\" href=\"https://umcg.capp12.nl/open-courses/recourses/1562\">Klik dan hier</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/UMCG logo.png",
+          "alt": "Logo UMCG",
+          "width": 400,
+          "height": 219
+        },
+        "url": "https://onderwijs.umcg.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Research Data Management Awareness",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Research Data Management Awareness | Nationaal Gezondheidsdataportaal"
+}

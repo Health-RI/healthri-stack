@@ -1,0 +1,93 @@
+{
+  "lang": "nl",
+  "path": "/services/surf-data-persistent-identifier",
+  "kind": "service",
+  "title": "SURF Data Persistent Identifier",
+  "description": "Persistent identifiers (PID's) zorgen voor de vindbaarheid van je gegevens, nu en altijd. PID's zijn vergelijkbaar met de ISBN-nummers die aan boeken worden toegekend. Zelfs als de locatie of onderliggende infrastructuur verandert, blijft het referentiepad intact. SURF biedt de PID service aan in samenwerking met het European Persistent Identifier Consortium (EPIC).",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-data-persistent-identifier"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-data-persistent-identifier"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "SURF Data Persistent Identifier",
+      "url": null
+    }
+  ],
+  "introduction_html": "Persistent identifiers (PID's) zorgen voor de vindbaarheid van je gegevens, nu en altijd. PID's zijn vergelijkbaar met de ISBN-nummers die aan boeken worden toegekend. Zelfs als de locatie of onderliggende infrastructuur verandert, blijft het referentiepad intact. SURF biedt de PID service aan in samenwerking met het European Persistent Identifier Consortium (EPIC).",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><h4>&nbsp;</h4><h3>De gegevensexplosie</h3><p>Het volume van opgeslagen gegevens groeit snel in alle wetenschapsgebieden, net als het aantal gegevensverbindingen. Publicaties, die zelf gegevensobjecten zijn, worden ondersteund door geanalyseerde gegevens die op hun beurt gebaseerd zijn op ruwe gegevens. Gegevens die bij een specifieke publicatie horen, kunnen in verschillende datacentra staan en op verschillende soorten media zijn opgeslagen. Opslaglocaties zijn ook aan verandering onderhevig. Dit maakt het steeds moeilijker om de vindbaarheid van en toegang tot de gegevens te garanderen. Tegelijkertijd wordt toegang steeds belangrijker vanwege de reproduceerbaarheidseisen van onderzoek en het hergebruik van wetenschappelijke informatie.</p><h3>Persistente identificatoren: ISBN-nummers voor gegevens</h3><p>Om dit probleem op te lossen is een coderingssysteem voor gegevens ontwikkeld: persistente identifiers (PID's). PID's zijn vergelijkbaar met de ISBN-nummers die voor boeken worden gebruikt. Net zoals een ISBN-nummer een permanente, citeerbare verwijzing naar een bepaald boek geeft, doen PID's hetzelfde voor gegevens. Met PID's kunnen we gegevens terugvinden en er ook naar verwijzen. Een van de belangrijkste functies van een PID is zijn rol als vaste referentie naar onderliggende gegevens, ongeacht waar die zich bevinden. Elke onderzoeker die een PID raadpleegt, moet erop kunnen vertrouwen dat hij of zij de onderliggende gegevens vindt. Dit geldt zelfs als de opslaglocatie of fysieke vorm is gewijzigd.</p><h3>PID's voor onderzoekers</h3><p>SURF biedt onderzoekers de mogelijkheid om hun verzamelde data te registreren en toegankelijk te maken door middel van PID's. Dit gebeurt als volgt:</p><ul><li>SURF gebruikt de handle software van de Corporation for National Research Initiatives (CNRI) als structurele basis. Deze handle software gebruikt een softwaremodel dat lijkt op DNS. Een verwijzing bovenaan bepaalt waar elke PID zich bevindt.</li><li>PID's bestaan uit een prefix en een suffix. De prefix is het eerste stuk van de persistente identifier en kan direct bij SURF worden aangevraagd door contact op te nemen via <a href=\"mailto:helpdesk@surfsara.nl\">helpdesk@surfsara.nl</a>. De prefix is van de aanvrager. Een aanvrager of instelling mag alleen PID's indienen die beginnen met een eigen individuele prefix. Onder één prefix kunnen zoveel unieke suffixen als gewenst worden opgenomen.</li><li>SURF fungeert als host voor de PID's. De PID's worden vervolgens intern bij SURF gerepliceerd, maar ook extern in het kader van het EPIC consortium.</li><li>De prefix kan worden gebruikt om PID's aan te maken, te wijzigen, te zoeken en te verwijderen. Dit gebeurt via een HTTPS RESTful API.</li><li>De zogenaamde PID-resolver is een toepassing waarmee de gebruiker de locatie van gegevens kan bepalen of het gegevensobject zelf kan opvragen op basis van een PID. De PID-resolver is toegankelijk via een HTTP-interface. Dit maakt het mogelijk om een browser of URL te gebruiken om PID's op te lossen op <a href=\"http://hdl.handle.net/\">http://hdl.handle.net</a>. De PID-resolver werkt altijd met een van de drie identieke PID's.</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><h3>Team Data &amp; Computing Services</h3><p>Vragen? Neem contact met ons op.<br>+31 88 787 30 00<br>E-mail: <a href=\"mailto:info@surf.nl\">info@surf.nl</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Ondersteuning</h2><p>Heeft u vragen of wilt u een probleem melden, dan kunt u deze stellen via:</p><ul><li>de <a href=\"https://servicedesk.surfsara.nl/\">servicedesk portal</a></li><li>e-mail: <a href=\"mailto:helpdesk@surfsara.nl\">helpdesk@surfsara.nl</a></li><li>of bel +31-208001400</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>De PID-service is vooral relevant voor onderzoeksprojecten met grote hoeveelheden verzamelde gegevens die door meerdere partijen worden gebruikt.&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "SURF Data Persistent Identifier",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "Surf",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF Data Persistent Identifier | Nationaal Gezondheidsdataportaal"
+}

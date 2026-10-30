@@ -1,0 +1,67 @@
+{
+  "lang": "nl",
+  "path": "/aanvragen-van-een-dataset",
+  "kind": "page",
+  "title": "Aanvragen van een dataset",
+  "description": "Vier stappen om een ​​dataset aan te vragen",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/aanvragen-van-een-dataset"
+    },
+    {
+      "lang": "en",
+      "url": "/en/request-dataset"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Aanvragen van Een Dataset",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h2><strong>Vier stappen om een ​​dataset aan te vragen</strong></h2>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1400\" height=\"205\" src=\"asset:files/styles/inline_image_1500/public/2026-07/dataset-access-request-steps-nl%281%29.png\" alt=\"Data access request steps\"></div></div></article><p><span>Bekijk richtlijnen over processen rondom het gebruik van secundaire data.</span></p><p><a class=\"btn btn-primary\" href=\"/stapsgewijze-handleiding-voor-het-zoeken-en-vinden-van-datasets\">Hulp bij zoeken en vinden &nbsp;</a> &nbsp; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"/stappen-het-verwerken-van-data-de-data-user-journey\"><span>Hulp bij dataset verwerken in een SPE</span></a></p>"
+    },
+    {
+      "type": "highlight",
+      "title": "1. Open het aanvraagformulier",
+      "html": "<p>Start het aanvraagproces door te klikken op het aanvraagformulier in het datamandje</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "2. Vul het aanvraagformulier in",
+      "html": "<h5><a class=\"btn btn-primary\" href=\"/services/handleiding-aanvraagformulier\">Handleiding voor het invullen van het aanvraagformulier</a></h5>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "3. Dien het aanvraagformulier in",
+      "html": "<p>Nadat je het aanvraagformulier hebt ingevuld, zal onze case manager je aanvraag behandelen</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "4. Ontvang goedkeuring voor de aanvraag",
+      "html": "<p>Na goedkeuring van de aanvraag wordt u uitgenodigd om het contract te ondertekenen</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "text",
+      "html": "<p><span>Als je hulp nodig hebt of meer informatie wilt, neem dan contact op met onze </span><a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a><span>.</span></p>"
+    }
+  ],
+  "document_title": "Aanvragen van een dataset | Nationaal Gezondheidsdataportaal"
+}

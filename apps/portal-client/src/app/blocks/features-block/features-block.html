@@ -1,0 +1,14 @@
+<div class="features">
+  <ul class="features__list">
+    @for (feature of block().features; track feature.title) {
+      <li class="feature">
+        @if (feature.icon; as icon) {
+          <pt-icon class="feature__icon" [src]="icon | assetUrl" />
+        }
+        <h2 class="feature__title">{{ feature.title }}</h2>
+        <pt-rich-text class="feature__text" [html]="feature.html" />
+        <pt-link variant="primary" [url]="feature.link.url">{{ feature.link.label }}</pt-link>
+      </li>
+    }
+  </ul>
+</div>

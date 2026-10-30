@@ -1,0 +1,47 @@
+{
+  "lang": "en",
+  "path": "/en/about-portal/figures",
+  "kind": "page",
+  "title": "Figures",
+  "description": "Find out at a glance how researchers, healthcare professionals and organisations use the Health-RI Portal and the Health-RI Catalogue to find, explore and make health data accessible.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/over-het-portaal/cijfers"
+    },
+    {
+      "lang": "en",
+      "url": "/en/about-portal/figures"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "About The Portal",
+      "url": "/en/about-portal"
+    },
+    {
+      "label": "Figures",
+      "url": null
+    }
+  ],
+  "introduction_html": "Find out at a glance how researchers, healthcare professionals and organisations use the Health-RI Portal and the Health-RI Catalogue to find, explore and make health data accessible.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h3>National Health Data Portal</h3><div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td>&nbsp;</td><td><strong>2026 Q2</strong></td><td><strong>2026 Q3</strong></td></tr><tr><td>Portal visits</td><td>763</td><td>754</td></tr><tr><td>Unique visitors</td><td>421</td><td>419</td></tr><tr><td>Page views</td><td>1817</td><td>2143</td></tr></tbody></table></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h3><span>National Health Data Catalogue</span></h3><div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td>&nbsp;</td><td><strong>2026 Q2</strong></td><td><strong>2026 Q3</strong></td></tr><tr><td>Catalogue visits</td><td>521</td><td>476</td></tr><tr><td>Page views</td><td>1172</td><td>1377</td></tr><tr><td>New visitors</td><td>172</td><td>177</td></tr></tbody></table></div><p>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h3>Data request service</h3><div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td>&nbsp;</td><td><strong>2026 Q2</strong></td><td><strong>2026 Q3</strong></td></tr><tr><td>Number of new requests</td><td>7</td><td>10</td></tr><tr><td>Total number of requests</td><td>15</td><td>25</td></tr></tbody></table></div>"
+    }
+  ],
+  "document_title": "Figures | National Health Data Portal"
+}

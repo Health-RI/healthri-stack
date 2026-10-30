@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/health-ri-mydre",
+  "kind": "service",
+  "title": "Health-RI myDRE",
+  "description": "Health-RI myDRE is a secure processing environment (SPE) for secure data access.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/health-ri-mydre"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/health-ri-mydre"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Health-RI MyDRE",
+      "url": null
+    }
+  ],
+  "introduction_html": "Health-RI myDRE is a secure processing environment (SPE) for secure data access.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h3>About</h3><p><span>myDRE (My Digital Research Environment) is a secure digital workspace where researchers can work with sensitive (health) data. It is a so-called Secure Processing Environment (SPE), provided by Health-RI through anDREa B.V.</span></p><p><span><strong>Within the Health-RI myDRE instance, users can:</strong></span></p><ul><li><span>Get access to health data from the National Health Data Catalogue;</span></li><li><span>analyse data;</span></li><li><span>collaborate with colleagues;</span></li><li><span>export anonymous aggregated results under controlled conditions.</span></li></ul><p><span>Health-RI provides myDRE as standard with the Windows operating system and a B-series VM, average computing capacity, and self-service installation of open-source software through a software manager. Custom configurations are also available; please contact the </span><a href=\"/health-ri-servicedesk#Health-RI%20Servicedesk\"><span>Health-RI Service Desk</span></a><span> for further information.</span></p><p><span><strong>Who is myDRE for?</strong></span></p><ul><li><span>Researchers working with health data</span><span>&nbsp;</span></li><li><span>Data holders who want to make data available in a secure and controlled way</span></li></ul><p><span><strong>Why use it?</strong></span></p><ul><li><span>Data security: Sensitive personal data is processed only within a protected environment</span><span>&nbsp;</span></li><li><span>Access control: Roles and permissions are strictly managed</span><span>&nbsp;</span></li><li><span>Compliance: Meets the requirements of the GDPR and DGA and is ISO27001 certified</span></li></ul><h3>Getting started</h3><p><span>Health-RI offers myDRE workspaces to end users who apply for data access through the National Catalogue and to research consortia. myDRE workspaces can be requested through the </span><a href=\"https://health-ri.topdesk.net/\"><span>Health-RI Self Service Desk</span></a><span>. To request a workspace, you will need a TopDesk account.</span></p><p><span>Please refer to the </span><a href=\"/en/steps-process-data-using-spe-data-user-journey\"><span>National Health Data Portal</span></a><span> for more information about analyzing health data in an SPE.</span><span>&nbsp;</span></p><h3><span>Support</span></h3><p><span>If you are new to myDRE and need some information on how to get started, there are two recommended sources, the myDRE </span><a href=\"https://sites.google.com/andrea-cloud.com/e-learning/1-welcome\"><span>e-learning module</span></a><span> and the </span><a href=\"https://support.mydre.org/portal/en/kb\"><span>Knowledge Base</span></a><span>.</span><span>&nbsp;</span></p><p><span>The e-learning module offers a step-by-step introduction to managing your workspace using text, visuals, and video. The module is highly recommended for all users to better understand the platform’s full capabilities. The knowledge base contains general as well as more detailed information, written and maintained by anDREa and all the local support team members. Please make use of this information as much as possible before submitting a support ticket.</span></p><p><span>If you still have questions after completing the e-learning module and searching the Knowledge Base, please contact the </span><a href=\"/health-ri-servicedesk#Health-RI%20Servicedesk\"><span>Health-RI Service Desk</span></a><span>&nbsp;</span></p><h3><span>Conditions of use</span></h3><p><span>Researchers, innovators and policymakers can request a myDRE workspace from Health-RI. Access to health data from the </span><a href=\"/en/services/national-health-data-catalogue\"><span>National Health Data Catalogue</span></a><span> is subject to specific conditions. An application process is used to verify that users meet these conditions. Charges apply for the use of myDRE (see below).</span></p><h3>Pricing</h3><p><span>Health-RI offers myDRE workspaces to end users who apply for data access through the National Catalogue and to research consortia. Costs depend on usage and any custom configuration requested by the user. For more information, please refer to the Health-RI pricing model for MyDRE.</span><span>&nbsp;</span></p><h3><span>Security controls</span></h3><p><span>myDRE is a Secure Processing Environment, which means that data within myDRE is protected against unauthorized access, modification, deletion, and export. myDRE is </span><a href=\"https://support.mydre.org/portal/en/kb/articles/iso-27001-overview#Management_Reports\"><span>ISO27001 certified</span></a><span>. More information about compliance can be found in the </span><a href=\"https://support.mydre.org/portal/en/kb/andrea-organization/compliance\"><span>compliance section</span></a><span> of the Knowledge Base.</span></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2026-09/Logo Health-RI anDREa_0.png",
+          "alt": "Logo Health-RI anDREa",
+          "width": 400,
+          "height": 228
+        },
+        "url": "/services"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Health-RI myDRE",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Health-RI myDRE | National Health Data Portal"
+}

@@ -1,0 +1,115 @@
+{
+  "lang": "en",
+  "path": "/en/services/cbs-statistics-netherlands",
+  "kind": "service",
+  "title": "CBS, Statistics Netherlands",
+  "description": "The national statistical office, Statistics Netherlands (CBS), provides reliable statistical information and data to produce insight into social issues.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/cbs-statistics-netherlands"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/cbs-statistics-netherlands"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "CBS, Statistics Netherlands",
+      "url": null
+    }
+  ],
+  "introduction_html": "The national statistical office,&nbsp;Statistics Netherlands (CBS), provides reliable statistical information and data to produce insight into social issues.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>About</strong></h2><p>Authorised institutions can conduct their own research using&nbsp;<a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/microdata-catalogue\" title=\"(opens in a new window)\">microdata sets of Statistics Netherlands (CBS)</a>. Microdata are linkable data at the level of individuals, companies and addresses, which can be made available to researchers under strict conditions for statistical research. The complete results of your research must be made directly available to interested parties, as a rule at no charge.</p><p>It is possible to link your own datasets with data from CBS, provided that both the acquisition of such datasets and the delivery thereof to CBS are legitimate. CBS will carry out anonymisation of your datasets and create the link with the relevant CBS microdata.</p><p>The following organisations may be granted access to CBS microdata:</p><ul><li>Dutch universities.</li><li>Institutes for scientific research.</li><li>Organisations for policy advice or policy analysis.</li><li>Statistical authorities in other EU countries.</li><li>Other research institutions authorised to work with the microdata. &nbsp;</li></ul><p>If your organisation does not have authorisation to work with the microdata, an application can be made. At least the following conditions must be met:</p><ol><li>The primary mission of your institution (or the relevant part thereof) is to conduct statistical or scientific research.</li><li>You will publish the results of your research.</li><li>Your institution has a good name and reputation.</li></ol><p>Foreign institutions should preferably have working relations with a Dutch authorised institution.</p><h4><strong>Publication of results</strong></h4><p>The results of research, based on CBS-microdata, have to be made available for interested parties at no cost. All publications based on research with microdata should acknowledge CBS. References to the publication should be sent to CBS within 4 weeks after publication.</p><p>Examples of how CBS microdata have been used in the past can be seen in the list of <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/publicaties\" title=\"(opens in a new window)\">publications based on CBS microdata and details on acknowledgment of CBS</a> (in Dutch).</p></div></div></div></div></div>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-09/Christel de Blok.png",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "CBS microdata gives us new opportunities to evaluate long-term safety of medical treatments.",
+      "text": "Christel de Blok M.D. and Ph.D. candidate, Amsterdam UMC, location VUmc"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Getting Started</strong></h2><p>Your organisation can apply for authorisation to work with the microdata with the&nbsp;<a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/applying-for-access-to-microdata\" title=\"(opens in a new window)\">Application form for organisations</a>.<br>If your organisation is authorised to work with microdata you can apply to start a project by filling out the&nbsp;<a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/applying-for-access-to-microdata\" title=\"(opens in a new window)\">Application form research project</a>.</p><p>The microdata of CBS can be analyzed from any&nbsp;<a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/rules-and-sanctioning-policy\" title=\"(opens in a new window)\">secure workplace</a>&nbsp;via a secure Internet connection (Remote Access). To do so, you will receive a personal token on loan. You will only have access to the data which are needed for your research.</p><p>To&nbsp;<a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/importing-your-own-datasets\" title=\"(opens in a new window)\">upload your own datasets</a>&nbsp;and link these with CBS microdata, CBS will provide a secured working environment in which you can store draft versions, syntaxes and output. All the microdata will remain in this secured CBS environment.</p><p>Exporting information from the secured environment requires the use of the&nbsp;<a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/export-of-information\" title=\"(opens in a new window)\">export folder</a>. If you wish to export (draft) results from the secured environment, CBS will check whether your results do not contain any disclosure risk. More details can be found in the CBS&nbsp;<a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/export-of-information\" title=\"(opens in a new window)\">output guidelines</a>.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Support</strong></h2><p>Please mail with accountmanagers at CBS: <a href=\"mailto:microdata@cbs.nl\">microdata@cbs.nl</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Further information</strong></h2><h4><strong>Fees</strong></h4><p>A fee will be charged for working with CBS microdata. The fees depend on the number of participating researchers, the number of dataset subjects and the duration of the project, among others. More information in the CBS service catalogue.</p><p>Participants of <a href=\"http://www.odissei-data.nl/en\" title=\"(opens in a new window)\">ODISSEI</a> may be eligible for compensation&nbsp;of the costs for Microdata research, using the microdata arrangement.</p><p>The brochure 'Your research Our data' provides information about CBS services and associated costs in a more concise and accessible way.&nbsp;</p><p>The service catalogue and the brochure Your research Our data can be found on the <a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/services-and-costs\" title=\"(opens in a new window)\">CBS website</a></p><p>For more information, and to discuss the options for your research and facilitate your project, please contact&nbsp;<a href=\"mailto:microdata@cbs.nl\">CBS Microdata Services</a></p><p><a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/catalogus-microdata/gezondheid-en-welzijn\" title=\"(opens in a new window)\">User Guide care registries</a> (in Dutch) describes the available health and health care microdata files based on registries.</p><p>Overview of i<a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/instellingen-en-projecten\" title=\"(opens in a new window)\">nstitutions allowed to work with CBS-microdata and institutes that are or have been working with CBS microdata</a>. (in Dutch)</p>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-09/Peter Bakx.jpg",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "CBS microdata are key to evaluating how healthcare reforms and medical innovations work out in practice.",
+      "text": "Pieter Bakx, Universitair docent, Erasmus School of Health Policy and Management"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-12/logo_CBS_xs.png",
+          "alt": "logo CBS",
+          "width": 180,
+          "height": 165
+        },
+        "url": "https://www.cbs.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "CBS, Statistics Netherlands",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "CBS",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "CBS, Statistics Netherlands | National Health Data Portal"
+}

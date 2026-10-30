@@ -1,0 +1,35 @@
+{
+  "lang": "nl",
+  "path": "/datahouder",
+  "kind": "page",
+  "title": "Datahouder",
+  "description": "Het belang van hergebruik van gezondheidsgegevens.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datahouder"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-holder"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Datahouder",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het belang van hergebruik van gezondheidsgegevens.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>Een nationaal portaal voor gezondheidsgegevens biedt gebruikers een centrale bron van informatie, diensten, ondersteuning en training met betrekking tot het gebruik van gezondheidsgegevens voor wetenschappelijk onderzoek, beleidsvorming en innovatie. Het biedt ook training en hulpmiddelen om kennis te vergroten over onderwerpen zoals het FAIR (Findable, Accessible, Interoperable, Reusable) maken van gegevens en het aanpakken van ethische en juridische kwesties bij het uitvoeren van onderzoek.</p><h4>Ondersteuning voor data houders&nbsp;</h4><ul><li><a href=\"https://fairmetroline.org/\">FAIR Metrolijn</a>, stappen voor jouw FAIRificatie Workflow.</li><li><a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/279150593/Metadata+onboarding+on+the+National+Catalogue\">Onboarding proces</a>, begeleiding in het onboarden van metadata in de Nationale Gezondheidsdata Catalogus.</li><li><a href=\"https://catalogus.healthdata.nl/\">Nationale Gezondheidsdata Catalogus</a> voor het zoeken en vinden van data.</li><li><a href=\"https://elsi.health-ri.nl/\">ELSI Servicedesk</a>. <span>Servicedesk voor Ethische, Juridische en Maatschappelijke vraagstukken over het &nbsp;gebruik van gegevens en lichaamsmateriaal in gezondheidsonderzoek.</span></li></ul><p><a class=\"btn btn-primary\" href=\"/services?f%5B0%5D=roles%3A59\">Bekijk alle beschikbare tools en trainingen&nbsp;</a></p><p>&nbsp;</p><article class=\"align-center media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"491\" height=\"500\" src=\"asset:files/styles/inline_image_768/public/2024-12/HealthRI_datahouders_0.png\" alt=\"datahouders\"></div></div></article>"
+    }
+  ],
+  "document_title": "Datahouder | Nationaal Gezondheidsdataportaal"
+}

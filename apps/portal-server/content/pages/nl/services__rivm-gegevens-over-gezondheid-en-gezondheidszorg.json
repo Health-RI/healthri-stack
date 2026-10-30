@@ -1,0 +1,93 @@
+{
+  "lang": "nl",
+  "path": "/services/rivm-gegevens-over-gezondheid-en-gezondheidszorg",
+  "kind": "service",
+  "title": "RIVM Gegevens over gezondheid en gezondheidszorg",
+  "description": "Toegangspoort tot informatie over volksgezondheid en gezondheidszorg.Zorggegevens biedt een overzicht van alle gezondheids- en gezondheidszorgregistraties in Nederland met als doel dubbele gegevensverzameling te voorkomen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/rivm-gegevens-over-gezondheid-en-gezondheidszorg"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/rivm-health-and-healthcare-data"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "RIVM Gegevens Over Gezondheid en Gezondheidszorg",
+      "url": null
+    }
+  ],
+  "introduction_html": "Toegangspoort tot informatie over volksgezondheid en gezondheidszorg.<br>Zorggegevens biedt een overzicht van alle gezondheids- en gezondheidszorgregistraties in Nederland met als doel dubbele gegevensverzameling te voorkomen.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>De metadatabase '<a href=\"https://bronnen.zorggegevens.nl/\">Zorggegevens</a>' geeft een overzicht van organisaties die gegevens verzamelen over volksgezondheid en gezondheidszorg in Nederland. Dit zijn zorgregisters, patiëntenregisters, vragenlijsten, monitors, langlopende (cohort)studies en andere studies die gegevens opleveren die geschikt zijn voor hergebruik.</p><p>De metadatabase bevat informatie over wie welke gegevens verzamelt, met welk doel, wie financiert en waarvoor de gegevens worden gebruikt. De informatie is bedoeld voor gebruik door professionals in de gezondheidszorg, onderzoekers, beleidsmakers en studenten.</p><p><a href=\"https://bronnen.zorggegevens.nl/Bron/Zoek\">Gegevensbronnen </a>kunnen worden doorzocht op metadata zoals 'categorie', 'medisch specialisme' enz. De resultaten linken naar datasheets van de specifieke gegevensbron.</p><p><a class=\"btn btn-primary\" href=\"//bronnen.zorggegevens.nl/\">Zorggegevens&nbsp;</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><ul><li>Zoeken in de <a href=\"https://bronnen.zorggegevens.nl/Bron/Zoek\">Zorggegevens metadatabase</a></li><li>Zoeken in de <a href=\"https://bronnen.zorggegevens.nl/Veld/Zoek\">codeboeken</a> van gegevensbronnen</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Ondersteuning</h2><p>Neem voor meer informatie en ondersteuning contact op met: <a href=\"mailto:zorggegevens@rivm.nl\">zorggegevens@rivm.nl</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Referenties en links</h2><p><a href=\"https://www.vzinfo.nl/\">RIVM - Volksgezondheidenzorg.info</a>, de toegangspoort tot informatie over gezondheid en ziekte, risicofactoren, zorg en preventie in Nederland.</p><ul><li>Achtergrondinformatie over de metadatabase Zorggegevens</li><li><a href=\"https://www.vzinfo.nl/zorggegevens\">Organisaties die zorggegevens verzamelen of verwerken</a></li><li><a href=\"https://www.vzinfo.nl/nieuw\">Recent bijgewerkte bronnen van zorggegevens</a></li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/RIVM.png",
+          "alt": "Logo RIVM",
+          "width": 240,
+          "height": 91
+        },
+        "url": "https://www.rivm.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "RIVM Gegevens over gezondheid en gezondheidszorg",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "RIVM",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "RIVM Gegevens over gezondheid en gezondheidszorg | Nationaal Gezondheidsdataportaal"
+}

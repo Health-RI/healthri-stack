@@ -1,0 +1,69 @@
+{
+  "lang": "en",
+  "path": "/en/process-data-spe-faqs",
+  "kind": "page",
+  "title": "Process data with SPE FAQs",
+  "description": "We are currently working on this page. Information will be updated soon..",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/data-verwerken-met-spe-faqs"
+    },
+    {
+      "lang": "en",
+      "url": "/en/process-data-spe-faqs"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Process Data With SPE FAQs",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>We are currently working on this page. Information will be updated soon..</span>",
+  "body": [
+    {
+      "type": "expander",
+      "title": "SPE and EHDs FAQs",
+      "items": [
+        {
+          "title": "What is a Secure Processing Environment (SPE)?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">A Secure Processing Environment (SPE) is a controlled and isolated (virtual) environment designed to protect sensitive data against unauthorized access, modification, or disclosure. Privacy-sensitive data is processed in this highly secure environment, such as in the context of data analysis for health research.</span><span>&nbsp;</span></p><p><span lang=\"EN-US\" dir=\"ltr\">Synonyms for an SPE are Beveiligde Verwerkingsomgeving (BVO) and Trusted Research Environment (TRE).</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "What are the characteristics of an SPE?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">The main characteristics of an SPE can be summarized under four points:</span><span>&nbsp;</span></p><ul><li><span lang=\"EN-US\" dir=\"ltr\">Isolation: the SPE is separated from other environments to prevent unauthorized access or interference.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Access control: strict controls are implemented to limit who has access to the SPE and what actions they can perform.&nbsp;</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Data protection and integrity protection: sensitive data is encrypted and protected throughout its entire lifecycle within the SPE. Measures have been taken to ensure that data and processes within the SPE are not manipulated or damaged.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Monitoring and logging: activity within the SPE is monitored and recorded to detect suspicious or unauthorized behavior.</span><span>&nbsp;</span></li></ul></div>"
+        },
+        {
+          "title": "Who manages the Secure Processing Environments?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">Currently, there are multiple providers of SPEs (such as SURF, CBS, and myDRE) that handle the technical and organizational management. Within the development of the EHDS, existing solutions are being tested and further developed. Ultimately, the HDAB will play a central role in offering SPEs that meet the EHDS requirements. The offered SPEs can be existing systems that have been adapted to European requirements.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Why must the data user work in an SPE according to the EHDS?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">The European Health Data Space (EHDS) stipulates that health data may only be made available within a secure environment. A Secure Processing Environment (SPE) ensures that sensitive health data remains well protected and that the privacy of citizens is guaranteed. In the Netherlands, the use of an SPE is currently not mandatory, but SPEs are already widely used for sharing data between research groups.</span><span>&nbsp;</span></p><p><span lang=\"EN-US\" dir=\"ltr\">Working in an SPE has the following advantages:</span><span>&nbsp;</span></p><ol><li><span lang=\"EN-US\" dir=\"ltr\">In an SPE, data remains within a controlled environment. This reduces the chance that data is copied, shared, or ends up outside the secure environment. Only authorized users have access, and results may only be exported in aggregated, non-identifiable form.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Additionally, an SPE unburdens the researcher. By working within this environment, you automatically comply with applicable laws and regulations and with the guidelines for the use of sensitive data. This reduces the risk of errors and potential liability.</span><span>&nbsp;</span></li></ol><p><span lang=\"EN-US\" dir=\"ltr\">In short: an SPE protects the privacy of citizens and helps researchers work safely and in accordance with applicable legislation and guidelines.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Can Dutch data be analyzed outside the Netherlands?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">Currently, cross-border data exchange is complex, but international research collaborations are possible. Foreign researchers can often gain access to a Dutch SPE without data leaving the country.</span><span>&nbsp;</span></p><p><span lang=\"EN-US\" dir=\"ltr\">With the introduction of the EHDS, it will be possible to securely share and analyze health data within the EU via the HealthData@EU infrastructure, provided that all EHDS rules are met.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "How do data users and data holders know that their data is secure?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">Certified or recognized SPEs are technically configured so that data cannot leave the environment. Users cannot download or copy datasets. Only verified and approved output may be exported. The configuration of the SPE, including security measures, ensures compliance with the guidelines. Under the EHDS, additional and harmonized requirements will apply to the SPE.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "What responsibilities does the data user have when working with data in an SPE?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">A data user is responsible for the careful and ethical use of the data. This means, among other things, that they:</span><span>&nbsp;</span></p><ul><li><span lang=\"EN-US\" dir=\"ltr\">Do not attempt to identify individuals</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Only perform necessary analyses</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Do not copy, photograph, or otherwise take data outside the SPE</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Only request approved, anonymous output for export</span><span>&nbsp;</span></li></ul><p><span lang=\"EN-US\" dir=\"ltr\">Each SPE establishes clear terms of use that the data user must adhere to.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "What responsibilities does the data holder have?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">In the current situation, the data holder is usually the controller. This means, among other things, that data holders control who is granted access, oversee the correct use of the data, and assess output for export.</span><span>&nbsp;</span></p></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "Process data with SPE FAQs | National Health Data Portal"
+}

@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/introduction-research-software-management",
+  "kind": "service",
+  "title": "Introduction to Research Software Management",
+  "description": "This workshop introduces you to the basics of Research Software Management, including best practices and practical examples",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/introductie-onderzoek-software-beheer"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/introduction-research-software-management"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Introduction To Research Software Management",
+      "url": null
+    }
+  ],
+  "introduction_html": "This workshop introduces you to the basics of Research Software Management, including best practices and practical examples",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\">About</h2><p>Research Software (e.g. computer code, statistical packages, scientific apps) plays a crucial role in research projects, contributing to the reproducibility and reliability of results. In this introductory workshop, learn the basic concepts of managing research software, including best practices, version control, and documentation with Github/Gitlab. Through practical examples, explore key concepts for software management plans and how they are applied in practice.&nbsp;</p><p><strong>Learning objectives</strong>&nbsp;<br>By the end of this workshop, you will:&nbsp;</p><ul><li>have a basic understanding of software management concepts, best practices (e.g. FAIR software), and their significance in promoting reproducible and reliable research results. </li><li>be equipped with the knowledge to get started with the Research Software Directory. &nbsp;</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm1\">Getting started</h2><p>Do you want more information about this training?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/introduction-to-research-software-management/\">Introduction to research software management course</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Introduction to Research Software Management",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Introduction to Research Software Management | National Health Data Portal"
+}

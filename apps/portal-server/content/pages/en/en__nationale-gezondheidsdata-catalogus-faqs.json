@@ -1,0 +1,79 @@
+{
+  "lang": "en",
+  "path": "/en/nationale-gezondheidsdata-catalogus-faqs",
+  "kind": "page",
+  "title": "Nationale Gezondheidsdata Catalogus FAQs",
+  "description": "Have questions on Nationale GezondheidsdataCatalogus, find your answers here.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/nationale-gezondheidsdatacatalogus-faqs"
+    },
+    {
+      "lang": "en",
+      "url": "/en/nationale-gezondheidsdata-catalogus-faqs"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Nationale Gezondheidsdata Catalogus FAQs",
+      "url": null
+    }
+  ],
+  "introduction_html": "Have questions on Nationale GezondheidsdataCatalogus, find your answers here.",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Data Catalogus FAQs",
+      "items": [
+        {
+          "title": "How can I register datasets in the National Health Data Catalog?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Thank you for your interest in contributing to the promotion of data use! Please refer to this information for details on how to connect your organization's data to the Catalog: <a href=\"https://health-ri.atlassian.net/wiki/x/AYCjE\" title=\"(opens in a new window)\">Metadata onboarding on the Nationale Gezondheidsdatacatalogus</a>.</p><p>If you have any questions about the onboarding process, please contact the Service Desk. You can also check the Health-RI calendar for upcoming walk-in consultation hours where our technical and metadata experts can provide additional information; please use the <a href=\"https://forms.office.com/Pages/ResponsePage.aspx?id=CuPeS5QMZUi8Uh2fiUpJdWuBk3tO5-BNvyV8gfwHlIlUQjMzMzRUMFQwMjlMUlpBQTBVQzJDTjgzVS4u\" title=\"(opens in a new window)\">registration form</a> for this.</p></div>"
+        },
+        {
+          "title": "There is incorrect metadata in the Catalogus. How can this be corrected?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>To report errors, please contact Health-RI via <a href=\"mailto:servicedesk@health-ri.nl?subject=Question Nationale Gezondheidsdatacatalogus\">servicedesk@health-ri.nl.</a></p></div>"
+        },
+        {
+          "title": "When can I expect an expansion in the number of data(sets) in the Catalogus?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Health-RI works every day to onboard new data (sets). Health-RI collaborates with data holders to achieve this.</p><p>Before connecting data sets, organizations must develop policies on how and from which systems the data sets should be made findable, because organizations often have a whole landscape of applications in which the data sets are located. This requires time and coordination from both Health-RI and the data holders. In the coming year, more data sets will certainly be made available, findable, and retrievable in the Catalogus.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "expander",
+      "title": "Nationale Gezondheidsdatacatalogus and the EHDS FAQs",
+      "items": [
+        {
+          "title": "Where can the data user search for and find datasets?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">The data user can search for and find datasets in the National Health Data Catalogue. The National Health Data Catalogue provides an overview of datasets in the field of health and life sciences in the Netherlands. Data users can find cross-domain data here for secondary use, such as research, policy, and innovation.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "How is the National Health Data Catalogue preparing for the EHDS?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">The National Health Data Catalogue bases dataset descriptions (metadata) on the standard followed by the EHDS, the HealthDCAT-AP metadata standard. By complying with this standard, datasets falling within the scope of the EHDS can also be made findable in the European Health Data Catalogue. In this way, the National Health Data Catalogue of the Netherlands is included in the EHDS.</span></p></div>"
+        },
+        {
+          "title": "What are the benefits of the National Health Data Catalogue?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li><span lang=\"EN-US\" dir=\"ltr\">Is a central place to find and request datasets, regardless of organizational ties to research groups or networks.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Harmonizes dataset metadata, so that multiple datasets can be found with a single search query within the domains of healthcare and life sciences, and from various data holders throughout the country.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Together with the request process, ensures a faster process for determining whether datasets are usable for research and contain sufficient data for the research question.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Through the request process, it will be possible in the future to request multiple datasets from different data holders with just one data request.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Prepare data holders for the EHDS.</span><span>&nbsp;</span></li></ul></div>"
+        },
+        {
+          "title": "What can and cannot the data user do with the National Health Data Catalogue?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">With the National Health Data Catalogue, the data user can:</span><span>&nbsp;</span></p><ul><li><span lang=\"EN-US\" dir=\"ltr\">Search for datasets and view information about the dataset.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">See who the data holder is and under what conditions data is available.</span><span>&nbsp;</span></li><li><span lang=\"EN-US\" dir=\"ltr\">Request data from the National Health Data Catalogue via the request service. You cannot view data using the National Health Data Catalogue; this is only possible in a secure processing environment.</span><span>&nbsp;</span></li></ul></div>"
+        },
+        {
+          "title": "Does the National Health Data Catalogue contain citizens' medical data?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">The National Health Data Catalogue contains only descriptions of datasets, not personal data.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Can the data user request multiple datasets at once?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">The National Health Data Catalogue is linked to the Health-RI data request process. Currently, requests for multiple datasets cannot yet be submitted bundled. This is being worked on. In the future, when the data request service supports this process, it will be possible to request multiple datasets bundled.</span><span>&nbsp;</span></p><p><span lang=\"EN-US\" dir=\"ltr\">&nbsp;</span></p></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "Nationale Gezondheidsdata Catalogus FAQs | National Health Data Portal"
+}

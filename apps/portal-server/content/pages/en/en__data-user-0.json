@@ -1,0 +1,74 @@
+{
+  "lang": "en",
+  "path": "/en/data-user-0",
+  "kind": "page",
+  "title": "Data user",
+  "description": "The National Health Data Portal offers a centralized gateway to tools, training materials, and guidance for the responsible use of health data in scientific research, policy development, and innovation. Get step by step support to search, find, request and process datasets.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datagebruiker-0"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-user-0"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Data User",
+      "url": null
+    }
+  ],
+  "introduction_html": "<strong>The National Health Data Portal offers a centralized gateway to tools, training materials, and guidance for the responsible use of health data in scientific research, policy development, and innovation.&nbsp;</strong></p><p><strong>Get step by step support to search, find, request and process datasets.</strong>",
+  "body": [
+    {
+      "type": "cards",
+      "cards": [
+        {
+          "title": "Search and find datasets",
+          "image": null,
+          "html": "<p>Steps to search and find data in your data research journey&nbsp;</p>",
+          "link": {
+            "label": "To the user flow",
+            "url": "/en/step-step-guide-search-and-find-dataset-test"
+          }
+        },
+        {
+          "title": "Request dataset",
+          "image": null,
+          "html": "<p>Steps to request datasets in your data user journey</p>",
+          "link": {
+            "label": "To the user flow",
+            "url": "/en/step-step-guide-request-dataset"
+          }
+        },
+        {
+          "title": "Process dataset using an SPE",
+          "image": null,
+          "html": "<p>Steps to process the datasets in an SPE in your data user journey</p>",
+          "link": {
+            "label": "To the user flow",
+            "url": "/en/step-step-guide-process-data-using-secure-processing-environment-spe"
+          }
+        }
+      ]
+    },
+    {
+      "type": "highlight",
+      "title": "Explore tools for each step of the data lifecycle",
+      "html": "<p><a class=\"btn btn-primary\" href=\"/en/explore-tools-each-step-data-lifecycle\">Tools&nbsp;</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "text",
+      "html": "<p><strong>Need help on exploring available services, or understanding the related user flow? We're here to support you!</strong></p><h2><a class=\"btn btn-primary\" href=\"/en/health-ri-servicedesk-0\"><strong>Ask questions</strong> through service desk</a> &nbsp; &nbsp;</h2><h2>&nbsp;</h2><h2>&nbsp;</h2>"
+    }
+  ],
+  "document_title": "Data user | National Health Data Portal"
+}

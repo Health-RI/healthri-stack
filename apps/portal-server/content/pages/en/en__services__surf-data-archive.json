@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/surf-data-archive",
+  "kind": "service",
+  "title": "SURF Data Archive",
+  "description": "The SURF Data Archive is the centralised location for data archiving and (long-term) storage. You can securely store research data there, even in volumes running into the petabytes. The archive provides quick access to SURF's computing facilities.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-data-archive"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-data-archive"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "SURF Data Archive",
+      "url": null
+    }
+  ],
+  "introduction_html": "The SURF Data Archive is the centralised location for data archiving and (long-term) storage. You can securely store research data there, even in volumes running into the petabytes. The archive provides quick access to SURF's computing facilities.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><strong>About</strong></h2><h4><strong>Long-term data storage</strong></h4><p>The Data Archive service is designed for long-term data storage. In this way, it differs from back-up systems, which are meant for recovering data which was accidentally lost. The archive is aimed specifically at the secure storage of data that are not actively used. For instance, researchers can opt to 'freeze' data from an article, or store raw data which need to remain accessible for future research. Data allocated to the data archive is stored&nbsp;in a&nbsp;tape library at our datacenter in Amsterdam.</p><p>“I need to cheaply store my dataset of over 100 TB”</p><h4><strong>Archive access</strong></h4><p>You can transfer data to the Data Archive online. The Data Archive supports a whole range of data transfer protocols, such as (HPN)SCP, SFTP, rsync and GridFTP. These protocols are compatible with both Linux and Windows environments. You can log into the Data Archive via SSH and manage your data via the command line.</p><h4><strong>Data management</strong></h4><p>For each project, you can indicate how long the data should be stored and who are authorised to access it. That way, it is possible for a research group or consortium to obtain access to the data. When it comes to data management, we generally adhere to the&nbsp;<a href=\"https://www.surf.nl/en/node/1575\" title=\"(opens in a new window)\"><strong>B2SAFE guidelines</strong></a>, though we may deviate from them in exceptional cases. We can then create a customised data policy with the aid of the&nbsp;<a href=\"https://irods.org/\" title=\"(opens in a new window)\"><strong>iRODS</strong></a>&nbsp;data management system used by B2SAFE.</p><p><strong>Team Data &amp; Computing Services</strong><br>Questions? Contact us.<br>+31 88 787 30 00<br>E-mail:<a href=\"mailto:%C2%A0info@surf.nl\">&nbsp;info@surf.nl</a></p><p><strong>Support</strong><br><a href=\"https://servicedesk.surf.nl/jira/plugins/servlet/samlsso?redirectTo=%2Fservicedesk%2Fcustomer%2Fplugins%2Fservlet%2Fdesk%2Fportal%2F1\" title=\"(opens in a new window)\">Servicedesk.surf.nl</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><div><div><div><div><div><h2><strong>Getting Started</strong></h2><h4><strong>Access to Data Archive</strong></h4><p>This service is available to higher education and research institutions. As a researcher you can be granted access on the basis of an existing contract or through SURF. Other research institutions or departments can request a quotation. We have set out the options below.</p><h4><strong>Access via SURF for individual researchers</strong></h4><p>If you are a researcher (scientific or otherwise) at a university or research institution listed in the&nbsp;<a href=\"https://www.surf.nl/en/node/1941\" title=\"(opens in a new window)\">overview of institutions</a>, you can get access to the service by submitting an individual request to SURF when making use of the SURF compute services&nbsp;<a href=\"https://www.surf.nl/en/hpc-cloud\" title=\"(opens in a new window)\">HPC Cloud</a>,&nbsp;<a href=\"https://www.surf.nl/en/grid-for-processing-and-storing-large-data-sets\" title=\"(opens in a new window)\">Grid</a>&nbsp;and Big Data Services. When computing power is assigned on the&nbsp;<a href=\"https://www.surf.nl/en/english-lisa-rekencluster\" title=\"(opens in a new window)\">Lisa Compute Cluster</a>&nbsp;or&nbsp;<a href=\"https://www.surf.nl/en/node/1239\" title=\"(opens in a new window)\">Snellius</a>, you also receive access to Data Archive storage. For more information, see&nbsp;<a href=\"https://www.surf.nl/en/research-it/apply-for-access-to-compute-services\" title=\"(opens in a new window)\">access to the computing services</a>.</p><h4><strong>Quotation</strong></h4><p>If you are a researcher or a research assistant in IT or other fields, and your institution does not have a contract with us, you can request a quotation by sending an e-mail to&nbsp;<a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a>. The rates will depend upon the amount and duration of storage you require from the Data Archive service.</p><h4><strong>Contract with your institution</strong></h4><p>It is possible to enter into a contract based on the total use desired or estimated by your institution. In this case, instead of researchers from the institution having to submit individual requests, the data storage capacity will be available on-demand. Rates depend on the size of the service bundle required by your institution. If your institution currently does not have a contract for this service, please get in touch with your local IT service or contact us at&nbsp;<a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a>.</p><h4><strong>Small and medium-sized enterprises and the industrial sector</strong></h4><p>Businesses also have access to SURFsara's infrastructure and expertise. To promote innovation in small and medium-sized enterprises and the industrial sector in the Netherlands, SURF is working together with the Ministry of Economic Affairs. This partnership makes it possible for innovative companies in the Netherlands to carry out pilot projects. As a result, they gain insight into the opportunities afforded by large-scale computing capacity or data processing for simulations, modelling, data science and machine learning, among other things. SURFsara contributes its expertise in e-infrastructure to this end. If the pilot project leads to a follow-up, we can provide you with a customised quotation (specific conditions apply). Please contact us at&nbsp;<a href=\"mailto:info@surfsara.n\">info@surfsara.nl</a>.</p><h4><strong>Support &amp; consultancy</strong></h4><p>Data Archive users can always count on us for support. For example, we can help you access the Data Archive and save your data to the right location. We can also advise you on making the data referable by linking it to persistent identifiers, or through the use of&nbsp;<a href=\"https://www.surf.nl/en/data-persistent-identifier\" title=\"(opens in a new window)\">Data Persistent Identifier</a>.</p><h4><strong>Helpdesk</strong></h4><p>If you have any questions, or want to report a problem, please submit them via the&nbsp;<a href=\"https://servicedesk.surfsara.nl/\" title=\"(opens in a new window)\">servicesdesk portal</a>, send an email to&nbsp;<a href=\"mailto:helpdesk@surfsara.nl\">helpdesk@surfsara.nl</a>, or phone +31-20-8001400. The helpdesk is available during office hours (9:00–17:00).</p><p>For more in-depth advice on matters such as the configuration of your data infrastructure, please contact one of our&nbsp;<a href=\"https://www.surf.nl/en/services/cloud-research-consultancy\" title=\"(opens in a new window)\">consultants</a>.</p><p><strong>Team Data &amp; Computing Services</strong><br>Questions? Contact us.<br>+31 88 787 30 00<br>E-mail:<a href=\"mailto:%C2%A0info@surf.nl\">&nbsp;info@surf.nl</a></p><p><strong>Support</strong><br><a href=\"https://servicedesk.surf.nl/jira/plugins/servlet/samlsso?redirectTo=%2Fservicedesk%2Fcustomer%2Fplugins%2Fservlet%2Fdesk%2Fportal%2F1\" title=\"(opens in a new window)\">Servicedesk.surf.nl</a></p></div></div></div></div></div></div></div></div></div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl/en"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "SURF Data Archive",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF Data Archive | National Health Data Portal"
+}

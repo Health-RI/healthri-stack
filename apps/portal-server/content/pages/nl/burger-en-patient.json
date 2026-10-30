@@ -1,0 +1,52 @@
+{
+  "lang": "nl",
+  "path": "/burger-en-patient",
+  "kind": "page",
+  "title": "Burger en Patiënt",
+  "description": "Het belang van hergebruik van gezondheidsgegevens Een nationaal portaal voor gezondheidsgegevens biedt gebruikers een centrale bron van informatie, diensten, ondersteuning en training met betrekking tot het gebruik van gezondheidsgegevens voor wetenschappelijk onderzoek, beleidsvorming en innovatie. Het biedt ook training en hulpmiddelen om kennis te vergroten over onderwerpen zoals het FAIR (Findable, Accessible, Interoperable, Reusable) maken van gegevens en het aanpakken van ethische en juridische kwesties bij het uitvoeren van onderzoek.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/burger-en-patient"
+    },
+    {
+      "lang": "en",
+      "url": "/en/citizen-and-patient"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Burger en Patiënt",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h4>Het belang van hergebruik van gezondheidsgegevens</h4><p>Een nationaal portaal voor gezondheidsgegevens biedt gebruikers een centrale bron van informatie, diensten, ondersteuning en training met betrekking tot het gebruik van gezondheidsgegevens voor wetenschappelijk onderzoek, beleidsvorming en innovatie. Het biedt ook training en hulpmiddelen om kennis te vergroten over onderwerpen zoals het FAIR (Findable, Accessible, Interoperable, Reusable) maken van gegevens en het aanpakken van ethische en juridische kwesties bij het uitvoeren van onderzoek.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h4>Gegevens verbeteren levens</h4><p>Hoe meer we begrijpen over de gezondheid van patiënten, hoe beter we ziekten kunnen behandelen of zelfs voorkomen. Gezondheidsgegevens zijn niet alleen van vitaal belang voor patiënten, maar ook voor onderzoekers, beleidsmakers en vernieuwers die werken aan verbeteringen in de gezondheidszorg. Deze belanghebbenden gebruiken gezondheidsgegevens om nieuwe behandelingen te ontwikkelen en beter beleid en innovaties in de gezondheidszorg te creëren.</p><h4>Hoe Health-RI burgers en patiënten betrekt</h4><p>Uw stem als burger of patiënt is van vitaal belang als het gaat om het (her)gebruik van gezondheidsgegevens.&nbsp;<br>Health-RI zorgt voor betrokkenheid van het publiek door middel van de volgende initiatieven:</p><ul><li><a href=\"https://www.gegevensverbeterenlevens.nl\">Gegevensverbeterenlevens.nl</a></li><li><a href=\"https://www.health-ri.nl/over-ons/organisatie/public-policy-affairs-and-communications/maatschappelijke-adviesraad\">Maatschappelijke adviesraad</a></li><li><a href=\"https://www.health-ri.nl/search?text=dialoog\">Publieke dialoog</a> &nbsp;</li></ul>"
+    },
+    {
+      "type": "video",
+      "source_url": "https://vimeo.com/992082102",
+      "title": "Gegevens Verbeteren Levens: 'Burgers en patiënten aan het woord'"
+    },
+    {
+      "type": "highlight",
+      "title": "Gegevens Verbeteren Levens",
+      "html": "<p>Bezoek <a href=\"https://www.gegevensverbeterenlevens.nl\">Gegevens Verbeteren Levens </a>voor meer informatie over gezondheidsgegevens, jouw rechten, privacy en controle over hoe gezondheidsgegevens worden gebruikt voor onderzoek, beleidsvorming en innovatie.&nbsp;</p>",
+      "image": {
+        "src": "files/styles/highlight_large/public/2024-12/GVL_logo_png.png",
+        "alt": "Gegevens Verbeteren Levens",
+        "width": 766,
+        "height": 400
+      },
+      "image_align": "left"
+    }
+  ],
+  "document_title": "Burger en Patiënt | Nationaal Gezondheidsdataportaal"
+}

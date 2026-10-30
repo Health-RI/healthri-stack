@@ -1,0 +1,81 @@
+{
+  "lang": "en",
+  "path": "/en/services/national-health-data-catalogue",
+  "kind": "service",
+  "title": "National Health Data Catalogue",
+  "description": "An overview of available health (research) data and life sciences research data in the Netherlands.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/nationale-gezondheidsdata-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/national-health-data-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "National Health Data Catalogue",
+      "url": null
+    }
+  ],
+  "introduction_html": "An overview of available health (research) data and life sciences research data in the Netherlands.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p><span>The National Health Data Catalogue is an overview of health &amp; life sciences research data in the Netherlands. It contains </span>metadata<span> about the available datasets, meaning it contains the description of the datasets and other resources. This description includes, for example, a date when the dataset was created, the authors, or a URL where the data can be found. The metadata hosted within the National Health Data Catalogue are sourced from a diverse range of origins and domains. These sources can span from </span>electronic records to images, biomaterials, omics data, collections and many more<span>.</span></p><p>More information: <a href=\"/en/about-catalogue\">About the Catalogue | National Health Data Portal</a>.<br>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "National Health Data Catalogue",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "Health-RI",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "National Health Data Catalogue | National Health Data Portal"
+}

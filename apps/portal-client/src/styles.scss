@@ -1,0 +1,16 @@
+@use 'health-ri-theme';
+@use 'app-tokens';
+
+body {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+a {
+  text-underline-offset: 0.15em;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}

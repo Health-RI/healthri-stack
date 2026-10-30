@@ -1,0 +1,81 @@
+{
+  "lang": "nl",
+  "path": "/services/libreclinica",
+  "kind": "service",
+  "title": "LibreClinica",
+  "description": "LibreClinica is een open source Electronic Data Capture applicatie voor klinisch onderzoek, waarmee onderzoekers veilig en gestructureerd studiegegevens kunnen vastleggen, beheren en monitoren.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/libreclinica"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/libreclinica"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "LibreClinica",
+      "url": null
+    }
+  ],
+  "introduction_html": "LibreClinica is een open source Electronic Data Capture applicatie voor klinisch onderzoek, waarmee onderzoekers veilig en gestructureerd studiegegevens kunnen vastleggen, beheren en monitoren.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>LibreClinica is open source, wat organisaties de vrijheid geeft om het systeem zelf te beheren en door te ontwikkelen, of ondersteuning in te schakelen van een IT partner naar keuze.</p><p>LibreClinica wordt ontwikkeld als <a href=\"https://github.com/reliatec-gmbh/LibreClinica\">open source project op GitHub</a>, waar zowel de codebase als <a href=\"https://github.com/reliatec-gmbh/LibreClinica/releases\">releases en changelogs</a> worden gepubliceerd.</p><p>Meer informatie over LibreClinica is hier te vinden:</p><ul><li><a href=\"https://libreclinica.org/documentation\">Documentatie</a></li><li><a href=\"https://libreclinica.org/\">Community website</a></li><li><a href=\"https://libreclinica.org/support.html\">Ondersteuning voor LibreClinica</a></li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2026-03/logo_LibreClinica.png",
+          "alt": "LibreClinica Logo",
+          "width": 385,
+          "height": 83
+        },
+        "url": "https://www.libreclinica.org/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "LibreClinica",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "OpenClinica",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "LibreClinica | Nationaal Gezondheidsdataportaal"
+}

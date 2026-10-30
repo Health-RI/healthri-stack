@@ -1,0 +1,14 @@
+<ng-template #content><ng-content /></ng-template>
+@if (external()) {
+  <a [href]="url()" [class]="classes()" rel="noopener"
+    ><ng-container [ngTemplateOutlet]="content"
+  /></a>
+} @else {
+  <a
+    [routerLink]="internal().path"
+    [queryParams]="internal().queryParams"
+    [fragment]="internal().fragment"
+    [class]="classes()"
+    ><ng-container [ngTemplateOutlet]="content"
+  /></a>
+}

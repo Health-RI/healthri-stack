@@ -1,0 +1,133 @@
+{
+  "lang": "en",
+  "path": "/en/services/health-ri-cbioportal/health-ri-cbioportal-step-step",
+  "kind": "page",
+  "title": "Health-RI cBioPortal step-by-step",
+  "description": "To help you decide if cBioPortal is the right tool for you.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/health-ri-cbioportal-stap-voor-stap"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/health-ri-cbioportal/health-ri-cbioportal-step-step"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Health-RI CBioPortal",
+      "url": "/en/services/health-ri-cbioportal"
+    },
+    {
+      "label": "Health-RI CBioPortal Step-by-step",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>To help you decide if cBioPortal is the right tool for you.</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p class=\"text-align-center\"><br><a class=\"btn btn-primary btn-outline\" href=\"#en_cbioportal_voorbereiding\">Info &amp; new study request</a> &gt;&gt; &nbsp; &nbsp;&nbsp;<a class=\"btn btn-primary btn-outline\" href=\"#en_cbioportal_sandbox\">Study preparation&nbsp;</a> &gt;&gt; &nbsp; &nbsp;&nbsp;<a class=\"btn btn-primary btn-outline\" href=\"#en_cbioportal_productie\">Study ready</a></p><p class=\"text-align-center\"><a class=\"ck-anchor\" id=\"en_cbioportal_voorbereiding\"></a></p>"
+    },
+    {
+      "type": "expander",
+      "title": "Info & new study request",
+      "items": [
+        {
+          "title": "Information request",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>If you want to know more about whether and how you can use cBioPortal for your research data, please contact the <a href=\"/health-ri-servicedesk-detail\" title=\"Health-RI Servicedesk\">Health-RI Servicedesk</a>.</p><p>If you do not yet have an account for the <a href=\"https://health-ri.topdesk.net/\">Health-RI Self Service Portal</a>, an account will be created for you, and your information request will be processed accordingly. You will be contacted by a member of the cBioPortal data team, who will gladly answer any questions you may have.</p><p>You can view published studies in the public cBioPortal instance by visiting <a href=\"https://www.cbioportal.org/\">https://cbioportal.org/</a>. For a more in-depth impression of cBioPortal, its application and uses, webinar recordings and tutorials slides are available <a href=\"https://docs.cbioportal.org/user-guide/overview/\">here</a>.</p></div>"
+        },
+        {
+          "title": "Decision to use cBioPortal",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Following the information request you are free to decide whether to make use of cBioPortal. If you do decide to use cBioPortal, please read the next steps.&nbsp;<br>&nbsp;</p></div>"
+        },
+        {
+          "title": "Request new study",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Once you have decided that you would like to make use of the Health-RI cBioPortal for your data, you can fill in the ‘<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=c04d03ba18ac401494ba4ba7ce23c8c5\">cBioPortal New Study request</a>’ form via cBioPortal Request New Study page of the <a href=\"https://health-ri.topdesk.net/\">Health-RI Self Service Portal</a>.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1186\" height=\"331\" src=\"asset:files/styles/inline_image_1500/public/2025-07/Info_and_new_1.jpg\" alt=\"cBioPortal_Info_and_new\"></div></div></article><p><a class=\"ck-anchor\" id=\"en_cbioportal_sandbox\"></a></p>"
+    },
+    {
+      "type": "expander",
+      "title": "Study preparation (Sandbox)",
+      "items": [
+        {
+          "title": "Data consultancy",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>This is the moment to discuss if, and in which manner, your data types can be imported and modelled in the cBioPortal data-integration platform to view, query and analyse the available data. It will also be discussed which steps need to be performed by &nbsp;the the data modeller*, and which steps will be performed by the Health-RI cBioPortal operator.</p><p><em>* In most cases, the data owner such as the PI assigns a data modeller involved in the study to perform the data preparation steps instead of preparing the data themselves.&nbsp;</em></p></div>"
+        },
+        {
+          "title": "Data preparation by data modeller",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>All information regarding file formats can be found on the <a href=\"https://docs.cbioportal.org/file-formats/\">cBioPortal data requirements webpage</a>. Please click on the data types that are applicable to you (e.g. segmented data, mutation data etc.). Prepare cBioPortal-ready files according to the instructions available in this link.</p><p>If you wish to see examples, you can find public studies by visiting the public <a href=\"https://www.cbioportal.org/\">cBioPortal website</a>. The data preparation files for these studies can be found <a href=\"https://github.com/cBioPortal/datahub/tree/master/public\">here</a>.</p><p>As an example, in the <a href=\"https://www.cbioportal.org/study?id=msk_impact_2017\">MSK-IMPACCT study</a>, clinical, CNA and mutation data has been uploaded for 10.000 patients. <a href=\"https://www.cbioportal.org/study?id=msk_impact_2017\">Here</a>, you can see how the data files were prepared for the upload, based on the requirements set by the <a href=\"https://docs.cbioportal.org/file-formats/\">cBioPortal data requirements webpage</a>.</p></div>"
+        },
+        {
+          "title": "Share data via sFTP",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Once the data has been prepared, the data should be transferred in a safe and secure manner using the Health-RI secure File Transfer Protocol (sFTP). An account for the sFTP, in case you do not have one already, can be requested via the <a href=\"https://health-ri.topdesk.net/\">Health-RI Self Service Portal</a>.</p><p>To request an sFTP account for file transfer, login into the <a href=\"https://health-ri.topdesk.net/\">Health-RI Self Service Portal,</a> select ‘Services and Request Forms’ and scroll down to ‘cBioPortal’ and click on ‘<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=f003bbe1958e408e8406a6326f524acc\">request sFTP account</a>’. After the request has been made, you will receive login details and a manual explaining how to set up and use an sFTP client like FileZilla or Cyberduck to transfer the files directly to the safe environment of the Health-RI cBioPortal operators.&nbsp;</p><p>After uploading the data, please contact your assigned Health-RI cBioPortal operator via your ticket number so the next steps can be performed.&nbsp;</p></div>"
+        },
+        {
+          "title": "Data validation by cBioPortal operator",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>After the Health-RI cBioPortal operator receives a notification that data has been delivered to the sFTP, they will make an internal working directory for your study on the secure ETL server (Extract, Transform and Load). In this working directory, initial data checks are performed to make sure the data is ready to be loaded to cBioPortal.</p><p>The data checks include investigating whether the data has been delivered correctly according to the data requirements document (see ‘<a href=\"#Data preparation by data modeller\">Data Preparation by data modeller</a>’).</p></div>"
+        },
+        {
+          "title": "Feedback",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>In case errors are found in the data, feedback will be provided by the cBioPortal operator to the data modeller. Small issues which do not require significant work will be taken care of by the cBioPortal operator. Errors such as missing required fields are errors that the cBioPortal operator often cannot solve by themselves. In these cases, you – the data owner/modeller – will have to correct the data in the files with the feedback provided by the cBioPortal operator. The feedback will be accurate enough for you to spot and fix the problem.</p><p>The cBioPortal operator will send out an update when the data was received in good order, and that the next steps can be taken.</p></div>"
+        },
+        {
+          "title": "Upload study to sandbox by cBioPortal operator",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>After the data has been checked and all the files are in order, the cBioPortal operator will upload the data to the Health-RI sandbox cBioPortal server. This is a stable and secure cBioPortal environment with the purpose of modelling your data. Data holders and data modellers will have the opportunity to review how their data appears once it has been loaded in cBioPortal and to do some final checks.</p></div>"
+        },
+        {
+          "title": "Check by data modeller",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>After the data has been loaded to the Health-RI cBioPortal sandbox server, the initial load result is checked by the cBioPortal operator. The cBioPortal operator will explain what to improve to the data modeller in case anything went wrong with the upload (see the ‘Feedback’ section below).</p><p>Besides, the data modeller is granted access to the study on the Health-RI cBioPortal server so that they can review the study. In order to login, the data modeller is required to have either a Google account, or a Google-linked account, e.g. associated with your institute email address (see <a href=\"https://support.google.com/accounts/answer/27441?sjid=11597334486002875774-EU\">more info here</a>).</p><p>If everything went correctly, the data owner will be notified (see next phase: <a href=\"#en_cbioportal_productie\">Study ready (Production)</a>).</p></div>"
+        },
+        {
+          "title": "Feedback",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Do you have any feedback on the study as it is currently displayed ion the Health-RI sandbox cBioPortal server? No problem; the cBioPortal operator is glad to help the data modeller with incorporating the feedback into the data loading process.&nbsp;<br>Note that extensive changes to the data mapping or to the source data might also require the data modeller to adjust the provided data.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1183\" height=\"665\" src=\"asset:files/styles/inline_image_1500/public/2025-08/cBP_preperation.jpg\" alt=\"Image Study Preperation\"></div></div></article><p>&nbsp;<a class=\"ck-anchor\" id=\"en_cbioportal_productie\"></a></p>"
+    },
+    {
+      "type": "expander",
+      "title": "Study ready (Production)",
+      "items": [
+        {
+          "title": "Approval of study modelled in sandbox by data owner",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>When the modelling has been performed correctly for all data types, the data owner/modeller will inform the cBioPortal operator that the study is ready to be uploaded to the cBioPortal production server.&nbsp;</p></div>"
+        },
+        {
+          "title": "Upload study to production by cBioPortal operator",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>The cBioPortal operator will transfer the study from the sandbox Health-RI cBioPortal server to the production Health-RI cBioPortal server. By default, access will be given to the data owner and data modeller, and a notification will be sent. You can now make use of your study in cBioPortal.&nbsp;</p></div>"
+        },
+        {
+          "title": "Request user access to a study",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Access to the study can be requested by others. They can contact the <a href=\"/health-ri-servicedesk-detail\" title=\"Health-RI Servicedesk\">Health-RI Servicedesk</a> if they don’t have an account for the <a href=\"https://health-ri.topdesk.net/\">Health-RI Self Service Portal</a> yet. Inside the Healht-RI Self Service Portal, they should first request access to the Health-RI cBioPortal platform (<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=704b9550ed5245adafc9f5a8ba63f765\">cBioPortal Request New user</a>). Next, they should request access to the study of interest via Health-RI Self Service Portal (<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=d838205891994aa2bf080085482df133\">cBioPortal Request User Access To Existing Study</a>). If the user has already an Health-RI Self Service Portal account and access to the Health-RI cBioPortal platform, one should fill in the last-mentioned form only. Please make sure you select the correct study name, the correct environment (production) and the correct role.</p></div>"
+        },
+        {
+          "title": "Change or update study",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Once your study is on the Health-RI production cBioPortal and the data owner wants to update the study, please fill in the <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=97e6a0448ed14d67ba8da00711bdd0cc\">cBioPortal Update Existing Study form</a> on the <a href=\"https://health-ri.topdesk.net/\">Health-RI Self Service Portal</a>. Here you can specify whether the update is concerning adding new data types (data types can be found <a href=\"https://docs.cbioportal.org/file-formats/\">here</a>) that were not included before, new variables to already present data types, new patients/samples or to fix error(s) on the data.</p><p>An overview of users with granted access to your study will be sent yearly to the data owner. This way, the data owner can check whether this overview is still up to date, or that some users might need to be removed or added to the study.&nbsp;</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1180\" height=\"331\" src=\"asset:files/styles/inline_image_1500/public/2025-07/Study_ready_0.jpg\" alt=\"cBioPortal_Study_ready\"></div></div></article>"
+    }
+  ],
+  "document_title": "Health-RI cBioPortal step-by-step | National Health Data Portal"
+}

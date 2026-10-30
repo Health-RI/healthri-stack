@@ -1,0 +1,89 @@
+{
+  "lang": "nl",
+  "path": "/services/metadata-onboarding-voor-de-nationale-gezondsheidsdata-catalogus",
+  "kind": "service",
+  "title": "Metadata onboarding voor de Nationale Gezondsheidsdata Catalogus",
+  "description": "Begeleiding en ondersteuning bij het vindbaar en toegankelijk maken van uw datasets in de Nationale Gezondheidsdata catalogus middels gestandaardiseerde metadata.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/metadata-onboarding-voor-de-nationale-gezondsheidsdata-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/metadata-onboarding-de-national-health-data-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Metadata Onboarding Voor de Nationale Gezondsheidsdata Catalogus",
+      "url": null
+    }
+  ],
+  "introduction_html": "Begeleiding en ondersteuning bij het vindbaar en toegankelijk maken van uw datasets in de Nationale Gezondheidsdata catalogus middels gestandaardiseerde metadata.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Over</strong></h2><p>Health-RI biedt datahouders begeleiding en ondersteuning bij het onboarden van metadata in de <a href=\"https://catalogus.healthdata.nl/\">Nationale Gezondheidsdatacatalogus</a> om datasets vindbaar, toegankelijk en herbruikbaar te maken voor anderen.&nbsp; &nbsp;</p><p>Als u geïnteresseerd bent in het publiceren van uw metadata in de <a href=\"https://catalogus.healthdata.nl/\">Nationale Gezondheidsdatacatalogus</a>, kunt u een zogenaamd onboardingverzoek indienen. Indien uw dataset geschikt is, zullen we u waar nodig helpen bij het volgen van de stappen die in de <a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/279150593/Metadata+onboarding+on+the+National+Catalogue\">instructies</a> worden beschreven, zodat uw dataset effectief en correct wordt beschreven in de catalogus.&nbsp;</p><p>De dataset moet goed voorbereid en beschreven zijn. De catalogus gebruikt een <a href=\"https://github.com/Health-RI/health-ri-metadata\">Health-RI metadataschema</a> dat is gebaseerd op <a href=\"https://www.w3.org/TR/vocab-dcat-3/\">DCAT v3</a> en <a href=\"https://joinup.ec.europa.eu/collection/semantic-interoperability-community-semic/solution/dcat-application-profile-data-portals-europe/release/200\">DCAT AP</a>. De metadata worden vervolgens in de catalogus opgenomen met behulp van een FAIR Data Point.&nbsp;</p></div></div></div></div></div><div><div><br>&nbsp;</div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Aan de slag</strong></h2><div><article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"596\" height=\"308\" src=\"asset:files/styles/inline_image_768/public/2024-10/onboarding%20process.png.jpg\" alt=\"Image Onboarding process\"></div></div></article></div><ol><li>We raden u aan onze <a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/279150593/General+Metadata+onboarding+op+de+Nationale+Catalogus\">instructiepagina op Confluence</a> te lezen met daarin een uitleg over het onboardingproces, de metadata standaarden die van toepassing zijn, en de architectuur-oplossingen om onboarding uit te voeren;&nbsp;</li><li>Bekijk hieronder het schematisch overzicht van het onboardingproces;&nbsp;</li><li>Indien u wilt beginnen met de eerste stap van het onboardenproces of als u vragen heeft over het onboarden, dan kunt u contact opnemen met onze <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a>. &nbsp;</li></ol></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Ondersteuning</strong></h2><p>Voor bij ons bekende problemen en voor de laatste ontwikkelingen, kunt u kijken op de betreffende Confluence pagina’s:&nbsp;</p><ul><li>Bekende problemen: &nbsp;<a href=\"https://health-ri.atlassian.net/wiki/x/EwDTGw\">Metadata onboarding on the National Catalogue - Known issues</a></li><li>Laatste ontwikkelingen: &nbsp;<a href=\"https://health-ri.atlassian.net/wiki/x/AYA4H \">Metadata onboarding on the National Catalogue &nbsp;- <span>Current developments</span></a></li></ul><p>Met vragen over het onboardingproces kunt u contact opnemen met de <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a>. U kunt ook de <a href=\"https://www.health-ri.nl/nieuws/agenda\">Health-RI kalender</a> bekijken voor komende inloopspreekuren waar onze technische en metadata-experts extra uitleg kunnen geven; gebruik hiervoor het <a href=\"https://forms.office.com/Pages/ResponsePage.aspx?id=CuPeS5QMZUi8Uh2fiUpJdWuBk3tO5-BNvyV8gfwHlIlUQjMzMzRUMFQwMjlMUlpBQTBVQzJDTjgzVS4u\">aanmeldingsformulier</a>.&nbsp;</p><p>Technische problemen en bugs m.b.t. de metadata, SHACLs, FDP of scrips zoals SeMPyRO of img2catalog kunnen direct worden gemeld via de betreffende <a href=\"https://github.com/Health-RI\">Health-RI Github repository</a> (Github issues).&nbsp; &nbsp;</p><p>&nbsp;</p><div><div><div>&nbsp;</div></div></div></div></div></div></div></div><div><div><br>&nbsp;</div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Metadata onboarding voor de Nationale Gezondsheidsdata Catalogus",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "Health-RI",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Metadata onboarding voor de Nationale Gezondsheidsdata Catalogus | Nationaal Gezondheidsdataportaal"
+}

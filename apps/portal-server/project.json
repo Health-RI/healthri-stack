@@ -1,0 +1,93 @@
+{
+  "name": "portal-server",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/portal-server/src",
+  "tags": [
+    "type:rust"
+  ],
+  "implicitDependencies": [
+    "auth-core",
+    "keycloak-auth"
+  ],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo build -p portal-server",
+        "cwd": "{workspaceRoot}"
+      },
+      "configurations": {
+        "production": {
+          "command": "cargo build -p portal-server --release"
+        }
+      },
+      "inputs": [
+        "default",
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/Cargo.toml"
+      ],
+      "outputs": [
+        "{workspaceRoot}/target"
+      ],
+      "cache": true
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "cargo run -p portal-server",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo test -p portal-server",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "default",
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/Cargo.toml"
+      ],
+      "cache": true
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo clippy -p portal-server --all-targets -- -D warnings",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "default",
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/Cargo.toml"
+      ],
+      "cache": true
+    },
+    "format-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo fmt -p portal-server -- --check",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "generate-openapi": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo run -p portal-server --bin portal-server-export-openapi -- apps/portal-server/openapi.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "default",
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/Cargo.toml"
+      ],
+      "outputs": [
+        "{projectRoot}/openapi.json"
+      ],
+      "cache": true
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "lang": "en",
+  "path": "/en/services/data-improves-lives-website",
+  "kind": "service",
+  "title": "Data Improves Lives website",
+  "description": "What is health data? What is it used for? And why is that necessary? The awareness of data reuse is low in the Netherlands. And yet it is so important that we all understand why the reuse of data about us is important to keep our healthcare good and affordable.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/gegevens-verbeteren-levens"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/data-improves-lives-website"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Data Improves Lives Website",
+      "url": null
+    }
+  ],
+  "introduction_html": "What is health data? What is it used for? And why is that necessary? The awareness of data reuse is low in the Netherlands. And yet it is so important that we all understand why the reuse of data about us is important to keep our healthcare good and affordable.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\">About</h2><p>The website GegevensVerbeterenLevens.nl has been online since July 11, 2024. This website informs citizens and patients about (re)use of health data through texts, videos and animations. It explains what health data is, what it is used for and why it is useful. Attention is also paid to safety, privacy and control in the Netherlands. . The website gegevensverbeterenlevens.nl is an initiative of the Health-RI foundation in collaboration with the Ministry of Economic Affairs (EZ), the Ministry of Education, Culture and Science (OCW), the Ministry of Health, Welfare and Sport (VWS) and various field parties.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm1\">Who is the website intended for?</h2><p>The website is intended for citizens and patients who want to know more about (re)use of health data. The content is written in an accessible way at language level B1. In a later phase, the website will be further developed for other target groups, including healthcare providers and researchers.</p><p><a class=\"btn btn-primary\" href=\"https://www.gegevensverbeterenlevens.nl\">Visit the website</a></p>"
+    },
+    {
+      "type": "video",
+      "source_url": "https://vimeo.com/992082102",
+      "title": "Gegevens Verbeteren Levens: 'Burgers en patiënten aan het woord'"
+    },
+    {
+      "type": "video",
+      "source_url": "https://vimeo.com/981954395",
+      "title": "Gegevens Verbeteren Levens: Hergebruik van gezondheidsgegevens"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Data Improves Lives website",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Data Improves Lives website | National Health Data Portal"
+}

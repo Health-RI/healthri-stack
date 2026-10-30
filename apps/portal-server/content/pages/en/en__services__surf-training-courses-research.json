@@ -1,0 +1,89 @@
+{
+  "lang": "en",
+  "path": "/en/services/surf-training-courses-research",
+  "kind": "service",
+  "title": "SURF Training courses for Research",
+  "description": "Want to get started with our systems but lack the necessary knowledge? We regularly organize hands-on systems training courses at our offices in Utrecht and Amsterdam or at your education or research institution. You can also include the training courses in the educational programme of your institution.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-trainingen-voor-onderzoek"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-training-courses-research"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "SURF Training Courses For Research",
+      "url": null
+    }
+  ],
+  "introduction_html": "Want to get started with our systems but lack the necessary knowledge? We regularly organize hands-on systems training courses at our offices in Utrecht and Amsterdam or at your education or research institution. You can also include the training courses in the educational programme of your institution.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>SURF offers 3 types of training: System trainings, Technical skills and regular training courses</p><p><strong>Systems training:</strong></p><ul><li>Supercomputing</li><li>HPC Cloud</li><li>Data management</li></ul><p><strong>Technical training:</strong></p><ul><li>Parallel programming</li><li>Machine learning</li><li>Big data</li><li>Visualisation</li><li>Software containers</li></ul><p><strong>Regular training courses:</strong></p><ul><li>SURF Research Bootcamp: Learn how ICT can boost your research</li><li>Research data management support course</li><li>UvA &amp; VU HPC courses</li><li>Basis programming skills and best practices</li><li>European-level training activities</li></ul><p>All our training courses are generally given in English.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p>Subscription to a training, see our <a href=\"https://www.surf.nl/en/training-courses-for-research\" title=\"(opent in een nieuw venster)\">website</a> for courses and dates.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Further information</h2><p>See <a href=\"http://www.surf.nl\" title=\"(opent in een nieuw venster)\">www.surf.nl</a> for more information about SURF in general.</p><p>Training courses SURF</p><p>Questions? Contact us:<br>Phone: &nbsp;+31 20 800 13 00<br>E-mail:&nbsp;<a href=\"mailto:training-research@surf.nl\">training-research@surf.nl</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl/en"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "SURF Training courses for Research",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "SURF",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF Training courses for Research | National Health Data Portal"
+}

@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.head {
+  padding-top: 2.75rem;
+}
+
+.head__title {
+  margin: 0 0 0.7rem;
+  font-size: var(--font-size-xxl);
+  line-height: var(--line-height-title);
+  overflow-wrap: break-word;
+  hyphens: auto;
+
+  @media (width >= 40rem) {
+    font-size: var(--font-size-title);
+  }
+}
+
+// The row of amber dots under the breadcrumb.
+.head__dots {
+  display: block;
+  width: 3.4rem;
+  height: 0.4rem;
+  margin: 0.4rem 0 1.6rem;
+  background: radial-gradient(circle, var(--color-highlight) 2px, transparent 2.5px) 0 0 / 0.7rem
+    0.4rem;
+}
+
+.head__introduction {
+  padding-bottom: 2rem;
+  font-size: var(--font-size-lead);
+  line-height: var(--line-height-lead);
+}

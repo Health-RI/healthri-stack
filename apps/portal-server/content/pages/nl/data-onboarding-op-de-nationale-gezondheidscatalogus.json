@@ -1,0 +1,83 @@
+{
+  "lang": "nl",
+  "path": "/data-onboarding-op-de-nationale-gezondheidscatalogus",
+  "kind": "page",
+  "title": "Data onboarding op de nationale gezondheidscatalogus",
+  "description": "Heb je vragen over het invoeren van gegevens? Hier vind je de antwoorden.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/data-onboarding-op-de-nationale-gezondheidscatalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-onboarding-national-gezondheidscatalogus"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Data Onboarding Op de Nationale Gezondheidscatalogus",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Heb je vragen over het invoeren van gegevens? Hier vind je de antwoorden.</span>",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Data Onboarding FAQs",
+      "items": [
+        {
+          "title": "Waarom zou ik mijn metadata toevoegen aan de Nationaal GezondheidsCatalogus?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>De Nationaal GezondheidsCatalogus heeft tot doel Nederlandse gegevens op het gebied van biowetenschappen en gezondheidszorg vindbaar, toegankelijk, herbruikbaar en interoperabel (FAIR) te maken en tegelijkertijd te voldoen aan de bredere EU-visie op het delen van gegevens als onderdeel van</span>European Health Data Space (EHDS)<span>.&nbsp;&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Kunt u meerdere organisaties/datasets tegelijkertijd aan boord nemen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Ja. Idealiter sluit de implementatie van het onboardingproces aan op een grotere infrastructuur van uw instelling. Op die manier kunnen meerdere datasets of hele catalogi/repositories tegelijk worden toegevoegd, waardoor de tijd die nodig is voor onboarding wordt geoptimaliseerd. Als u niet zeker weet of uw instelling of organisatie al een onboardingoplossing implementeert, neem dan contact op met <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a> met als onderwerp ‘Onboarding’.</span></p></div>"
+        },
+        {
+          "title": "Welke kennis is nodig van de gegevenshouder/leverancier om metadata te kunnen integreren?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Over het algemeen zijn er twee ‘deskundige’ stappen nodig voor de onboarding: FDP-implementatie en metadatamapping. De FDP-implementatie kan worden uitgevoerd door iemand met basiskennis van IT, zoals een IT-afdeling, en de metadatamapping door iemand met basiskennis van metadata, zoals een data steward.</span></p></div>"
+        },
+        {
+          "title": "Als er geen databeheerder beschikbaar is, kan Health-ri dan helpen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Als deze expertise niet beschikbaar is, kan Health-RI afhankelijk van de situatie enige ondersteuning bieden. We moedigen instituten aan om de onboarding te combineren met andere afdelingen of organisaties. In sommige gevallen is het ook mogelijk om een bestaande oplossing in hetzelfde regionale knooppunt te gebruiken. Als u deze optie wilt bespreken, neem dan contact op met <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a> met als onderwerp ‘Onboarding’.</span></p></div>"
+        },
+        {
+          "title": "Onze metadata staan in BBMRI-NL. Wordt er automatisch verbinding gemaakt?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Momenteel is de BBMRI-NL-catalogus niet automatisch gekoppeld aan de Nationale Gezondheidsdatacatalogus. Health-RI werkt momenteel aan een langetermijnoplossing voor de koppeling tussen BBMRI-NL en de Nationale Gezondheidsdatacatalogus binnen het Biobanks &amp; Collection-platform.</span></p></div>"
+        }
+      ]
+    },
+    {
+      "type": "expander",
+      "title": "Data Onboarding en de EHDS FAQs",
+      "items": [
+        {
+          "title": "Wat zijn de verplichtingen van datahouders?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Vanaf 26 maart 2029 heeft elke datahouder de plicht om bepaalde soorten gegevens aan de HDAB te leveren. Er moeten dan wel meer dan 10 mensen voor de organisatie van de datahouder werken.&nbsp;</span></p><p><span>Vanaf maart 2029 gelden de volgende punten. Een datahouder:&nbsp;</span></p><ul><li><span>Moet minstens jaarlijks metadata updaten en aanleveren bij de HDAB</span></li><li><span>Moet minimaal 1x per jaar checken of de beschrijving klopt</span></li><li><span>Moet gegevens leveren als een data-aanvraag wordt goedgekeurd</span></li><li><span>Mag een vergoeding vragen ter hoogte van de marginale kosten</span></li></ul><p><span>Deze plichten gelden niet voor micro-organisaties (minder dan 10 personen).&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Blijft de data bij de datahouder?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Ja, alleen beschrijvingen van datasets (metadata) staan in de Nationale Gezondheidsdatacatalogus. De data blijven dus bij de datahouder. Pas na een goedgekeurde aanvraag wordt de data beschikbaar gesteld aan de aanvrager in een beveiligde verwerkingsomgeving.</span></p></div>"
+        },
+        {
+          "title": "Wat als de metadata niet (meer) klopt?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>De datahouder blijft verantwoordelijk voor correcties. Onze Servicedesk biedt ondersteuning bij updates van de metadata.</span></p></div>"
+        },
+        {
+          "title": "Hoe werkt het onboarden van data?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Handleidingen over de verschillende stappen van het onboarden zijn te vinden op het Portaal onder “Stappen in het onboarden van data in de data holder journey”. Klik </span><a href=\"/stappen-het-onboarden-van-data-de-data-holder-journey\"><span>hier</span></a><span> voor meer informatie.&nbsp;</span></p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<h3>Meer gedetailleerde <a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/782172162/FAQ\">FAQs</a> vindt u hier.</h3>"
+    }
+  ],
+  "document_title": "Data onboarding op de nationale gezondheidscatalogus | Nationaal Gezondheidsdataportaal"
+}

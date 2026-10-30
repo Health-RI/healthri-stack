@@ -1,0 +1,84 @@
+{
+  "lang": "en",
+  "path": "/en/services/x-omics-helpdesk",
+  "kind": "service",
+  "title": "X-omics Helpdesk",
+  "description": "The X-omics helpdesk gives researchers access to the X-omics research infrastructure. Researchers can contact X-omics experts and get advice on an X-omics approach.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/x-omics-helpdesk"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/x-omics-helpdesk"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "X-omics Helpdesk",
+      "url": null
+    }
+  ],
+  "introduction_html": "The X-omics helpdesk gives researchers access to the X-omics research infrastructure. Researchers can contact X-omics experts and get advice on an X-omics approach.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\">About</h2><p>The X-omics research infrastructure enables researchers to use an integrated approach to solve biomedical problems. All researchers have access to the X-omics helpdesk for help and advice during this process.</p><p>Researchers can contact the X-omics helpdesk for:</p><ul><li>Research questions: expert help with designing an X-omics experiment, choosing an X-omics approach; experimental design;</li><li>Outsourcing questions: analysis of samples in one of the facilities.</li><li>Technical questions: help with sample preparation and protocols.</li></ul><p>The main areas of expertise and facilities that are part of the X-omics research infrastructure:</p><ul><li>Genomics: Guidance and execution of sequencing-based research experiments.</li><li>Proteomics: Quantification of cellular proteome, phosphoproteome and protein complexes.</li><li>Metabolomics: Advanced metabolomics, lipidomics and inborn errors of metabolism.</li><li>Data analysis, integration and management: Integration of X-omics data, FAIRification of -omics data, reproducible data analysis and workflow management.</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm1\">Getting started</h2><p>Access to X-omics services, contact with X-omics experts and advice on experimental design are all provided via the <a href=\"https://www.x-omics.nl/helpdesk\" title=\"(opens in a new window)\">X-omics helpdesk (EN).</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm2\">Support</h2><p>Researchers can contact the <a href=\"https://www.x-omics.nl/helpdesk\" title=\"(opens in a new window)\">X-omics helpdesk (EN)</a></p><p>for:</p><ul><li>Research questions: expert help in setting up your own X-omics experiment.</li><li>Outsourcing questions: analysis of samples in one of the facilities.</li><li>Technical questions: help with sample preparation and protocols.</li></ul><p>For more general information or other questions, please send an e-mail to <a href=\"mailto:info@X-omics.nl\">info@X-omics.nl</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Further information</h2><p>This project was (partially) funded by NWO, project 184.034.019.</p><a href=\"https://www.x-omics.nl/helpdesk\"><article class=\"media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"707\" src=\"asset:files/styles/inline_image_500/public/2024-09/Crossy.jpg\" alt=\"Crossy\"></div></div></article></a>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/xomicslogo_0.png",
+          "alt": "X-omics logo",
+          "width": 240,
+          "height": 91
+        },
+        "url": "https://x-omics.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "X-omics Helpdesk",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "X-omics Helpdesk | National Health Data Portal"
+}

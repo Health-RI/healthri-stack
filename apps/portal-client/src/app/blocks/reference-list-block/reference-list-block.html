@@ -1,0 +1,12 @@
+@let b = block();
+<section class="references">
+  <h2 class="references__title">{{ b.title }}</h2>
+  <ul class="references__list">
+    @for (item of b.items; track item.url) {
+      <li class="references__item">
+        <pt-icon class="references__icon" src="/icons/arrow-right.svg" />
+        <pt-link [url]="item.url">{{ item.label }}</pt-link>
+      </li>
+    }
+  </ul>
+</section>

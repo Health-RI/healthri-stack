@@ -1,0 +1,85 @@
+{
+  "lang": "nl",
+  "path": "/services/icrf-generator",
+  "kind": "service",
+  "title": "The iCRF Generator",
+  "description": "Genereer interoperabele CRF's voor belangrijke EDC's.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/icrf-generator"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/icrf-generator"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "The ICRF Generator",
+      "url": null
+    }
+  ],
+  "introduction_html": "Genereer interoperabele CRF's voor belangrijke EDC's.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Gegevens moeten FAIR (Findable, Accessible, Interoperable and Reusable) zijn om ze ook buiten hun oorspronkelijke doel te kunnen gebruiken. Door gegevens semantisch interoperabel te maken, kunnen ze worden uitgewisseld tussen systemen met behoud van de betekenis van de gegevens. Het handmatig in kaart brengen van klinische items naar bestaande standaarden, zoals SNOMED CT, is ingewikkeld, tijdrovend en vereist kennis van zowel het domein als de standaard. Daarom is het over het algemeen eenvoudiger om een bestaand codeboek te hergebruiken.</p><p>De iCRF Generator biedt toegang tot verschillende bekende online codeboeken en stelt de gebruiker in staat om items uit deze codeboeken te selecteren om zijn case report forms op te bouwen. Codeboeken zijn onder andere de Basisgegevensset Zorg, de Zorginformatiebouwstenen en de RIVM bevolkingsonderzoeken.</p><p>In 2022/2023 is de iCRF Generator verder ontwikkeld met de NWO Open Science Grant. Er zijn verschillende belangrijke verbeteringen doorgevoerd, zoals toegang tot openEHR codebooks en ondersteuning voor ODM-XML. Bekijk voor meer informatie de iCRF Generator op GitHub.</p><h4>Het meest geschikt voor</h4><p>Het genereren van CRF's die gebaseerd kunnen worden op de codeboeken die momenteel beschikbaar zijn voor interoperabele gegevensverzameling aan de bron.</p><h4>Specifieke kenmerken</h4><ul><li>Genereren van interoperabele CRF's in meerdere talen (indien ondersteund door de codeboeken)</li><li>Genereren van interoperabele CRF's voor verschillende Electronic Data Capture systemen (EDC's) / uitvoerformaten</li><li>Castor EDC</li><li>REDCap</li><li>OpenClinica 3 / LibreClinica</li><li>Molgenis EMX</li><li>ODM-XML</li><li>Zoekfunctionaliteit binnen een codeboek voor specifieke items</li><li>I18N gebruikersinterface (momenteel Nederlands en Engels)</li><li>EDC-specifiek maatwerk</li></ul><h4>Voordelen</h4><ul><li>Gebruiksvriendelijke wizard leidt gebruiker door het proces</li><li>CRF's kunnen worden gegenereerd voor verschillende EDC's</li><li>Distributie beschikbaar voor Windows en Mac</li><li>Open bron</li><li>Nieuwe functies kunnen ontwikkeld worden</li><li>Eenvoudig nieuwe codeboeken toevoegen</li></ul><h4>Nadelen</h4><ul><li>Beperkt aantal codeboeken beschikbaar op dit moment</li><li>Codeboeken kunnen tegenstrijdige definities hebben</li><li>Lokaal draaiende software</li></ul><p><a class=\"btn btn-primary\" href=\"https://github.com/aderidder/iCRFGenerator/\"><strong>iCRF generator</strong></a><br>&nbsp;</p><p>Waarom Lana Meiqari, data steward bij het Nederlands Kanker Instituut iCRF Generator gebruikt.</p><p><a class=\"btn btn-outline\" href=\"https://youtu.be/DDcRjyLB2XQ\">Bekijk Lana's verhaal</a><br>&nbsp;</p>"
+    },
+    {
+      "type": "video",
+      "source_url": "https://youtu.be/4n0Ptn1oe4w",
+      "title": "Data steward Bruna Vieira uses iCRF Generator"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>De iCRF Generator is een JAVA-tool. Om het te gebruiken kun je het downloaden en uitpakken.</p><ul><li>Distributies: <a href=\"https://github.com/aderidder/iCRFGenerator/releases \">https://github.com/aderidder/iCRFGenerator/releases&nbsp;</a></li><li>Broncode: <a href=\"https://github.com/aderidder/iCRFGenerator\">https://github.com/aderidder/iCRFGenerator</a></li></ul><p>Aangezien de tool gedistribueerd wordt met zijn eigen Java Runtime Environment, zou het out of the box moeten werken. Meer informatie is te vinden in de tweede link.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>De iCRF Generator biedt momenteel toegang tot zes codeboeken. Als u denkt dat u over een codeboek beschikt dat geschikt zou zijn voor nationaal gebruik, neem dan contact met ons op, dan kunnen we bespreken of we het aan de iCRF Generator kunnen toevoegen!</p><ul><li>Publicatie: <a href=\"https://f1000research.com/articles/9-81\">https://f1000research.com/articles/9-81</a></li><li>Distributies: <a href=\"https://github.com/aderidder/iCRFGenerator/releases\">https://github.com/aderidder/iCRFGenerator/releases</a>&nbsp;</li><li>Broncode: <a href=\"https://github.com/aderidder/iCRFGenerator\">https://github.com/aderidder/iCRFGenerator</a></li></ul><h4>Dankbetuigingen</h4><p>We willen in het bijzonder Gerrit Meijer (NKI / Health-RI) en Jan-Willem Boiten (Lygature / Health-RI) bedanken voor het mogelijk maken van dit project. Verder willen we Gerben Rienk Visser (Trial Data Solutions) en Maarten Ligtvoet (Nictiz) bedanken voor hun waardevolle input en Wessel Sloof (UMCG) voor het testen van de REDCap crfs.</p><h4>Financiering</h4><p>Registry in a Box werd gefinancierd door het KWF TraIT2HealthRI (subsidie 8166).<br>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "The iCRF Generator",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "The iCRF Generator | Nationaal Gezondheidsdataportaal"
+}

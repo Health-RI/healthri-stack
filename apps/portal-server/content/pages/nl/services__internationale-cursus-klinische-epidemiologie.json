@@ -1,0 +1,76 @@
+{
+  "lang": "nl",
+  "path": "/services/internationale-cursus-klinische-epidemiologie",
+  "kind": "service",
+  "title": "Internationale Cursus Klinische Epidemiologie",
+  "description": "Het doel van deze intensieve cursus is de deelnemers in één week tijd de basisprincipes van epidemiologisch onderzoek bij te brengen die nodig zijn bij het opzetten, uitvoeren, analyseren en interpreteren van klinisch wetenschappelijk onderzoek.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/internationale-cursus-klinische-epidemiologie"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/international-course-clinical-epidemiology"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Internationale Cursus Klinische Epidemiologie",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het doel van deze intensieve cursus is de deelnemers in één week tijd de basisprincipes van epidemiologisch onderzoek bij te brengen die nodig zijn bij het opzetten, uitvoeren, analyseren en interpreteren van klinisch wetenschappelijk onderzoek.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><span><strong>Over</strong></span></h2><p><span>Deze cursus is bedoeld voor hen die betrokken zijn bij patiëntgebonden klinisch wetenschappelijk onderzoek. Dit kunnen zowel klinisch werkzame artsen, assistent-geneeskundigen, maar ook specialisten en onderzoekers in opleiding (AIO’s en OIO’s) zijn. De cursus richt zich met name op observationeel onderzoek.</span><br>Het d<span>oel van deze intensieve cursus is de deelnemers in één week tijd de basisprincipes van epidemiologisch onderzoek bij te brengen die nodig zijn bij het opzetten, uitvoeren, analyseren en interpreteren van klinisch wetenschappelijk onderzoek. Hierbij zal voortdurend theorie afgewisseld worden met oefeningen, zodat de deelnemers de gangbare epidemiologische analysemethoden aanleren, met potlood en papier en ondersteund door computerdemonstraties. Deelname is op basis van selectie, vanwege het beperkt aantal plaatsen.</span></p><p><br><span>De cursus wordt gegeven in het Nederlands. Eenmaal per 4 jaar wordt de cursus ook gegeven in het Engels. Zie hiervoor onze webpagina '</span><a href=\"https://www.lumc.nl/en/afdelingen/Clinical-Epidemiology/international-course-on-clinical-epidemiology/\"><span>International Course on Schiermonnikoog</span></a><span>'.</span></p><p>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Wil je meer informatie over de cursus?</p><p><a class=\"btn btn-primary\" href=\"https://www.lumc.nl/afdelingen/klinische-epidemiologie/cursus-klinische-epidemiologie/\">Klik dan hier</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/Boerhaave_nascholing_logo.png",
+          "alt": "Logo Boerhave Nascholing LUMC",
+          "width": 270,
+          "height": 78
+        },
+        "url": "https://www.boerhaavenascholing.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Internationale Cursus Klinische Epidemiologie",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Internationale Cursus Klinische Epidemiologie | Nationaal Gezondheidsdataportaal"
+}

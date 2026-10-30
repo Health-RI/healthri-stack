@@ -1,0 +1,78 @@
+{
+  "lang": "nl",
+  "path": "/datagebruiker-0",
+  "kind": "page",
+  "title": "Datagebruiker",
+  "description": "Het nationale Gezondheidsdataportaal biedt centraal toegang tot tools, trainingsmaterialen en richtlijnen voor verantwoord (her)gebruik van gezondheidsgegevens in wetenschappelijk onderzoek, beleidsontwikkeling en innovatie.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datagebruiker-0"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-user-0"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Datagebruiker",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het nationale Gezondheidsdataportaal biedt centraal toegang tot tools, trainingsmaterialen en richtlijnen voor verantwoord (her)gebruik van gezondheidsgegevens in wetenschappelijk onderzoek, beleidsontwikkeling en innovatie.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>Hieronder vind je stapsgewijze ondersteuning bij het zoeken, vinden, aanvragen en verwerken van datasets.</p>"
+    },
+    {
+      "type": "cards",
+      "cards": [
+        {
+          "title": "Zoek en vind datasets",
+          "image": null,
+          "html": "<p><span>Ondersteuning bij het zoeken en vinden van datasets</span></p>",
+          "link": {
+            "label": "Naar de processtappen",
+            "url": "/stapsgewijze-handleiding-voor-het-zoeken-en-vinden-van-datasets"
+          }
+        },
+        {
+          "title": "Datasets aanvragen",
+          "image": null,
+          "html": "<p><span>Ondersteuning bij het aanvragen van datasets</span></p>",
+          "link": {
+            "label": "Naar de processtappen",
+            "url": "/stapsgewijze-handleiding-voor-het-aanvragen-van-een-dataset"
+          }
+        },
+        {
+          "title": "Datasets verwerken met behulp van een SPE",
+          "image": null,
+          "html": "<p><span>Ondersteuning bij het verwerken van data in een beveiligde verwerkingsomgeving</span></p>",
+          "link": {
+            "label": "Naar de processtappen",
+            "url": "/stapsgewijze-handleiding-voor-het-verwerken-van-gegevens-met-behulp-van-een-beveiligde"
+          }
+        }
+      ]
+    },
+    {
+      "type": "highlight",
+      "title": "Verken de tools voor elke stap van de datalevenscyclus",
+      "html": "<p><a class=\"btn btn-primary\" href=\"/en/tools-each-step-data-lifecycle\">Tools</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Hulp of begeleiding nodig? Wij staan ​​voor u klaar!</strong></h2><h2><a class=\"btn btn-primary\" href=\"/health-ri-servicedesk\" title=\"Health-RI Servicedesk \">Stel uw vragen via de servicedesk</a> &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;<br>&nbsp;</h2>"
+    }
+  ],
+  "document_title": "Datagebruiker | Nationaal Gezondheidsdataportaal"
+}

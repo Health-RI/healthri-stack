@@ -1,0 +1,35 @@
+{
+  "lang": "nl",
+  "path": "/onderhoudsmelding-xnat",
+  "kind": "page",
+  "title": "Onderhoudsmelding XNAT",
+  "description": "XNAT onderhoud",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/onderhoudsmelding-xnat"
+    },
+    {
+      "lang": "en",
+      "url": "/en/maintenance-notice-xnat"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Onderhoudsmelding XNAT",
+      "url": null
+    }
+  ],
+  "introduction_html": "XNAT onderhoud",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>Deze website is momenteel tijdelijk niet beschikbaar vanwege gepland onderhoud.</p><p>Wij werken op dit moment aan verbeteringen om de beschikbaarheid, prestaties en beveiliging van de website te optimaliseren. Hierdoor is de website tijdelijk offline.</p><p>Onze excuses voor het ongemak. Wij doen ons best om de werkzaamheden zo snel mogelijk af te ronden.</p><p>Probeer het later opnieuw.</p><p>Bedankt voor uw begrip.</p>"
+    }
+  ],
+  "document_title": "Onderhoudsmelding XNAT | Nationaal Gezondheidsdataportaal"
+}

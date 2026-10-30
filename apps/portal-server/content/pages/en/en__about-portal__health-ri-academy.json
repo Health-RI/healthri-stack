@@ -1,0 +1,43 @@
+{
+  "lang": "en",
+  "path": "/en/about-portal/health-ri-academy",
+  "kind": "page",
+  "title": "Health-RI Academy",
+  "description": "The Health-RI Academy provides an overview of available training and guidance together to obtain this knowledge and expertise for data users, data holders and citizens.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/over-het-portaal/health-ri-academy"
+    },
+    {
+      "lang": "en",
+      "url": "/en/about-portal/health-ri-academy"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "About The Portal",
+      "url": "/en/about-portal"
+    },
+    {
+      "label": "Health-RI Academy",
+      "url": null
+    }
+  ],
+  "introduction_html": "The Health-RI Academy provides an overview of available training and guidance together to obtain this knowledge and expertise for data users, data holders and citizens.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><strong>Health-RI Academy: an overview of current offerings</strong></h2><ul><li><a href=\"/en/services/metadata-onboarding-de-national-health-data-catalogue\" title=\"Metadata onboarding for the de National Health Data Catalogue\">Onboarding</a> data on the National Health Data Catalog.</li><li><a href=\"/en/services/fair-training-and-guidance\" title=\"FAIR Training and guidance\">The FAIR Metroline</a> provides practical guidance to help you achieve your FAIR goals and make your data more FAIR.</li><li><a href=\"/en/services/fair-data-stewards-basics-course\" title=\"FAIR Data Stewards Basics Course\">Health-RI FAIR Data &nbsp;stewards basic course</a> for gaining the latest insights into making data FAIR in the health domain. &nbsp;</li><li><a href=\"/en/services/demonstrator-portfolio\" title=\"Demonstrator portfolio\">AIR Demonstrator portfolio</a> showcases projects where FAIR principles have been successfully put into practice. &nbsp;</li><li>Knowledge about the <a href=\"https://www.health-ri.nl/ehds\">European Health Data Space</a>.</li></ul><p><a class=\"btn btn-primary\" href=\"/services?f%5B0%5D=providers%3A47\">&nbsp;Health-RI Search Health-ri Academy for all trainings and guidance</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<p>The Health-RI Academy is in development and we are working hard to expand in the training and mentoring offered. Please think along with us to expand our offerings.</p><h3>Contact</h3><p>Would you like more information about the Health-RI Academy? Please contact us via the&nbsp;<a href=\"mailto:servicedesk@health-ri.nl\">Health-RI Servicedesk</a>.&nbsp;</p>"
+    }
+  ],
+  "document_title": "Health-RI Academy | National Health Data Portal"
+}

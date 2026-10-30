@@ -1,0 +1,101 @@
+@let s = site();
+@let data = overview.error() ? undefined : overview.value();
+@if (data) {
+  <article class="overview">
+    <h1 class="visually-hidden">{{ page().title }}</h1>
+
+    <aside class="overview__filters">
+      <button
+        type="button"
+        class="overview__filter-toggle"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="service-filters"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        @if (data.filter_toggle_icon; as icon) {
+          <pt-icon [src]="icon | assetUrl" />
+        }
+        {{ s.labels.filter_toggle }}
+      </button>
+
+      <div
+        id="service-filters"
+        class="overview__filter-body"
+        [class.overview__filter-body--open]="filtersOpen()"
+      >
+        <form
+          class="overview__search"
+          role="search"
+          (submit)="$event.preventDefault(); search(searchInput.value)"
+        >
+          <label class="overview__search-label" for="service-search">{{ data.search.label }}</label>
+          <div class="overview__search-box">
+            <input
+              #searchInput
+              id="service-search"
+              uiTextField
+              type="search"
+              [placeholder]="data.search.placeholder"
+              [value]="searchText()"
+            />
+            <button type="submit" class="overview__search-submit">
+              <pt-icon src="/icons/search.svg" />
+              <span class="visually-hidden">{{ data.search.submit }}</span>
+            </button>
+          </div>
+        </form>
+
+        @for (facet of data.facets; track facet.id) {
+          <fieldset class="facet">
+            <legend class="facet__title">{{ facet.label }}</legend>
+            <ul class="facet__values">
+              @for (value of facet.values; track value.id) {
+                <li>
+                  <label class="facet__value">
+                    <input
+                      uiCheckbox
+                      type="checkbox"
+                      [checked]="isSelected(facet.id, value.id)"
+                      (change)="toggle(facet.id, value.id)"
+                    />
+                    <span>{{ value.label }}</span>
+                    <span class="facet__count">({{ count(facet.id, value.id) }})</span>
+                  </label>
+                </li>
+              }
+            </ul>
+          </fieldset>
+        }
+      </div>
+    </aside>
+
+    <section class="overview__results" aria-live="polite">
+      <p class="overview__count">{{ matches().length }} {{ s.labels.results_unit }}</p>
+      <ul class="overview__list">
+        @for (service of results().items; track service.path) {
+          <li><pt-service-card [service]="service" /></li>
+        }
+      </ul>
+
+      @if (pages().length > 1) {
+        <nav class="pager" [attr.aria-label]="data.pager_label">
+          <ul class="pager__list">
+            @for (index of pages(); track index) {
+              <li>
+                <button
+                  type="button"
+                  class="pager__item"
+                  [class.pager__item--current]="index === currentPage()"
+                  [attr.aria-current]="index === currentPage() ? 'page' : null"
+                  (click)="goToPage(index)"
+                >
+                  {{ index + 1 }}
+                </button>
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+    </section>
+  </article>
+}

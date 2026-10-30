@@ -1,0 +1,81 @@
+{
+  "lang": "nl",
+  "path": "/services/fair-training-en-begeleiding",
+  "kind": "service",
+  "title": "FAIR training en begeleiding",
+  "description": "De Metrolijn - Stappen voor je FAIRification-workflow",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-training-en-begeleiding"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-training-and-guidance"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "FAIR Training en Begeleiding",
+      "url": null
+    }
+  ],
+  "introduction_html": "De Metrolijn &nbsp;- Stappen voor je FAIRification-workflow",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>De FAIR-principes zijn ontwikkeld om data <strong>Vindbaar</strong>, <strong>Toegankelijk</strong>, <strong>Interoperabel</strong> en <strong>Herbruikbaar</strong> te maken, met als doel het maximale hergebruik van (onderzoeks)data te bevorderen. Meer informatie over FAIR vind je op de <a href=\"https://www.health-ri.nl/en/about/organisation/fair-data\"><span>Health-RI-website</span></a>.</p><p>Maar waar begin je met het FAIR maken van data? Welke stappen zijn hierbij nodig? Wat houden deze stappen in en, belangrijker nog, hoe implementeer je ze?&nbsp;</p><p>De <strong>FAIR Metroline</strong> biedt praktische ondersteuning om je te helpen jouw FAIR-doelen te bereiken en jouw data FAIR te maken. Elke stap in de Metroline bevat:</p><ul><li>Een korte, toegankelijke beschrijving, gericht op een algemeen publiek.</li><li>Een sectie over benodigde expertise, waarin wordt toegelicht welke kennis of ondersteuning nodig is om de stap te implementeren.</li></ul><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org\">Bezoek de FAIR Metrolijn</a></p><p>De benodigde expertise kan sterk variëren per stap en kan bijvoorbeeld bestaan uit domeinexperts, softwareontwikkelaars of juridische professionals. Vanwege de benodigde tijd en gespecialiseerde kennis is vaak de ondersteuning van een datasteward essentieel. <a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/272859151/The+Metroline+-+Steps+for+your+FAIRification+Workflow\">De FAIR Metrolijn&nbsp;</a> helpt je hiermee.</p><a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/272859151/The+Metroline+-+Steps+for+your+FAIRification+Workflow\"><article class=\"align-center media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1393\" height=\"534\" src=\"asset:files/styles/inline_image_1500/public/2024-11/FAIR%20Metroline.jpg\" alt=\"Afbeelding FAIR Metrolijn\"></div></div></article></a>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "FAIR training en begeleiding",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "Health-RI",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR training en begeleiding | Nationaal Gezondheidsdataportaal"
+}

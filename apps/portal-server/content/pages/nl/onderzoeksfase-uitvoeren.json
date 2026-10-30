@@ -1,0 +1,54 @@
+{
+  "lang": "nl",
+  "path": "/onderzoeksfase-uitvoeren",
+  "kind": "page",
+  "title": "Onderzoeksfase uitvoeren",
+  "description": "Hieronder vindt u de stappen voor het aanvragen en verwerken van datasets",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/onderzoeksfase-uitvoeren"
+    },
+    {
+      "lang": "en",
+      "url": "/en/execute-research-phase"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Onderzoeksfase Uitvoeren",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Hieronder vindt u de stappen voor het aanvragen en verwerken van datasets</span>",
+  "body": [
+    {
+      "type": "cards",
+      "cards": [
+        {
+          "title": "Data aanvragen",
+          "image": null,
+          "html": "<p><span><strong>Stappen in aanvragen van een dataset in de data user journey</strong></span></p>",
+          "link": {
+            "label": "Naar de processtappen",
+            "url": "/stapsgewijze-handleiding-voor-het-aanvragen-van-een-dataset"
+          }
+        },
+        {
+          "title": "Data verwerken met behulp van een SPE",
+          "image": null,
+          "html": "<p><span>Stappen in het verwerken van data in de data user journey</span></p>",
+          "link": {
+            "label": "Naar de processtappen",
+            "url": "/stapsgewijze-handleiding-voor-het-verwerken-van-gegevens-met-behulp-van-een-beveiligde"
+          }
+        }
+      ]
+    }
+  ],
+  "document_title": "Onderzoeksfase uitvoeren | Nationaal Gezondheidsdataportaal"
+}

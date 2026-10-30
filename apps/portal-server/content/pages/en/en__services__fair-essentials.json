@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/fair-essentials",
+  "kind": "service",
+  "title": "FAIR Essentials",
+  "description": "As a researcher, you have probably heard of the FAIR (Findable, Accessible, Interoperable, Reusable) principles. But how do you make research data FAIR? Sign up for this hands-on training and learn what FAIR is and what it means for different disciplines.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-essentials"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-essentials"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "FAIR Essentials",
+      "url": null
+    }
+  ],
+  "introduction_html": "As a researcher, you have probably heard of the FAIR (Findable, Accessible, Interoperable, Reusable) principles. But how do you make research data FAIR? Sign up for this hands-on training and learn what FAIR is and what it means for different disciplines.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\">About</h2><p>This course lies its basis within the PBL approach of Maastricht University. In this sense, we will build both a collective discussion of what FAIR is and what it means to different disciplines. We will then integrate what we have learned collectively by doing FAIR in breakout room sessions.&nbsp;</p><p><strong>Learning objectives:</strong>&nbsp;</p><ul><li>Get basic theoretical knowledge about what FAIR is and if and how it could be applied to all scientific disciplines. </li><li>Articulate benefits, barriers, and challenges in making data and other outputs FAIR. </li><li>Learn collectively through independent hands-on experience with techniques, services, and technologies to make your data FAIR or help others make their data FAIR. </li><li>Together come up with a collective roadmap of ideas on what it means to be FAIR. This last point will be used to keep building the course in the future.&nbsp;</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm1\">Getting started</h2><p>Do you want to know more about this training?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/news/fair-essentials-course/\">FAIR Essentials course</a></p><p>This course is available on demand. If you would like to attend, please send an email to <a href=\"mailto:m.vivasromero@maastrichtuniversity.nl\">m.vivasromero@maastrichtuniversity.nl</a>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "FAIR Essentials",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR Essentials | National Health Data Portal"
+}

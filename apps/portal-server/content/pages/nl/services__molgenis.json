@@ -1,0 +1,95 @@
+{
+  "lang": "nl",
+  "path": "/services/molgenis",
+  "kind": "service",
+  "title": "Molgenis",
+  "description": "Een modulaire webtoepassing voor wetenschappelijke gegevens. Een flexibel platform voor gegevensintegratie om wetenschappelijke gegevens te vinden, vast te leggen, uit te wisselen, te beheren en te analyseren.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/molgenis"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/molgenis"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Molgenis",
+      "url": null
+    }
+  ],
+  "introduction_html": "Een modulaire webtoepassing voor wetenschappelijke gegevens. Een flexibel platform voor gegevensintegratie om wetenschappelijke gegevens te vinden, vast te leggen, uit te wisselen, te beheren en te analyseren.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Over</strong></h2><p>Molgenis helpt bij het vinden, vastleggen, uitwisselen, beheren, analyseren en benutten van de grote hoeveelheden gegevens die worden geproduceerd door wetenschappelijke organisaties. Het is een volledig aanpasbare en schaalbare software-infrastructuur die de mogelijkheid biedt om uw eigen (bio-informatica) scripts te integreren.</p><p>Het MOLGENIS-softwarepakket zal helpen bij het opzetten van een online database-toepassing, waardoor uw gegevens opvraagbaar worden en u uw gegevens kunt delen met samenwerkingspartners. Hiermee kunt u uw gegevens opslaan, bewerken, analyseren en delen.</p><h4><strong>Molgenis biedt de volgende functies:</strong></h4><ul><li>Gestructureerd gegevensbeheer</li><li>FAIR-gegevensuitwisseling</li><li>Veilige toegang</li><li>Scripting en visualisatie</li><li>Harmonisatie en integratie: maak uw gegevens interoperabel met meerdere FAIRificatietools.</li><li>Taakautomatisering</li><li>Vragenlijsten: gebruik de vragenlijsttool om input van individuen te verzamelen.</li><li>Extreem aanpasbaar: wijzig gegevensstructuren, menu's, logica en lay-out.</li><li>App-ontwikkelingsplatform: voeg uw eigen gebruikersinterfaces toe aan de app-store.</li><li>Hoge prestaties berekenen</li></ul><p>Molgenis is ontstaan uit onderzoek op het gebied van moleculaire genetica en is nu een breed toepasbare gegevenstool.</p><p>Het wordt wereldwijd gebruikt in wetenschappelijke gebieden zoals biobanking, onderzoek naar zeldzame ziekten, patiëntenregisters.</p><p>De tools worden gebruikt voor ondersteuning van onderzoek, next-generation sequencing, multi-omics-onderzoek, biobanking, genoomdiagnostiek, infrastructuur en publicatie van uw gegevens.</p><p>Voorbeelden van Molgenis-toepassingen zijn onder andere:</p><ul><li>FAIR-gegevenscatalogus</li><li>Interoperabiliteitsservice</li><li>Hoge prestaties berekenen (HPC) - voor analysepijplijnen van big data Gestandaardiseerde en gevalideerde DNA- en RNA-pijplijnen</li><li>Imputatieservice</li><li>BioBank Connect</li></ul></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Aan de slag</strong></h2><p>Molgenis is open source en gratis. De software is beschikbaar op <a href=\"http://www.molgenis.org/\">www.molgenis.org</a>.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Ondersteuning</h2><p>Neem voor algemeen advies of om de beste oplossing voor u te bespreken contact op met onze helpdesk via <a href=\"mailto:support@molgenis.org\"><span>support@molgenis.org</span></a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Verdere informatie</strong></h2><p>Molgenis is open source en kan gratis worden gebruikt. Er kan ook een op maat gemaakte oplossing, een beheeromgeving voor Molgenis of ondersteuning voor gegevensbeheer worden geboden, tegen betaling.</p><p>Het Molgenis-team heeft uitgebreide expertise ontwikkeld op het gebied van FAIR-gegevensbeheer en big data-analyse. Het Molgenis-team kan worden gecontacteerd voor algemene vragen over gegevensbeheer, bio-informaticamethoden en -tools, en trainingscursussen.</p><p>Als u wilt dat wij uw Molgenis hosten of gegevensbeheerondersteuning bieden, stuur dan een e-mail naar: <a href=\"mailto:support@molgenis.org\"><span>support@molgenis.org</span></a><span>.</span></p>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-09/Esther.jpg",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "We analyse next-generation sequencing data for you",
+      "text": "Esther van Enckevort - Technical Project Lead at UMCG"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/MolgenisLogo_0.png",
+          "alt": "Logo Molgenis",
+          "width": 184,
+          "height": 250
+        },
+        "url": "https://molgenis.org/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Molgenis",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Molgenis | Nationaal Gezondheidsdataportaal"
+}

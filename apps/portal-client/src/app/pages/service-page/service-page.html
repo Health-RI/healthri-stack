@@ -1,0 +1,74 @@
+@let p = page();
+<article class="service">
+  <pt-page-head
+    [title]="p.title"
+    [trail]="p.breadcrumbs"
+    [breadcrumbLabel]="site().labels.breadcrumb"
+    [introductionHtml]="p.introduction_html ?? null"
+  />
+  <div class="service__layout">
+    <div class="service__main">
+      @if (anchors().length > 0) {
+        <nav class="service__anchors" [attr.aria-label]="site().labels.breadcrumb">
+          <ul class="service__anchor-list">
+            @for (anchor of anchors(); track anchor.fragment) {
+              <li>
+                <a [routerLink]="[]" [fragment]="anchor.fragment">{{ anchor.label }}</a>
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+      @for (block of p.body; track $index) {
+        <pt-block [block]="block" />
+      }
+    </div>
+    @if (p.service; as service) {
+      <aside class="service__sidebar">
+        @for (provider of service.providers; track $index) {
+          <div class="service__provider">
+            @if (provider.logo; as logo) {
+              @if (provider.url; as url) {
+                <pt-link [url]="url" [externalIcon]="false">
+                  <img
+                    class="service__logo"
+                    [src]="logo.src | assetUrl"
+                    [alt]="logo.alt"
+                    [attr.width]="logo.width"
+                    [attr.height]="logo.height"
+                  />
+                </pt-link>
+              } @else {
+                <img
+                  class="service__logo"
+                  [src]="logo.src | assetUrl"
+                  [alt]="logo.alt"
+                  [attr.width]="logo.width"
+                  [attr.height]="logo.height"
+                />
+              }
+            }
+          </div>
+        }
+        <dl class="service__properties">
+          @for (property of service.properties; track property.label) {
+            <div class="service__property">
+              <dt class="service__label">{{ property.label }}</dt>
+              <dd class="service__values">
+                @for (value of property.values; track value.label) {
+                  @if (value.url; as url) {
+                    <pt-link [url]="url"
+                      ><span class="service__badge">{{ value.label }}</span></pt-link
+                    >
+                  } @else {
+                    {{ value.label }}
+                  }
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      </aside>
+    }
+  </div>
+</article>

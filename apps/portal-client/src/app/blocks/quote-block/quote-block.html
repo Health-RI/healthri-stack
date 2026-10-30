@@ -1,0 +1,17 @@
+@let b = block();
+<figure class="quote">
+  @if (b.image; as image) {
+    <img
+      class="quote__image"
+      [src]="image.src | assetUrl"
+      [alt]="image.alt"
+      [attr.width]="image.width"
+      [attr.height]="image.height"
+      loading="lazy"
+    />
+  }
+  <figcaption class="quote__content">
+    <p class="quote__title">{{ b.title }}</p>
+    <p class="quote__text">{{ b.text }}</p>
+  </figcaption>
+</figure>

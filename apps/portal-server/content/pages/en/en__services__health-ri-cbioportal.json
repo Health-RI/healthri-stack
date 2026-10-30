@@ -1,0 +1,150 @@
+{
+  "lang": "en",
+  "path": "/en/services/health-ri-cbioportal",
+  "kind": "service",
+  "title": "Health-RI cBioPortal",
+  "description": "Explore, visualise, analyse, and share multidimensional genomics datasets.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/health-ri-cbioportal"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/health-ri-cbioportal"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Health-RI CBioPortal",
+      "url": null
+    }
+  ],
+  "introduction_html": "Explore, visualise, analyse, and share multidimensional genomics datasets.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>About</strong></h2><p>The Health-RI cBioPortal provides a web-based resource for researchers to explore, visualise, analyse, and share multidimensional cancer genomics data sets as well as other studies with multidimensional genomics data.</p><p>Visualisations include survival analysis, networks analysis, co-expression and the onco-print (gene-print). Furthermore, a study view provides summary statistics of your clinical data allowing to create a subset of your data for further analysis.</p><p>The portal supports a variety of genomic data types, including somatic mutations, DNA copy-number alterations (CNAs), mRNA and microRNA (miRNA) expression, DNA methylation, protein abundance, and phosphoprotein abundance.</p><p>To protect your data, the cBioPortal hosted by Health-RI has access policies, meaning that as a study owner you can decide which users have access to your studies. No bioinformatics expertise required for viewing, analysing and querying the data in cBioPortal.</p><p>A fair-use policy applies to the use of cBioPortal, associated with <a href=\"https://www.health-ri.nl/en/terms-and-conditions\">terms of use</a> &nbsp;and a <a href=\"/en/pricing-model-health-ri-services\" title=\"Pricing model of Health-RI services\">pricing model</a>.</p><p>For further questions regarding this Health-RI platform, including requests for usage, please contact the <a href=\"/node/173\">Health-RI Servicedesk</a>. &nbsp;<br>&nbsp;</p><h4>Examples on the use and visualisation possibilities of cBioPortal&nbsp;</h4></div></div></div></div></div>"
+    },
+    {
+      "type": "two_columns",
+      "left": [
+        {
+          "type": "text",
+          "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"804\" src=\"asset:files/styles/inline_image_1500/public/2025-08/Slide1.png\" alt=\"cBP_slide_1\"></div></div></article>"
+        },
+        {
+          "type": "text",
+          "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"798\" src=\"asset:files/styles/inline_image_1500/public/2025-08/Slide3.png\" alt=\"cBP_slide_3\"></div></div></article>"
+        },
+        {
+          "type": "text",
+          "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"600\" src=\"asset:files/styles/inline_image_1500/public/2025-08/Slide5.png\" alt=\"cBP_slide_5\"></div></div></article>"
+        }
+      ],
+      "right": [
+        {
+          "type": "text",
+          "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"671\" src=\"asset:files/styles/inline_image_1500/public/2025-08/Slide2.png\" alt=\"cBP_slide_2\"></div></div></article>"
+        },
+        {
+          "type": "text",
+          "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"897\" src=\"asset:files/styles/inline_image_1500/public/2025-08/Slide4.png\" alt=\"cBP_slide_4\"></div></div></article>"
+        },
+        {
+          "type": "text",
+          "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"985\" src=\"asset:files/styles/inline_image_1500/public/2025-08/Slide6.png\" alt=\"cBP_slide_6\"></div></div></article>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<p>Click on the following links if you are interested in learning more about:</p><ul><li><a href=\"https://docs.cbioportal.org/user-guide/overview/\">Online tutorials on the use of cBioPortal</a></li><li><a href=\"https://docs.cbioportal.org/user-guide/faq/\">cBioPortal Frequently Asked Questions</a></li><li><a href=\"https://docs.cbioportal.org/\">cBioPortal Detailed documentation</a></li></ul><p>Do you wish to have your data uploaded to cBioPortal? Send an email to <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2>Getting started</h2><p>For a hands-on introduction: please check <a href=\"https://docs.cbioportal.org/user-guide/overview/\">the tutorials of cBioPortal</a>.&nbsp;</p><p>To use cBioPortal for your study data, please contact the <a href=\"/node/173\">Health-RI Servicedesk</a> to receive more information. Once the decision is made to use cBioPortal, only the data owner like the principal investigator (PI) of the study (or a delegate with explicit consent of the data owner) can make a new study request via the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal </a>(please contact the Health-RI Servicedesk to create a Health-RI Self Service Portal account if you do not have one yet).&nbsp;<br>One of the Health-RI cBioPortal operators will discuss the data preparation steps with the data owner and/or data modeller* of the study. It’s the data owner’s responsibility to provide other users within the study with instructions and guidelines to ensure that they act accordingly.</p><p>If you would like to have access to a study already in cBioPortal, please fill in the corresponding form in the Health-RI Self Service Portal. Please contact the <a href=\"/node/173\">Health-RI Servicedesk</a> to create a Health-RI self-service portal account if you do not have one yet.</p><p><em>* In most cases, the data owner such as the PI assigns a data modeller involved in the study to perform the data preparation steps instead of preparing the data themselves.</em></p><p>To determine whether cBioPortal is the right tool for you, and how to get started with the process of getting your data uploaded to cBioPortal, please consult the steps shown below:</p></div></div></div></div></div>"
+    },
+    {
+      "type": "reference_list",
+      "title": "Step-by-step online manual",
+      "items": [
+        {
+          "label": "Info & new study request",
+          "url": "/en/health-ri-cbioportal-step-step#en_cbioportal_voorbereiding"
+        },
+        {
+          "label": "Study preparation (Sandbox)",
+          "url": "/en/health-ri-cbioportal-step-step#en_cbioportal_sandbox"
+        },
+        {
+          "label": "Study ready (Production)",
+          "url": "/en/health-ri-cbioportal-step-step#en_cbioportal_productie"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<h2>Support</h2><p>Health-RI supports users in the Health-RI cBioPortal environments. Support is provided for specific questions/issues related to cBioPortal, but the support model assumes a do-it-yourself attitude in terms of providing data in the correct formats, as described <a href=\"https://docs.cbioportal.org/file-formats/\">here</a>. For general guidance, cBioPortal offers <a href=\"https://docs.cbioportal.org/user-guide/overview/\">online tutorials</a> and a <a href=\"https://docs.cbioportal.org/user-guide/faq/\">frequently asked questions</a> section. The <a href=\"/node/173\">Health-RI Servicedesk</a> will provide 1st and 2nd line user support. Please contact us for more information on Health-RI cBioPortal specific support.</p><p>If you would like to have access to a study already in cBioPortal but do not have access to the Health-RI Self Service Portal, please mail the Health-RI Servicedesk to request the necessary access.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Further information</h2><p>cBioPortal was originally developed at Memorial Sloan Kettering Cancer Center (MSK), the portal became open source in 2011 and is used by tens of thousands of researchers worldwide.</p><p>The portal is actively developed and maintained by a multi-institutional team, consisting of MSK, the Dana Farber Cancer Institute, Princess Margaret Cancer Centre in Toronto, Children's Hospital of Philadelphia, The Hyve in the Netherlands, and Bilkent University in Ankara, Turkey.</p><ul><li><a href=\"http://www.cbioportal.org/\">Public instance of cBioPortal</a></li><li><a href=\"https://docs.cbioportal.org/\">Detailed documentation</a></li></ul><h4>References</h4><ul><li>Cerami et al: <a href=\"http://cancerdiscovery.aacrjournals.org/content/2/5/401\">The cBio Cancer Genomics Portal: An Open Platform for Exploring Multidimensional Cancer Genomics Data</a></li><li>Gao et al: <a href=\"https://www.ncbi.nlm.nih.gov/pubmed/23550210\">Integrative analysis of complex cancer genomics and clinical profiles using the cBioPortal</a></li><li>De Bruijn et al: <a href=\"https://aacrjournals.org/cancerres/article/83/23/3861/730145/Analysis-and-Visualization-of-Longitudinal-Genomic\">Analysis and Visualization of Longitudinal Genomic and Clinical Data from the AACR Project GENIE Biopharma Collaborative in cBioPortal</a></li></ul><h4>Current version and release notes</h4><p>cBioPortal v5.4.7 &nbsp;(GNU Affero General Public License v3.0, original source code)<br><a href=\"https://github.com/cBioPortal/cbioportal/releases/tag/v5.4.7\">Release notes</a><br>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td><article class=\"align-center media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"340\" height=\"340\" src=\"asset:files/styles/inline_image_500/public/2025-08/fotoR_JH_2.gif\" alt=\"Foto Jan Hudecek\"></div></div></article></td><td><article class=\"align-center media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"340\" height=\"340\" src=\"asset:files/styles/inline_image_500/public/2025-08/fotoR-IH.gif\" alt=\"Foto Iris Huitink\"></div></div></article></td><td><article class=\"align-center media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"340\" height=\"340\" src=\"asset:files/styles/inline_image_500/public/2025-08/foroR_ACM.gif\" alt=\"Foto Adria Closa Mosquera\"></div></div></article></td></tr><tr><td><p class=\"text-align-center\">cBioPortal Operator<br>Jan Hudecek</p></td><td><p class=\"text-align-center\">cBioPortal Operator<br><span>Iris Huitink</span></p></td><td><p class=\"text-align-center\">cBioPortal Operator&nbsp;<br><span>Adria Closa</span></p></td></tr></tbody></table></div><p>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-12/Logo_HRI-cBioPortal.png",
+          "alt": "Logo Health-RI cBioPortal",
+          "width": 300,
+          "height": 160
+        },
+        "url": "https://cbioportal.health-ri.nl/login.jsp"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Health-RI cBioPortal",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "TraIT",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Health-RI cBioPortal | National Health Data Portal"
+}

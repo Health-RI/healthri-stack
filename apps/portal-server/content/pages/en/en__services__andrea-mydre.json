@@ -1,0 +1,88 @@
+{
+  "lang": "en",
+  "path": "/en/services/andrea-mydre",
+  "kind": "service",
+  "title": "anDREa myDRE",
+  "description": "myDRE is a secure processing environment (SPE) for trusted data sharing and collaboration networks.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/andrea-mydre"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/andrea-mydre"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "AnDREa MyDRE",
+      "url": null
+    }
+  ],
+  "introduction_html": "myDRE is a secure processing environment (SPE) for trusted data sharing and collaboration networks.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p><span>MyDRE (My Digital Research Environment) is a secure digital workspace where researchers can work with sensitive (health) data. It is a so-called Secure Processing Environment (SPE), provided by anDREa B.V..</span></p><p><span>Within MyDRE, users can:</span></p><ul><li><span>Upload and process datasets</span><span>&nbsp;</span></li><li><span>Collaborate with colleagues</span><span>&nbsp;</span></li><li><span>Export results under controlled conditions</span><span>&nbsp;</span></li></ul><h4><span><strong>Who is MyDRE for?</strong></span></h4><ul><li><span>Researchers working with health data</span><span>&nbsp;</span></li><li><span>Data holders who make data available</span><span>&nbsp;</span></li></ul><h4><span><strong>Why use it?</strong></span></h4><ul><li><span>Data security: Sensitive personal data is processed only within a protected environment</span><span>&nbsp;</span></li><li><span>Access control: Roles and permissions are strictly managed</span><span>&nbsp;</span></li><li><span>Compliance: Meets the requirements of the GDPR and DGA and is ISO27001 certified</span></li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p><br><span>MyDRE is offered through a variety of health research organisations, such as the<strong></strong>Health-RI nodes, Lifelines and RIVM. Depending on which data you are planning to process and your organizational affiliation, you can use one of these instances. You can find an overview of organisations that offer MyDRE on </span><a href=\"https://support.mydre.org/\"><span>https://support.mydre.org</span></a><span>. If you are unsure which MyDRE instance to use, please contact the Health-RI Service Desk or research support at your organisation.</span></p><p><span>Please refer to the </span><a href=\"/en/steps-process-data-using-spe-data-user-journey\"><span>National Health Data Portal</span></a><span> for more information about analyzing health data in an SPE.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Support</h2><p><span>If you are new to myDRE and need some information on how to get started, there are two recommended sources, the myDRE </span><a href=\"https://sites.google.com/andrea-cloud.com/e-learning/1-welcome\"><span>e-learning module</span></a><span> and the </span><a href=\"https://support.mydre.org/portal/en/kb\"><span>Knowledge Base</span></a><span>.</span><span>&nbsp;</span></p><p><span>The e-learning module offers a step-by-step introduction to managing your workspace using text, visuals, and video. The module is highly recommended for all users to better understand the platform’s full capabilities. The knowledge base contains general as well as more detailed information, written and maintained by anDREa and all the local support team members. Please make use of this information as much as possible before submitting a support ticket.</span></p><p><span>If you still have questions after completing the e-learning module and searching the Knowledge Base, please contact the support team of the institution that provides your workspace (including Health-RI) by submitting a ticket through </span><a href=\"https://support.mydre.org/portal/en/myarea?viewId=56391000013465095\"><span>support.mydre.org</span></a><span>. You can also contact</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Fair use and pricing</h2><p><span>Health-RI is working on a unified cost model for MyDRE. Currently, cost models may still vary between license holders. For more information, please consult the MyDRE support page of the institution where you want to request a workspace:</span></p><ul><li><a href=\"https://support.mydre.org/portal/en/kb/articles/aumc-general-information-about-mydre#32_Amsterdam_UMC_Fair-Use_policy\"><span>AUMC</span></a><span>&nbsp;</span></li><li><span>ErasmusMC: pay-per-use, </span><a href=\"https://support.mydre.org/portal/en/kb/articles/dre-information\"><span>general information</span></a><span> available</span><span>&nbsp;</span></li><li><a href=\"https://support.mydre.org/portal/en/kb/articles/dre-costs\"><span>RUMC</span></a></li></ul><p><span>Not all Health-RI nodes have pricing information available on their MyDRE support page. In such cases, please contact the helpdesk for more details.</span><span>&nbsp;</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Security controls</h2><p><span>MyDRE is a Secure Processing Environment, which means that data within MyDRE is protected against unauthorized access, modification, deletion, and export. MyDRE is </span><a href=\"https://support.mydre.org/portal/en/kb/articles/iso-27001-overview#Management_Reports\"><span>ISO27001 certified</span></a><span>. More information about compliance can be found in the </span><a href=\"https://support.mydre.org/portal/en/kb/andrea-organization/compliance\"><span>compliance section</span></a><span> of the Knowledge Base.</span></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2026-04/anDREa-logo-kleur.png",
+          "alt": "anDREa Logo",
+          "width": 191,
+          "height": 59
+        },
+        "url": "https://andrea-cloud.com/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "anDREa myDRE",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "anDREa myDRE | National Health Data Portal"
+}

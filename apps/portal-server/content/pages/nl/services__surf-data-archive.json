@@ -1,0 +1,76 @@
+{
+  "lang": "nl",
+  "path": "/services/surf-data-archive",
+  "kind": "service",
+  "title": "SURF Data Archive",
+  "description": "Het SURF Data Archive is de centrale locatie voor data-archivering en (langdurige) opslag. Je kunt er onderzoeksdata veilig opslaan, zelfs in volumes die in de petabytes lopen. Het archief biedt snelle toegang tot de rekenfaciliteiten van SURF.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-data-archive"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-data-archive"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "SURF Data Archive",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het SURF Data Archive is de centrale locatie voor data-archivering en (langdurige) opslag. Je kunt er onderzoeksdata veilig opslaan, zelfs in volumes die in de petabytes lopen. Het archief biedt snelle toegang tot de rekenfaciliteiten van SURF.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><h3>Langdurige gegevensopslag</h3><p>De Data Archive-service is ontworpen voor langdurige gegevensopslag. Hierin verschilt het van back-upsystemen, die bedoeld zijn voor het herstellen van gegevens die per ongeluk verloren zijn gegaan. Het archief is specifiek gericht op de veilige opslag van gegevens die niet actief worden gebruikt. Onderzoekers kunnen er bijvoorbeeld voor kiezen om gegevens uit een artikel te 'bevriezen' of ruwe gegevens op te slaan die toegankelijk moeten blijven voor toekomstig onderzoek. Gegevens die zijn toegewezen aan het gegevensarchief worden opgeslagen in een tapebibliotheek in ons datacenter in Amsterdam.</p><p>“Ik moet mijn dataset van meer dan 100 TB goedkoop kunnen opslaan.\"</p><h3>Toegang tot het archief</h3><p>U kunt gegevens online overbrengen naar het Data Archive. Het Data Archive ondersteunt een hele reeks protocollen voor gegevensoverdracht, zoals (HPN)SCP, SFTP, rsync en GridFTP. Deze protocollen zijn compatibel met zowel Linux- als Windows-omgevingen. Je kunt inloggen op het Data Archive via SSH en je gegevens beheren via de opdrachtregel.</p><h3>Gegevensbeheer</h3><p>Voor elk project kun je aangeven hoe lang de gegevens bewaard moeten worden en wie er toegang toe hebben. Op die manier is het mogelijk voor een onderzoeksgroep of consortium om toegang te krijgen tot de gegevens. Voor databeheer houden we ons over het algemeen aan de <a href=\"https://www.surf.nl/diensten/edunl\">richtlijnen van B2SAFE</a>, maar in uitzonderlijke gevallen kunnen we hiervan afwijken. Met behulp van het <a href=\"https://irods.org/\">iRODS</a>-gegevensbeheersysteem dat B2SAFE gebruikt, kunnen we dan een gegevensbeleid op maat maken.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2>Aan de slag</h2><div><div>&nbsp;</div><h3>Toegang tot gegevensarchief</h3><p>Deze dienst is beschikbaar voor instellingen voor hoger onderwijs en onderzoek. Als onderzoeker kun je toegang krijgen op basis van een bestaand contract of via SURF. Andere onderzoeksinstellingen of afdelingen kunnen een offerte aanvragen. Hieronder geven we de mogelijkheden weer.</p><h3>Toegang via SURF voor individuele onderzoekers</h3><p>Bent u (wetenschappelijk) onderzoeker bij een universiteit of onderzoeksinstelling uit het <a href=\"https://www.surf.nl/over/overzicht-leden-van-surf\">instellingenoverzicht</a>, dan kunt u toegang krijgen tot de dienst door een individueel verzoek in te dienen bij SURF wanneer u gebruik maakt van de SURF-computerdiensten <a href=\"https://www.surf.nl/diensten/hpc-cloud\">HPC Cloud</a>, <a href=\"https://www.surf.nl/diensten/high-performance-dataprocessing\">Grid</a> en Big Data Services. Bij toewijzing van rekenkracht op het Lisa Compute Cluster of <a href=\"https://www.surf.nl/diensten/snellius-de-nationale-supercomputer\">Snellius</a> krijgt u ook toegang tot Data Archive storage. Voor meer informatie, zie <a href=\"https://www.surf.nl/toegang-tot-rekendiensten\">toegang tot de computerdiensten</a>.</p><h3>Offerte</h3><p>Als je onderzoeker of onderzoeksassistent bent in IT of andere vakgebieden en je instelling heeft geen contract met ons, dan kun je een offerte aanvragen door een e-mail te sturen naar <a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a>. De tarieven zijn afhankelijk van de hoeveelheid en de duur van de opslag die je nodig hebt van de Data Archive service.</p><h3>Contract met uw instelling</h3><p>Het is mogelijk om een contract af te sluiten op basis van het totale gewenste of geschatte gebruik door uw instelling. In dit geval hoeven onderzoekers van de instelling geen individuele aanvragen in te dienen, maar is de dataopslagcapaciteit on-demand beschikbaar. De tarieven zijn afhankelijk van de grootte van de servicebundel die uw instelling nodig heeft. Als uw instelling momenteel geen contract heeft voor deze dienst, neem dan contact op met uw lokale IT-dienst of neem contact met ons op via <a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a>.</p><h3>Midden- en kleinbedrijf en industrie</h3><p>Ook bedrijven hebben toegang tot de infrastructuur en expertise van SURFsara. Om innovatie in het midden- en kleinbedrijf en de industriële sector in Nederland te bevorderen, werkt SURF samen met het ministerie van Economische Zaken. Deze samenwerking maakt het mogelijk voor innovatieve bedrijven in Nederland om pilotprojecten uit te voeren. Zo krijgen zij inzicht in de mogelijkheden van grootschalige rekencapaciteit of dataverwerking voor onder andere simulaties, modellering, data science en machine learning. SURFsara brengt hiervoor haar expertise op het gebied van e-infrastructuur in. Als het pilotproject leidt tot een vervolg, kunnen we een offerte op maat maken (specifieke voorwaarden zijn van toepassing). Neem hiervoor contact met ons op via <a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a>.&nbsp;</p><h3>Ondersteuning &amp; consultancy</h3><p>Gebruikers van het Data Archive kunnen altijd op ons rekenen voor ondersteuning. We kunnen je bijvoorbeeld helpen om toegang te krijgen tot het Data Archief en je data op de juiste locatie op te slaan. Ook kunnen we je adviseren over het vindbaar maken van de data door deze te koppelen aan persistente identifiers, of door het gebruik van <a href=\"https://www.surf.nl/diensten/persistent-identifiers\">Data Persistent Identifier</a>.</p><h3>Helpdesk</h3><p>Als u vragen heeft, of een probleem wilt melden, kunt u deze stellen via de servicesdesk <a href=\"https://servicedesk.surfsara.nl/\">portal</a>, een e-mail sturen naar <a href=\"mailto:helpdesk@surfsara.nl\">helpdesk@surfsara.nl</a>, of bellen naar +31-20-8001400. De helpdesk is beschikbaar tijdens kantooruren (9:00-17:00).</p><p>Voor meer diepgaand advies over bijvoorbeeld de configuratie van uw data-infrastructuur kunt u contact opnemen met een van <a href=\"https://www.surf.nl/consultancy-over-ict-oplossingen-voor-onderzoekers\">onze consultants</a>.</p><h3>Team Data &amp; Computing Services</h3><p>Vragen? Neem contact met ons op.<br>+31 88 787 30 00<br>E-mail: <a href=\"mailto:info@surf.nl\">info@surf.nl</a></p><h5>Ondersteuning</h5><p><a href=\"https://Servicedesk.surf.nl\">Servicedesk.surf.nl</a></p></div></div></div></div></div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "SURF Data Archive",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF Data Archive | Nationaal Gezondheidsdataportaal"
+}

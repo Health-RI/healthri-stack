@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/x-omics-training-and-events",
+  "kind": "service",
+  "title": "X-omics training and events",
+  "description": "Training schools for education on omics and courses on X-omics approaches.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/x-omics-training-en-evenementen"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/x-omics-training-and-events"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "X-omics Training and Events",
+      "url": null
+    }
+  ],
+  "introduction_html": "Training schools for education on omics and courses on X-omics approaches.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>X-omics has a strong focus on training and outreach and will organize different types of events and activities in the coming years.</p><p>Training schools to educate about omics and give courses on X-omics approaches.</p><p>At least once a year&nbsp;X-omics will organize a symposium to present the latest developments in the areas of X-omics.</p><p><a class=\"btn btn-primary\" href=\"https://www.x-omics.nl/\">X-Omics</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/xomicslogo_0.png",
+          "alt": "X-omics logo",
+          "width": 240,
+          "height": 91
+        },
+        "url": "https://x-omics.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "X-omics training and events",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "X-omics training and events | National Health Data Portal"
+}

@@ -1,0 +1,81 @@
+{
+  "lang": "nl",
+  "path": "/services/tess-training-portal",
+  "kind": "service",
+  "title": "TeSS Training Portal",
+  "description": "Doorzoek de portal voor cursussen, evenementen, video's, presentaties, leerpaden, handboeken...",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/tess-training-portal"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/tess-training-portal"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "TeSS Training Portal",
+      "url": null
+    }
+  ],
+  "introduction_html": "Doorzoek de portal voor cursussen, evenementen, video's, presentaties, leerpaden, handboeken...",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>TeSS (Training eSupport System) biedt opleidingsmateriaal voor biowetenschappen, samengesteld uit ELIXIR-knooppunten en externe leveranciers.</p><p><a class=\"btn btn-primary\" href=\"https://tess.elixir-europe.org/\">TeSS training Portaal</a>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/Elixir-TESS.jpg",
+          "alt": "Elixir TeSS",
+          "width": 240,
+          "height": 240
+        },
+        "url": "https://tess.elixir-europe.org/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "TeSS Training Portal",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "ELIXIR",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "TeSS Training Portal | Nationaal Gezondheidsdataportaal"
+}

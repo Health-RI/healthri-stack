@@ -1,0 +1,21 @@
+{
+  "lang": "nl",
+  "path": "/pagina-bestaat-niet",
+  "kind": "page",
+  "title": "404: Pagina kan niet gevonden worden",
+  "description": "Het spijt ons. De pagina waar u naar op zoek was bestaat niet (meer).",
+  "alternates": [],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "404: Pagina Kan Niet Gevonden Worden",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het spijt ons. De pagina waar u naar op zoek was bestaat niet (meer).",
+  "body": [],
+  "document_title": "404: Pagina kan niet gevonden worden | Nationaal Gezondheidsdataportaal"
+}

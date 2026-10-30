@@ -1,0 +1,305 @@
+@use 'breakpoints';
+
+:host {
+  display: block;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Top bar: the switcher between Health-RI's sites, the service desk and the language.
+.header__top {
+  background: var(--color-accent);
+  color: var(--color-on-primary-muted);
+}
+
+.header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.125rem;
+  padding: 0.4rem 0.25rem 0.4rem 1rem;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+
+  @media (width >= breakpoints.$wide) {
+    padding-inline: 0.25rem;
+  }
+}
+
+.header__menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--color-text-on-primary);
+  font: inherit;
+  cursor: pointer;
+
+  @media (width >= breakpoints.$wide) {
+    display: none;
+  }
+}
+
+.header__entries {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+
+.header__entry-list {
+  display: none;
+
+  @media (width >= breakpoints.$wide) {
+    display: flex;
+    gap: 0.25rem;
+  }
+}
+
+.header__entries-dropdown {
+  color: var(--color-text-on-primary);
+
+  @media (width >= breakpoints.$wide) {
+    display: none;
+  }
+}
+
+.header__entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.875rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-on-primary-muted);
+  line-height: 1.125;
+
+  &--current {
+    background: var(--color-primary);
+    color: var(--color-text-on-primary);
+    font-weight: 600;
+  }
+
+  &--muted {
+    color: var(--color-on-primary-muted);
+  }
+
+  // The site's own icons are amber on the navy bar, a little smaller than the text's line.
+  pt-icon:first-child {
+    color: var(--color-highlight);
+
+    --pt-icon-size: 1.25rem;
+  }
+}
+
+.header__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.header__service-desk {
+  display: none;
+
+  @media (width >= breakpoints.$wide) {
+    display: block;
+  }
+}
+
+// The panel of every dropdown in the header.
+.header__menu {
+  min-width: 12rem;
+}
+
+.header__menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.25rem;
+  color: var(--color-heading);
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--color-surface-muted);
+  }
+
+  &--current {
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+// Main bar: logo, navigation and the login button.
+.header__main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.1rem var(--layout-gutter) 1rem 1rem;
+  background: var(--color-surface);
+
+  @media (width >= breakpoints.$wide) {
+    min-height: 6.3rem;
+    padding-left: 1.875rem;
+  }
+
+  // The column of amber dots that closes the bar on the right.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0.9rem;
+    right: 1.25rem;
+    width: 1.5rem;
+    height: 4.5rem;
+    background: radial-gradient(circle, var(--color-highlight) 1.5px, transparent 2px) 0 0 / 0.5rem
+      0.5rem;
+    opacity: 0;
+
+    @media (width >= breakpoints.$wide) {
+      opacity: 1;
+    }
+  }
+}
+
+.header__brand {
+  display: block;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.header__logo {
+  display: block;
+}
+
+.header__site-name {
+  display: block;
+  margin: -2.4rem 0 0 4.1rem;
+  color: var(--color-accent);
+  font-size: var(--font-size-xxl);
+  line-height: 1.05;
+  letter-spacing: -1px;
+
+  @media (width >= breakpoints.$wide) {
+    font-size: var(--font-size-brand);
+  }
+}
+
+.header__nav {
+  display: none;
+  align-items: center;
+  gap: 1.5rem;
+
+  @media (width >= breakpoints.$wide) {
+    display: flex;
+  }
+}
+
+.header__nav-list {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+.header__nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+
+  &:hover {
+    color: var(--color-link-hover);
+  }
+}
+
+.header__nav-chevron {
+  --pt-icon-size: 0.9rem;
+}
+
+.header__login {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 1.4rem 0.35rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  font: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-primary-dark);
+  }
+
+  pt-icon {
+    color: var(--color-highlight-text);
+  }
+}
+
+// Off-canvas menu for narrow screens.
+.header__backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+
+.header__drawer {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: min(100%, 22rem);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 2rem;
+  background: var(--color-surface);
+}
+
+.header__drawer-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-end;
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.header__drawer-link {
+  display: block;
+  padding: 0.5rem 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.header__drawer-sublist {
+  padding-left: 1rem;
+}
+
+.header__drawer-sublink {
+  display: block;
+  padding: 0.375rem 0;
+  color: var(--color-link);
+}

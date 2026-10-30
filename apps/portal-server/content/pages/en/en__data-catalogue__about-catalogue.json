@@ -1,0 +1,43 @@
+{
+  "lang": "en",
+  "path": "/en/data-catalogue/about-catalogue",
+  "kind": "page",
+  "title": "About the Catalogue",
+  "description": "The National Health Data Catalogue is an overview of available health (research) data and life sciences research data in the Netherlands.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datacatalogus/over-de-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-catalogue/about-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "About The Catalogue",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>The National Health Data Catalogue is an overview of available health (research) data and life sciences research data in the Netherlands.</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>The National Health Data Catalogue contains <strong>metadata</strong> about the available datasets, meaning it contains the description of the datasets and other resources. This description includes, for example, a date when the dataset was created, the authors, or a URL where the data can be found. The metadata hosted within the National Health Data Catalogue are sourced from a diverse range of origins and domains. These sources can span from <strong>electronic records to images, biomaterials, omics data, collections and many more</strong>.</p><p>The goal of the National Health Data Catalogue is to create an infrastructure for <strong>secondary use</strong> of data where researchers and other interested parties can find and access <strong>cross-domain</strong> data relevant to their research. The intent is to harvest currently available data from any<strong> health-care and life science domain in the Netherlands</strong>.</p><p>The catalogue's goal is to foster <strong>FAIR </strong>data principles—making data Findable, Accessible, Interoperable, and Reusable for its users. To delve deeper into the concept of FAIR, you can find more information about it <a href=\"https://www.health-ri.nl/en/about/organisation/fair-data\" title=\"https://www.health-ri.nl/en/about/organisation/fair-data\">here</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><span>Towards the European Health Data Space (EHDS)</span></h2><p><span>To be included in the catalogue, dataset descriptions must meet the minimum requirements of a metadata standard. The EHDS mandates a specific standard for describing health datasets, called HealthDCAT-AP. Therefore, the National Health Data Catalogue bases its dataset descriptions on this standard.</span></p><p><span>This enables datasets in the National Health Data Catalogue, that are within EHDS scope, to also become discoverable in the European health data catalogue. Pilots will be conducted during the 2025</span><span>–2026 period to test this within the HDAB-NL program. In HDAB-NL, Health-RI collaborates with the Ministry of Health, Welfare and Sport (VWS), ICTU, Statistics Netherlands (CBS), and the National Institute for Public Health and the Environment (RIVM) to prepare for EHDS, whose initial obligations will come into effect by the end of March 2029.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Making your data findable</h2><p>To make your data findable in the Catalogue, please find an overview of the necessary steps here: <a href=\"/en/step-step-guide-onboard-your-data\">https://www.healthdata.nl/en/step-step-guide-onboard-your-data</a>&nbsp;</p>"
+    }
+  ],
+  "document_title": "About the Catalogue | National Health Data Portal"
+}

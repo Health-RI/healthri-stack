@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/course-essentials-quantitative-research",
+  "kind": "service",
+  "title": "Course Essentials of Quantitative Research",
+  "description": "Course Essentials of Quantitative Research: for senior researchers",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/cursus-essentials-quantitative-research"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/course-essentials-quantitative-research"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Course Essentials of Quantitative Research",
+      "url": null
+    }
+  ],
+  "introduction_html": "Course Essentials of Quantitative Research: for senior researchers",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h3>About</h3><p><span>Following the success of the first edition, the Essentials of Quantitative Research Course is back this spring! From March 22–26, 2027, a select group of postdocs, assistant and associate professors, and early-career medical specialists will have the opportunity to take part in an intensive, accelerated training in advanced methodology and epidemiology. Registration is now open, and the preliminary program is available.</span></p><p><span>Further information: </span><a href=\"https://www.erasmusmc.nl/en/graduate-school/news/essentials-course\"><span>Course Essentials of Quantitative Research: for senior researchers - News - Erasmus MC</span></a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-12/erasmus_logo.jpg",
+          "alt": "Erasmus MC logo",
+          "width": 400,
+          "height": 172
+        },
+        "url": "https://libguides.eur.nl/bose"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Course Essentials of Quantitative Research",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Course Essentials of Quantitative Research | National Health Data Portal"
+}

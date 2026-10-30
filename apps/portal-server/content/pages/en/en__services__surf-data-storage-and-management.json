@@ -1,0 +1,89 @@
+{
+  "lang": "en",
+  "path": "/en/services/surf-data-storage-and-management",
+  "kind": "service",
+  "title": "SURF data storage and management",
+  "description": "We offer a wide range of services for different phases in the life cycle of your research data. This not only involves the secure storage of a large amount of data, but also, for example, data management, replication, retention and identification.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-gegevensopslag-en-beheer"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-data-storage-and-management"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "SURF Data Storage and Management",
+      "url": null
+    }
+  ],
+  "introduction_html": "We offer a wide range of services for different phases in the life cycle of your research data. This not only involves the secure storage of a large amount of data, but also, for example, data management, replication, retention and identification.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2>About</h2><div><div><div><div><div><h4><br><strong>Data lifecycle</strong></h4><p>When choosing a particular storage infrastructure, it's not just about the type or amount of data. The research phase of the data is just as important. The chart above shows this.</p><article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"596\" height=\"335\" src=\"asset:files/styles/inline_image_768/public/2024-09/surf.png\" alt=\"Image\"></div></div></article><p>SURF offers researchers the following services:</p><ul><li><strong>SURFdrive:</strong> An accessible online cloud storage service for Dutch education and research. You can use this service to store, sync and share files. Each user receives 250GB of storage space.</li><li><strong>Research Drive</strong>: A service intended for research teams that require a lot of storage capacity. This allows you to easily share data with other institutions, the business community or international partners.</li><li><strong>B2SAFE/Data replication:</strong> With this service you can safely store data in multiple locations. B2SAFE uses persistent identifiers as standard in order to be able to establish the location of the data in a sustainable manner.</li><li><strong>Data Archive:</strong> this is the central location for the storage and (long-term) archiving of data. From this archive, you have quick access to the SURF computing facilities.</li><li><strong>Object Store:</strong> This online storage service allows you to store large amounts of research data.&nbsp; This service is ideal for storing different types of data. Your storage space can grow indefinitely, while your data remains quickly and easily accessible.</li><li><strong>Data Persistent Identifier:</strong> With this service, you ensure that your data is, and remains, always accessible. SURF offers this service together with the European Persistent Identifier Consortium (EPIC).</li><li><strong>iRODS Hosting</strong> enables you to easily make use of the high-quality data management facilities that iRODS offers. Without spending time, resources or hardware on managing the software.</li></ul></div></div></div></div></div></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p><span>The researcher’s institute needs a contract for the particular service. Check the research support desk of your institute first!</span></p><h4>Advice and consultancy</h4><p>Our data infrastructure experts would be happy to help you choose the solution that best suits your research project. Contact us at <a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a></p><p>Would you like independent advice on setting up your data infrastructure, for example, or on making optimal use of SURF's computing and storage facilities? Then you can contact our consultancy service.</p><p>See <a href=\"https://www.surf.nl/en/expertises/data-processing-and-analysis\" title=\"(opent in een nieuw venster)\">https://www.surf.nl/en/expertises/data-processing-and-analysis</a> for more information.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Further information</strong></h2><p>See <a href=\"http://www.surf.nl/\" title=\"(opent in een nieuw venster)\">www.surf.nl</a> for more information about SURF in general.</p><h5>Contact SURF helpdesk</h5><p>Telefoon: 020 800 14 00<br>Email: <a href=\"mailto:helpdesk@surfsara.nl\">helpdesk@surfsara.nl</a><br><a href=\"https://servicedesk.surfsara.nl/jira/plugins/servlet/samlsso?redirectTo=%2Fservicedesk%2Fcustomer%2Fportal%2F1\">Servicedesk portal</a></p></div></div></div></div></div><div><div><br>&nbsp;</div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl/en"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "SURF data storage and management",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "SURF",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF data storage and management | National Health Data Portal"
+}

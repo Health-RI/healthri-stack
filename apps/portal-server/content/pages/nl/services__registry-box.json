@@ -1,0 +1,89 @@
+{
+  "lang": "nl",
+  "path": "/services/registry-box",
+  "kind": "service",
+  "title": "Registry in a Box",
+  "description": "Richtlijnen en hulpmiddelen voor registers.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/registry-box"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/registry-box"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Registry In a Box",
+      "url": null
+    }
+  ],
+  "introduction_html": "Richtlijnen en hulpmiddelen voor registers.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Het registratielandschap is gefragmenteerd. Bestaande registers lijden onder een gebrek aan interoperabiliteit met andere informatiebronnen en nieuwe initiatieven verliezen tijd en geld met het opnieuw uitvinden van het wiel door een gebrek aan opstartbegeleiding.</p><p>Het doel van Registry in a Box (RIB) is om het opstarten van nieuwe 'FAIR'-registers te ontlasten en de FAIR-heid van bestaande registers te verbeteren, waardoor hun herbruikbaarheid toeneemt.&nbsp;<br>In samenwerking met experts op dit gebied heeft RIB gewerkt aan een groot aantal projecten, die nu beschikbaar zijn.</p><p>Onder <a href=\"#aan_de_slag\">Aan de slag</a> vindt u de projecten met projectdetails.</p><ul><li><strong>The RIB Wizard</strong> – begeleidt beginnende registers door de essentiële zaken, zoals het doel van het register definiëren, de gegevensverzameling opzetten (standaarden en technische aspecten), bestuurlijke overwegingen, enz.</li><li><strong>The iCRF Generator</strong> – een hulpmiddel om interoperabele case report forms te maken voor Castor, REDCap en OpenClinica 3, met behulp van online codeboeken zoals de Basic Health Data Set.</li><li><strong>The ELSI Informed Consent Wizard </strong>- een hulpmiddel om te bepalen of gegevens/materiaal hergebruikt kunnen worden, of dat een patiënt benaderd moet worden voor toestemming.</li><li><strong>Data/Material Agreement Guidance</strong> – (Leidraad Gegevens/Materiaal Overeenkomst) - een leidraad die u kan helpen beslissen welk type overeenkomst nodig is bij het uitwisselen van gegevens/materiaal.</li><li><strong>Richtlijnen voor software en standaarden </strong>– een richtlijn die u kan helpen bepalen welke standaard en welke tool geschikt zijn voor uw datatype.</li><li><strong>ART-DECOR Codebook Generator</strong> – een hulpmiddel dat een Excel-codeboek kan omzetten in een XML-bestand dat geschikt is voor import in ART-DECOR.</li><li><strong>PALGA Data Translator</strong> – een tool die online codeboeken van PALGA Protocols gebruikt om Nederlandse PALGA Protocol data te vertalen naar het Engels (momenteel beschikbaar voor de colon biopsie en colon resectie protocollen).</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><a class=\"ck-anchor\" id=\"aan_de_slag\"></a>Aan de slag</h2><h3><br>De RIB Wizard</h3><p>Tien hoofdstukken van de RIB Wizard begeleiden bestaande en opstartende registers op het gebied van “Bestuur”, “Technische aspecten” en “Het register registreren”. <a href=\"/node/170\">Ga naar deze pagina </a>voor een volledige beschrijving van de beschikbare hoofdstukken en om de wizard te gebruiken.</p><h3>The iCRF Generator</h3><p>De iCRF Generator is een eenvoudig te gebruiken JAVA-tool, waarmee u (de basis van) interoperabele case report forms kunt maken voor drie grote EDCS (Castor, REDCap en OpenClinica 3) met behulp van codeboeken die beschikbaar zijn via ART-DECOR, zoals de Basisgegevensset Zorg. Bekijk de <a href=\"https://www.health-ri.nl/services/icrf-generator\">iCRF Generator webpagina</a>.</p><h3>ELSI&nbsp;Toestemmingsprocedures Stroomdiagram</h3><p>Het is van cruciaal belang om te bepalen of geïnformeerde toestemming nodig is voor het gebruik van gegevens en materiaal. Gezien de veelheid aan toepasselijke wet- en regelgeving en gedragscodes hebben RIB en de landelijke ELSI Servicedesk een leidraad ontwikkeld die onderzoekers kan helpen bij dit ingewikkelde proces. Deze leidraad is momenteel beschikbaar als een dynamisch stroomschema op de ELSI website. U kunt het <a href=\"https://elsi.health-ri.nl/wanneer-en-met-welke-procedure-moeten-patienten-toestemming-geven-voor-het-nader-gebruik-van-hun\">hier</a> vinden.</p><h3>Richtlijnen voor gegevens/materiaalovereenkomsten</h3><p>Wanneer je materialen en/of gegevens uitwisselt met een andere partij, kan een vorm van overeenkomst noodzakelijk of zelfs wettelijk verplicht zijn (bijv. Material Transfer Agreement, Data Sharing Agreement, Data Processing Agreement, etc.). Door een overeenkomst op te stellen 1) kun je aantonen dat je de veiligheid van de gegevens serieus neemt; en 2) kun je regels opstellen over wat de ontvangende partij wel en niet mag doen met de gegevens.</p><p>Deze leidraad helpt je te bepalen welk type overeenkomst nodig is. U kunt deze vinden op de Health-RI ELSI Servicedesk website, in de vorm van een <a href=\"https://elsi.health-ri.nl/wat-voor-soort-overeenkomst-heb-ik-nodig-voor-het-uitwisselen-van-gegevens-lichaamsmaterialen-voor\">dynamisch stroomschema</a>.</p><h3>Richtlijnen voor software en standaarden</h3><p>Om gegevens interoperabel te maken is standaardisatie noodzakelijk. Helaas kan het vinden van de juiste standaard voor een specifiek gegevenstype ingewikkeld zijn. Bovendien kan de standaard afhangen van de specifieke tool die de gegevens zal hosten.</p><p>Deze richtlijn is gericht op:</p><ul><li>U te helpen een geschikte standaard voor uw gegevens te selecteren.</li><li>U te helpen een geschikt hulpmiddel te vinden voor uw gegevensverzameling.</li></ul><p><a href=\"asset:files/2024-12/Standards%20and%20Tool%20Guidance%2020190815.pdf\" title=\"Standards and Tool guidance\">U kunt het hier vinden</a>. Houd er rekening mee dat dit een versie uit 2019 is en dat sommige adviezen in de loop van de tijd kunnen veranderen.&nbsp;</p><h3>ART-DECOR codeboekgenerator</h3><p>Definities van (klinische) datasets, zogenaamde codeboeken, stellen anderen niet alleen in staat om uw gegevens te begrijpen, maar ook om uw definities te hergebruiken, wat interoperabiliteit vergemakkelijkt. Optimaal zijn zulke codeboeken nationaal bekrachtigd, zoals de Basisgegevensset Zorg. Bovendien moeten de items worden gekoppeld aan medische thesauri, zoals SNOMED CT en de NCI thesaurus, omdat dit de interoperabiliteit van de gegevens verder verbetert.</p><p>Nictiz, het expertisecentrum voor eHealth en het Nederlandse SNOMED-CT releasecentrum, faciliteert ART-DECOR, een open-source toolsuite die de creatie en het onderhoud van HL7 templates ondersteunt en de opslag van datasetdefinities mogelijk maakt. Een methode om een codeboek beschikbaar te maken in ART-DECOR is door Nictiz een XML-bestand te leveren, dat zij vervolgens kunnen importeren in ART-DECOR.</p><p>RIB zal u een tool ter beschikking stellen die een Excel-codeboek kan omzetten in de vereiste XML. Voor meer informatie kunt u contact opnemen met <a href=\"mailto:a.deridder1@amsterdamumc.nl\">S. de Ridder</a> or <a href=\"mailto:jam.belien@amsterdamumc.nl\">J.A.M. Beliën</a>.</p><h3>PALGA-gegevensvertaler</h3><p>PALGA, het pathologieregister van Nederland, slaat miljoenen pathologie-uittreksels op. Een groot deel van deze gegevens is verzameld met behulp van de PALGA Modules voor synaptische verslaglegging - de PALGA protocollen. Het gebruik van deze protocollen zorgt ervoor dat de gegevens op nationaal niveau op een gestandaardiseerde manier worden verzameld, waardoor gegevens van hoge kwaliteit worden gegarandeerd. De gegevens zijn echter alleen in het Nederlands beschikbaar, waardoor ze alleen in Nederland bruikbaar zijn, tenzij ze eerst worden vertaald.</p><p>In een samenwerking tussen het NKI, VUmc en PALGA zijn twee PALGA codeboeken (colonbiopsie en colorectumcarcinoom) vertaald en online beschikbaar gemaakt met behulp van de ART-DECOR Codebook Generator. In de toekomst zullen meer vertaalde PALGA-protocollen beschikbaar komen.</p><p>Om uw PALGA-protocolgegevens te vertalen met behulp van deze online codeboeken, stelt RIB u de PALGA Data Translator ter beschikking. Voor meer informatie over deze gebruiksvriendelijke Java tool kunt u contact opnemen met <a href=\"mailto:a.deridder1@amsterdamumc.nl\">S. de Ridder</a> or <a href=\"mailto:jam.belien@amsterdamumc.nl\">J.A.M. Beliën</a>.&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>De Registry in a Box Guidances and Tools zijn ontworpen en gemaakt door:<br>Amsterdam UMC - VUmc: Sander de Ridder, Jeroen Beliën<br><br><strong>Dankbetuigingen</strong><br>We willen in het bijzonder Gerrit Meijer (NKI / Health-RI) en Jan-Willem Boiten (Lygature / Health-RI) bedanken voor het mogelijk maken van dit project.</p><p><strong>De RIB Wizard</strong><br>Nederlands Kanker Instituut: Mariska Bierkens, Annemieke Hiemstra<br>Lygature: Rita Azevedo, Jan-Willem Boiten<br>SURFSara: Ruud Ross<br>Dutch Techcentre for Life Science: Rob Hooft<br>Trial Data Solutions: Gerben Rienk Visser</p><p><strong>De iCRF-generator</strong><br>Trial Data Solutions: Gerben Rienk Visser<br>UMCG: Wessel Sloof (REDCap testing)</p><p><strong>Het stroomschema van de ELSI Toestemmingsprocedure</strong><br>ELSI Servicedesk: Susanne Rebers, Miriam Beusink<br>IT’s Security: Marie-Jose Bonthuis &lt;even nakijken&gt;</p><p><strong>Richtlijnen voor gegevens/materiaalovereenkomsten</strong><br>Innovation Exchange Amsterdam: Misja Leikin<br>ELSI Servicedesk: Susanne Rebers, Miriam Beusink<br>IT’s Security: Marie-Jose Bonthuis &lt;even nakijken&gt;</p><p><strong>Richtlijnen voor software en standaarden</strong><br>Netherlands Cancer Institute: Mariska Bierkens<br>Lygature: Jan-Willem Boiten, Sofie Hansen</p><p><strong>ART-DECOR codeboekgenerator</strong><br>Nictiz: Maarten Ligtvoet, Elze de Groot, Alexander Henket</p><p><strong>PALGA-gegevensvertaler</strong><br>PALGA: Quirinus Voorham<br>Nictiz: Maarten Ligtvoet, Elze de Groot, Alexander Henket<br>Netherlands Cancer Institute: Petur Snaebjornsson</p><p>&nbsp;</p><h3>Financiering</h3><p>Registry in a Box werd gefinancierd door het KWF TraIT2HealthRI (subsidie 8166).</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Registry in a Box",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "TraIT",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Registry in a Box | Nationaal Gezondheidsdataportaal"
+}

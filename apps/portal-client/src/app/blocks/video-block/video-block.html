@@ -1,0 +1,19 @@
+@let b = block();
+@if (embedUrl(); as url) {
+  <div class="video">
+    @if (requested()) {
+      <iframe
+        class="video__frame"
+        [src]="url"
+        [title]="b.title"
+        allowfullscreen
+        loading="lazy"
+      ></iframe>
+    } @else {
+      <button type="button" class="video__play" (click)="requested.set(true)">
+        <span class="video__triangle" aria-hidden="true"></span>
+        <span class="video__title">{{ b.title }}</span>
+      </button>
+    }
+  </div>
+}

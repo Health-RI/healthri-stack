@@ -1,0 +1,74 @@
+{
+  "lang": "nl",
+  "path": "/dataset-verwerken-spe",
+  "kind": "page",
+  "title": "Dataset verwerken in SPE",
+  "description": "5 stappen om data te verwerken in een SPE",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/dataset-verwerken-spe"
+    },
+    {
+      "lang": "en",
+      "url": "/en/process-data-spe"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Dataset Verwerken In SPE",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h2><strong>5 stappen om data te verwerken in een SPE</strong></h2>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"205\" src=\"asset:files/styles/inline_image_1500/public/2026-07/spe-data-processing-steps-nl.png\" alt=\"SPE Data processing steps\"></div></div></article><p><span>Bekijk de begeleiding bij processen rondom secundair datagebruik.</span></p><p><a class=\"btn btn-primary\" href=\"/stapsgewijze-handleiding-voor-het-zoeken-en-vinden-van-datasets\">Hulp bij zoeken en finden</a> &nbsp; &nbsp; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"/stappen-aanvragen-van-een-dataset-de-data-user-journey\"><span>Hulp bij dataset aanvragen</span></a> &nbsp;&nbsp;</p>"
+    },
+    {
+      "type": "highlight",
+      "title": "1. Vraag een SPE-projectruimte aan",
+      "html": "<p>Je kunt je eigen data meenemen of data aanvragen. Om een ​​SPE te gebruiken, heb je een aparte werkruimte voor je project nodig, waar alleen jij en andere projectleden toegang toe hebben.</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "2. Ontvang SPE-accountinformatie",
+      "html": "<p>Bekijk je projectruimte en SPE-accountinformatie</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "3. Gebruik SPE-projectruimte",
+      "html": "<p>Krijg toegang tot uw SPE-projectruimte</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "4. Analyseer data in SPE",
+      "html": "<p>Door data te analyseren in de Secure Processing Environment (SPE) kun je met gevoelige datasets werken in een gecontroleerde en conforme omgeving, waarbij de veiligheid en privacy gewaarborgd zijn</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "5. Vraag export van resultaten aan",
+      "html": "<p>Ontvang begeleiding bij het downloaden en overzetten van databestanden</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "text",
+      "html": "<p><span>Als je hulp nodig hebt of meer informatie wilt, neem dan contact op met onze </span><a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a><span>.</span></p>"
+    }
+  ],
+  "document_title": "Dataset verwerken in SPE | Nationaal Gezondheidsdataportaal"
+}

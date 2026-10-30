@@ -1,0 +1,85 @@
+{
+  "lang": "en",
+  "path": "/en/services/hands",
+  "kind": "service",
+  "title": "HANDS",
+  "description": "Handbook for Adequate Data Management.Guidelines for data stewardship and practical toolbox for researchers at Dutch University Medical Centers (UMCs).",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/hands"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/hands"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "HANDS",
+      "url": null
+    }
+  ],
+  "introduction_html": "Handbook for Adequate Data Management.<br>Guidelines for data stewardship and practical toolbox for researchers at Dutch University Medical Centers (UMCs).",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 id=\"__otpm0\">About</h2><p>The Handbook for Adequate Natural Data Stewardship (HANDS) provides researchers from the eight Dutch University Medical Centers (UMCs) with guidelines for data stewardship and lists of practical steps for each phase of the data lifecycle of research data. A toolbox points to additional expertise and resources within or outside your UMC. It provides information for all people involved in data stewardship, from researchers and data stewards to policy makers and IT infrastructure developers.</p><p>The content of HANDS is continuously improved and updated. Suggestions for improvement can be sent to <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>.</p><h3>UMC Policy</h3><p>Each UMC has its own formal policy for data stewardship (for example in the Research Code). The deans of the UMCs have agreed to base their formal policy on the shared guidelines described in HANDS. HANDS does not prescribe which infrastructure each UMC must use or apply, but formulates guidelines for developing general infrastructures. Each UMC is advised to set up a central internal helpdesk for questions about data management and data stewardship.</p><h3>Data stewardship</h3><p>Data stewardship refers to sustainable care for research data as an integral part of the research process. It includes all actions needed to make digital research data Findable, Accessible, Interoperable and Reusable (FAIR) during and after your research project, including data management, archiving and reuse by third parties.</p><p>Adequate data stewardship is a prerequisite for high-quality science.</p><ul><li>The Dutch Federation of University Medical Centers (NFU) recommends that the management of research data in the eight Dutch UMCs complies with HANDS.</li><li>HANDS is in line with the Dutch Code of Conduct for Scientific Practice, the recommendations of the National Coordination Point Research Data Management (LCRDM) and guidelines that apply specifically to UMCs.</li><li>HANDS is a national contribution to the global Open Science ambition.</li></ul><p><strong>&nbsp;</strong><a class=\"btn btn-primary\" href=\"https://www.health-ri.nl/en/data-stewardship-handbook-hands\">Data Stewardship Handboek</a><br>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2>Further information</h2><h3><br>The making of HANDS<br>&nbsp;</h3><h4>HANDS edition 2.0</h4><p>The second updated edition of HANDS (2018) was written by a small team from the NFU Data4lifesciences programme. It was updated because of:</p><ul><li>new laws and regulations that have come into force;</li><li>new insights into what issues an NFU (or UMC) policy on data stewardship should address;</li><li>new answers to frequently asked questions, as a result of debate and progress on this topic at UMCs, universities and other organisations such as the National Coordination Point for Research Data Management (LCRDM), the Dutch Techcentre for Life Sciences (DTL) and Health-RI;</li><li>new developments in policies, tools, infrastructure and architecture at UMCs and universities.</li></ul><p>For the publication of this digital version of HANDS 2.0*, experts on specific topics were consulted and feedback was collected from researchers and support staff at UMCs. For the “Credits” section, grateful use was made of the Utrecht University website.</p><p>*With thanks to:<br>Els Swennen, Pascal Suppers, Tom Delnoy: Maastricht UMC+.<br>Petra van Overveld, Marco Roos, Sonja Meeuwsen: LUMC<br>Salome Scholtens: UMCG<br>Bert van Ooijen: Erasmus MC<br>Chantal Steegers, Klaudia Onnasch, Erik van Ieperen, Rudy Scholte, Jeroen Belien, Sander de Ridder, Ronald van Schijndel, Gepke Uiterdijk: Amsterdam UMC<br>Susanne Rebers: ELSI Servicedesk/NKI<br>Ingeborg Verheul: LCRDM<br>Jan-Willem Boiten: D4LS/Lygature</p><h5>Editor (2018)</h5><p>Paula Jansen<br>Petra van Overveld<br>Linda van den Berg</p><h4>HANDS edition 1.0</h4><p>The first edition of HANDS was written by members of the NFU data stewardship committee in 2014-2015 as part of the NFU Data4lifesciences programme. The preliminary first version was shared with all Dutch UMCs and a large number of national organisations during a consultation round in September 2015. The deans of the eight UMCs were asked to share this preliminary document at least with their local Security officer, Privacy officer (Data Protection Officer), Research Policy Advisor(s), some researchers and some ICT specialists.</p><h5>Editor (2015)</h5><p>Linda van den Berg - Washoe Life Science Communications<br>Paula Jansen (secretary) - Erasmus MC, UMCU</p><h5>Authors (2015)</h5><p>Peter Doorn - DANS, KNAW<br>Rob Hooft - DTL<br>Evert van Leeuwen -Radboudumc<br>Leendert Looijenga - Federa<br>Barend Bergen - DTL, LUMC<br>Arnoud van der Maas -Radboudumc<br>Ronald Brand - LUMC<br>Morris Swertz Jan Jurjen Uitterdijk, Pieter Neerincx - UMCG<br>Jan Hazelzet, Linda Mook - Erasmus MC<br>Thijs Spigt - TTO, Erasmus MC<br>Evert Ben van Veen - MedLawConsult<br>Margreet Bloemers - ZonMw<br>Jan Willem Boiten - CTMM-TraIT<br>Cor Oosterwijk, Tessa van der Valk - VSOP<br>Jaap Verweij (chairman) - Erasmus MC</p><p>The following organisations were consulted:</p><ul><li>Central Committee on Human Subjects Research (CCMO);</li><li>Centre for Translational Medicine (CTMM-TraIT);</li><li>Dutch Techcentre for Life Sciences (DTL/ELIXIR-NL);</li><li>Nederlands Normalisatie Instituut (NEN);</li><li>Nictiz;</li><li>Nederlandse Patiënten Consumenten Federatie (NCPF);</li><li>Parelsnoer Instituut (PSI);</li><li>Samenwerkende Gezondheidsfondsen (SGF);</li><li>Vereniging van Universiteiten (VSNU);</li><li>Landelijk Coördinatiepunt Research Data Management (LCRDM)</li><li>4TU Datacentrum (4TU/SURF);</li><li>NWO;</li><li>BBRMI. nl;</li><li>Data4lifesciences programme committee and operational board.</li></ul></div></div></div></div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/Partner Logos_Health-RI_RGB_NFU1.png",
+          "alt": "NFU",
+          "width": 240,
+          "height": 150
+        },
+        "url": "https://nfu-ebrok.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "HANDS",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "NFU",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "HANDS | National Health Data Portal"
+}

@@ -1,0 +1,22 @@
+<button
+  type="button"
+  class="dropdown__button"
+  aria-haspopup="true"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="label()"
+  (click)="toggle()"
+>
+  <ng-content select="[ptDropdownFace]" />
+</button>
+@if (open()) {
+  <!-- Clicking anything inside the panel (a link) closes it. -->
+  <div
+    class="dropdown__panel"
+    [class.dropdown__panel--end]="align() === 'end'"
+    (click)="open.set(false)"
+    (keydown.enter)="open.set(false)"
+    role="presentation"
+  >
+    <ng-content />
+  </div>
+}

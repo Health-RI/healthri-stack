@@ -1,0 +1,76 @@
+{
+  "lang": "nl",
+  "path": "/services/high-performance-computing-cluster-course",
+  "kind": "service",
+  "title": "High Performance Computing Cluster Course",
+  "description": "Bij High Performance Computing (HPC) draait alles om schaal en snelheid. Met HPC kunt u veel sneller berekeningen uitvoeren dan met een standaardcomputer mogelijk is. HPC is een tijdbesparende oplossing die complexe wetenschappelijke onderzoeksvraagstukken transparant kan maken. Dit kan nieuwe mogelijkheden bieden, resulteren in kostenreductie en de onderzoekskwaliteit verbeteren.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/high-performance-computing-cluster-course"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/high-performance-computing-cluster-course"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "High Performance Computing Cluster Course",
+      "url": null
+    }
+  ],
+  "introduction_html": "Bij High Performance Computing (HPC) draait alles om schaal en snelheid. Met HPC kunt u veel sneller berekeningen uitvoeren dan met een standaardcomputer mogelijk is. HPC is een tijdbesparende oplossing die complexe wetenschappelijke onderzoeksvraagstukken transparant kan maken. Dit kan nieuwe mogelijkheden bieden, resulteren in kostenreductie en de onderzoekskwaliteit verbeteren.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Met HPC kunt u rekenproblemen oplossen waarvoor een enkele computer niet de kracht heeft. Een HPC-cluster draait op Linux-software, een computerbesturingssysteem dat iets minder bekend is dan bijvoorbeeld Windows. Een cluster bestaat uit een verzameling van een groot aantal individuele computers, knooppunten genaamd, die via een hogesnelheidsverbinding met elkaar zijn verbonden. Al deze verschillende knooppunten in een cluster werken parallel met elkaar, waardoor de verwerkingssnelheid wordt verhoogd om krachtige rekenkracht te leveren. Of u nu met menselijke of niet-menselijke subjectdata werkt, er is altijd een HPC-cluster beschikbaar dat bij uw onderzoek past.</p><p>Afhankelijk van het type cluster is het mogelijk gebruik te maken van bulkdataopslag, inclusief backupfaciliteiten. Hierdoor zijn uw gegevens altijd veilig opgeslagen. Bovendien zijn er verschillende analysepijplijnen beschikbaar en kunnen gegevens veilig en gemakkelijk worden gedeeld.</p><h3>Welke diensten bieden de UMCG HPC-clusters?</h3><ul><li>Ze zijn in staat rekenproblemen op te lossen waarvoor een enkele pc de kracht niet heeft.</li><li>Ze bieden tijdelijke opslag (tmp) voor high-performance computing.</li><li>Ze maken het gebruik van bulkgegevensopslag mogelijk (permanente opslag, prm), inclusief back-upfaciliteiten.</li><li>Zij bieden ondersteuning bij bio-informatica-analyses.</li><li>Er zijn verschillende analysepijplijnen beschikbaar (voor de analyse van DNA, RNA en microbiomen, wereldwijde screeningarray en -analyse, en metagenomica).</li><li>Er is een solide planningssysteem aanwezig: calculaties worden automatisch ingepland en uitgevoerd wanneer u aan de beurt bent en er capaciteit vrijkomt.</li><li>Gebruikers kunnen bepaalde rechten krijgen of specifieke rollen krijgen.</li><li>Het delen van gegevens is mogelijk.</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Wil je meer informatie over HPC?</p><p><a class=\"btn btn-primary\" href=\"https://umcgresearch.org/w/high-performance-computing\">Klik dan hier</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/UMCG logo.png",
+          "alt": "Logo UMCG",
+          "width": 400,
+          "height": 219
+        },
+        "url": "https://onderwijs.umcg.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "High Performance Computing Cluster Course",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "High Performance Computing Cluster Course | Nationaal Gezondheidsdataportaal"
+}
