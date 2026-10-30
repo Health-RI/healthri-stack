@@ -2,7 +2,10 @@
 // would only add noise to a dev tool.
 #![allow(clippy::result_large_err)]
 
-use std::{collections::HashMap, time::SystemTime};
+use std::{
+    collections::HashMap,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 
 use axum::{
     Form, Json,
@@ -18,7 +21,7 @@ use crate::{
     MockState, StoredFile,
     odata::{self, Target},
     odata_error,
-    time::rfc3339_utc,
+    time::rfc3339_utc_millis,
 };
 
 const BEARER: &str = "Bearer ";
@@ -29,6 +32,7 @@ const PREFER_REPRESENTATION: &str = "return=representation";
 const BIND_SUFFIX: &str = "@odata.bind";
 const OCTET_STREAM: &str = "application/octet-stream";
 const CASE_SET: &str = "incidents";
+const REGARDING_PREFIX: &str = "regardingobjectid_";
 
 // Dataverse's own error codes, so a consumer that branches on one sees the real value.
 const CODE_DOES_NOT_EXIST: &str = "0x80040217";
@@ -95,7 +99,15 @@ fn apply_bindings(body: Map<String, Value>) -> Result<Map<String, Value>, Respon
                 "A lookup must be bound to `/<entityset>(<guid>)`.",
             ));
         };
-        record.insert(format!("_{column}_value"), Value::String(id.to_string()));
+        // A polymorphic "regarding" lookup is bound under a name that carries the target table
+        // (`regardingobjectid_incident_adx_portalcomment`) but always reads back as
+        // `_regardingobjectid_value`.
+        let read_as = if column.starts_with(REGARDING_PREFIX) {
+            "regardingobjectid"
+        } else {
+            column
+        };
+        record.insert(format!("_{read_as}_value"), Value::String(id.to_string()));
     }
     Ok(record)
 }
@@ -268,9 +280,17 @@ pub async fn create(
             record.insert("statecode".into(), Value::from(0));
             record.insert("statuscode".into(), Value::from(1));
         }
+        let now_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |elapsed| {
+                u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+            });
+        store.last_created_ms = now_ms.max(store.last_created_ms + 1);
         record.insert(
             "createdon".into(),
-            Value::String(rfc3339_utc(SystemTime::now())),
+            Value::String(rfc3339_utc_millis(
+                UNIX_EPOCH + Duration::from_millis(store.last_created_ms),
+            )),
         );
         store
             .records

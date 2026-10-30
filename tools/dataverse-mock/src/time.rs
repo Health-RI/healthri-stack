@@ -26,6 +26,17 @@ fn civil_from_days(days: u64) -> (u64, u64, u64) {
     (year, month, day)
 }
 
+/// As [`rfc3339_utc`], with milliseconds, so records created within the same second still sort in
+/// the order they were made.
+#[must_use]
+pub fn rfc3339_utc_millis(at: SystemTime) -> String {
+    let millis = at
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.subsec_millis());
+    let seconds = rfc3339_utc(at);
+    format!("{}.{millis:03}Z", seconds.trim_end_matches('Z'))
+}
+
 #[must_use]
 pub fn rfc3339_utc(at: SystemTime) -> String {
     let seconds = at
@@ -56,6 +67,12 @@ mod tests {
         // 2024-02-29T12:34:56Z
         let at = UNIX_EPOCH + Duration::from_secs(1_709_210_096);
         assert_eq!(rfc3339_utc(at), "2024-02-29T12:34:56Z");
+    }
+
+    #[test]
+    fn can_include_milliseconds() {
+        let at = UNIX_EPOCH + Duration::from_millis(1_793_368_991_042);
+        assert_eq!(rfc3339_utc_millis(at), "2026-10-30T14:03:11.042Z");
     }
 
     #[test]

@@ -77,6 +77,8 @@ pub(crate) struct Store {
     pub records: HashMap<String, HashMap<Uuid, Map<String, Value>>>,
     pub files: HashMap<(String, Uuid, String), StoredFile>,
     pub autonumbers: HashMap<String, u64>,
+    /// The last `createdon` handed out, in milliseconds, so each new record is later than the last.
+    pub last_created_ms: u64,
 }
 
 #[derive(Debug)]
