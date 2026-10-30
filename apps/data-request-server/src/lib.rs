@@ -8,6 +8,8 @@
 //! asking, validates what they send, and reads and writes requests there on their behalf.
 
 pub mod access;
+pub mod attachment;
+pub mod attachments;
 pub mod catalog;
 pub mod dataset;
 pub mod datasets;
@@ -88,6 +90,11 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(requests::save_spe))
         .routes(routes!(requests::save_confirmation))
         .routes(routes!(requests::submit))
+        .routes(routes!(
+            attachments::upload,
+            attachments::download,
+            attachments::remove
+        ))
 }
 
 #[utoipa::path(

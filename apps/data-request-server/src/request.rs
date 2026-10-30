@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::attachment::AttachmentInfo;
 use crate::sections::{
     ApprovalsSection, ConfirmationSection, ProjectSection, RequestorSection, SpeSection,
 };
@@ -47,6 +48,8 @@ pub struct Request {
     pub approvals: ApprovalsSection,
     pub spe: SpeSection,
     pub confirmation: ConfirmationSection,
+    /// The documents attached so far.
+    pub attachments: Vec<AttachmentInfo>,
     /// Everything still missing for it to be submitted, derived from the content above. Lets a
     /// client show which sections are done without repeating the server's rules.
     pub missing: Vec<FieldError>,

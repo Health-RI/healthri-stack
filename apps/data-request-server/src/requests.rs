@@ -42,7 +42,7 @@ async fn contact(state: &AppState, principal: &Principal) -> Result<ContactId, A
 
 /// The case, if `principal` may know it exists, and how they relate to it. A request someone else
 /// owns answers exactly like one that doesn't exist.
-async fn load(
+pub(crate) async fn load(
     state: &AppState,
     principal: &Principal,
     id: Uuid,
@@ -54,7 +54,7 @@ async fn load(
 }
 
 /// As [`load`], and the requester must be allowed to change it: theirs, and still a draft.
-async fn load_for_edit(
+pub(crate) async fn load_for_edit(
     state: &AppState,
     principal: &Principal,
     id: Uuid,
@@ -70,7 +70,7 @@ async fn load_for_edit(
 }
 
 /// The request as its requester now sees it: only a requester gets this far, so it is theirs.
-async fn reread(state: &AppState, id: Uuid) -> Result<Request, AppError> {
+pub(crate) async fn reread(state: &AppState, id: Uuid) -> Result<Request, AppError> {
     Ok(state
         .store
         .get(id)

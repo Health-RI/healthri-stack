@@ -11,10 +11,13 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use auth_core::Principal;
+use axum::body::Bytes;
 use dataverse::{ClientCredentials, Direction, Error as DataverseError, Filter, Query, lookup};
+use futures_util::{Stream, StreamExt};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
+use crate::attachment::AttachmentKind;
 use crate::request::{Case, ContactId, DatasetRef, SectionUpdate};
 use crate::schema::{self, ReadError};
 
@@ -23,6 +26,24 @@ pub type DataverseClient = dataverse::Client<ClientCredentials>;
 /// A boxed future, so the traits below can be used as `Arc<dyn ...>` (an `async fn` in a trait
 /// can't be).
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// A file's content as it is passed between the client and Dataverse: chunk by chunk, never held
+/// whole.
+pub type ByteStream = Pin<Box<dyn Stream<Item = Result<Bytes, std::io::Error>> + Send>>;
+
+/// A stored file on its way out.
+pub struct Download {
+    pub file_name: Option<String>,
+    pub content: ByteStream,
+}
+
+impl std::fmt::Debug for Download {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Download")
+            .field("file_name", &self.file_name)
+            .finish_non_exhaustive()
+    }
+}
 
 /// The most requests one list returns: a person's own requests are few, and a list is one page.
 const LIST_LIMIT: u32 = 100;
@@ -60,6 +81,25 @@ pub trait CaseStore: Debug + Send + Sync {
 
     /// Marks a request as handed in.
     fn submit(&self, id: Uuid) -> BoxFuture<'_, Result<(), StoreError>>;
+
+    /// Stores a file as one of a request's attachments, replacing any there.
+    fn attach(
+        &self,
+        id: Uuid,
+        kind: AttachmentKind,
+        file_name: &str,
+        content: ByteStream,
+    ) -> BoxFuture<'_, Result<(), StoreError>>;
+
+    /// Removes an attachment.
+    fn detach(&self, id: Uuid, kind: AttachmentKind) -> BoxFuture<'_, Result<(), StoreError>>;
+
+    /// An attachment's content, or `None` if there is none of that kind.
+    fn download(
+        &self,
+        id: Uuid,
+        kind: AttachmentKind,
+    ) -> BoxFuture<'_, Result<Option<Download>, StoreError>>;
 }
 
 /// Finds the Dataverse contact for a signed-in person, making one on first sight.
@@ -152,6 +192,64 @@ impl CaseStore for DataverseCaseStore {
         Box::pin(async move {
             let changes = json!({ schema::SUBMITTED: true });
             Ok(self.client.update(schema::CASES, id, &changes).await?)
+        })
+    }
+
+    fn attach(
+        &self,
+        id: Uuid,
+        kind: AttachmentKind,
+        file_name: &str,
+        content: ByteStream,
+    ) -> BoxFuture<'_, Result<(), StoreError>> {
+        let file_name = file_name.to_owned();
+        Box::pin(async move {
+            // The file goes straight from the request to Dataverse, chunk by chunk.
+            let body = reqwest::Body::wrap_stream(content);
+            Ok(self
+                .client
+                .upload_file(
+                    schema::CASES,
+                    id,
+                    schema::attachment_column(kind),
+                    &file_name,
+                    body,
+                )
+                .await?)
+        })
+    }
+
+    fn detach(&self, id: Uuid, kind: AttachmentKind) -> BoxFuture<'_, Result<(), StoreError>> {
+        Box::pin(async move {
+            Ok(self
+                .client
+                .delete_file(schema::CASES, id, schema::attachment_column(kind))
+                .await?)
+        })
+    }
+
+    fn download(
+        &self,
+        id: Uuid,
+        kind: AttachmentKind,
+    ) -> BoxFuture<'_, Result<Option<Download>, StoreError>> {
+        Box::pin(async move {
+            match self
+                .client
+                .download_file(schema::CASES, id, schema::attachment_column(kind))
+                .await
+            {
+                Ok(file) => Ok(Some(Download {
+                    file_name: file.file_name,
+                    content: Box::pin(
+                        file.response
+                            .bytes_stream()
+                            .map(|chunk| chunk.map_err(std::io::Error::other)),
+                    ),
+                })),
+                Err(DataverseError::NotFound) => Ok(None),
+                Err(error) => Err(error.into()),
+            }
         })
     }
 }

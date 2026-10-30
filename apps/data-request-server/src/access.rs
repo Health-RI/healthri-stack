@@ -59,6 +59,7 @@ mod tests {
                 approvals: ApprovalsSection::default(),
                 spe: SpeSection::default(),
                 confirmation: ConfirmationSection::default(),
+                attachments: Vec::new(),
                 missing: Vec::new(),
                 can_edit: false,
             },

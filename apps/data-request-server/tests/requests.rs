@@ -649,3 +649,256 @@ async fn a_request_says_what_is_still_missing_and_whether_the_caller_may_edit() 
         .await;
     assert_eq!(submitted["can_edit"], false);
 }
+
+mod attachments {
+    use super::*;
+
+    const PDF: &str = "application/pdf";
+
+    impl Harness {
+        async fn put_file(
+            &self,
+            id: &str,
+            kind: &str,
+            user: &str,
+            name: Option<&str>,
+            content_type: &str,
+            bytes: Vec<u8>,
+        ) -> (StatusCode, Value) {
+            let mut request = self
+                .http
+                .put(format!("{}/requests/{id}/attachments/{kind}", self.base))
+                .header(SUBJECT_HEADER, user)
+                .header("content-type", content_type)
+                .body(bytes);
+            if let Some(name) = name {
+                request = request.header("x-file-name", name);
+            }
+            let response = request.send().await.unwrap();
+            let status = response.status();
+            (status, response.json().await.unwrap_or(Value::Null))
+        }
+
+        async fn get_file(&self, id: &str, kind: &str, user: &str) -> reqwest::Response {
+            self.http
+                .get(format!("{}/requests/{id}/attachments/{kind}", self.base))
+                .header(SUBJECT_HEADER, user)
+                .send()
+                .await
+                .unwrap()
+        }
+    }
+
+    #[tokio::test]
+    async fn an_uploaded_document_is_listed_and_comes_back_byte_for_byte_as_a_download() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        let content = b"%PDF-1.7 the plan".to_vec();
+
+        let (status, request) = h
+            .put_file(
+                &id,
+                "dmp",
+                "alice",
+                Some("plan v2.pdf"),
+                PDF,
+                content.clone(),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{request}");
+        assert_eq!(
+            request["attachments"],
+            json!([{ "kind": "dmp", "file_name": "plan v2.pdf" }])
+        );
+
+        let download = h.get_file(&id, "dmp", "alice").await;
+        assert_eq!(download.status(), StatusCode::OK);
+        let headers = download.headers().clone();
+        assert_eq!(
+            headers["content-disposition"],
+            "attachment; filename=\"plan v2.pdf\""
+        );
+        assert_eq!(headers["x-content-type-options"], "nosniff");
+        assert_eq!(headers["cache-control"], "no-store");
+        assert_eq!(headers["content-type"], "application/octet-stream");
+        assert_eq!(download.bytes().await.unwrap().to_vec(), content);
+    }
+
+    #[tokio::test]
+    async fn a_new_upload_replaces_the_one_of_that_kind_and_kinds_are_independent() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        h.put_file(&id, "dmp", "alice", Some("one.pdf"), PDF, b"1".to_vec())
+            .await;
+        h.put_file(
+            &id,
+            "approvals",
+            "alice",
+            Some("approval.pdf"),
+            PDF,
+            b"a".to_vec(),
+        )
+        .await;
+        let (_, request) = h
+            .put_file(&id, "dmp", "alice", Some("two.pdf"), PDF, b"2".to_vec())
+            .await;
+
+        let mut names: Vec<_> = request["attachments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a["file_name"].as_str().unwrap().to_owned())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["approval.pdf", "two.pdf"]);
+    }
+
+    #[tokio::test]
+    async fn a_document_can_be_removed() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        h.put_file(&id, "dmp", "alice", Some("plan.pdf"), PDF, b"x".to_vec())
+            .await;
+
+        let (status, request) = h
+            .send(
+                Method::DELETE,
+                &format!("/requests/{id}/attachments/dmp"),
+                "alice",
+                None,
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(request["attachments"], json!([]));
+        assert_eq!(
+            h.get_file(&id, "dmp", "alice").await.status(),
+            StatusCode::NOT_FOUND
+        );
+    }
+
+    #[tokio::test]
+    async fn a_file_of_a_kind_that_is_not_accepted_is_refused() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        for bad in ["text/html", "image/svg+xml", "application/octet-stream", ""] {
+            let (status, _) = h
+                .put_file(&id, "dmp", "alice", Some("x.pdf"), bad, b"x".to_vec())
+                .await;
+            assert_eq!(status, StatusCode::UNSUPPORTED_MEDIA_TYPE, "{bad}");
+        }
+        let (_, request) = h.get(&format!("/requests/{id}"), "alice").await;
+        assert_eq!(request["attachments"], json!([]));
+    }
+
+    #[tokio::test]
+    async fn a_file_over_the_size_limit_is_refused_before_it_is_read() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        let too_big = vec![0_u8; data_request_server::attachment::MAX_ATTACHMENT_BYTES + 1];
+        let (status, _) = h
+            .put_file(&id, "dmp", "alice", Some("big.pdf"), PDF, too_big)
+            .await;
+        assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    }
+
+    #[tokio::test]
+    async fn a_file_must_come_with_a_usable_name_and_the_name_is_made_safe() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+
+        let (status, body) = h
+            .put_file(&id, "dmp", "alice", None, PDF, b"x".to_vec())
+            .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(body["problems"][0]["field"], "file_name");
+
+        let (_, request) = h
+            .put_file(
+                &id,
+                "dmp",
+                "alice",
+                Some("../../etc/passwd.pdf"),
+                PDF,
+                b"x".to_vec(),
+            )
+            .await;
+        assert_eq!(request["attachments"][0]["file_name"], "_.._etc_passwd.pdf");
+    }
+
+    #[tokio::test]
+    async fn only_the_requester_changes_documents_and_only_while_it_is_a_draft() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        h.assign(&id, "provider").await;
+        h.put_file(&id, "dmp", "alice", Some("plan.pdf"), PDF, b"x".to_vec())
+            .await;
+
+        let (status, _) = h
+            .put_file(&id, "dmp", "provider", Some("x.pdf"), PDF, b"y".to_vec())
+            .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, _) = h
+            .send(
+                Method::DELETE,
+                &format!("/requests/{id}/attachments/dmp"),
+                "provider",
+                None,
+            )
+            .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, _) = h
+            .put_file(&id, "dmp", "bob", Some("x.pdf"), PDF, b"y".to_vec())
+            .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+
+        h.fill(&id, "alice").await;
+        h.post(&format!("/requests/{id}/submit"), "alice", None)
+            .await;
+        let (status, _) = h
+            .put_file(&id, "dmp", "alice", Some("late.pdf"), PDF, b"z".to_vec())
+            .await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        let (status, _) = h
+            .send(
+                Method::DELETE,
+                &format!("/requests/{id}/attachments/dmp"),
+                "alice",
+                None,
+            )
+            .await;
+        assert_eq!(status, StatusCode::CONFLICT);
+    }
+
+    #[tokio::test]
+    async fn its_requester_and_assigned_provider_can_download_and_nobody_else() {
+        let h = start().await;
+        let id = h.draft("alice").await;
+        h.assign(&id, "provider").await;
+        h.put_file(
+            &id,
+            "dmp",
+            "alice",
+            Some("plan.pdf"),
+            PDF,
+            b"secret plan".to_vec(),
+        )
+        .await;
+
+        assert_eq!(
+            h.get_file(&id, "dmp", "alice").await.status(),
+            StatusCode::OK
+        );
+        assert_eq!(
+            h.get_file(&id, "dmp", "provider").await.status(),
+            StatusCode::OK
+        );
+        assert_eq!(
+            h.get_file(&id, "dmp", "bob").await.status(),
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            h.get_file(&id, "approvals", "alice").await.status(),
+            StatusCode::NOT_FOUND
+        );
+    }
+}

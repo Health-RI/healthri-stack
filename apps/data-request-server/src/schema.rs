@@ -22,6 +22,7 @@ use chrono::NaiveDate;
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
+use crate::attachment::{AttachmentInfo, AttachmentKind};
 use crate::request::{Case, ContactId, DatasetRef, Request, RequestStatus, SectionUpdate};
 use crate::sections::{
     ApprovalsSection, ConfirmationSection, DataKind, ProjectSection, Purpose, RequesterKind,
@@ -86,6 +87,15 @@ const OUTCOME_MEASURES: &str = "gacheal_describetheoutcomemeasuresstudyparameter
 const TERMS_ACCEPTED: &str = "cr060_iagreewiththetermsandconditions";
 const INFORMATION_CORRECT: &str = "gacheal_confirmation";
 
+/// The file columns, one per kind of attachment (they exist: their values are file ids in the data
+/// export). Each also exposes its file's name as `<column>_name`.
+const ATTACH_APPROVALS: &str = "gacheal_approvalsandstatementsattachment";
+const ATTACH_APPROVALS_NAME: &str = "gacheal_approvalsandstatementsattachment_name";
+const ATTACH_RESEARCH_PROPOSAL: &str = "gacheal_researchproposalplanattachment";
+const ATTACH_RESEARCH_PROPOSAL_NAME: &str = "gacheal_researchproposalplanattachment_name";
+const ATTACH_DMP: &str = "gacheal_datamanagementplandmpaattachment";
+const ATTACH_DMP_NAME: &str = "gacheal_datamanagementplandmpaattachment_name";
+
 /// UNCONFIRMED: a column that must be *added* to `contact` to hold the Keycloak subject. No
 /// exported column does, and matching on email instead would trust an address nobody verified.
 pub const CONTACT_SUBJECT: &str = "gacheal_keycloaksubject";
@@ -137,7 +147,54 @@ pub const CASE_COLUMNS: &[&str] = &[
     OUTCOME_MEASURES,
     TERMS_ACCEPTED,
     INFORMATION_CORRECT,
+    ATTACH_APPROVALS,
+    ATTACH_APPROVALS_NAME,
+    ATTACH_RESEARCH_PROPOSAL,
+    ATTACH_RESEARCH_PROPOSAL_NAME,
+    ATTACH_DMP,
+    ATTACH_DMP_NAME,
 ];
+
+/// The file column that holds a kind of attachment.
+#[must_use]
+pub const fn attachment_column(kind: AttachmentKind) -> &'static str {
+    match kind {
+        AttachmentKind::Approvals => ATTACH_APPROVALS,
+        AttachmentKind::ResearchProposal => ATTACH_RESEARCH_PROPOSAL,
+        AttachmentKind::Dmp => ATTACH_DMP,
+    }
+}
+
+const ATTACHMENTS: [(AttachmentKind, &str, &str); 3] = [
+    (
+        AttachmentKind::Approvals,
+        ATTACH_APPROVALS,
+        ATTACH_APPROVALS_NAME,
+    ),
+    (
+        AttachmentKind::ResearchProposal,
+        ATTACH_RESEARCH_PROPOSAL,
+        ATTACH_RESEARCH_PROPOSAL_NAME,
+    ),
+    (AttachmentKind::Dmp, ATTACH_DMP, ATTACH_DMP_NAME),
+];
+
+/// The attachments a stored case has: a kind is attached when its file column holds a file, and
+/// shown by the name Dataverse keeps beside it.
+fn read_attachments(record: &Map<String, Value>) -> Vec<AttachmentInfo> {
+    ATTACHMENTS
+        .iter()
+        .filter(|(_, column, _)| record.get(*column).is_some_and(|value| !value.is_null()))
+        .map(|(kind, _, name_column)| AttachmentInfo {
+            kind: *kind,
+            // A file whose name was never recorded (uploaded by staff, say) still shows up.
+            file_name: read_text(record, name_column)
+                .unwrap_or_else(|| ATTACHMENT_NAME_UNKNOWN.to_owned()),
+        })
+        .collect()
+}
+
+const ATTACHMENT_NAME_UNKNOWN: &str = "file";
 
 /// UNCONFIRMED: the integer behind each choice is real (it is in the data export); which variant
 /// it means is an assumption. Confirm against the option-set metadata, then delete this note.
@@ -402,6 +459,7 @@ pub fn read_case(record: &Value) -> Result<Case, ReadError> {
             terms_accepted: read_flag(record, TERMS_ACCEPTED),
             information_correct: read_flag(record, INFORMATION_CORRECT),
         },
+        attachments: read_attachments(record),
         missing: Vec::new(),
         can_edit: false,
     };
