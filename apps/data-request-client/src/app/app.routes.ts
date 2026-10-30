@@ -1,5 +1,6 @@
 import type { Route } from '@angular/router';
 import { authGuard } from './core/auth.guard';
+import { NotFoundPage } from './not-found/not-found-page';
 import { NewRequest } from './requests/new-request/new-request';
 import { RequestEditor } from './requests/request-editor/request-editor';
 import { RequestList } from './requests/request-list/request-list';
@@ -17,4 +18,5 @@ export const appRoutes: Route[] = [
   // Before `requests/:id`, which would otherwise take "new" for an id.
   { path: 'requests/new', component: NewRequest, canActivate: [authGuard] },
   { path: 'requests/:id', component: RequestEditor, canActivate: [authGuard] },
+  { path: '**', component: NotFoundPage },
 ];

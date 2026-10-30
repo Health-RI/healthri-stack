@@ -32,6 +32,13 @@ test('a dataset the catalog does not know cannot be requested', async ({ page })
   await expect(page.getByRole('button', { name: 'Start request' })).toBeHidden();
 });
 
+test('an address that matches nothing says so', async ({ page }) => {
+  await page.goto('/no/such/page');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to the start page' }).click();
+  await expect(page.getByRole('heading', { name: 'National health data request' })).toBeVisible();
+});
+
 test('a link without a dataset says where a request starts', async ({ page }) => {
   await page.goto('/requests/new');
   await expect(page.getByText('A request starts from a dataset')).toBeVisible();

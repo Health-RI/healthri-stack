@@ -2,7 +2,7 @@
   <dr-yes-no-field
     [legend]="questions.institute_approval"
     [required]="true"
-    hint="If yes, the case owner will contact you to share the documents securely."
+    hint="If yes, attach the documents under Documents below."
     [value]="value().institute_approval"
     [error]="errors()['institute_approval'] ?? null"
     (valueChange)="change({ institute_approval: $event })"
@@ -10,14 +10,14 @@
   <dr-yes-no-field
     [legend]="questions.ethics_approval"
     [required]="true"
-    hint="If yes, the case owner will contact you to share the documents securely."
+    hint="If yes, attach the documents under Documents below."
     [value]="value().ethics_approval"
     [error]="errors()['ethics_approval'] ?? null"
     (valueChange)="change({ ethics_approval: $event })"
   />
   <dr-yes-no-field
     [legend]="questions.non_wmo_declaration"
-    hint="If yes, the case owner will contact you to share the declaration securely."
+    hint="If yes, attach the declaration under Documents below."
     [value]="value().non_wmo_declaration"
     [error]="errors()['non_wmo_declaration'] ?? null"
     (valueChange)="change({ non_wmo_declaration: $event })"
