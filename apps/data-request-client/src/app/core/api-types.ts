@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasets/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["resolve_dataset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -242,11 +258,11 @@ export interface components {
         /**
          * @description `POST /api/requests`'s body.
          *
-         *     The dataset's identifier and title come from the caller for now. Step 5 of the plan replaces
-         *     that with the server resolving the identifier in the catalog and taking the title from there.
+         *     Only the dataset's identifier: the server asks the catalog about it, refuses one the catalog
+         *     doesn't know, and keeps the title the catalog gave rather than one the caller could make up.
          */
         CreateRequest: {
-            dataset: components["schemas"]["DatasetRef"];
+            dataset_identifier: string;
         };
         /**
          * @description Whether the data can be traced to a person. PROVISIONAL (see the module docs).
@@ -262,6 +278,12 @@ export interface components {
         DatasetRef: {
             /** @description The dataset's IRI in the catalog. */
             identifier: string;
+            title?: string | null;
+        };
+        /** @description What a catalog says about a dataset. */
+        DatasetSummary: {
+            identifier: string;
+            /** @description The catalog's own name for it, when it has one in a place this server looks. */
             title?: string | null;
         };
         /** @description One thing wrong with a field, addressed by its path in the request, like `project.title`. */
@@ -431,6 +453,52 @@ export interface operations {
             };
         };
     };
+    resolve_dataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The dataset's IRI in the catalog. */
+                iri: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorBody"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -490,12 +558,28 @@ export interface operations {
                     "application/json": components["schemas"]["Request"];
                 };
             };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationErrorBody"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
         };

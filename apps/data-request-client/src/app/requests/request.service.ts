@@ -1,8 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { ConfigService } from '../core/config.service';
-import type { DatasetRef, Request, RequestSummary } from '../core/request.model';
+import type { DatasetSummary, Request, RequestSummary } from '../core/request.model';
 import type { SectionContent, SectionId } from './section.model';
 
 /** The HTTP calls to `data-request-server`'s request endpoints, and nothing else. */
@@ -15,8 +15,16 @@ export class RequestService {
     return `${this.config.apiBaseUrl}/api/requests${path}`;
   }
 
-  create(dataset: DatasetRef): Observable<Request> {
-    return this.http.post<Request>(this.url(''), { dataset });
+  /** Starts a request for a dataset; the server checks it with the catalog and names it from there. */
+  create(datasetIdentifier: string): Observable<Request> {
+    return this.http.post<Request>(this.url(''), { dataset_identifier: datasetIdentifier });
+  }
+
+  /** What the catalog says about a dataset, or an error if it doesn't know it. */
+  resolveDataset(iri: string): Observable<DatasetSummary> {
+    return this.http.get<DatasetSummary>(`${this.config.apiBaseUrl}/api/datasets/resolve`, {
+      params: new HttpParams().set('iri', iri),
+    });
   }
 
   /** The requests the signed-in person made. */

@@ -9,6 +9,7 @@ const userAuthFile = './e2e/.auth/user.json';
  * The stack the specs run against:
  *
  *   data-request-client :4202 -> data-request-server :8083 -> dataverse-mock :8084
+ *                                                          \-> fdp-stub :8085 (the catalog)
  *
  * Dataverse is the mock (tools/dataverse-mock), so no environment of Health-RI's is touched and
  * what a spec creates disappears when the mock stops. The server reaches the mock exactly as it
@@ -37,6 +38,12 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: 'node apps/data-request-client/e2e/support/fdp-stub.mjs 8085',
+      url: 'http://localhost:8085/health',
+      reuseExistingServer: true,
+      cwd: workspaceRoot,
+    },
+    {
       command: 'cargo run -p dataverse-mock',
       url: 'http://localhost:8084/health',
       reuseExistingServer: true,
@@ -62,6 +69,9 @@ export default defineConfig({
         DATAVERSE_CLIENT_SECRET: mockClientSecret,
         DATAVERSE_SCOPE: 'http://localhost:8084/.default',
         DATAVERSE_REQUEST_TIMEOUT_SECS: '30',
+        DATASET_SPARQL_ENDPOINTS: 'http://localhost:8085/sparql',
+        DATASET_REQUEST_TIMEOUT_SECS: '10',
+        DATASET_MAX_RESPONSE_BYTES: '1048576',
       },
     },
     {

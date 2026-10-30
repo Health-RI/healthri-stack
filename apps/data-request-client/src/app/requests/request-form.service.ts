@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import type { RadioOption, StepperStep, StepState } from '@health-ri/ui';
 import { catchError, map, of, throwError, type Observable } from 'rxjs';
-import type { DatasetRef, FieldError, Request } from '../core/request.model';
+import type { FieldError, Request } from '../core/request.model';
 import {
   DATA_KIND_OPTIONS,
   NOT_ANSWERED,
@@ -179,13 +179,10 @@ export class RequestFormService {
     return text.trim() === '' ? null : text;
   }
 
-  /** The dataset a request is about, from the link that brought the person here. */
-  datasetFromParams(identifier: string | undefined, title: string | undefined): DatasetRef | null {
-    const id = identifier?.trim();
-    if (!id) {
-      return null;
-    }
-    return { identifier: id, title: this.blankToNull(title ?? '') };
+  /** The dataset identifier from the link that brought the person here, or `null` if it had none. */
+  datasetIdentifier(param: string | undefined): string | null {
+    const identifier = param?.trim();
+    return identifier ? identifier : null;
   }
 
   /**

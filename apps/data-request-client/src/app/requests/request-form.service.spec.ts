@@ -149,17 +149,10 @@ describe('RequestFormService', () => {
   });
 
   describe('the dataset from a link', () => {
-    it('needs an identifier, and takes an optional title', () => {
-      expect(forms.datasetFromParams(undefined, 'T')).toBeNull();
-      expect(forms.datasetFromParams('  ', 'T')).toBeNull();
-      expect(forms.datasetFromParams(' https://x/1 ', 'Cohort')).toEqual({
-        identifier: 'https://x/1',
-        title: 'Cohort',
-      });
-      expect(forms.datasetFromParams('https://x/1', undefined)).toEqual({
-        identifier: 'https://x/1',
-        title: null,
-      });
+    it('needs an identifier, and trims it', () => {
+      expect(forms.datasetIdentifier(undefined)).toBeNull();
+      expect(forms.datasetIdentifier('  ')).toBeNull();
+      expect(forms.datasetIdentifier(' https://x/1 ')).toBe('https://x/1');
     });
   });
 

@@ -196,9 +196,7 @@ describe('RequestEditor', () => {
     expect(root(fixture).querySelector('.field-error')?.textContent).toBe(
       'Enter an email address.',
     );
-    expect(root(fixture).querySelector('ui-banner')?.textContent).toContain(
-      'need attention',
-    );
+    expect(root(fixture).querySelector('ui-banner')?.textContent).toContain('need attention');
   });
 
   it('says so, and stays put, when saving fails for any other reason', async () => {

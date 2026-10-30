@@ -23,13 +23,20 @@ describe('RequestService', () => {
     http.verify();
   });
 
-  it('creates a request for a dataset', () => {
-    const dataset = { identifier: 'https://x/1', title: 'T' };
-    service.create(dataset).subscribe();
+  it('creates a request by naming the dataset, and nothing else about it', () => {
+    service.create('https://x/1').subscribe();
     const request = http.expectOne(api);
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ dataset });
+    expect(request.request.body).toEqual({ dataset_identifier: 'https://x/1' });
     request.flush(aRequest());
+  });
+
+  it('looks a dataset up by its identifier, encoded as a query parameter', () => {
+    service.resolveDataset('https://x/a b?c=d').subscribe();
+    const request = http.expectOne((candidate) => candidate.url.endsWith('/api/datasets/resolve'));
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('iri')).toBe('https://x/a b?c=d');
+    request.flush({ identifier: 'https://x/a b?c=d', title: null });
   });
 
   it('lists and reads requests', () => {

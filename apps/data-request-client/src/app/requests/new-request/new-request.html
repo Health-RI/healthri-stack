@@ -1,6 +1,13 @@
 <h1>New request</h1>
 
-@if (target(); as dataset) {
+@if (!identifier()) {
+  <ui-banner>
+    A request starts from a dataset in the national health data catalogue. Choose a dataset there
+    and request access to it.
+  </ui-banner>
+} @else if (resolved.error()) {
+  <ui-banner>{{ lookupError() }}</ui-banner>
+} @else if (resolved.value(); as dataset) {
   <p>
     You are requesting access to
     <strong>{{ dataset.title ?? dataset.identifier }}</strong
@@ -15,8 +22,5 @@
     <button uiButton type="button" [disabled]="starting()" (click)="start()">Start request</button>
   </p>
 } @else {
-  <ui-banner>
-    A request starts from a dataset in the national health data catalogue. Choose a dataset there
-    and request access to it.
-  </ui-banner>
+  <p>Looking up the dataset…</p>
 }
