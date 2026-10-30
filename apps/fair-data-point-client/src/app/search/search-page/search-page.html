@@ -47,7 +47,7 @@
   </div>
 
   @if (rawResult.error()) {
-    <fdp-error-banner message="Unable to run this SPARQL query." />
+    <ui-banner>Unable to run this SPARQL query.</ui-banner>
   } @else if (rawResult.isLoading()) {
     <p>Running query…</p>
   } @else if (parsed(); as result) {

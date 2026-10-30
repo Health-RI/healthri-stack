@@ -64,9 +64,10 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
   lint errors.
 - Self-closing tags for childless elements in Angular templates: `<fdp-header />`, not
   `<fdp-header></fdp-header>`.
-- No `window.alert()`/`confirm()`/`prompt()` — use a toast, inline message, or error banner
-  component. `App` in both existing client apps has no such banner yet; add one (not an alert)
-  the first time a real error needs surfacing to the user.
+- No `window.alert()`/`confirm()`/`prompt()` — surface errors and confirmations with
+  `@health-ri/ui`'s `<ui-banner>` (`variant="danger"` is the default, `"success"` for a saved
+  state), never an alert and never a per-app copy of a banner component. Its content is
+  projected: `<ui-banner>Unable to load this resource.</ui-banner>`.
 - No magic strings or numbers: a literal that names a protocol/semantic value — an HTTP media
   type, a header name, a role string, a status code — belongs in a small named mapping/constant
   next to the concern it belongs to, not inlined at each call site. See

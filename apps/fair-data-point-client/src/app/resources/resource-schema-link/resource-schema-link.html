@@ -39,7 +39,7 @@
       }
 
       @if (upgradeError(); as message) {
-        <fdp-error-banner [message]="message" />
+        <ui-banner>{{ message }}</ui-banner>
       }
     </div>
   }

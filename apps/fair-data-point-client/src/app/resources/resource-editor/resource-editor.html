@@ -1,9 +1,9 @@
 @if (schemaSummary.error() || shaclDocument.error()) {
-  <fdp-error-banner message="Unable to load this schema." />
+  <ui-banner>Unable to load this schema.</ui-banner>
 } @else if (schemaSummary.isLoading() || shaclDocument.isLoading()) {
   <p>Loading…</p>
 } @else if (isEditMode() && existingResourceTurtle.error()) {
-  <fdp-error-banner message="Unable to load this resource." />
+  <ui-banner>Unable to load this resource.</ui-banner>
 } @else if (isEditMode() && existingResourceTurtle.isLoading()) {
   <p>Loading…</p>
 } @else {
@@ -48,18 +48,18 @@
   }
 
   @if (submitError(); as message) {
-    <fdp-error-banner [message]="message" />
+    <ui-banner>{{ message }}</ui-banner>
   }
 
   <div class="resource-editor__layout">
     <div class="resource-editor__main">
       @if (validationReport(); as report) {
         @if (report.conforms) {
-          <div class="banner banner--success" role="status">
+          <ui-banner variant="success">
             <p>This resource conforms to the schema.</p>
-          </div>
+          </ui-banner>
         } @else {
-          <div class="banner banner--danger" role="alert">
+          <ui-banner>
             <p>This resource does not conform to the schema. See the issue list for details.</p>
             @if (canOverride()) {
               <p>
@@ -68,7 +68,7 @@
                 </button>
               </p>
             }
-          </div>
+          </ui-banner>
         }
       }
 

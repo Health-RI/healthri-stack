@@ -1,5 +1,5 @@
 @if (versions.error()) {
-  <fdp-error-banner message="Unable to load this schema's versions." />
+  <ui-banner>Unable to load this schema's versions.</ui-banner>
 } @else if (versions.isLoading()) {
   <p>Loading…</p>
 } @else if (versions.value(); as versionList) {
@@ -49,14 +49,14 @@
   <h2>Release a new version</h2>
 
   @if (existingDraft.error()) {
-    <fdp-error-banner message="Unable to load this schema's draft." />
+    <ui-banner>Unable to load this schema's draft.</ui-banner>
   } @else if (existingDraft.isLoading()) {
     <p>Loading…</p>
   } @else if (existingDraft.value()) {
     <p><a [routerLink]="['/schemas', schemaId(), 'draft']">Edit draft</a></p>
 
     @if (compatibility.error()) {
-      <fdp-error-banner message="Unable to check this draft's compatibility." />
+      <ui-banner>Unable to check this draft's compatibility.</ui-banner>
     } @else if (compatibility.isLoading()) {
       <p>Checking compatibility…</p>
     } @else if (compatibility.value(); as report) {
@@ -90,7 +90,7 @@
     }
 
     @if (releaseError(); as message) {
-      <fdp-error-banner [message]="message" />
+      <ui-banner>{{ message }}</ui-banner>
     }
 
     <label class="schema-versions__field">

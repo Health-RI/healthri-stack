@@ -1,5 +1,5 @@
 @if (schema.error()) {
-  <fdp-error-banner message="Unable to load this metadata schema." />
+  <ui-banner>Unable to load this metadata schema.</ui-banner>
 } @else if (schema.isLoading()) {
   <p>Loading…</p>
 } @else if (schema.value(); as data) {

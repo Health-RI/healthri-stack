@@ -1,10 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FilterRowsEditor, FilterRowsState, type RowPatch } from '@health-ri/search-builder-ui';
-import { Checkbox } from '@health-ri/ui';
+import { Banner, Checkbox } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error.model';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import type { SearchFilter } from '../catalog-search.model';
 import { CatalogSearchService } from '../catalog-search.service';
 import { SearchFieldsService } from '../search-fields.service';
@@ -21,7 +20,7 @@ interface Submission {
  */
 @Component({
   selector: 'fc-search-page',
-  imports: [Checkbox, ErrorBanner, FilterRowsEditor, SourceStatusList],
+  imports: [Checkbox, Banner, FilterRowsEditor, SourceStatusList],
   templateUrl: './search-page.html',
   styleUrl: './search-page.scss',
 })

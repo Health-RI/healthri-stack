@@ -1,9 +1,8 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Select } from '@health-ri/ui';
+import { Banner, Select } from '@health-ri/ui';
 import { of } from 'rxjs';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { GraphDiffView } from '../../shared/graph-diff-view/graph-diff-view';
 import { SchemaService } from '../schema.service';
 
@@ -20,7 +19,7 @@ interface VersionSelection {
  */
 @Component({
   selector: 'fdp-schema-version-compare',
-  imports: [RouterLink, ErrorBanner, GraphDiffView, Select],
+  imports: [RouterLink, Banner, GraphDiffView, Select],
   templateUrl: './schema-version-compare.html',
   styleUrl: './schema-version-compare.scss',
 })

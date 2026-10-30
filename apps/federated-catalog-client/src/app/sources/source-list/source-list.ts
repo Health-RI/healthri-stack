@@ -1,10 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Button } from '@health-ri/ui';
+import { Banner, Button } from '@health-ri/ui';
 import { apiErrorMessage } from '../../core/api-error.model';
 import { MeService } from '../../core/me.service';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { canManageSources } from '../source-admin-role';
 import { SourceHealthLabel, SourceKindLabel, type Source } from '../source.model';
 import { SourceService } from '../source.service';
@@ -16,7 +15,7 @@ type FormState = null | 'new' | Source;
 /** Admin page for the sources this catalog federates to. */
 @Component({
   selector: 'fc-source-list',
-  imports: [DatePipe, Button, ErrorBanner, SourceForm],
+  imports: [DatePipe, Button, Banner, SourceForm],
   templateUrl: './source-list.html',
   styleUrl: './source-list.scss',
 })
