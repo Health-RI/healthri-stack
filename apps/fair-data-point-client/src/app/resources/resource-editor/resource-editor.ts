@@ -19,9 +19,8 @@ import {
   valuesFromRdf,
   valuesToRdf,
 } from '@health-ri/shacl-form';
-import { Button, Select, TextField } from '@health-ri/ui';
+import { Banner, Button, Select, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { SchemaService } from '../../schemas/schema.service';
 import { shortTargetClassLabel } from '../../shared/target-class-pills/target-class-pills';
 import { PropertyField } from '../property-field/property-field';
@@ -34,7 +33,7 @@ import {
 
 @Component({
   selector: 'fdp-resource-editor',
-  imports: [RouterLink, ErrorBanner, PropertyField, Button, Select, TextField],
+  imports: [RouterLink, Banner, PropertyField, Button, Select, TextField],
   templateUrl: './resource-editor.html',
   styleUrl: './resource-editor.scss',
 })

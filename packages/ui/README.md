@@ -25,6 +25,20 @@ Two kinds of exports, matching two different needs:
   renders whatever `suggestions` it's given and emits `valueChange`; fetching suggestions
   (debouncing, deciding _when_ to ask) stays the consumer's job.
 
+- **Components with their own template**, all presentational (they render what they're given and
+  emit events; deciding what is valid, complete or allowed stays the consumer's job):
+  - `Banner` (`<ui-banner variant="danger|success">`): an inline message with the right ARIA
+    live role; takes projected content, so it can hold a list. Use it for a failed request instead
+    of any native dialog.
+  - `FormField` + `FormFieldControl`: a label, hint and error around one control, wired together
+    (`for`/`id`, `aria-describedby`, `aria-invalid`, `aria-required`). Put `uiFormFieldControl` on
+    the control, next to `uiTextField` or `uiSelect`.
+  - `RadioGroup`: a `<fieldset>` of native radios for a question with a few answers.
+  - `Stepper`: the progress indicator of a multi-step form; its words (`stateLabels`) are an
+    input.
+  - `FileUpload`: choose or drop one file, show the attached one with a progress bar. It never
+    reads or checks the file: limits and the upload belong to the consumer.
+
 ## Using it in an app
 
 Both apps already load `@health-ri/theme` globally (see that package's own README) — `Button`/

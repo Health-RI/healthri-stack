@@ -2,16 +2,15 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Button, Checkbox, Select, TextField } from '@health-ri/ui';
+import { Banner, Button, Checkbox, Select, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
 import type { DraftRequest } from '../schema-draft.model';
 import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-draft-editor',
-  imports: [RouterLink, ErrorBanner, ShaclDocumentField, Button, Checkbox, Select, TextField],
+  imports: [RouterLink, Banner, ShaclDocumentField, Button, Checkbox, Select, TextField],
   templateUrl: './schema-draft-editor.html',
   styleUrl: './schema-draft-editor.scss',
 })

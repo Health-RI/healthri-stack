@@ -64,9 +64,10 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
   lint errors.
 - Self-closing tags for childless elements in Angular templates: `<fdp-header />`, not
   `<fdp-header></fdp-header>`.
-- No `window.alert()`/`confirm()`/`prompt()` — use a toast, inline message, or error banner
-  component. `App` in both existing client apps has no such banner yet; add one (not an alert)
-  the first time a real error needs surfacing to the user.
+- No `window.alert()`/`confirm()`/`prompt()` — surface errors and confirmations with
+  `@health-ri/ui`'s `<ui-banner>` (`variant="danger"` is the default, `"success"` for a saved
+  state), never an alert and never a per-app copy of a banner component. Its content is
+  projected: `<ui-banner>Unable to load this resource.</ui-banner>`.
 - No magic strings or numbers: a literal that names a protocol/semantic value — an HTTP media
   type, a header name, a role string, a status code — belongs in a small named mapping/constant
   next to the concern it belongs to, not inlined at each call site. See
@@ -138,6 +139,15 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
 inject(ElementRef);`. More generally: always run `nx build`, not just `nx test`, before calling
   an Angular change done — this app's Jest transform is measurably more lenient about some type
   errors than the real AOT/esbuild compiler is.
+
+- A component that edits a value the parent holds emits a **patch** (`Partial<T>`, just what
+  changed), never the whole object rebuilt from its own input. The input only updates when the
+  parent re-renders, so two edits before that (browser autofill fills several fields in one tick)
+  would each be built from the same stale object and the earlier one lost. The parent applies each
+  patch to its latest state, a signal that is current the moment it is written. `data-request-client`'s
+  step components and `RequestEditor.edit` are the pattern; it was found by an e2e run, not by a
+  unit test, which is why `request-editor.spec.ts` now has a spec that edits three fields with no
+  change detection in between.
 
 Not lint-enforceable, so watch for it in review: once a UI element (button, checkbox, divider,
 etc.) is used in two places, extract it into its own small standalone component rather than

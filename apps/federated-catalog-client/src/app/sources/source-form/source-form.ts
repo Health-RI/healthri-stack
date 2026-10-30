@@ -9,9 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { Button, Checkbox, Select, TextField } from '@health-ri/ui';
+import { Banner, Button, Checkbox, Select, TextField } from '@health-ri/ui';
 import { apiErrorMessage } from '../../core/api-error.model';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { SOURCE_KINDS, SourceKindLabel, type Source, type SourceKind } from '../source.model';
 import { SourceFormService } from '../source-form.service';
 import { SourceService } from '../source.service';
@@ -19,7 +18,7 @@ import { SourceService } from '../source.service';
 /** Adds a source, or edits `source` when one is given. */
 @Component({
   selector: 'fc-source-form',
-  imports: [Button, Checkbox, Select, TextField, ErrorBanner],
+  imports: [Button, Checkbox, Select, TextField, Banner],
   templateUrl: './source-form.html',
   styleUrl: './source-form.scss',
 })

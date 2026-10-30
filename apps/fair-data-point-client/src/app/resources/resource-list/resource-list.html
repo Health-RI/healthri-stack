@@ -20,7 +20,7 @@
 </p>
 
 @if (resources.error()) {
-  <fdp-error-banner message="Unable to load resources." />
+  <ui-banner>Unable to load resources.</ui-banner>
 } @else if (resources.isLoading()) {
   <p>Loading…</p>
 } @else if (resources.value(); as list) {

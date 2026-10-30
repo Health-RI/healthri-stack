@@ -1,0 +1,5 @@
+// A custom element is `display: inline` by default; `.banner`'s padding and margin only behave as
+// a block's.
+:host {
+  display: block;
+}

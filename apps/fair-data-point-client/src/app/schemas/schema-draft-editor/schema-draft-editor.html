@@ -1,5 +1,5 @@
 @if (existingDraft.error()) {
-  <fdp-error-banner message="Unable to load this schema's draft." />
+  <ui-banner>Unable to load this schema's draft.</ui-banner>
 } @else if (existingDraft.isLoading()) {
   <p>Loading…</p>
 } @else {
@@ -10,11 +10,11 @@
   <p><a [routerLink]="['/schemas', schemaId(), 'versions']">View versions</a></p>
 
   @if (submitError(); as message) {
-    <fdp-error-banner [message]="message" />
+    <ui-banner>{{ message }}</ui-banner>
   }
 
   @if (existingSchemas.error()) {
-    <fdp-error-banner message="Unable to load existing schemas." />
+    <ui-banner>Unable to load existing schemas.</ui-banner>
   } @else if (existingSchemas.isLoading()) {
     <p>Loading…</p>
   } @else if (existingSchemas.value(); as availableSchemas) {

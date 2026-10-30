@@ -87,16 +87,20 @@ import resolution — so it gets a hand-authored `project.json` instead, the sam
 fits this artifact type, so hand-write it" precedent this repo already uses for Rust crates.
 
 Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
-`federated-catalog-client`/`federated-catalog-server`. The federated catalog's design decisions
+`federated-catalog-client`/`federated-catalog-server`, `data-request-client`/`data-request-server`
+(the national data request service; its server keeps no database of its own, Dataverse is the
+system of record, and its analysis, decisions and plan are in `docs/data-request-service.md`). The federated catalog's design decisions
 (live querying rather than harvesting, no metadata vocabulary, structured search, catalogs of
 catalogs) and its step-by-step plan are in `docs/federated-catalog.md`; build on them rather than
 re-deciding them.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
-library another crate depends on (`crates/`) — currently just `tools/seed-data`, which seeds
+library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
 `fair-data-point-server` with realistic development fixtures by driving its real HTTP API as an
 authenticated client (see that tool's `main.rs` module doc for the full design and
-`pnpm nx run seed-data:run` to use it). A `crates/`-vs-`apps/`-vs-`tools/` placement question
+`pnpm nx run seed-data:run` to use it), and `tools/dataverse-mock`, an in-memory stand-in for the
+slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
+what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors). A `crates/`-vs-`apps/`-vs-`tools/` placement question
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 
@@ -371,5 +375,6 @@ site gets unwieldy, the next step is a `Permission` layer between role names and
 checks — not a bigger `Principal`.
 
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
-`fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`. The federated catalog's e2e
+`fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
+`data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`. The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).

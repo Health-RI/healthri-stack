@@ -1,5 +1,5 @@
 @if (existingSchemas.error()) {
-  <fdp-error-banner message="Unable to load existing schemas." />
+  <ui-banner>Unable to load existing schemas.</ui-banner>
 } @else if (existingSchemas.isLoading()) {
   <p>Loading…</p>
 } @else if (existingSchemas.value(); as availableSchemas) {
@@ -8,7 +8,7 @@
   <h1>Create schema</h1>
 
   @if (submitError(); as message) {
-    <fdp-error-banner [message]="message" />
+    <ui-banner>{{ message }}</ui-banner>
   }
 
   <label class="schema-form__field">

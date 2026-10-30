@@ -2,14 +2,14 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { TargetClassPills } from '../../shared/target-class-pills/target-class-pills';
 import { SchemaService } from '../schema.service';
 import { SchemaShapeDiagram } from '../schema-shape-diagram/schema-shape-diagram';
+import { Banner } from '@health-ri/ui';
 
 @Component({
   selector: 'fdp-schema-version-detail',
-  imports: [RouterLink, DatePipe, ErrorBanner, TargetClassPills, SchemaShapeDiagram],
+  imports: [RouterLink, DatePipe, Banner, TargetClassPills, SchemaShapeDiagram],
   templateUrl: './schema-version-detail.html',
   styleUrl: './schema-version-detail.scss',
 })

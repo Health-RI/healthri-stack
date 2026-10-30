@@ -3,7 +3,7 @@
 <p><a uiButton routerLink="/schemas/create">Create schema</a></p>
 
 @if (schemas.error()) {
-  <fdp-error-banner message="Unable to load metadata schemas." />
+  <ui-banner>Unable to load metadata schemas.</ui-banner>
 } @else if (schemas.isLoading()) {
   <p>Loading…</p>
 } @else if (schemas.value(); as list) {

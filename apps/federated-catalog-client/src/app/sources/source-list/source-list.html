@@ -3,9 +3,9 @@
 @if (me.isLoading()) {
   <p>Loading…</p>
 } @else if (me.error()) {
-  <fc-error-banner message="Unable to load your account." />
+  <ui-banner>Unable to load your account.</ui-banner>
 } @else if (!canManage()) {
-  <p class="banner banner--danger" role="alert">Managing sources needs the admin role.</p>
+  <ui-banner>Managing sources needs the admin role.</ui-banner>
 } @else {
   <p>
     Every search is sent live to the active sources below. A source is either a FAIR Data Point or
@@ -26,7 +26,7 @@
   </p>
 
   @if (actionError(); as message) {
-    <fc-error-banner [message]="message" />
+    <ui-banner>{{ message }}</ui-banner>
   }
 
   @if (form(); as state) {
@@ -34,7 +34,7 @@
   }
 
   @if (sources.error()) {
-    <fc-error-banner message="Unable to load the sources." />
+    <ui-banner>Unable to load the sources.</ui-banner>
   } @else if (sources.isLoading() && !sources.hasValue()) {
     <p>Loading…</p>
   } @else if (sources.value(); as list) {

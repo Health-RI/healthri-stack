@@ -3,9 +3,8 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Button, TextField } from '@health-ri/ui';
+import { Banner, Button, TextField } from '@health-ri/ui';
 import { MeService } from '../../core/me.service';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { ResourceSchemaLink } from '../resource-schema-link/resource-schema-link';
 import { ResourceService } from '../resource.service';
 
@@ -17,7 +16,7 @@ const ROLE_ADMIN = 'admin';
 
 @Component({
   selector: 'fdp-resource-detail',
-  imports: [RouterLink, DatePipe, ErrorBanner, ResourceSchemaLink, Button, TextField],
+  imports: [RouterLink, DatePipe, Banner, ResourceSchemaLink, Button, TextField],
   templateUrl: './resource-detail.html',
 })
 export class ResourceDetail {

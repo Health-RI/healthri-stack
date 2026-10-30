@@ -1,0 +1,55 @@
+.ui-file-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+// The visible control is the label: the real <input type="file"> inside it is visually hidden, so
+// the ring that shows keyboard focus is drawn on the label (see the theme's `.visually-hidden`).
+.ui-file-upload__drop {
+  display: block;
+  padding: 1rem;
+  color: var(--color-text);
+  text-align: center;
+  cursor: pointer;
+  background-color: var(--color-surface-muted);
+  border: 2px dashed var(--color-border-control);
+  border-radius: var(--radius-md);
+
+  &:has(:focus-visible) {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+.ui-file-upload__drop--active {
+  border-color: var(--color-link);
+}
+
+.ui-file-upload__drop--disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.ui-file-upload__file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--color-surface-muted);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+}
+
+// A long file name wraps or truncates instead of pushing the button out of the box.
+.ui-file-upload__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-file-upload__progress {
+  width: 100%;
+  accent-color: var(--color-accent);
+}

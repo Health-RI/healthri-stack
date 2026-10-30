@@ -1,0 +1,38 @@
+<div class="form-stack">
+  <dr-text-question
+    [multiline]="true"
+    [label]="questions.outcome_measures"
+    [required]="true"
+    [value]="value().outcome_measures"
+    [error]="errors()['outcome_measures'] ?? null"
+    (valueChange)="change({ outcome_measures: $event })"
+  />
+  <div>
+    <label class="field-choice">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [checked]="value().terms_accepted === true"
+        (change)="onTerms($event)"
+      />
+      {{ questions.terms_accepted }}
+    </label>
+    @if (errors()['terms_accepted']; as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+  </div>
+  <div>
+    <label class="field-choice">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [checked]="value().information_correct === true"
+        (change)="onInformationCorrect($event)"
+      />
+      {{ questions.information_correct }}
+    </label>
+    @if (errors()['information_correct']; as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+  </div>
+</div>

@@ -1,5 +1,5 @@
 @if (summary.error()) {
-  <fdp-error-banner message="Unable to load this schema version." />
+  <ui-banner>Unable to load this schema version.</ui-banner>
 } @else if (summary.isLoading()) {
   <p>Loading…</p>
 } @else if (summary.value(); as data) {

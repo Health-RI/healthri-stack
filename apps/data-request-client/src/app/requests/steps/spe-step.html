@@ -1,0 +1,24 @@
+<div class="form-stack">
+  <dr-yes-no-field
+    [legend]="questions.use_health_ri_spe"
+    [required]="true"
+    [value]="value().use_health_ri_spe"
+    [error]="errors()['use_health_ri_spe'] ?? null"
+    (valueChange)="change({ use_health_ri_spe: $event })"
+  />
+  @if (value().use_health_ri_spe === false) {
+    <dr-text-question
+      [label]="questions.alternative_spe"
+      [required]="true"
+      [value]="value().alternative_spe"
+      [error]="errors()['alternative_spe'] ?? null"
+      (valueChange)="change({ alternative_spe: $event })"
+    />
+  }
+  <dr-yes-no-field
+    [legend]="questions.is_workspace_requester"
+    [value]="value().is_workspace_requester"
+    [error]="errors()['is_workspace_requester'] ?? null"
+    (valueChange)="change({ is_workspace_requester: $event })"
+  />
+</div>

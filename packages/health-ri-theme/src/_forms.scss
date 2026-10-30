@@ -64,3 +64,60 @@
     background-image: none;
   }
 }
+
+// A radio's native rendering follows the page's `color-scheme` like a checkbox's does; this only
+// swaps the default tint for this theme's accent color (see `.field-checkbox`).
+.field-radio {
+  accent-color: var(--color-accent);
+}
+
+// The label wrapping one radio or checkbox plus its text, so the whole row is the click target.
+.field-choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+// The pieces shared by every control that has a visible label, hint and error message around it
+// (`@health-ri/ui`'s `FormField`, `RadioGroup` and `FileUpload`): the label (or `<legend>`), the
+// helper text under it, and the validation message. Defined once here so those three can't drift
+// apart. The error uses the danger *text* token, not its border color: that's the one measured
+// for 4.5:1 on a page surface in both palettes.
+.field-label {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+}
+
+.field-error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-danger-text);
+}
+
+// A `<fieldset>` with the browser's own frame and padding removed, for a group of related
+// controls (radios) that is laid out like any other field instead of boxed.
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// A form laid out as one column of questions with even spacing between them; a page or step that
+// is just a list of fields needs nothing more than this class.
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
