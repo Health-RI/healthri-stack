@@ -83,13 +83,15 @@ async fn load_for_edit(
     Ok(case)
 }
 
+/// The request as its requester now sees it: only a requester gets this far, so it is theirs.
 async fn reread(state: &AppState, id: Uuid) -> Result<Request, AppError> {
     Ok(state
         .store
         .get(id)
         .await?
         .ok_or(AppError::NotFound)?
-        .request)
+        .request
+        .for_caller(true))
 }
 
 async fn save_section(
@@ -128,7 +130,7 @@ pub async fn create(
     }
     let owner = contact(&state, &principal).await?;
     let case = state.store.create(owner, &body.dataset).await?;
-    Ok((StatusCode::CREATED, Json(case.request)))
+    Ok((StatusCode::CREATED, Json(case.request.for_caller(true))))
 }
 
 #[utoipa::path(
@@ -180,7 +182,8 @@ pub async fn get_one(
     principal: Principal,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Request>, AppError> {
-    Ok(Json(load(&state, &principal, id).await?.0.request))
+    let (case, relation) = load(&state, &principal, id).await?;
+    Ok(Json(case.request.for_caller(relation.may_edit())))
 }
 
 #[utoipa::path(

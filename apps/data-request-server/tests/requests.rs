@@ -230,6 +230,7 @@ async fn a_draft_is_created_filled_in_section_by_section_and_read_back() {
     let (status, request) = h.get(&format!("/requests/{id}"), "alice").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(request["status"], "draft");
+    assert_eq!(request["can_edit"], true);
     assert_eq!(request["dataset"]["identifier"], DATASET);
     assert!(
         request["ticket_number"]
@@ -519,4 +520,37 @@ async fn when_dataverse_is_unreachable_the_answer_is_a_bad_gateway_without_detai
     assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
     let body = response.text().await.unwrap();
     assert!(!body.contains("127.0.0.1"), "leaked: {body}");
+}
+
+#[tokio::test]
+async fn a_request_says_what_is_still_missing_and_whether_the_caller_may_edit() {
+    let h = start().await;
+    let id = h.draft("alice").await;
+    h.assign(&id, "provider").await;
+
+    let (_, request) = h.get(&format!("/requests/{id}"), "alice").await;
+    let missing = |request: &Value| -> Vec<String> {
+        request["missing"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["field"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert!(missing(&request).contains(&"project.title".to_owned()));
+
+    h.fill(&id, "alice").await;
+    let (_, request) = h.get(&format!("/requests/{id}"), "alice").await;
+    assert!(missing(&request).is_empty(), "{:?}", missing(&request));
+    assert_eq!(request["can_edit"], true);
+
+    // A provider reads it, and is told it is not theirs to change.
+    let (_, as_provider) = h.get(&format!("/requests/{id}"), "provider").await;
+    assert_eq!(as_provider["can_edit"], false);
+
+    // And once submitted it is no longer editable by anyone.
+    let (_, submitted) = h
+        .post(&format!("/requests/{id}/submit"), "alice", None)
+        .await;
+    assert_eq!(submitted["can_edit"], false);
 }

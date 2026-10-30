@@ -949,11 +949,17 @@
           "project",
           "approvals",
           "spe",
-          "confirmation"
+          "confirmation",
+          "missing",
+          "can_edit"
         ],
         "properties": {
           "approvals": {
             "$ref": "#/components/schemas/ApprovalsSection"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "Whether the caller may change it: its requester, while it is still a draft. Set by the\nhandler from who is asking; the store always leaves it `false`."
           },
           "confirmation": {
             "$ref": "#/components/schemas/ConfirmationSection"
@@ -978,6 +984,13 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "description": "Everything still missing for it to be submitted, derived from the content above. Lets a\nclient show which sections are done without repeating the server's rules."
           },
           "project": {
             "$ref": "#/components/schemas/ProjectSection"

@@ -47,6 +47,12 @@ pub struct Request {
     pub approvals: ApprovalsSection,
     pub spe: SpeSection,
     pub confirmation: ConfirmationSection,
+    /// Everything still missing for it to be submitted, derived from the content above. Lets a
+    /// client show which sections are done without repeating the server's rules.
+    pub missing: Vec<FieldError>,
+    /// Whether the caller may change it: its requester, while it is still a draft. Set by the
+    /// handler from who is asking; the store always leaves it `false`.
+    pub can_edit: bool,
 }
 
 /// One line of a list of requests.
@@ -76,6 +82,13 @@ impl Request {
                 .and_then(|dataset| dataset.title.clone()),
             created_on: self.created_on.clone(),
         }
+    }
+
+    /// This request as `can_edit` says the caller may treat it.
+    #[must_use]
+    pub fn for_caller(mut self, can_edit: bool) -> Self {
+        self.can_edit = can_edit && self.status == RequestStatus::Draft;
+        self
     }
 
     /// Everything still missing for the request to be submitted, section by section.

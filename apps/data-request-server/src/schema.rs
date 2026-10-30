@@ -351,61 +351,66 @@ pub fn read_case(record: &Value) -> Result<Case, ReadError> {
         RequestStatus::Draft
     };
 
+    let mut request = Request {
+        id,
+        ticket_number: read_text(record, TICKET_NUMBER),
+        status,
+        stage: read_text(record, STAGE),
+        created_on: read_text(record, CREATED_ON),
+        dataset,
+        requestor: RequestorSection {
+            requester_kind: read_choice(record, REQUESTER_KIND, requester_kind_from),
+            requester_kind_other: read_text(record, REQUESTER_KIND_OTHER),
+            first_name: read_text(record, FIRST_NAME),
+            last_name: read_text(record, LAST_NAME),
+            email: read_text(record, EMAIL),
+            phone: read_text(record, PHONE),
+            responsible_person: read_text(record, RESPONSIBLE_PERSON),
+        },
+        project: ProjectSection {
+            title: read_text(record, TITLE),
+            purpose: read_choice(record, PURPOSE, purpose_from),
+            purpose_of_project: read_text(record, PURPOSE_OF_PROJECT),
+            dataset_description: read_text(record, DATASET_DESCRIPTION),
+            required_variables: read_text(record, REQUIRED_VARIABLES),
+            data_kind: read_choice(record, DATA_KIND, data_kind_from),
+            linked_to_other_sources: read_flag(record, LINKED),
+            linking_method: read_text(record, LINKING_METHOD),
+        },
+        approvals: ApprovalsSection {
+            institute_approval: read_flag(record, INSTITUTE_APPROVAL),
+            ethics_approval: read_flag(record, ETHICS_APPROVAL),
+            non_wmo_declaration: read_flag(record, NON_WMO),
+            has_research_proposal: read_flag(record, RESEARCH_PROPOSAL),
+            cohort_size: read_text(record, COHORT_SIZE),
+            data_subjects: read_text(record, DATA_SUBJECTS),
+            time_periods: read_text(record, TIME_PERIODS),
+            has_dmp: read_flag(record, HAS_DMP),
+            project_name: read_text(record, PROJECT_NAME),
+            summary: read_text(record, SUMMARY),
+            design_methods: read_text(record, DESIGN_METHODS),
+            project_start: read_date(record, PROJECT_START),
+            project_end: read_date(record, PROJECT_END),
+        },
+        spe: SpeSection {
+            use_health_ri_spe: read_flag(record, USE_HEALTH_RI_SPE),
+            alternative_spe: read_text(record, ALTERNATIVE_SPE),
+            is_workspace_requester: read_flag(record, WORKSPACE_REQUESTER),
+        },
+        confirmation: ConfirmationSection {
+            outcome_measures: read_text(record, OUTCOME_MEASURES),
+            terms_accepted: read_flag(record, TERMS_ACCEPTED),
+            information_correct: read_flag(record, INFORMATION_CORRECT),
+        },
+        missing: Vec::new(),
+        can_edit: false,
+    };
+    request.missing = request.check_complete();
+
     Ok(Case {
         owner: read_uuid(record, OWNER).map(ContactId),
         reviewer: read_uuid(record, REVIEWER).map(ContactId),
-        request: Request {
-            id,
-            ticket_number: read_text(record, TICKET_NUMBER),
-            status,
-            stage: read_text(record, STAGE),
-            created_on: read_text(record, CREATED_ON),
-            dataset,
-            requestor: RequestorSection {
-                requester_kind: read_choice(record, REQUESTER_KIND, requester_kind_from),
-                requester_kind_other: read_text(record, REQUESTER_KIND_OTHER),
-                first_name: read_text(record, FIRST_NAME),
-                last_name: read_text(record, LAST_NAME),
-                email: read_text(record, EMAIL),
-                phone: read_text(record, PHONE),
-                responsible_person: read_text(record, RESPONSIBLE_PERSON),
-            },
-            project: ProjectSection {
-                title: read_text(record, TITLE),
-                purpose: read_choice(record, PURPOSE, purpose_from),
-                purpose_of_project: read_text(record, PURPOSE_OF_PROJECT),
-                dataset_description: read_text(record, DATASET_DESCRIPTION),
-                required_variables: read_text(record, REQUIRED_VARIABLES),
-                data_kind: read_choice(record, DATA_KIND, data_kind_from),
-                linked_to_other_sources: read_flag(record, LINKED),
-                linking_method: read_text(record, LINKING_METHOD),
-            },
-            approvals: ApprovalsSection {
-                institute_approval: read_flag(record, INSTITUTE_APPROVAL),
-                ethics_approval: read_flag(record, ETHICS_APPROVAL),
-                non_wmo_declaration: read_flag(record, NON_WMO),
-                has_research_proposal: read_flag(record, RESEARCH_PROPOSAL),
-                cohort_size: read_text(record, COHORT_SIZE),
-                data_subjects: read_text(record, DATA_SUBJECTS),
-                time_periods: read_text(record, TIME_PERIODS),
-                has_dmp: read_flag(record, HAS_DMP),
-                project_name: read_text(record, PROJECT_NAME),
-                summary: read_text(record, SUMMARY),
-                design_methods: read_text(record, DESIGN_METHODS),
-                project_start: read_date(record, PROJECT_START),
-                project_end: read_date(record, PROJECT_END),
-            },
-            spe: SpeSection {
-                use_health_ri_spe: read_flag(record, USE_HEALTH_RI_SPE),
-                alternative_spe: read_text(record, ALTERNATIVE_SPE),
-                is_workspace_requester: read_flag(record, WORKSPACE_REQUESTER),
-            },
-            confirmation: ConfirmationSection {
-                outcome_measures: read_text(record, OUTCOME_MEASURES),
-                terms_accepted: read_flag(record, TERMS_ACCEPTED),
-                information_correct: read_flag(record, INFORMATION_CORRECT),
-            },
-        },
+        request,
     })
 }
 
