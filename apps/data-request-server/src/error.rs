@@ -24,6 +24,8 @@ const MSG_NOT_FOUND: &str = "request not found";
 const MSG_FORBIDDEN: &str = "this request is read-only for you";
 const MSG_LOCKED: &str = "this request has been submitted and can no longer be changed";
 const MSG_INVALID: &str = "the request has problems";
+const MSG_DATASET_NOT_FOUND: &str = "dataset not found in the catalog";
+const MSG_CATALOG: &str = "the dataset catalog is unavailable";
 const MSG_STORE: &str = "the request store is unavailable";
 
 #[derive(Debug, thiserror::Error)]
@@ -39,6 +41,12 @@ pub enum AppError {
     Submitted,
     #[error("request has problems")]
     Invalid(Vec<FieldError>),
+    /// A dataset identifier that no catalog that answered knows.
+    #[error("dataset not found")]
+    DatasetNotFound,
+    /// No catalog answered, so a dataset can be neither confirmed nor refused.
+    #[error("catalog unavailable")]
+    CatalogUnavailable(#[from] crate::catalog::CatalogError),
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -50,6 +58,8 @@ impl IntoResponse for AppError {
             Self::Forbidden => (StatusCode::FORBIDDEN, MSG_FORBIDDEN),
             Self::Submitted => (StatusCode::CONFLICT, MSG_LOCKED),
             Self::Invalid(_) => (StatusCode::UNPROCESSABLE_ENTITY, MSG_INVALID),
+            Self::DatasetNotFound => (StatusCode::NOT_FOUND, MSG_DATASET_NOT_FOUND),
+            Self::CatalogUnavailable(_) => (StatusCode::BAD_GATEWAY, MSG_CATALOG),
             // Whatever Dataverse said stays in the log (and only its code, see `dataverse`),
             // never in the response.
             Self::Store(_) => (StatusCode::BAD_GATEWAY, MSG_STORE),

@@ -15,7 +15,6 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::AppState;
 use crate::access::{self, Relation};
 use crate::error::{ApiErrorBody, AppError, ValidationErrorBody};
 use crate::request::{
@@ -24,30 +23,17 @@ use crate::request::{
 use crate::sections::{
     ApprovalsSection, ConfirmationSection, ProjectSection, RequestorSection, SpeSection,
 };
-use crate::validation::{FieldError, Problems, SHORT_TEXT_MAX_CHARS};
+use crate::validation::FieldError;
+use crate::{AppState, datasets};
 
 /// `POST /api/requests`'s body.
 ///
-/// The dataset's identifier and title come from the caller for now. Step 5 of the plan replaces
-/// that with the server resolving the identifier in the catalog and taking the title from there.
+/// Only the dataset's identifier: the server asks the catalog about it, refuses one the catalog
+/// doesn't know, and keeps the title the catalog gave rather than one the caller could make up.
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CreateRequest {
-    pub dataset: DatasetRef,
-}
-
-impl CreateRequest {
-    fn check(&self) -> Vec<FieldError> {
-        let mut problems = Problems::new("dataset");
-        problems.required_text("identifier", Some(&self.dataset.identifier));
-        problems.max_chars(
-            "identifier",
-            Some(&self.dataset.identifier),
-            SHORT_TEXT_MAX_CHARS,
-        );
-        problems.max_chars("title", self.dataset.title.as_deref(), SHORT_TEXT_MAX_CHARS);
-        problems.into_vec()
-    }
+    pub dataset_identifier: String,
 }
 
 async fn contact(state: &AppState, principal: &Principal) -> Result<ContactId, AppError> {
@@ -116,7 +102,9 @@ async fn save_section(
     request_body = CreateRequest,
     responses(
         (status = axum::http::StatusCode::CREATED, body = Request),
+        (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ValidationErrorBody),
+        (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
     )
 )]
 pub async fn create(
@@ -124,12 +112,14 @@ pub async fn create(
     principal: Principal,
     Json(body): Json<CreateRequest>,
 ) -> Result<(StatusCode, Json<Request>), AppError> {
-    let problems = body.check();
-    if !problems.is_empty() {
-        return Err(AppError::Invalid(problems));
-    }
+    let iri = datasets::parse_iri(&body.dataset_identifier, "dataset_identifier")?;
+    let summary = datasets::lookup(&state, &iri).await?;
+    let dataset = DatasetRef {
+        identifier: summary.identifier,
+        title: summary.title,
+    };
     let owner = contact(&state, &principal).await?;
-    let case = state.store.create(owner, &body.dataset).await?;
+    let case = state.store.create(owner, &dataset).await?;
     Ok((StatusCode::CREATED, Json(case.request.for_caller(true))))
 }
 

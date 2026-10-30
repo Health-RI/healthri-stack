@@ -2,6 +2,7 @@ use std::{env, net::SocketAddr, sync::Arc, time::Duration};
 
 use anyhow::Context;
 use axum::middleware;
+use data_request_server::catalog::FdpSparqlCatalog;
 use data_request_server::store::{DataverseCaseStore, DataverseClient, DataverseContactDirectory};
 use data_request_server::{AppState, health_router, protected_router};
 use dataverse::{ClientCredentials, ClientCredentialsConfig};
@@ -47,6 +48,34 @@ async fn main() -> anyhow::Result<()> {
         tokens,
     ));
 
+    // Redirects are refused: an endpoint answering with one is not the endpoint that was configured.
+    let catalog_http = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(
+            required("DATASET_REQUEST_TIMEOUT_SECS")?
+                .parse()
+                .context("DATASET_REQUEST_TIMEOUT_SECS must be a valid u64")?,
+        ))
+        .build()
+        .context("failed to build the catalog HTTP client")?;
+    let catalog_endpoints = required("DATASET_SPARQL_ENDPOINTS")?
+        .split(',')
+        .map(|endpoint| {
+            Url::parse(endpoint.trim()).context("DATASET_SPARQL_ENDPOINTS must be valid URLs")
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    anyhow::ensure!(
+        !catalog_endpoints.is_empty(),
+        "DATASET_SPARQL_ENDPOINTS must name at least one endpoint"
+    );
+    let catalog = FdpSparqlCatalog::new(
+        catalog_http,
+        catalog_endpoints,
+        required("DATASET_MAX_RESPONSE_BYTES")?
+            .parse()
+            .context("DATASET_MAX_RESPONSE_BYTES must be a valid usize")?,
+    );
+
     let keycloak = KeycloakAuth::new(KeycloakConfig {
         issuer_url: required("KEYCLOAK_ISSUER_URL")?,
         audience: env::var("KEYCLOAK_AUDIENCE").ok(),
@@ -56,6 +85,7 @@ async fn main() -> anyhow::Result<()> {
     let state = AppState {
         store: Arc::new(DataverseCaseStore::new(Arc::clone(&dataverse))),
         contacts: Arc::new(DataverseContactDirectory::new(dataverse)),
+        datasets: Arc::new(catalog),
     };
 
     let api =

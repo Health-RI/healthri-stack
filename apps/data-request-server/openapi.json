@@ -29,6 +29,64 @@
         }
       }
     },
+    "/api/datasets/resolve": {
+      "get": {
+        "operationId": "resolve_dataset",
+        "parameters": [
+          {
+            "name": "iri",
+            "in": "path",
+            "description": "The dataset's IRI in the catalog.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me": {
       "get": {
         "operationId": "me",
@@ -88,12 +146,32 @@
               }
             }
           },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -767,13 +845,13 @@
       },
       "CreateRequest": {
         "type": "object",
-        "description": "`POST /api/requests`'s body.\n\nThe dataset's identifier and title come from the caller for now. Step 5 of the plan replaces\nthat with the server resolving the identifier in the catalog and taking the title from there.",
+        "description": "`POST /api/requests`'s body.\n\nOnly the dataset's identifier: the server asks the catalog about it, refuses one the catalog\ndoesn't know, and keeps the title the catalog gave rather than one the caller could make up.",
         "required": [
-          "dataset"
+          "dataset_identifier"
         ],
         "properties": {
-          "dataset": {
-            "$ref": "#/components/schemas/DatasetRef"
+          "dataset_identifier": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -805,6 +883,25 @@
           }
         },
         "additionalProperties": false
+      },
+      "DatasetSummary": {
+        "type": "object",
+        "description": "What a catalog says about a dataset.",
+        "required": [
+          "identifier"
+        ],
+        "properties": {
+          "identifier": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The catalog's own name for it, when it has one in a place this server looks."
+          }
+        }
       },
       "FieldError": {
         "type": "object",

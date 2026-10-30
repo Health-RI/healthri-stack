@@ -5,6 +5,8 @@
 // A failed unwrap or panic is the failed assertion in a test.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod support;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,6 +15,7 @@ use auth_core::Principal;
 use axum::extract::Request;
 use axum::middleware::{self, Next};
 use axum::response::Response;
+use data_request_server::catalog::FdpSparqlCatalog;
 use data_request_server::request::ContactId;
 use data_request_server::store::{
     ContactDirectory, DataverseCaseStore, DataverseClient, DataverseContactDirectory,
@@ -29,6 +32,8 @@ const SUBJECT_HEADER: &str = "x-test-subject";
 const CLIENT_ID: &str = "test-client";
 const CLIENT_SECRET: &str = "test-secret";
 const DATASET: &str = "https://fdp.example/dataset/1";
+const DATASET_TITLE: &str = "Cohort";
+const CATALOG_LIMIT: usize = 16 * 1024;
 
 /// Stands in for the Keycloak middleware: whoever the header names is signed in.
 async fn fake_sign_in(mut request: Request, next: Next) -> Response {
@@ -83,10 +88,20 @@ fn dataverse_client(api: &str, token_url: &str) -> Arc<DataverseClient> {
     ))
 }
 
-async fn serve_api(dataverse: &Arc<DataverseClient>) -> String {
+fn catalog(endpoints: Vec<Url>) -> FdpSparqlCatalog {
+    let http = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(5))
+        .build()
+        .unwrap();
+    FdpSparqlCatalog::new(http, endpoints, CATALOG_LIMIT)
+}
+
+async fn serve_api(dataverse: &Arc<DataverseClient>, endpoints: Vec<Url>) -> String {
     let state = AppState {
         store: Arc::new(DataverseCaseStore::new(Arc::clone(dataverse))),
         contacts: Arc::new(DataverseContactDirectory::new(Arc::clone(dataverse))),
+        datasets: Arc::new(catalog(endpoints)),
     };
     let (router, _) = protected_router()
         .route_layer(middleware::from_fn(fake_sign_in))
@@ -106,8 +121,9 @@ async fn start() -> Harness {
         &format!("http://{mock_addr}/api/data/v9.2/"),
         &format!("http://{mock_addr}/tenant/oauth2/v2.0/token"),
     );
+    let fdp = support::StubFdp::start(&[(DATASET, Some(DATASET_TITLE))]).await;
     Harness {
-        base: serve_api(&dataverse).await,
+        base: serve_api(&dataverse, vec![fdp.endpoint()]).await,
         http: reqwest::Client::new(),
         contacts: DataverseContactDirectory::new(Arc::clone(&dataverse)),
         dataverse,
@@ -153,7 +169,7 @@ impl Harness {
             .post(
                 "/requests",
                 user,
-                Some(json!({ "dataset": { "identifier": DATASET, "title": "Cohort" } })),
+                Some(json!({ "dataset_identifier": DATASET })),
             )
             .await;
         assert_eq!(status, StatusCode::CREATED, "{body}");
@@ -232,6 +248,8 @@ async fn a_draft_is_created_filled_in_section_by_section_and_read_back() {
     assert_eq!(request["status"], "draft");
     assert_eq!(request["can_edit"], true);
     assert_eq!(request["dataset"]["identifier"], DATASET);
+    // The title is the catalog's, not something the caller supplied.
+    assert_eq!(request["dataset"]["title"], DATASET_TITLE);
     assert!(
         request["ticket_number"]
             .as_str()
@@ -444,17 +462,94 @@ async fn a_malformed_answer_is_refused_and_nothing_is_saved() {
 }
 
 #[tokio::test]
-async fn a_request_must_name_its_dataset() {
+async fn a_request_must_name_a_dataset_the_catalog_knows() {
     let h = start().await;
+
     let (status, body) = h
         .post(
             "/requests",
             "alice",
-            Some(json!({ "dataset": { "identifier": "  " } })),
+            Some(json!({ "dataset_identifier": "https://fdp.example/dataset/nope" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    assert!(body["error"].as_str().unwrap().contains("not found"));
+
+    let (status, body) = h
+        .post(
+            "/requests",
+            "alice",
+            Some(json!({ "dataset_identifier": "not an iri" })),
         )
         .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(body["problems"][0]["field"], "dataset.identifier");
+    assert_eq!(body["problems"][0]["field"], "dataset_identifier");
+
+    // Nothing was created by either.
+    let (_, list) = h.get("/requests", "alice").await;
+    assert!(list.as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_dataset_can_be_looked_up_before_a_request_is_started() {
+    let h = start().await;
+    let iri = urlencoding(DATASET);
+
+    let (status, found) = h
+        .get(&format!("/datasets/resolve?iri={iri}"), "alice")
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(found["identifier"], DATASET);
+    assert_eq!(found["title"], DATASET_TITLE);
+
+    let (status, _) = h
+        .get(
+            "/datasets/resolve?iri=https%3A%2F%2Ffdp.example%2Fdataset%2Fnope",
+            "alice",
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = h.get("/datasets/resolve?iri=nope", "alice").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn when_no_catalog_answers_a_request_cannot_be_started_and_says_why() {
+    let (mock, _state) = app(MockConfig {
+        client_id: CLIENT_ID.into(),
+        client_secret: CLIENT_SECRET.into(),
+    });
+    let mock_addr = serve(mock).await;
+    let dataverse = dataverse_client(
+        &format!("http://{mock_addr}/api/data/v9.2/"),
+        &format!("http://{mock_addr}/tenant/oauth2/v2.0/token"),
+    );
+    let base = serve_api(&dataverse, vec![support::unreachable_endpoint()]).await;
+
+    let response = reqwest::Client::new()
+        .post(format!("{base}/requests"))
+        .header(SUBJECT_HEADER, "alice")
+        .json(&json!({ "dataset_identifier": DATASET }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
+    assert!(
+        response
+            .text()
+            .await
+            .unwrap()
+            .contains("catalog is unavailable")
+    );
+}
+
+/// Percent-encodes a value for a query string, enough for the identifiers used here.
+fn urlencoding(text: &str) -> String {
+    Url::parse_with_params("http://x/", [("q", text)])
+        .unwrap()
+        .query()
+        .unwrap()[2..]
+        .to_owned()
 }
 
 #[tokio::test]
@@ -509,7 +604,7 @@ async fn when_dataverse_is_unreachable_the_answer_is_a_bad_gateway_without_detai
         &format!("http://127.0.0.1:{port}/api/data/v9.2/"),
         &format!("http://127.0.0.1:{port}/tenant/oauth2/v2.0/token"),
     );
-    let base = serve_api(&dataverse).await;
+    let base = serve_api(&dataverse, Vec::new()).await;
 
     let response = reqwest::Client::new()
         .get(format!("{base}/requests"))

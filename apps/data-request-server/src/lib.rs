@@ -8,6 +8,9 @@
 //! asking, validates what they send, and reads and writes requests there on their behalf.
 
 pub mod access;
+pub mod catalog;
+pub mod dataset;
+pub mod datasets;
 pub mod error;
 pub mod request;
 pub mod requests;
@@ -25,6 +28,7 @@ use utoipa::{OpenApi, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use catalog::DatasetCatalog;
 use error::{ApiErrorBody, ValidationErrorBody};
 use store::{CaseStore, ContactDirectory};
 
@@ -32,6 +36,7 @@ use store::{CaseStore, ContactDirectory};
 pub struct AppState {
     pub store: Arc<dyn CaseStore>,
     pub contacts: Arc<dyn ContactDirectory>,
+    pub datasets: Arc<dyn DatasetCatalog>,
 }
 
 /// `GET /api/me`'s response shape.
@@ -73,6 +78,7 @@ pub fn health_router() -> OpenApiRouter<AppState> {
 pub fn protected_router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(me))
+        .routes(routes!(datasets::resolve))
         .routes(routes!(requests::create, requests::list_mine))
         .routes(routes!(requests::list_assigned))
         .routes(routes!(requests::get_one))
