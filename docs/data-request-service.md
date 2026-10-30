@@ -412,16 +412,20 @@ Proposal:
 3. The Case stores the identifier plus a snapshot of the title the server read, so a later
    change in the catalogue doesn't rewrite what was requested.
 
-Decided: the identifier is an **FDP resource IRI**. (The live site uses a CKAN dataset id;
-this repo's catalogue is FDP-based.) The server resolves it through a `DatasetCatalog` trait, with
-an FDP implementation using the federated catalog's existing machinery. The trait keeps the request
-flow independent of the catalogue, and a CKAN implementation would be one more impl if the live
-catalogue ever needs to send links here before it moves. Links from the live CKAN catalogue won't
-resolve until then, so the cut-over order with the catalogue needs agreeing.
+Decided: the identifier is a **dataset IRI** as an FDP holds it, resolved through a
+`DatasetCatalog` trait. (The live site uses a CKAN dataset id; this repo's catalogue is
+FDP-based, and a CKAN implementation would be one more impl behind the same trait if the live
+catalogue ever has to send links here before it moves. Links from it won't resolve until then, so
+the cut-over order with the catalogue needs agreeing.)
 
-Which FDP serves an IRI is not obvious from the IRI alone. Either the link names the source as
-well, or the server asks every connected FDP (the federated catalog's job), which costs the slow
-FDP's timeout on each check.
+**An earlier version of this section assumed the IRI is a URL on the FDP that could be fetched,
+so its origin would say which FDP holds it. That is wrong.** An FDP's dataset IRIs are the
+publisher's own subject IRIs (the seed fixtures use `https://data.health-ri.example/datasets/...`),
+and an FDP's only public surface is its SPARQL endpoint. So the resolver asks the endpoints named
+in configuration (`DATASET_SPARQL_ENDPOINTS`), all of them, one query each, and the one listed
+first that knows the dataset supplies the title. Which FDP holds an IRI therefore needs no
+guessing, and the server never requests the identifier itself, which removes the SSRF risk
+instead of mitigating it.
 
 ## Plan
 
@@ -628,53 +632,78 @@ templates).
 - E2E: log in, open a link with a dataset, fill the four sections, reload to see the saved draft,
   submit, and see it in "my requests"; plus requester A cannot open requester B's request.
 
-### Step 5: dataset reference (`DatasetCatalog` trait)
+### Step 5: dataset reference (`DatasetCatalog` trait) (done)
 
-- The trait resolves an FDP IRI to a dataset summary (the title the server read). An FDP
-  implementation dereferences the IRI and reads the title; a test double covers the rest.
-- **To check first:** the plan assumes an FDP's resource IRIs are URLs on that FDP, so the
-  IRI's origin identifies the FDP. The repo has no setting that fixes the IRI base, so confirm
-  how `fair-data-point-server` forms its IRIs before relying on it.
-- **Security:** a server that fetches a user-supplied URL is an SSRF risk. The server only
-  resolves IRIs whose origin is in an allow-list taken from configuration (the connected FDPs),
-  refuses redirects off that list, bounds timeout and response size, and never returns what it
-  fetched beyond the title.
-- The Case stores the IRI and the title snapshot. `GET /api/datasets/resolve?iri=` lets the
-  client show the title before the form opens and reject an unknown IRI.
+As built: `POST /api/requests` takes only `dataset_identifier`; the server validates it
+(`DatasetIri`: an absolute `http`, `https` or `urn` IRI with nothing in it that could break out of
+a SPARQL `<...>` reference), asks the catalog, answers 404 for a dataset no answering endpoint
+knows, 502 when no endpoint answers (so an outage is never reported as "no such dataset"), and
+stores the title the catalog gave. `GET /api/datasets/resolve?iri=` lets the client show the title
+first. `FdpSparqlCatalog` sends one `SELECT ?title` per configured endpoint (existence and title
+in one query: `dct:title`, `rdfs:label` or `skos:prefLabel`, whichever is found), refuses
+redirects, and bounds each answer in time and size.
 
-### Step 6: uploads
+The title predicates are vocabulary knowledge this server holds so the federated catalog doesn't
+have to; a dataset with none of them is still found and shows by its identifier. The e2e specs use
+a small stand-in for an FDP's SPARQL endpoint (`e2e/support/fdp-stub.mjs`) rather than a real FDP.
+Unverified against a real FDP's endpoint: the response is read as SPARQL 1.1 JSON results, which
+the endpoint advertises, but no real FDP has been queried.
 
-- `PUT /api/requests/{id}/attachments/{kind}` streams the body straight to the matching
-  Dataverse file column (kinds: approvals, research proposal, DMP) without buffering it or
-  writing it to disk. An allow-list of media types and the maximum size are named constants,
-  enforced before the body is read (`Content-Length`) and again while streaming.
-- `GET` streams a file back for the requester and for assigned providers. File names are
-  never logged.
-- Client: the `FileUpload` primitive from step 1, with progress through `HttpClient`'s event
-  stream.
-- Virus scanning is a separate decision (see "Uploads"); it is a hook after the upload, not part
-  of this step.
+### Step 6: uploads (done)
 
-### Step 7: providers
+As built: `PUT`, `GET` and `DELETE /api/requests/{id}/attachments/{kind}` for `approvals`,
+`research_proposal` and `dmp`, each stored in the Dataverse file column that already exists for it
+(their values in the data export are file ids). An upload is refused before a byte is read unless
+it is the requester's own draft, the media type is on an allow-list of documents (PDF, Word,
+OpenDocument text, plain text), the name is usable (it is made safe: anything but letters, digits
+and ` .-_()` becomes `_`) and the declared size is within 25 MiB; the actual size is checked again
+while it streams, and it goes to Dataverse as it arrives without being buffered or touching this
+server's disk. A download is for the requester and the assigned provider, always as an
+attachment, with `nosniff` and no caching. File names are never logged.
 
-- A provider's list ("assigned to me") and a read-only view of a Case with its sections,
-  attachments and the portal-comment thread.
-- Adding a comment (the original's `adx_portalcomment`), both ways between provider and
-  requester.
-- E2E: a provider sees only their assigned Cases.
+In the client the approvals step offers an upload where the answers call for one, with progress
+and a remove button, and holds attachments apart from the request so attaching one cannot discard
+answers typed but not yet saved (a spec covers it). The read-only view downloads a file with the
+person's own token, since a plain link carries none.
 
-### Step 8: hardening and cleanup
+Still open: **virus scanning.** Staff open these files and the original had none. It would be a
+hook after the upload; whether to add it is undecided. The request lists a file's name only, not
+its size, as nothing reports one.
 
-- A page for a 404, an offline state and access denied, using `Banner`.
-- `cargo deny check`, `pnpm nx run-many -t build,test,lint,stylelint`, the visual regression
-  suite if the app is added to it, and a pass at both color schemes.
-- Add the app to `AGENTS.md`'s list of pairs and ports, and the repo-level docs; update the two
-  skills only if something new was learned.
+### Step 7: providers (done)
+
+As built: `GET /api/assigned-requests` (step 3) now has a screen, `/assigned`, which is the same
+table as a person's own requests. A provider opens an assigned request read-only (answers,
+documents, no stepper, no submit), and below it, as below a requester's submitted request, a
+**conversation**: `GET`/`POST /api/requests/{id}/comments`, readable and writable by its requester
+and its assigned provider at any stage and by no one else (404). A message needs some text and is
+signed with the name the author signed in with.
+
+**Unconfirmed:** the comments are stored as Dataverse portal comments (`adx_portalcomment`), whose
+columns are not in the export. They are the standard activity ones (text in `description`, author
+in `subject`, the case in a `regardingobjectid` lookup, a direction code) and are marked
+`UNCONFIRMED` in `schema.rs` with the other guesses. In particular, the lookup's binding name
+(`regardingobjectid_incident_adx_portalcomment`) is the one place where a wrong guess fails loudly.
+
+The e2e spec has the provider's whole journey; the one part with no screen here, staff assigning a
+request, is done against the mock.
+
+### Step 8: hardening and cleanup (done)
+
+As built: an address that matches nothing shows a not-found page (not behind the sign-in guard);
+the full build, test, lint and stylelint run passes for all 20 projects uncached, as do clippy and
+tests for the whole Rust workspace and `cargo deny check` in full; both colour schemes were looked
+at on the new screens; `AGENTS.md` lists the pair and its ports.
+
+Left out on purpose: an "access denied" page (nothing here is gated by a role: a request someone
+may not see is a 404, the same as a missing one), an offline page (the app is not a PWA), and the
+screenshot regression suite (it runs only inside the pinned Playwright image). The other two
+clients' e2e suites were not run: they need Postgres, and this machine's port 5432 was taken.
 
 ### Order and what blocks what
 
-Steps 1 and 2 are independent and can be done in parallel. Step 3 needs step 2's trait and
-mock, and step 4 needs steps 1 and 3. Steps 5 to 7 each need step 4. Nothing is blocked on the
+All eight steps are built. The original order was: steps 1 and 2 independent, step 3 needing step
+2's trait and mock, step 4 needing steps 1 and 3, and steps 5 to 7 each needing step 4. Nothing is blocked on the
 schema any more; the choice options' labels and a reconciliation against the real environment
 are what remain. The whole UI can be built against the mock.
 
@@ -706,3 +735,27 @@ Both of these give them, and neither involves record data:
 
 Note that this solution's publisher prefix is `gac`, while the columns are `gacheal_` and
 `cr060_`, so they come from other publishers or solutions.
+
+## Before this is connected to a real Dataverse
+
+Everything below has only ever run against `dataverse-mock` and is marked `UNCONFIRMED` (or called
+provisional) in `apps/data-request-server/src/schema.rs`. Each is a guess that fails, or worse
+writes the wrong thing, against a real environment until checked:
+
+1. **The choice enums** (`RequesterKind`, `Purpose`, `DataKind`): the integers are real, which
+   variant each means is read off the form's wording, and `Purpose` is the weakest guess. Needs the
+   option-set labels.
+2. **`gacheal_keycloaksubject`** on `contact`: a column that does not exist and has to be added.
+3. **`gac_requestsubmitted`** as the "handed in" flag: how staff use it is not known.
+4. **The portal comment columns** and the `regardingobjectid_incident_adx_portalcomment` binding
+   name (see step 7).
+5. **The organisation and country lookups**: not mapped at all, as writing a custom lookup needs
+   its navigation-property name.
+6. **Text length limits**: ours, not Dataverse's.
+7. **The write cases of `crates/dataverse`'s contract suite** (create, update, file column, lookup
+   binding): the real-environment run is read-only, so these are confirmed against the mock only.
+8. **A real FAIR Data Point's SPARQL endpoint**: the dataset lookup has only met a stand-in.
+
+Also undecided rather than unconfirmed: virus scanning of uploads, and whether staff, not only
+providers, should be able to write in the conversation from Dataverse's own app (they can; the
+direction code is written as "incoming" for every message sent from here).
