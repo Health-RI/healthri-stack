@@ -581,7 +581,34 @@ are our own, not Dataverse's.
 - **Logging:** the section DTOs never derive `Debug` output into a log; only ids and error kinds
   are logged, per the repo's privacy rule.
 
-### Step 4: the client shell and the request form (`apps/data-request-client`)
+### Step 4: the client shell and the request form (`apps/data-request-client`) (done)
+
+As built: port 4202, prefix `dr`, scaffolded with the Nx generator and wired like the other
+clients (Keycloak, `ConfigService`, generated `api-types.ts`, the theme, `ui-imports`). Routes, all
+behind `authGuard`: `/` (start page), `/requests` (mine), `/requests/new?dataset=<iri>&title=<t>`
+(says which dataset is meant and starts the request only when asked, so a reload can't start a
+second), and `/requests/:id`.
+
+`RequestEditor` shows a stepper over the five sections while the request is a draft the person may
+edit, and a read-only summary otherwise (`can_edit` from the server). Leaving a section saves it; a
+section the server refuses keeps the person there with the message beside the field; submitting
+lists what is missing and goes to the first section with a problem. The stepper's states come from
+what the server reports (`missing`, the `422` problems), so the client holds no completeness rules.
+`RequestFormService` holds the logic (step states, message mapping, unsaved-change detection,
+summary) and has direct specs; the five step components are presentational and the question wording
+is one typed catalogue (`questions.ts`) shared by the form and the summary. Two small shared
+components carry the repeated controls: `dr-text-question` and `dr-yes-no-field`.
+
+Tests: 69 Jest specs and 10 Playwright specs against the real stack (Keycloak, the server, the
+mock). They cover the whole journey, including a second person who cannot open the first's request.
+The e2e run caught a real bug the unit specs did not: each step emitted the whole section built
+from its input, so edits made before a re-render overwrote each other (browser autofill does
+exactly that). Steps now emit patches, and a spec reproduces it (it fails against the old code);
+the Angular skill records the rule.
+
+Not in this step: file uploads (step 6), the dataset resolved server-side (step 5), the provider's
+view (step 7), and Dutch text (English only for now: question wording is in `questions.ts` and the
+templates).
 
 - Scaffold per `angular-keycloak-app` (`nx g @nx/angular:app`, `ConfigService`, Keycloak wiring,
   `generate-types`, theme via `stylePreprocessorOptions`, `ui-imports`, the `dr` prefix in ESLint

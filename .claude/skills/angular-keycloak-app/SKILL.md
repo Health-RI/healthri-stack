@@ -140,6 +140,15 @@ inject(ElementRef);`. More generally: always run `nx build`, not just `nx test`,
   an Angular change done — this app's Jest transform is measurably more lenient about some type
   errors than the real AOT/esbuild compiler is.
 
+- A component that edits a value the parent holds emits a **patch** (`Partial<T>`, just what
+  changed), never the whole object rebuilt from its own input. The input only updates when the
+  parent re-renders, so two edits before that (browser autofill fills several fields in one tick)
+  would each be built from the same stale object and the earlier one lost. The parent applies each
+  patch to its latest state, a signal that is current the moment it is written. `data-request-client`'s
+  step components and `RequestEditor.edit` are the pattern; it was found by an e2e run, not by a
+  unit test, which is why `request-editor.spec.ts` now has a spec that edits three fields with no
+  change detection in between.
+
 Not lint-enforceable, so watch for it in review: once a UI element (button, checkbox, divider,
 etc.) is used in two places, extract it into its own small standalone component rather than
 copy-pasting the markup — don't wait for a third occurrence.

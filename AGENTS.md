@@ -87,7 +87,9 @@ import resolution — so it gets a hand-authored `project.json` instead, the sam
 fits this artifact type, so hand-write it" precedent this repo already uses for Rust crates.
 
 Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
-`federated-catalog-client`/`federated-catalog-server`. The federated catalog's design decisions
+`federated-catalog-client`/`federated-catalog-server`, `data-request-client`/`data-request-server`
+(the national data request service; its server keeps no database of its own, Dataverse is the
+system of record, and its analysis, decisions and plan are in `docs/data-request-service.md`). The federated catalog's design decisions
 (live querying rather than harvesting, no metadata vocabulary, structured search, catalogs of
 catalogs) and its step-by-step plan are in `docs/federated-catalog.md`; build on them rather than
 re-deciding them.
@@ -373,5 +375,6 @@ site gets unwieldy, the next step is a `Permission` layer between role names and
 checks — not a bigger `Principal`.
 
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
-`fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`. The federated catalog's e2e
+`fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
+`data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`. The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).
