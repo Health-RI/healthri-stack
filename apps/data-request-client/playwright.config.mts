@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { nxE2EPreset } from '@nx/playwright/preset';
 import { workspaceRoot } from '@nx/devkit';
+import { mockClientId, mockClientSecret } from './e2e/support/dataverse-mock';
 
 const baseURL = process.env['BASE_URL'] || 'http://localhost:4202';
 const userAuthFile = './e2e/.auth/user.json';
@@ -25,9 +26,6 @@ const userAuthFile = './e2e/.auth/user.json';
  * Requires `docker compose up -d` (Keycloak) running separately: see the
  * `e2e-playwright-testing` skill. Playwright itself starts everything else below.
  */
-const mockClientId = 'data-request-server';
-const mockClientSecret = 'mock-secret';
-
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './e2e' }),
   // One spec file at a time: they share the mock's data.

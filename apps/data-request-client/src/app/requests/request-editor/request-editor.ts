@@ -20,6 +20,7 @@ import { ConfirmationStep } from '../steps/confirmation-step';
 import { ProjectStep } from '../steps/project-step';
 import { RequestorStep } from '../steps/requestor-step';
 import { SpeStep } from '../steps/spe-step';
+import { Comments } from '../comments/comments';
 import { RequestSummary } from '../request-summary/request-summary';
 
 const LOAD_FAILED = 'Unable to load this request.';
@@ -47,6 +48,7 @@ const STEPPER_LABEL = 'Request progress';
     Button,
     Stepper,
     RequestSummary,
+    Comments,
     RequestorStep,
     ProjectStep,
     ApprovalsStep,

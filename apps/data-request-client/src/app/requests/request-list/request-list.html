@@ -1,4 +1,4 @@
-<h1>My requests</h1>
+<h1>{{ assigned() ? 'Assigned to me' : 'My requests' }}</h1>
 
 @if (list.error()) {
   <ui-banner>{{ errorMessage() }}</ui-banner>
@@ -6,10 +6,14 @@
   <p>Loading…</p>
 } @else if (list.value(); as requests) {
   @if (requests.length === 0) {
-    <p>
-      You have not made a request yet. Start one from a dataset in the national health data
-      catalogue.
-    </p>
+    @if (assigned()) {
+      <p>No request has been assigned to you yet.</p>
+    } @else {
+      <p>
+        You have not made a request yet. Start one from a dataset in the national health data
+        catalogue.
+      </p>
+    }
   } @else {
     <table class="data-table">
       <thead>

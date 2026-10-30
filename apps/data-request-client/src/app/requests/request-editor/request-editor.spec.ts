@@ -35,6 +35,13 @@ describe('RequestEditor', () => {
     fixture.componentRef.setInput('id', ID);
     fixture.detectChanges();
     http.expectOne(`${api}/${ID}`).flush(request);
+    await Promise.resolve();
+    fixture.detectChanges();
+    // A request that is read-only shows its conversation, which asks for its messages; answer
+    // that before waiting, since `whenStable()` would otherwise wait on it forever.
+    for (const comments of http.match(`${api}/${ID}/comments`)) {
+      comments.flush([]);
+    }
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -343,7 +350,14 @@ describe('RequestEditor', () => {
       button(fixture, 'Submit request').click();
       const post = http.expectOne(`${api}/${ID}/submit`);
       expect(post.request.method).toBe('POST');
-      await answer(fixture, post, aRequest({ status: 'submitted', can_edit: false }));
+      post.flush(aRequest({ status: 'submitted', can_edit: false }));
+      // Now read-only, so the conversation appears and asks for its messages. Not
+      // `whenStable()` before answering that: it would wait on the very request being awaited.
+      await Promise.resolve();
+      fixture.detectChanges();
+      http.expectOne(`${api}/${ID}/comments`).flush([]);
+      await fixture.whenStable();
+      fixture.detectChanges();
 
       expect(root(fixture).querySelector('dr-request-summary')).not.toBeNull();
       expect(root(fixture).querySelector('ui-stepper')).toBeNull();
@@ -379,6 +393,7 @@ describe('RequestEditor', () => {
     );
     expect(root(fixture).querySelector('dr-request-summary')).not.toBeNull();
     expect(root(fixture).querySelector('dr-attachment-list')?.textContent).toContain('plan.pdf');
+    expect(root(fixture).querySelector('dr-comments')).not.toBeNull();
     expect(root(fixture).querySelector('ui-stepper')).toBeNull();
     expect(text(fixture)).toContain('Pre-Screening');
   });

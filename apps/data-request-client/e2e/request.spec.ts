@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, type Browser } from '@playwright/test';
+import { test, expect, type Browser, type Page } from '@playwright/test';
 import { otherUserAuthFile } from './support/auth-files';
+import { assignProvider } from './support/dataverse-mock';
 import { answer, fillEverything, saveAndContinue, startRequest } from './support/form';
 
 // What the mock stands for in place of Dataverse is shared by every spec and never reset, so each
@@ -164,6 +165,7 @@ test('attaches a document, keeps it across a reload, and downloads it once submi
     page.getByRole('button', { name: 'Download' }).click(),
   ]);
   expect(download.suggestedFilename()).toBe('plan.pdf');
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- the path is where Playwright itself saved the download, not input.
   expect(await readFile(await download.path())).toEqual(PLAN);
 });
 
@@ -190,4 +192,54 @@ test('removes an attached document', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Remove' }).click();
   await expect(page.locator('.ui-file-upload__name')).toBeHidden();
+});
+
+test('a provider sees what is assigned to them, reads it without changing it, and talks with the requester', async ({
+  page,
+  browser,
+  request,
+}) => {
+  const title = unique('Assigned');
+  const unassigned = unique('Not assigned');
+  const id = await startRequest(page, DATASET);
+  await fillEverything(page, title);
+  await page.getByRole('button', { name: 'Submit request' }).click();
+  await expect(page.getByText('Your request has been submitted')).toBeVisible();
+  // A second request of theirs that is never assigned to the provider.
+  await startRequest(page, DATASET);
+  await page.getByRole('button', { name: /Project and dataset/ }).click();
+  await page.getByLabel('Request title').fill(unassigned);
+  await saveAndContinue(page);
+  await expect(page.getByRole('heading', { level: 2, name: 'Approvals and plans' })).toBeVisible();
+
+  await asOtherUser(browser, async (provider) => {
+    // The provider's contact exists once the server has seen them; then staff assign the request.
+    await provider.goto('/assigned');
+    await expect(provider.getByText('No request has been assigned to you yet')).toBeVisible();
+    await assignProvider(request, id, 'otheruser');
+
+    await provider.goto('/assigned');
+    const row = provider.getByRole('row', { name: title });
+    await expect(row).toBeVisible();
+    await expect(provider.getByText(unassigned)).toBeHidden();
+
+    // Read-only: the answers, no stepper, no way to submit.
+    await row.getByRole('link').click();
+    await expect(provider.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(provider.getByText('Readmission within 30 days.')).toBeVisible();
+    await expect(provider.getByRole('button', { name: 'Submit request' })).toBeHidden();
+    await expect(provider.getByRole('navigation', { name: 'Request progress' })).toBeHidden();
+
+    await provider.getByLabel('Write a message').fill('Please also send the protocol.');
+    await provider.getByRole('button', { name: 'Send' }).click();
+    await expect(provider.getByText('Please also send the protocol.')).toBeVisible();
+  });
+
+  // The requester sees it, signed with the provider's name, and answers.
+  await page.goto(`/requests/${id}`);
+  await expect(page.getByText('Please also send the protocol.')).toBeVisible();
+  await expect(page.locator('.comments__meta').first()).toContainText('otheruser');
+  await page.getByLabel('Write a message').fill('Sent by email.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Sent by email.')).toBeVisible();
 });

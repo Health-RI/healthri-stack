@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_comments"];
+        put?: never;
+        post: operations["add_comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requests/{id}/confirmation": {
         parameters: {
             query?: never;
@@ -272,6 +288,16 @@ export interface components {
          * @enum {string}
          */
         AttachmentKind: "approvals" | "research_proposal" | "dmp";
+        /** @description One message on a request. */
+        Comment: {
+            /** @description Who wrote it, by the name they signed in with. */
+            author?: string | null;
+            /** @description When Dataverse stored it, as an RFC 3339 timestamp. */
+            created_on?: string | null;
+            /** Format: uuid */
+            id: string;
+            text: string;
+        };
         /** @description Step 4: scientific quality, terms, and confirmation. */
         ConfirmationSection: {
             /** @default null */
@@ -326,6 +352,10 @@ export interface components {
             email?: string | null;
             preferred_username?: string | null;
             sub: string;
+        };
+        /** @description `POST /api/requests/{id}/comments`'s body. */
+        NewComment: {
+            text: string;
         };
         /** @description Step 2: what the project is and which data it needs. */
         ProjectSection: {
@@ -863,6 +893,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    list_comments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    add_comment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewComment"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorBody"];
                 };
             };
         };

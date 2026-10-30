@@ -99,6 +99,7 @@
     </p>
   } @else {
     <dr-request-summary [request]="current_request" />
+    <dr-comments [requestId]="current_request.id" />
   }
 
   <p><a routerLink="/requests">Back to my requests</a></p>

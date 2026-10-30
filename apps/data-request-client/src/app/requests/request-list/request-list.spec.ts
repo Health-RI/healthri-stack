@@ -40,11 +40,13 @@ describe('RequestList', () => {
     http.verify();
   });
 
-  async function open(answer: () => { body: unknown; status?: number }) {
+  async function open(answer: () => { body: unknown; status?: number }, assigned = false) {
     const fixture = TestBed.createComponent(RequestList);
+    fixture.componentRef.setInput('assigned', assigned);
     fixture.detectChanges();
     const { body, status = 200 } = answer();
-    http.expectOne(api).flush(body, { status, statusText: String(status) });
+    const endpoint = assigned ? `${api.replace('/requests', '')}/assigned-requests` : api;
+    http.expectOne(endpoint).flush(body, { status, statusText: String(status) });
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -75,5 +77,24 @@ describe('RequestList', () => {
       status: 502,
     }));
     expect(root.querySelector('ui-banner')?.textContent).toContain('request store is unavailable');
+  });
+
+  describe('as the list of requests assigned to the person', () => {
+    it('asks for those, and says so in its heading', async () => {
+      const root = await open(() => ({ body: [submitted] }), true);
+      expect(root.querySelector('h1')?.textContent).toBe('Assigned to me');
+      expect(root.querySelectorAll('tbody tr').length).toBe(1);
+    });
+
+    it('explains an empty list in its own words', async () => {
+      const root = await open(() => ({ body: [] }), true);
+      expect(root.textContent).toContain('No request has been assigned to you yet');
+      expect(root.textContent).not.toContain('Start one from a dataset');
+    });
+
+    it('says so when it cannot be loaded', async () => {
+      const root = await open(() => ({ body: 'upstream failure', status: 502 }), true);
+      expect(root.querySelector('ui-banner')?.textContent).toContain('assigned to you');
+    });
   });
 });

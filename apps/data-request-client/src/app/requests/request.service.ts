@@ -32,6 +32,11 @@ export class RequestService {
     return this.http.get<RequestSummary[]>(this.url(''));
   }
 
+  /** The requests assigned to the signed-in person as provider. */
+  listAssigned(): Observable<RequestSummary[]> {
+    return this.http.get<RequestSummary[]>(`${this.config.apiBaseUrl}/api/assigned-requests`);
+  }
+
   get(id: string): Observable<Request> {
     return this.http.get<Request>(this.url(`/${id}`));
   }

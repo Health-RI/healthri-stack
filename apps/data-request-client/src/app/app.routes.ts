@@ -8,6 +8,12 @@ import { StartPage } from './start/start-page';
 export const appRoutes: Route[] = [
   { path: '', component: StartPage, canActivate: [authGuard] },
   { path: 'requests', component: RequestList, canActivate: [authGuard] },
+  {
+    path: 'assigned',
+    component: RequestList,
+    data: { assigned: true },
+    canActivate: [authGuard],
+  },
   // Before `requests/:id`, which would otherwise take "new" for an id.
   { path: 'requests/new', component: NewRequest, canActivate: [authGuard] },
   { path: 'requests/:id', component: RequestEditor, canActivate: [authGuard] },

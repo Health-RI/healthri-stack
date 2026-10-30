@@ -28,5 +28,6 @@ describe('App', () => {
     const header = (fixture.nativeElement as HTMLElement).querySelector('dr-header');
     expect(header?.textContent).toContain('Data requests');
     expect(header?.textContent).toContain('My requests');
+    expect(header?.textContent).toContain('Assigned to me');
   });
 });
