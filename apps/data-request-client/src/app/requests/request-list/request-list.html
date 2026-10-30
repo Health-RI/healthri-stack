@@ -1,0 +1,50 @@
+<h1>My requests</h1>
+
+@if (list.error()) {
+  <ui-banner>{{ errorMessage() }}</ui-banner>
+} @else if (list.isLoading() && !list.hasValue()) {
+  <p>Loading…</p>
+} @else if (list.value(); as requests) {
+  @if (requests.length === 0) {
+    <p>
+      You have not made a request yet. Start one from a dataset in the national health data
+      catalogue.
+    </p>
+  } @else {
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Title</th>
+          <th>Dataset</th>
+          <th>Status</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (request of requests; track request.id) {
+          <tr>
+            <td>
+              <a [routerLink]="['/requests', request.id]">{{
+                request.ticket_number ?? request.id
+              }}</a>
+            </td>
+            <td>{{ request.title ?? '—' }}</td>
+            <td>{{ request.dataset_title ?? '—' }}</td>
+            <td>
+              @if (request.status === 'submitted') {
+                <span class="badge">Submitted</span>
+                @if (request.stage) {
+                  {{ request.stage }}
+                }
+              } @else {
+                <span class="badge">Draft</span>
+              }
+            </td>
+            <td>{{ request.created_on | date: 'mediumDate' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

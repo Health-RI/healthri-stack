@@ -1,0 +1,121 @@
+{
+  "name": "data-request-client",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "dr",
+  "sourceRoot": "apps/data-request-client/src",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/data-request-client",
+        "browser": "apps/data-request-client/src/main.ts",
+        "tsConfig": "apps/data-request-client/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "stylePreprocessorOptions": {
+          "includePaths": ["packages/health-ri-theme/src"]
+        },
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/data-request-client/public"
+          }
+        ],
+        "styles": ["apps/data-request-client/src/styles.scss"]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true,
+          "fileReplacements": [
+            {
+              "replace": "apps/data-request-client/src/environments/environment.ts",
+              "with": "apps/data-request-client/src/environments/environment.development.ts"
+            }
+          ]
+        }
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 4202
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "data-request-client:build:production"
+        },
+        "development": {
+          "buildTarget": "data-request-client:build:development"
+        }
+      }
+    },
+    "lint": {
+      "dependsOn": ["ui-imports"]
+    },
+    "test": {
+      "options": {
+        "passWithNoTests": true
+      },
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverage": true
+        }
+      }
+    },
+    "serve-static": {
+      "continuous": true,
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "data-request-client:build",
+        "staticFilePath": "dist/apps/data-request-client/browser",
+        "spa": true
+      }
+    },
+    "generate-types": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["data-request-server:generate-openapi"],
+      "outputs": ["{projectRoot}/src/app/core/api-types.ts"],
+      "options": {
+        "command": "pnpm exec openapi-typescript apps/data-request-server/openapi.json -o apps/data-request-client/src/app/core/api-types.ts",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "stylelint": {},
+    "ui-imports": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/src/**/*.html",
+        "{projectRoot}/src/**/*.ts",
+        "{workspaceRoot}/packages/ui/src/**/*.ts",
+        "{workspaceRoot}/scripts/check-ui-imports.mjs"
+      ],
+      "options": {
+        "command": "node scripts/check-ui-imports.mjs apps/data-request-client/src/app"
+      }
+    }
+  }
+}

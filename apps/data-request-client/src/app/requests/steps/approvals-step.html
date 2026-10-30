@@ -1,0 +1,95 @@
+<div class="form-stack">
+  <dr-yes-no-field
+    [legend]="questions.institute_approval"
+    [required]="true"
+    hint="If yes, the case owner will contact you to share the documents securely."
+    [value]="value().institute_approval"
+    [error]="errors()['institute_approval'] ?? null"
+    (valueChange)="change({ institute_approval: $event })"
+  />
+  <dr-yes-no-field
+    [legend]="questions.ethics_approval"
+    [required]="true"
+    hint="If yes, the case owner will contact you to share the documents securely."
+    [value]="value().ethics_approval"
+    [error]="errors()['ethics_approval'] ?? null"
+    (valueChange)="change({ ethics_approval: $event })"
+  />
+  <dr-yes-no-field
+    [legend]="questions.non_wmo_declaration"
+    hint="If yes, the case owner will contact you to share the declaration securely."
+    [value]="value().non_wmo_declaration"
+    [error]="errors()['non_wmo_declaration'] ?? null"
+    (valueChange)="change({ non_wmo_declaration: $event })"
+  />
+  <dr-yes-no-field
+    [legend]="questions.has_research_proposal"
+    [required]="true"
+    [value]="value().has_research_proposal"
+    [error]="errors()['has_research_proposal'] ?? null"
+    (valueChange)="change({ has_research_proposal: $event })"
+  />
+  <dr-text-question
+    [label]="questions.cohort_size"
+    [value]="value().cohort_size"
+    [error]="errors()['cohort_size'] ?? null"
+    (valueChange)="change({ cohort_size: $event })"
+  />
+  <dr-text-question
+    [multiline]="true"
+    [label]="questions.data_subjects"
+    [value]="value().data_subjects"
+    [error]="errors()['data_subjects'] ?? null"
+    (valueChange)="change({ data_subjects: $event })"
+  />
+  <dr-text-question
+    [multiline]="true"
+    [label]="questions.time_periods"
+    [value]="value().time_periods"
+    [error]="errors()['time_periods'] ?? null"
+    (valueChange)="change({ time_periods: $event })"
+  />
+  <dr-yes-no-field
+    [legend]="questions.has_dmp"
+    [required]="true"
+    hint="Where the DMP covers an answer below, say where to find it in the DMP, for example a page number."
+    [value]="value().has_dmp"
+    [error]="errors()['has_dmp'] ?? null"
+    (valueChange)="change({ has_dmp: $event })"
+  />
+  <dr-text-question
+    [label]="questions.project_name"
+    [value]="value().project_name"
+    [error]="errors()['project_name'] ?? null"
+    (valueChange)="change({ project_name: $event })"
+  />
+  <dr-text-question
+    [multiline]="true"
+    [label]="questions.summary"
+    hint="Please provide a summary of the project if you did not share a data management plan."
+    [value]="value().summary"
+    [error]="errors()['summary'] ?? null"
+    (valueChange)="change({ summary: $event })"
+  />
+  <dr-text-question
+    [multiline]="true"
+    [label]="questions.design_methods"
+    [value]="value().design_methods"
+    [error]="errors()['design_methods'] ?? null"
+    (valueChange)="change({ design_methods: $event })"
+  />
+  <dr-text-question
+    type="date"
+    [label]="questions.project_start"
+    [value]="value().project_start"
+    [error]="errors()['project_start'] ?? null"
+    (valueChange)="change({ project_start: $event })"
+  />
+  <dr-text-question
+    type="date"
+    [label]="questions.project_end"
+    [value]="value().project_end"
+    [error]="errors()['project_end'] ?? null"
+    (valueChange)="change({ project_end: $event })"
+  />
+</div>

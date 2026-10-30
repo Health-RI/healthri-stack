@@ -1,0 +1,19 @@
+<ui-form-field [label]="label()" [hint]="hint()" [error]="error()" [required]="required()">
+  @if (multiline()) {
+    <textarea
+      uiTextField
+      uiFormFieldControl
+      [rows]="rows"
+      [value]="value() ?? ''"
+      (input)="onInput($event)"
+    ></textarea>
+  } @else {
+    <input
+      uiTextField
+      uiFormFieldControl
+      [type]="type()"
+      [value]="value() ?? ''"
+      (input)="onInput($event)"
+    />
+  }
+</ui-form-field>

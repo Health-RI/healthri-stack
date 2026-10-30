@@ -1,0 +1,101 @@
+@if (request.error()) {
+  <ui-banner>{{ loadError() }}</ui-banner>
+} @else if (request.isLoading() && !request.hasValue()) {
+  <p>Loading…</p>
+} @else if (request.value(); as current_request) {
+  <h1>{{ current_request.project.title ?? 'New request' }}</h1>
+  <p>
+    @if (current_request.ticket_number) {
+      Reference <strong>{{ current_request.ticket_number }}</strong
+      >.
+    }
+    @if (current_request.dataset; as dataset) {
+      Dataset: <strong>{{ dataset.title ?? dataset.identifier }}</strong
+      >.
+    }
+    @if (current_request.stage) {
+      Stage: <strong>{{ current_request.stage }}</strong
+      >.
+    }
+  </p>
+
+  @if (notice(); as message) {
+    <ui-banner variant="success">{{ message }}</ui-banner>
+  }
+  @if (failure(); as message) {
+    <ui-banner>{{ message }}</ui-banner>
+  }
+
+  @if (current_request.can_edit && draft(); as content) {
+    <ui-stepper
+      [ariaLabel]="stepperLabel"
+      [steps]="steps()"
+      [stateLabels]="stateLabels"
+      (stepSelected)="goTo($event)"
+    />
+
+    <h2>{{ currentLabel() }}</h2>
+    @switch (current()) {
+      @case (sectionId.requestor) {
+        <dr-requestor-step
+          [value]="content.requestor"
+          [errors]="currentErrors()"
+          (changed)="edit(sectionId.requestor, $event)"
+        />
+      }
+      @case (sectionId.project) {
+        <dr-project-step
+          [value]="content.project"
+          [errors]="currentErrors()"
+          (changed)="edit(sectionId.project, $event)"
+        />
+      }
+      @case (sectionId.approvals) {
+        <dr-approvals-step
+          [value]="content.approvals"
+          [errors]="currentErrors()"
+          (changed)="edit(sectionId.approvals, $event)"
+        />
+      }
+      @case (sectionId.spe) {
+        <dr-spe-step
+          [value]="content.spe"
+          [errors]="currentErrors()"
+          (changed)="edit(sectionId.spe, $event)"
+        />
+      }
+      @case (sectionId.confirmation) {
+        <dr-confirmation-step
+          [value]="content.confirmation"
+          [errors]="currentErrors()"
+          (changed)="edit(sectionId.confirmation, $event)"
+        />
+      }
+    }
+
+    <p class="request-editor__actions">
+      <button
+        uiButton
+        variant="outline"
+        type="button"
+        [disabled]="saving() || !canGoBack()"
+        (click)="back()"
+      >
+        Back
+      </button>
+      @if (isLast()) {
+        <button uiButton type="button" [disabled]="saving()" (click)="submit()">
+          Submit request
+        </button>
+      } @else {
+        <button uiButton type="button" [disabled]="saving()" (click)="next()">
+          Save and continue
+        </button>
+      }
+    </p>
+  } @else {
+    <dr-request-summary [request]="current_request" />
+  }
+
+  <p><a routerLink="/requests">Back to my requests</a></p>
+}

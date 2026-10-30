@@ -1,0 +1,54 @@
+<div class="form-stack">
+  <ui-radio-group
+    [legend]="questions.requester_kind"
+    [options]="kinds"
+    [value]="value().requester_kind"
+    [required]="true"
+    [error]="errors()['requester_kind'] ?? null"
+    (valueChange)="onKind($event)"
+  />
+  @if (value().requester_kind === 'other') {
+    <dr-text-question
+      [label]="questions.requester_kind_other"
+      [required]="true"
+      [value]="value().requester_kind_other"
+      [error]="errors()['requester_kind_other'] ?? null"
+      (valueChange)="change({ requester_kind_other: $event })"
+    />
+  }
+  <dr-text-question
+    [label]="questions.first_name"
+    [value]="value().first_name"
+    [error]="errors()['first_name'] ?? null"
+    (valueChange)="change({ first_name: $event })"
+  />
+  <dr-text-question
+    [label]="questions.last_name"
+    [value]="value().last_name"
+    [error]="errors()['last_name'] ?? null"
+    (valueChange)="change({ last_name: $event })"
+  />
+  <dr-text-question
+    type="email"
+    [label]="questions.email"
+    hint="For example name@example.org"
+    [value]="value().email"
+    [error]="errors()['email'] ?? null"
+    (valueChange)="change({ email: $event })"
+  />
+  <dr-text-question
+    type="tel"
+    [label]="questions.phone"
+    hint="With country code, for example +31 6 12345678"
+    [value]="value().phone"
+    [error]="errors()['phone'] ?? null"
+    (valueChange)="change({ phone: $event })"
+  />
+  <dr-text-question
+    [label]="questions.responsible_person"
+    hint="For example your principal investigator or head of department"
+    [value]="value().responsible_person"
+    [error]="errors()['responsible_person'] ?? null"
+    (valueChange)="change({ responsible_person: $event })"
+  />
+</div>
