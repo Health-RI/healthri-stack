@@ -19,6 +19,14 @@ export class AssetService {
     return `${this.config.apiBaseUrl}/${AssetRoute.path}/${encoded}`;
   }
 
+  /** A link target from the content: an `asset:` reference (an upload linked from a card or a
+   * list, say a PDF) becomes the asset's URL; anything else is returned as it is. */
+  resolveUrl(url: string): string {
+    return url.startsWith(AssetRoute.marker)
+      ? `${this.config.apiBaseUrl}/${AssetRoute.path}/${url.slice(AssetRoute.marker.length)}`
+      : url;
+  }
+
   /** Points every `asset:` reference in a rich-text fragment at the asset route. Those references
    * keep the URL encoding they had when the content was extracted, so they are not encoded again. */
   resolveHtml(html: string): string {

@@ -183,16 +183,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "61"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["61"]
       }
     },
     {
@@ -209,12 +202,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "providers": [
-          "79"
-        ]
+        "service_category": ["3"],
+        "providers": ["79"]
       }
     },
     {
@@ -231,16 +220,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "66"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["66"]
       }
     },
     {
@@ -257,12 +239,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "providers": [
-          "77"
-        ]
+        "service_category": ["3"],
+        "providers": ["77"]
       }
     },
     {
@@ -279,16 +257,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "78"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["78"]
       }
     },
     {
@@ -305,16 +276,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["47"]
       }
     },
     {
@@ -331,16 +295,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "20"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["20"]
       }
     },
     {
@@ -357,12 +314,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "50"
-        ]
+        "service_category": ["14"],
+        "providers": ["50"]
       }
     },
     {
@@ -379,17 +332,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59",
-          "60"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59", "60"],
+        "providers": ["47"]
       }
     },
     {
@@ -406,16 +351,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "68"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["68"]
       }
     },
     {
@@ -432,16 +370,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "68"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["68"]
       }
     },
     {
@@ -458,15 +389,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["47"]
       }
     },
     {
@@ -483,12 +408,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "50"
-        ]
+        "service_category": ["14"],
+        "providers": ["50"]
       }
     },
     {
@@ -505,16 +426,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "49"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["49"]
       }
     },
     {
@@ -531,12 +445,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "51"
-        ]
+        "service_category": ["14"],
+        "providers": ["51"]
       }
     },
     {
@@ -553,15 +463,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58"
-        ],
-        "providers": [
-          "51"
-        ]
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["51"]
       }
     },
     {
@@ -578,15 +482,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "59"
-        ],
-        "providers": [
-          "68"
-        ]
+        "service_category": ["14"],
+        "roles": ["59"],
+        "providers": ["68"]
       }
     },
     {
@@ -603,15 +501,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "59"
-        ],
-        "providers": [
-          "68"
-        ]
+        "service_category": ["14"],
+        "roles": ["59"],
+        "providers": ["68"]
       }
     },
     {
@@ -628,16 +520,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "73"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["73"]
       }
     },
     {
@@ -654,16 +539,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "68"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["68"]
       }
     },
     {
@@ -680,16 +558,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "68"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["68"]
       }
     },
     {
@@ -706,15 +577,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "60"
-        ],
-        "providers": [
-          "20"
-        ]
+        "service_category": ["14"],
+        "roles": ["60"],
+        "providers": ["20"]
       }
     },
     {
@@ -731,16 +596,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "20"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["20"]
       }
     },
     {
@@ -757,16 +615,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "17"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["17"]
       }
     },
     {
@@ -783,16 +634,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "17"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["17"]
       }
     },
     {
@@ -809,16 +653,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "41"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["41"]
       }
     },
     {
@@ -835,12 +672,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "providers": [
-          "75"
-        ]
+        "service_category": ["3"],
+        "providers": ["75"]
       }
     },
     {
@@ -857,16 +690,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
       }
     },
     {
@@ -883,16 +709,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "74"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["74"]
       }
     },
     {
@@ -909,16 +728,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "67"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["67"]
       }
     },
     {
@@ -935,17 +747,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59",
-          "60"
-        ],
-        "providers": [
-          "20"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59", "60"],
+        "providers": ["20"]
       }
     },
     {
@@ -962,17 +766,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59",
-          "60"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59", "60"],
+        "providers": ["47"]
       }
     },
     {
@@ -989,12 +785,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "providers": ["47"]
       }
     },
     {
@@ -1011,16 +803,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "48"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["48"]
       }
     },
     {
@@ -1037,16 +822,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "15"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["15"]
       }
     },
     {
@@ -1063,16 +841,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "22"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["22"]
       }
     },
     {
@@ -1089,15 +860,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58"
-        ],
-        "providers": [
-          "43"
-        ]
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["43"]
       }
     },
     {
@@ -1114,15 +879,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58"
-        ],
-        "providers": [
-          "16"
-        ]
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["16"]
       }
     },
     {
@@ -1139,16 +898,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "42"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["42"]
       }
     },
     {
@@ -1165,15 +917,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "59"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "roles": ["59"],
+        "providers": ["47"]
       }
     },
     {
@@ -1190,17 +936,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59",
-          "60"
-        ],
-        "providers": [
-          "21"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59", "60"],
+        "providers": ["21"]
       }
     },
     {
@@ -1217,16 +955,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "61"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["61"]
       }
     },
     {
@@ -1243,16 +974,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["47"]
       }
     },
     {
@@ -1269,16 +993,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "37"
-        ]
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["37"]
       }
     },
     {
@@ -1295,17 +1012,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59",
-          "60"
-        ],
-        "providers": [
-          "39"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59", "60"],
+        "providers": ["39"]
       }
     },
     {
@@ -1322,12 +1031,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "15"
-        ]
+        "service_category": ["14"],
+        "providers": ["15"]
       }
     },
     {
@@ -1344,16 +1049,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "7"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["7"]
       }
     },
     {
@@ -1370,16 +1068,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "7"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["7"]
       }
     },
     {
@@ -1396,16 +1087,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "20"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["20"]
       }
     },
     {
@@ -1422,16 +1106,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "17"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["17"]
       }
     },
     {
@@ -1448,16 +1125,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
       }
     },
     {
@@ -1474,16 +1144,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
       }
     },
     {
@@ -1500,16 +1163,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "7"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["7"]
       }
     },
     {
@@ -1526,16 +1182,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
       }
     },
     {
@@ -1552,16 +1201,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
       }
     },
     {
@@ -1578,12 +1220,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "37"
-        ]
+        "service_category": ["14"],
+        "providers": ["37"]
       }
     },
     {
@@ -1600,12 +1238,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "24"
-        ]
+        "service_category": ["14"],
+        "providers": ["24"]
       }
     },
     {
@@ -1622,16 +1256,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
       }
     },
     {
@@ -1648,16 +1275,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
       }
     },
     {
@@ -1674,16 +1294,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "3"
-        ],
-        "roles": [
-          "58",
-          "59"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
       }
     },
     {
@@ -1700,12 +1313,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "19"
-        ]
+        "service_category": ["14"],
+        "providers": ["19"]
       }
     },
     {
@@ -1722,15 +1331,9 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "roles": [
-          "58"
-        ],
-        "providers": [
-          "43"
-        ]
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["43"]
       }
     },
     {
@@ -1747,12 +1350,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "providers": ["47"]
       }
     },
     {
@@ -1769,12 +1368,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "47"
-        ]
+        "service_category": ["14"],
+        "providers": ["47"]
       }
     },
     {
@@ -1791,12 +1386,8 @@
         }
       ],
       "facets": {
-        "service_category": [
-          "14"
-        ],
-        "providers": [
-          "40"
-        ]
+        "service_category": ["14"],
+        "providers": ["40"]
       }
     }
   ]

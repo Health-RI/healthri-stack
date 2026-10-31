@@ -10,6 +10,7 @@ use std::path::Path;
 
 use portal_server::model::{Block, Language, PageKind};
 use portal_server::store::ContentStore;
+use serde_json::Value;
 
 const CONTENT_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/content");
 
@@ -118,4 +119,94 @@ fn every_language_has_a_not_found_page() {
         assert_eq!(page.lang, lang);
         assert!(page.introduction_html.is_some());
     }
+}
+
+/// Links that lead nowhere in the content as crawled, because they lead nowhere on the old site
+/// either (it answers 403). Anything else that stops resolving is a regression in the content.
+const KNOWN_DEAD_LINKS: [&str; 1] = ["/health-ri-servicedesk-detail"];
+
+/// Every portal link in a content value: its `url` fields and the `href`s inside rich text. The
+/// `alternates` are page identities, checked by their own test.
+fn collect_links(value: &Value, links: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => {
+            for (key, inner) in map {
+                match inner {
+                    Value::String(text) if key == "url" => links.push(text.clone()),
+                    Value::String(html) if key.ends_with("html") => {
+                        let mut rest = html.as_str();
+                        while let Some(at) = rest.find("href=\"") {
+                            rest = &rest[at + "href=\"".len()..];
+                            let end = rest.find('"').unwrap_or(rest.len());
+                            links.push(rest[..end].to_owned());
+                            rest = &rest[end..];
+                        }
+                    }
+                    _ if key == "alternates" => {}
+                    _ => collect_links(inner, links),
+                }
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|item| collect_links(item, links)),
+        _ => {}
+    }
+}
+
+fn language_of(path: &str) -> Language {
+    if path == "/en" || path.starts_with("/en/") {
+        Language::En
+    } else {
+        Language::Nl
+    }
+}
+
+#[test]
+fn every_internal_link_in_the_content_resolves_to_a_page() {
+    let store = store();
+    let mut unresolved = Vec::new();
+    let mut check = |source: &str, value: &Value| {
+        let mut links = Vec::new();
+        collect_links(value, &mut links);
+        for link in links {
+            // External URLs, in-page anchors and `asset:` references aren't pages.
+            if !link.starts_with('/') || link.starts_with("//") {
+                continue;
+            }
+            assert!(
+                !link.starts_with("/sites/default/files/"),
+                "{source} links to an upload by its old path: {link}"
+            );
+            let path = link.split(['?', '#']).next().unwrap_or_default();
+            let path = if path.len() > 1 {
+                path.trim_end_matches('/')
+            } else {
+                path
+            };
+            if store.page(language_of(path), path).is_none() && !KNOWN_DEAD_LINKS.contains(&path) {
+                unresolved.push(format!("{source} -> {link}"));
+            }
+        }
+    };
+    for page in store.pages() {
+        check(
+            &page.path,
+            &serde_json::to_value(&**page).expect("a page serializes"),
+        );
+    }
+    for lang in Language::ALL {
+        check(
+            "site chrome",
+            &serde_json::to_value(&*store.site(lang).expect("a site")).expect("a site serializes"),
+        );
+        check(
+            "not-found page",
+            &serde_json::to_value(&*store.not_found(lang).expect("a page"))
+                .expect("a page serializes"),
+        );
+    }
+    assert!(
+        unresolved.is_empty(),
+        "links that lead nowhere:\n{}",
+        unresolved.join("\n")
+    );
 }

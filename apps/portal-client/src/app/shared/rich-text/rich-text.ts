@@ -7,10 +7,14 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AssetService } from '../../core/asset.service';
 import { isExternalUrl, isHashOnly } from '../../core/link-target';
 import { slugify } from '../../core/slugify';
+
+/** The class prefix that carries an element's former `id` through Angular's sanitizer (which
+ * drops `id`), written by `scripts/crawl-healthdata.mjs`. */
+export const AnchorClassPrefix = 'anchor-';
 
 /** Editorial HTML from the content: pointed at the asset route, rendered through Angular's
  * sanitizer, its in-portal links routed in-app and its headings given anchor ids. */
@@ -24,6 +28,7 @@ import { slugify } from '../../core/slugify';
 export class RichText {
   private readonly assets = inject(AssetService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   readonly html = input.required<string>();
@@ -32,8 +37,17 @@ export class RichText {
   constructor() {
     afterRenderEffect(() => {
       this.resolved();
-      for (const heading of this.host.nativeElement.querySelectorAll('h2')) {
-        heading.id = slugify(heading.textContent);
+      const root = this.host.nativeElement;
+      for (const element of root.querySelectorAll(`[class*="${AnchorClassPrefix}"]`)) {
+        const anchor = [...element.classList].find((name) => name.startsWith(AnchorClassPrefix));
+        if (anchor) {
+          element.id = anchor.slice(AnchorClassPrefix.length);
+        }
+      }
+      for (const heading of root.querySelectorAll('h2')) {
+        if (heading.id === '') {
+          heading.id = slugify(heading.textContent);
+        }
       }
     });
   }
@@ -49,12 +63,20 @@ export class RichText {
       event.ctrlKey ||
       event.shiftKey ||
       anchor?.getAttribute('target') ||
-      isExternalUrl(href) ||
-      isHashOnly(href)
+      isExternalUrl(href)
     ) {
       return;
     }
     event.preventDefault();
-    void this.router.navigateByUrl(href);
+    if (isHashOnly(href)) {
+      // A bare `#x` would resolve against the document's `<base href="/">` and leave the page.
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        fragment: decodeURIComponent(href.slice(1)),
+        queryParamsHandling: 'preserve',
+      });
+    } else {
+      void this.router.navigateByUrl(href);
+    }
   }
 }

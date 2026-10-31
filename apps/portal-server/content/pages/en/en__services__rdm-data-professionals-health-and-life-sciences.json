@@ -32,7 +32,7 @@
   "body": [
     {
       "type": "text",
-      "html": "<h2 id=\"__otpm0\">About</h2><p><span>This onboarding workshop touches upon key aspects of data management in the health and life sciences at Maastricht University Participants are  Data Professionals with different professional backgrounds and levels of expertise in different tools regarding RDM. This means some topics might be too specific or general for some.</span></p><p><span>This workshop allows to inhale but also exhale information in an interactive fashion. You can apply all concepts learned here in your daily data management practices This is training is a co-creative process so comments and feedbacks are welcome.</span></p>"
+      "html": "<h2 class=\"anchor-__otpm0\">About</h2><p><span>This onboarding workshop touches upon key aspects of data management in the health and life sciences at Maastricht University Participants are  Data Professionals with different professional backgrounds and levels of expertise in different tools regarding RDM. This means some topics might be too specific or general for some.</span></p><p><span>This workshop allows to inhale but also exhale information in an interactive fashion. You can apply all concepts learned here in your daily data management practices This is training is a co-creative process so comments and feedbacks are welcome.</span></p>"
     },
     {
       "type": "text",

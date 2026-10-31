@@ -13,6 +13,7 @@
 // executing any of the site's scripts (analytics, cookie banner, ...). Drupal "paragraphs" become a
 // small typed block vocabulary (see `extractBlock`); the same names are the Rust DTO's variants in
 // `apps/portal-server/src/content.rs`. Images and icons are mirrored into `<outputDir>/assets`.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,8 +28,11 @@ const LANGUAGES = ['nl', 'en'];
 const FILES_PREFIX = '/sites/default/files/';
 const THEME_PREFIX = '/themes/custom/healthri_portal/';
 const ASSET_MARKER = 'asset:';
+/** Prefix of the class that carries an element's former `id`; `RichText` in portal-client reads it. */
+const ANCHOR_CLASS_PREFIX = 'anchor-';
 const MAX_COLLECT_ATTEMPTS = 8;
 const MAX_RESULT_PAGES = 20;
+const MAX_DISCOVERY_ROUNDS = 3;
 /** Strings the previous site never showed (its login was handled by Drupal itself), per language. */
 const LOGOUT_LABEL = { nl: 'Uitloggen', en: 'Log out' };
 /** Paths no page exists at, to capture what the CMS shows for one. */
@@ -46,7 +50,7 @@ const SERVICE_FACETS = [
 // Runs inside the (script-free) browser page. Must be self-contained: Playwright serializes it.
 // ---------------------------------------------------------------------------------------------
 
-function extractPage({ origin }) {
+function extractPage({ origin, anchorPrefix }) {
   const q = (selector, root = document) => root.querySelector(selector);
   const qa = (selector, root = document) => [...root.querySelectorAll(selector)];
   const text = (el) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -83,7 +87,14 @@ function extractPage({ origin }) {
     // Layout hints and CMS bookkeeping: Angular's sanitizer would drop them at render time anyway.
     for (const el of [copy, ...qa('*', copy)]) {
       for (const name of el.getAttributeNames()) {
-        if (name === 'style' || name.startsWith('data-')) el.removeAttribute(name);
+        if (name === 'style' || name.startsWith('data-')) {
+          el.removeAttribute(name);
+        } else if (name === 'id') {
+          // Angular's sanitizer drops `id`, which would orphan in-page links (`#chapter_1`); a class
+          // survives it, and the client turns it back into an id (see `RichText`).
+          el.classList.add(`${anchorPrefix}${el.getAttribute('id')}`);
+          el.removeAttribute('id');
+        }
       }
     }
     // `src` already points at the largest derivative; the responsive set would keep linking the CMS.
@@ -569,10 +580,66 @@ function blocksWords(blocks) {
 
 const pageWords = (page) => blocksWords(page.body);
 
+/** Everything to write, by path relative to the output directory. Held back until the links
+ * between pages have been resolved, because that rewrites them. */
+const pending = new Map();
+
 function writeJson(relativePath, value) {
-  const file = join(OUTPUT_DIR, relativePath);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+  pending.set(relativePath, value);
+}
+
+function flushJson() {
+  for (const [relativePath, value] of pending) {
+    const file = join(OUTPUT_DIR, relativePath);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Links between pages
+// ---------------------------------------------------------------------------------------------
+
+const isPortalLink = (url) =>
+  typeof url === 'string' && url !== '' && !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url);
+const isUpload = (url) => url.startsWith(FILES_PREFIX);
+
+/** `/a/b/?x=1#y` -> `/a/b`: the part of a link that names a page. */
+function pagePathOf(url) {
+  const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '');
+  return path === '' ? '/' : path;
+}
+
+/** `?x=1#y` of `/a/b?x=1#y`: what has to be put back after a link's page is swapped. */
+function suffixOf(url) {
+  const at = url.search(/[?#]/);
+  return at < 0 ? '' : url.slice(at);
+}
+
+/** Applies `rewrite` to every link in a content value: its `url` fields and the `href`s inside
+ * rich text. `alternates` are page identities, not links to follow, and stay as they are. */
+function rewriteLinks(node, rewrite) {
+  if (Array.isArray(node)) return node.map((item) => rewriteLinks(item, rewrite));
+  if (node === null || typeof node !== 'object') return node;
+  return Object.fromEntries(
+    Object.entries(node).map(([key, value]) => {
+      if (key === 'alternates') return [key, value];
+      if (key === 'url' && typeof value === 'string') return [key, rewrite(value)];
+      if (key.endsWith('html') && typeof value === 'string') {
+        return [key, value.replace(/href="([^"]*)"/g, (_, href) => `href="${rewrite(href)}"`)];
+      }
+      return [key, rewriteLinks(value, rewrite)];
+    }),
+  );
+}
+
+/** Every portal link in a content value, as page paths. */
+function portalLinksIn(node, found = new Set()) {
+  rewriteLinks(node, (url) => {
+    if (isPortalLink(url) && !isUpload(url)) found.add(pagePathOf(url));
+    return url;
+  });
+  return found;
 }
 
 function fileNameFor(path) {
@@ -609,7 +676,11 @@ async function main() {
         // eslint-disable-next-line no-new-func -- `code` is this script's own extractor, serialized.
         return new Function(`return (${code})`)()(arg);
       },
-      { source: html, code: fn.toString(), arg: { origin: ORIGIN } },
+      {
+        source: html,
+        code: fn.toString(),
+        arg: { origin: ORIGIN, anchorPrefix: ANCHOR_CLASS_PREFIX },
+      },
     );
   };
 
@@ -715,7 +786,8 @@ async function main() {
           ...item,
           icon: registerSvg(svg),
         })),
-        legal: chrome.footer.legal,
+        // `#editCookieSettings` opens the old site's cookie banner, which the portal doesn't have.
+        legal: chrome.footer.legal.filter((link) => !link.url.startsWith('#')),
       },
       labels: {
         ...chrome.labels,
@@ -811,6 +883,71 @@ async function main() {
     console.log(`${lang}: ${allCards.length} services, ${facets.length} facets`);
   }
 
+  console.log('Resolving links between pages…');
+  const crawledPaths = () =>
+    new Set(
+      [...pending].filter(([file]) => file.startsWith('pages/')).map(([, page]) => page.path),
+    );
+  /** Old addresses (renamed pages, `/node/12`) mapped to where the old site sends them. */
+  const aliases = new Map();
+  const checked = new Set();
+  for (let round = 1; round <= MAX_DISCOVERY_ROUNDS; round++) {
+    const known = crawledPaths();
+    const unresolved = [...portalLinksIn([...pending.values()])].filter(
+      (path) => !known.has(path) && !checked.has(path),
+    );
+    if (unresolved.length === 0) break;
+    await mapLimit(unresolved, CONCURRENCY, async (path) => {
+      checked.add(path);
+      // Unlike `get`, this follows redirects: where the old site sends a link is the answer.
+      const response = await request.get(`${ORIGIN}${path}`, { timeout: 60_000 });
+      if (!response.ok()) return;
+      const final = pagePathOf(new URL(response.url()).pathname);
+      if (final !== path) aliases.set(path, final);
+      if (known.has(final)) return;
+      // A page that exists but isn't in the sitemap: crawl it too.
+      try {
+        const raw = await parse(await response.text(), extractPage);
+        // Generated listings (the sitemap page) have the page chrome but no title or content.
+        if (raw.title === '') throw new Error('not a content page');
+        const lang = final === '/en' || final.startsWith('/en/') ? 'en' : 'nl';
+        writeJson(`pages/${lang}/${fileNameFor(final)}.json`, convertPage(lang, final, raw).page);
+        known.add(final);
+      } catch {
+        // Not a CMS page (the old site's generated sitemap page, say): left as a link to nowhere.
+      }
+    });
+  }
+  const crawled = crawledPaths();
+  const rewrite = (url) => {
+    if (isPortalLink(url) && isUpload(url)) {
+      // An upload linked as a plain URL: mirror it and point at the asset route like the rest.
+      const [rest] = url.slice(FILES_PREFIX.length).split(/[?#]/, 1);
+      assetsToFetch.set(`files/${decodeURIComponent(rest)}`, `${ORIGIN}${FILES_PREFIX}${rest}`);
+      return `${ASSET_MARKER}files/${rest}`;
+    }
+    if (!isPortalLink(url) || crawled.has(pagePathOf(url))) return url;
+    const target = aliases.get(pagePathOf(url));
+    return target ? `${target}${suffixOf(url)}` : url;
+  };
+  for (const [file, value] of pending) pending.set(file, rewriteLinks(value, rewrite));
+  // A footer link to a page the portal doesn't have would be a dead link on every page.
+  for (const [file, site] of pending) {
+    if (!file.startsWith('site/')) continue;
+    site.footer.legal = site.footer.legal.filter((link) => {
+      const keep = !isPortalLink(link.url) || crawled.has(pagePathOf(link.url));
+      if (!keep) console.log(`  footer link left out (no such page on the portal): ${link.url}`);
+      return keep;
+    });
+  }
+  const dead = [...portalLinksIn([...pending.values()])].filter(
+    (path) => !crawled.has(path) && !isUpload(path),
+  );
+  console.log(
+    `  ${aliases.size} aliases resolved, ${dead.length} link target(s) left without a page`,
+  );
+  for (const path of dead) problems.push(`link to ${path}: no such page on the old site either`);
+
   await browser.close();
 
   console.log(`Writing ${svgFiles.size} icons and downloading ${assetsToFetch.size} assets…`);
@@ -836,6 +973,15 @@ async function main() {
       problems.push(`asset ${url}: ${error.message}`);
     }
   });
+
+  flushJson();
+
+  // The repo's format check covers the content, so write it the way Prettier would.
+  execFileSync(
+    'pnpm',
+    ['exec', 'prettier', '--write', '--log-level', 'warn', `${OUTPUT_DIR}/**/*.json`],
+    { stdio: 'inherit' },
+  );
 
   console.log(
     problems.length === 0

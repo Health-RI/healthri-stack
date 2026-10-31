@@ -32,11 +32,11 @@
   "body": [
     {
       "type": "text",
-      "html": "<h2 id=\"__otpm0\">About</h2><p>Ensuring research reproducibility is important for establishing the validity and reliability of research results. In this introductory workshop, learn how to enhance the reproducibility of research workflows with Python, a popular programming language used in various research disciplines. Participants will leverage generic examples such as data processing automation, or data publishing to DataverseNL, promoting reproducibility in their work.&nbsp;</p><p><strong>Learning objectives</strong>&nbsp;<br>By the end of this workshop, you will:&nbsp;</p><ul><li>have acquired an understanding of the basic concepts of research reproducibility, with a focus on Python programming.</li><li>have developed the skills to apply best practices for replicable data workflows and seamless data publishing in the DataverseNL sandbox.&nbsp;</li></ul>"
+      "html": "<h2 class=\"anchor-__otpm0\">About</h2><p>Ensuring research reproducibility is important for establishing the validity and reliability of research results. In this introductory workshop, learn how to enhance the reproducibility of research workflows with Python, a popular programming language used in various research disciplines. Participants will leverage generic examples such as data processing automation, or data publishing to DataverseNL, promoting reproducibility in their work.&nbsp;</p><p><strong>Learning objectives</strong>&nbsp;<br>By the end of this workshop, you will:&nbsp;</p><ul><li>have acquired an understanding of the basic concepts of research reproducibility, with a focus on Python programming.</li><li>have developed the skills to apply best practices for replicable data workflows and seamless data publishing in the DataverseNL sandbox.&nbsp;</li></ul>"
     },
     {
       "type": "text",
-      "html": "<h2 id=\"__otpm1\">Getting started</h2><p>Do you want more information about this course?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/introduction-to-reproducibility-with-python/\">Python reproducibility course&nbsp;</a></p>"
+      "html": "<h2 class=\"anchor-__otpm1\">Getting started</h2><p>Do you want more information about this course?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/introduction-to-reproducibility-with-python/\">Python reproducibility course&nbsp;</a></p>"
     }
   ],
   "service": {

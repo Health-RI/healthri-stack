@@ -35,7 +35,7 @@
           "html": "<p><span><strong>Stappen in het onboarden van data</strong></span></p>",
           "link": {
             "label": "Naar de processtappen",
-            "url": "/stapsgewijze-begeleiding-voor-het-onboarden-van-jouw-data"
+            "url": "/onboarden-van-data"
           }
         }
       ]
@@ -49,7 +49,7 @@
     },
     {
       "type": "text",
-      "html": "<h2><strong>Hulp nodig? Wij staan ​​voor u klaar!</strong></h2><h2 class=\"text-align-center\">&nbsp;</h2><h2><a class=\"btn btn-primary\" href=\"/health-ri-servicedesk-0\">Stel jouw vragen via de servicedesk</a> &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;<br>&nbsp;</h2>"
+      "html": "<h2><strong>Hulp nodig? Wij staan ​​voor u klaar!</strong></h2><h2 class=\"text-align-center\">&nbsp;</h2><h2><a class=\"btn btn-primary\" href=\"/health-ri-servicedesk\">Stel jouw vragen via de servicedesk</a> &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;<br>&nbsp;</h2>"
     }
   ],
   "document_title": "Datahouder | Nationaal Gezondheidsdataportaal"

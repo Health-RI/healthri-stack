@@ -1,6 +1,6 @@
 <ng-template #content><ng-content /></ng-template>
 @if (external()) {
-  <a [href]="url()" [class]="classes()" rel="noopener"
+  <a [href]="href()" [class]="classes()" rel="noopener"
     ><ng-container [ngTemplateOutlet]="content"
   /></a>
 } @else {

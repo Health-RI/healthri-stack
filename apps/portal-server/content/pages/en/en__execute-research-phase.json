@@ -35,7 +35,7 @@
           "html": "<p>Steps to request datasets in your data user journey</p>",
           "link": {
             "label": "To the user flow",
-            "url": "/en/node/164"
+            "url": "/en/request-dataset"
           }
         },
         {
@@ -44,7 +44,7 @@
           "html": "<p>Steps to process datasets in an SPE in your data user journey</p>",
           "link": {
             "label": "To the user flow",
-            "url": "/en/step-step-guide-process-data-using-secure-processing-environment-spe"
+            "url": "/en/process-data-spe"
           }
         }
       ]

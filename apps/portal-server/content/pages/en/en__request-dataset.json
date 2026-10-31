@@ -28,7 +28,7 @@
   "body": [
     {
       "type": "text",
-      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1400\" height=\"205\" src=\"asset:files/styles/inline_image_1500/public/2026-07/dataset-access-request-steps.png\" alt=\"j\"></div></div></article><p><span>Explore guidance on processes involved in secondary data use.</span></p><p><a class=\"btn btn-primary\" href=\"/en/step-step-guide-search-and-find-dataset\">Search and find dataset guidance &nbsp;</a> &nbsp; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"/en/steps-process-data-using-spe-data-user-journey\">Process dataset in SPE guidance</a></p>"
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1400\" height=\"205\" src=\"asset:files/styles/inline_image_1500/public/2026-07/dataset-access-request-steps.png\" alt=\"j\"></div></div></article><p><span>Explore guidance on processes involved in secondary data use.</span></p><p><a class=\"btn btn-primary\" href=\"/en/search-and-find-dataset\">Search and find dataset guidance &nbsp;</a> &nbsp; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"/en/process-data-spe\">Process dataset in SPE guidance</a></p>"
     },
     {
       "type": "highlight",
@@ -40,7 +40,7 @@
     {
       "type": "highlight",
       "title": "2. Fill in the request form",
-      "html": "<h5><a class=\"btn btn-primary\" href=\"/services/handleiding-aanvraagformulier\">Guidance to fill the request form</a></h5>",
+      "html": "<h5><a class=\"btn btn-primary\" href=\"/services/handleiding-voor-het-health-ri-aanvraagformulier-voor-toegang-tot-datasets\">Guidance to fill the request form</a></h5>",
       "image": null,
       "image_align": "right"
     },

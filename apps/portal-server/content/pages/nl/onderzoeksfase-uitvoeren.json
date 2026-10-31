@@ -35,7 +35,7 @@
           "html": "<p><span><strong>Stappen in aanvragen van een dataset in de data user journey</strong></span></p>",
           "link": {
             "label": "Naar de processtappen",
-            "url": "/stapsgewijze-handleiding-voor-het-aanvragen-van-een-dataset"
+            "url": "/aanvragen-van-een-dataset"
           }
         },
         {
@@ -44,7 +44,7 @@
           "html": "<p><span>Stappen in het verwerken van data in de data user journey</span></p>",
           "link": {
             "label": "Naar de processtappen",
-            "url": "/stapsgewijze-handleiding-voor-het-verwerken-van-gegevens-met-behulp-van-een-beveiligde"
+            "url": "/dataset-verwerken-spe"
           }
         }
       ]

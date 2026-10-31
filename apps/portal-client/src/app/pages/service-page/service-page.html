@@ -9,7 +9,7 @@
   <div class="service__layout">
     <div class="service__main">
       @if (anchors().length > 0) {
-        <nav class="service__anchors" [attr.aria-label]="site().labels.breadcrumb">
+        <nav class="service__anchors">
           <ul class="service__anchor-list">
             @for (anchor of anchors(); track anchor.fragment) {
               <li>

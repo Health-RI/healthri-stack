@@ -319,6 +319,18 @@ current path (see `docs/portal.md`). Two gotchas from building it:
   plain object with the facet: `?f[0]=__proto__:x` would reach `Object.prototype`. Read only own
   properties (`Object.hasOwn`) and build objects with `Object.fromEntries`; see
   `ServiceFilterService` and its spec.
+- **Angular's sanitizer drops `id`, `style` and `data-*`** from injected HTML. An `id` that an
+  in-page link targets (`href="#chapter_2"`) has to travel as something that survives: the crawl
+  writes it as an `anchor-<id>` class and `RichText` turns it back into an id. A bare `#x` link would
+  also resolve against `<base href="/">` and leave the page, so `RichText` turns it into a fragment
+  navigation, and the router needs `withInMemoryScrolling({ anchorScrolling: 'enabled' })` or a
+  fragment changes the URL without scrolling.
+- **Two standalone components that render each other** (`Block` ⇄ `TwoColumnsBlock`) are a module
+  import cycle, and one decorator runs before the other class exists: `NG0919` at runtime, only on a
+  page that actually uses the inner block. Break it with `imports: [forwardRef(() => Block)]`.
+- **Dutch compounds outgrow a phone**: a 32 px "Gezondheidsdatacatalogus" is wider than 390 px, so
+  headings carry `overflow-wrap: break-word; hyphens: auto`, rich-text tables scroll inside their own
+  box, and a CSS grid child that must shrink needs `min-width: 0` (or `minmax(0, 1fr)`).
 - An `<iframe src>` needs `bypassSecurityTrustResourceUrl`; only do that for a URL a service built
   from a validated host and id (`VideoEmbedService`), never for a URL taken from content as is.
 

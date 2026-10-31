@@ -35,7 +35,7 @@
           "html": "<p><span>Steps to onboard metadata in the National Health Data Catalogue in your data user journey</span></p>",
           "link": {
             "label": "To the onboarding process",
-            "url": "/en/step-step-guide-onboard-your-data"
+            "url": "/en/onboard-your-data"
           }
         }
       ]
@@ -43,13 +43,13 @@
     {
       "type": "highlight",
       "title": "Explore tools for each step of the data lifecycle",
-      "html": "<p><a class=\"btn btn-primary\" href=\"/en/explore-tools-each-step-data-lifecycle\">Tools&nbsp;</a></p>",
+      "html": "<p><a class=\"btn btn-primary\" href=\"/en/tools-each-step-data-lifecycle\">Tools&nbsp;</a></p>",
       "image": null,
       "image_align": "left"
     },
     {
       "type": "text",
-      "html": "<h2><strong>Need help on exploring available services, or understanding the related user flow? We're here to support you!</strong></h2><h2 class=\"text-align-center\">&nbsp;</h2><h2><a class=\"btn btn-primary\" href=\"/en/health-ri-servicedesk-0\"><strong>Ask questions</strong> through servicedesk</a> &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;<br>&nbsp;</h2>"
+      "html": "<h2><strong>Need help on exploring available services, or understanding the related user flow? We're here to support you!</strong></h2><h2 class=\"text-align-center\">&nbsp;</h2><h2><a class=\"btn btn-primary\" href=\"/en/health-ri-servicedesk\"><strong>Ask questions</strong> through servicedesk</a> &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;<br>&nbsp;</h2>"
     }
   ],
   "document_title": "Data holder | National Health Data Portal"

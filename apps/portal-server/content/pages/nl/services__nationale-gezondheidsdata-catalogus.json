@@ -32,7 +32,7 @@
   "body": [
     {
       "type": "text",
-      "html": "<p><span>De Nationale Gezondheidsdatacatalogus is een overzicht van onderzoeksdata op het gebied van gezondheid en levenswetenschappen in Nederland. Het bevat metadata over de beschikbare datasets, wat betekent dat het de beschrijving van de datasets en andere bronnen bevat. Deze beschrijving omvat bijvoorbeeld de datum waarop de dataset is aangemaakt, de auteurs of een URL waar de data te vinden zijn. De metadata in de Nationale Gezondheidsdatacatalogus zijn afkomstig uit diverse bronnen en domeinen. Deze bronnen kunnen variëren van </span>elektronische dossiers tot afbeeldingen, biomaterialen, omics-data, collecties en nog veel meer.</p><p>Meer informatie: <a href=\"/over-de-catalogus\">Over de Catalogus | Nationaal Gezondheidsdataportaal</a>.</p>"
+      "html": "<p><span>De Nationale Gezondheidsdatacatalogus is een overzicht van onderzoeksdata op het gebied van gezondheid en levenswetenschappen in Nederland. Het bevat metadata over de beschikbare datasets, wat betekent dat het de beschrijving van de datasets en andere bronnen bevat. Deze beschrijving omvat bijvoorbeeld de datum waarop de dataset is aangemaakt, de auteurs of een URL waar de data te vinden zijn. De metadata in de Nationale Gezondheidsdatacatalogus zijn afkomstig uit diverse bronnen en domeinen. Deze bronnen kunnen variëren van </span>elektronische dossiers tot afbeeldingen, biomaterialen, omics-data, collecties en nog veel meer.</p><p>Meer informatie: <a href=\"/datacatalogus/over-de-catalogus\">Over de Catalogus | Nationaal Gezondheidsdataportaal</a>.</p>"
     }
   ],
   "service": {

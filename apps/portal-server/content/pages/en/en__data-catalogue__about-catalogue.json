@@ -36,7 +36,7 @@
     },
     {
       "type": "text",
-      "html": "<h2>Making your data findable</h2><p>To make your data findable in the Catalogue, please find an overview of the necessary steps here: <a href=\"/en/step-step-guide-onboard-your-data\">https://www.healthdata.nl/en/step-step-guide-onboard-your-data</a>&nbsp;</p>"
+      "html": "<h2>Making your data findable</h2><p>To make your data findable in the Catalogue, please find an overview of the necessary steps here: <a href=\"/en/onboard-your-data\">https://www.healthdata.nl/en/step-step-guide-onboard-your-data</a>&nbsp;</p>"
     }
   ],
   "document_title": "About the Catalogue | National Health Data Portal"

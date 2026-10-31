@@ -32,7 +32,7 @@
   "body": [
     {
       "type": "text",
-      "html": "<h2 id=\"__otpm0\">About</h2><p>This two-day, hands-on course on Open Science is specially designed for PhD students, with a focus on early-stage researchers within university medical centres in the Netherlands. The course is also suitable for a wider audience. Designed to be delivered in an interactive and realistic way, the programme focuses on the following learning objectives:</p><ul><li>Understanding why Open Science offers solutions to some of the (historical) challenges in science, and why it is important for both society and academia.</li><li>Learning how to make your research more open, transparent, reproducible and inclusive at all stages of the research cycle.</li><li>Gain an understanding of the benefits and challenges of Open Science so you can determine when and how it can be useful for your research.</li></ul><p>All course materials are <a href=\"https://osf.io/vr6ng/\">available here</a>. Materials include slides with notes, lesson plans, exercises, organisational details (such as duration and group size), and advice on the target audience and the ideal course leader.<br>&nbsp;</p>"
+      "html": "<h2 class=\"anchor-__otpm0\">About</h2><p>This two-day, hands-on course on Open Science is specially designed for PhD students, with a focus on early-stage researchers within university medical centres in the Netherlands. The course is also suitable for a wider audience. Designed to be delivered in an interactive and realistic way, the programme focuses on the following learning objectives:</p><ul><li>Understanding why Open Science offers solutions to some of the (historical) challenges in science, and why it is important for both society and academia.</li><li>Learning how to make your research more open, transparent, reproducible and inclusive at all stages of the research cycle.</li><li>Gain an understanding of the benefits and challenges of Open Science so you can determine when and how it can be useful for your research.</li></ul><p>All course materials are <a href=\"https://osf.io/vr6ng/\">available here</a>. Materials include slides with notes, lesson plans, exercises, organisational details (such as duration and group size), and advice on the target audience and the ideal course leader.<br>&nbsp;</p>"
     },
     {
       "type": "text",
@@ -40,7 +40,7 @@
     },
     {
       "type": "text",
-      "html": "<h2 id=\"__otpm1\">Getting started</h2><p>Do you want more informatie about this course?</p><p><a class=\"btn btn-primary\" href=\"https://libguides.eur.nl/bose\">Open Science Course</a></p>"
+      "html": "<h2 class=\"anchor-__otpm1\">Getting started</h2><p>Do you want more informatie about this course?</p><p><a class=\"btn btn-primary\" href=\"https://libguides.eur.nl/bose\">Open Science Course</a></p>"
     }
   ],
   "service": {

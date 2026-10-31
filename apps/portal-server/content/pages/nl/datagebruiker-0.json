@@ -39,7 +39,7 @@
           "html": "<p><span>Ondersteuning bij het zoeken en vinden van datasets</span></p>",
           "link": {
             "label": "Naar de processtappen",
-            "url": "/stapsgewijze-handleiding-voor-het-zoeken-en-vinden-van-datasets"
+            "url": "/dataset-zoeken-en-vinden"
           }
         },
         {
@@ -48,7 +48,7 @@
           "html": "<p><span>Ondersteuning bij het aanvragen van datasets</span></p>",
           "link": {
             "label": "Naar de processtappen",
-            "url": "/stapsgewijze-handleiding-voor-het-aanvragen-van-een-dataset"
+            "url": "/aanvragen-van-een-dataset"
           }
         },
         {
@@ -57,7 +57,7 @@
           "html": "<p><span>Ondersteuning bij het verwerken van data in een beveiligde verwerkingsomgeving</span></p>",
           "link": {
             "label": "Naar de processtappen",
-            "url": "/stapsgewijze-handleiding-voor-het-verwerken-van-gegevens-met-behulp-van-een-beveiligde"
+            "url": "/dataset-verwerken-spe"
           }
         }
       ]

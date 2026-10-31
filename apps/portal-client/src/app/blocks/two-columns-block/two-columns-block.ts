@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, forwardRef, input } from '@angular/core';
 import type { BlockOf } from '../../core/content.model';
 import { Block } from '../block/block';
 
@@ -6,7 +6,9 @@ import { Block } from '../block/block';
  * may themselves be any block type, so this component and {@link Block} refer to each other. */
 @Component({
   selector: 'pt-two-columns-block',
-  imports: [Block],
+  // `forwardRef`: `Block` imports this component and this imports `Block`, so one of them is not
+  // yet defined when the other's decorator runs (NG0919).
+  imports: [forwardRef(() => Block)],
   templateUrl: './two-columns-block.html',
   styleUrl: './two-columns-block.scss',
 })

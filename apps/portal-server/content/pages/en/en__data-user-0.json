@@ -35,7 +35,7 @@
           "html": "<p>Steps to search and find data in your data research journey&nbsp;</p>",
           "link": {
             "label": "To the user flow",
-            "url": "/en/step-step-guide-search-and-find-dataset-test"
+            "url": "/en/search-and-find-dataset"
           }
         },
         {
@@ -44,7 +44,7 @@
           "html": "<p>Steps to request datasets in your data user journey</p>",
           "link": {
             "label": "To the user flow",
-            "url": "/en/step-step-guide-request-dataset"
+            "url": "/en/request-dataset"
           }
         },
         {
@@ -53,7 +53,7 @@
           "html": "<p>Steps to process the datasets in an SPE in your data user journey</p>",
           "link": {
             "label": "To the user flow",
-            "url": "/en/step-step-guide-process-data-using-secure-processing-environment-spe"
+            "url": "/en/process-data-spe"
           }
         }
       ]
@@ -61,13 +61,13 @@
     {
       "type": "highlight",
       "title": "Explore tools for each step of the data lifecycle",
-      "html": "<p><a class=\"btn btn-primary\" href=\"/en/explore-tools-each-step-data-lifecycle\">Tools&nbsp;</a></p>",
+      "html": "<p><a class=\"btn btn-primary\" href=\"/en/tools-each-step-data-lifecycle\">Tools&nbsp;</a></p>",
       "image": null,
       "image_align": "left"
     },
     {
       "type": "text",
-      "html": "<p><strong>Need help on exploring available services, or understanding the related user flow? We're here to support you!</strong></p><h2><a class=\"btn btn-primary\" href=\"/en/health-ri-servicedesk-0\"><strong>Ask questions</strong> through service desk</a> &nbsp; &nbsp;</h2><h2>&nbsp;</h2><h2>&nbsp;</h2>"
+      "html": "<p><strong>Need help on exploring available services, or understanding the related user flow? We're here to support you!</strong></p><h2><a class=\"btn btn-primary\" href=\"/en/health-ri-servicedesk\"><strong>Ask questions</strong> through service desk</a> &nbsp; &nbsp;</h2><h2>&nbsp;</h2><h2>&nbsp;</h2>"
     }
   ],
   "document_title": "Data user | National Health Data Portal"

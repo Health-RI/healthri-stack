@@ -70,7 +70,7 @@
         },
         {
           "title": "How does data onboarding work?",
-          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">Manuals regarding the various onboarding steps can be found on the Portal under “Steps in data onboarding in the data holder journey”. Click </span><a href=\"/en/onboard-your-data-6-steps\"><span lang=\"EN-US\" dir=\"ltr\">here</span></a><span lang=\"EN-US\" dir=\"ltr\"> for more information.</span><span>&nbsp;</span></p></div>"
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">Manuals regarding the various onboarding steps can be found on the Portal under “Steps in data onboarding in the data holder journey”. Click </span><a href=\"/en/onboard-your-data\"><span lang=\"EN-US\" dir=\"ltr\">here</span></a><span lang=\"EN-US\" dir=\"ltr\"> for more information.</span><span>&nbsp;</span></p></div>"
         }
       ]
     },

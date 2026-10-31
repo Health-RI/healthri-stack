@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AssetService } from '../../core/asset.service';
 import { isExternalUrl, splitInternalUrl } from '../../core/link-target';
 
 export type LinkVariant = 'plain' | 'primary' | 'cta';
@@ -14,12 +15,16 @@ export type LinkVariant = 'plain' | 'primary' | 'cta';
   styleUrl: './link.scss',
 })
 export class Link {
+  private readonly assets = inject(AssetService);
+
   readonly url = input.required<string>();
   readonly variant = input<LinkVariant>('plain');
   /** Whether an external plain link gets the small "leaves the portal" mark; off for image links. */
   readonly externalIcon = input(true);
 
-  protected readonly external = computed(() => isExternalUrl(this.url()));
+  /** The URL to follow: the content's own, or the asset route for an upload it links to. */
+  protected readonly href = computed(() => this.assets.resolveUrl(this.url()));
+  protected readonly external = computed(() => isExternalUrl(this.href()));
   protected readonly internal = computed(() => splitInternalUrl(this.url()));
   protected readonly classes = computed(() => {
     const variant = this.variant();

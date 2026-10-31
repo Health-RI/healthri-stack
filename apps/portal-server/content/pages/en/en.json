@@ -59,7 +59,7 @@
           "html": null,
           "link": {
             "label": "I am a citizen/patient",
-            "url": "/en/node/97"
+            "url": "/en/citizen-and-patient"
           }
         }
       ]
@@ -71,7 +71,7 @@
           "title": "Health-RI Servicedesk",
           "link": {
             "label": "View the FAQ",
-            "url": "/en/health-ri-servicedesk-0"
+            "url": "/en/health-ri-servicedesk"
           },
           "icon": "icons/322785fcde.svg",
           "html": "You can contact the Health-RI Service Desk with all your questions about the portal, the services offered and related initiatives and services."

@@ -35,7 +35,7 @@
           "html": "<p>FAQs over het zoeken en vinden van data(sets) op de Nationale Gezondheidatacatalogus</p>",
           "link": {
             "label": "Data catalogues FAQs",
-            "url": "/nationaal-gezondheidsdata-catalogus-faqs"
+            "url": "/nationale-gezondheidsdatacatalogus-faqs"
           }
         },
         {
@@ -44,7 +44,7 @@
           "html": "<p>FAQs over het aanvragen van data(sets)&nbsp;</p>",
           "link": {
             "label": "FAQs over data aanvragen",
-            "url": "/aanvraag-data-faqs"
+            "url": "/data-aanvragen-faqs"
           }
         },
         {
@@ -71,7 +71,7 @@
           "html": "<p>FAQs over tools en trainingen&nbsp;</p>",
           "link": {
             "label": "Tools en trainingen FAQs",
-            "url": "/general-tools-and-trainings"
+            "url": "/general-tools-en-trainingen"
           }
         },
         {

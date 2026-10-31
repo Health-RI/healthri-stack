@@ -32,11 +32,11 @@
   "body": [
     {
       "type": "text",
-      "html": "<h2 id=\"__otpm0\">About</h2><p><span>In this introductory workshop, you learn about the key aspects of creating, implementing and maintaining a successful Data Management Plan through practical examples and hands-on exercises.&nbsp;</span></p><p>During this training, we will explain more about what research data management involves, good data management practices, advantages of good research data management, what it means to make your data FAIR and more.&nbsp;</p><p><strong>Learning objectives</strong>&nbsp;<br>By the end of this training, you will:&nbsp;</p><ul><li>be equipped with the knowledge to get started with Data Management Plans. </li><li>have a clearer idea of research data management, including data management practices (e.g. FAIR) and their advantages. </li><li>be able to draft a Data Management Plan using a funders’ template, looking at practical examples for real-world application.&nbsp;<br>&nbsp;</li></ul>"
+      "html": "<h2 class=\"anchor-__otpm0\">About</h2><p><span>In this introductory workshop, you learn about the key aspects of creating, implementing and maintaining a successful Data Management Plan through practical examples and hands-on exercises.&nbsp;</span></p><p>During this training, we will explain more about what research data management involves, good data management practices, advantages of good research data management, what it means to make your data FAIR and more.&nbsp;</p><p><strong>Learning objectives</strong>&nbsp;<br>By the end of this training, you will:&nbsp;</p><ul><li>be equipped with the knowledge to get started with Data Management Plans. </li><li>have a clearer idea of research data management, including data management practices (e.g. FAIR) and their advantages. </li><li>be able to draft a Data Management Plan using a funders’ template, looking at practical examples for real-world application.&nbsp;<br>&nbsp;</li></ul>"
     },
     {
       "type": "text",
-      "html": "<h2 id=\"__otpm2\">Getting started</h2><p>Do you want more information about this training?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/introduction-to-data-management-plans/\">&nbsp;Introduction to DMP course</a></p>"
+      "html": "<h2 class=\"anchor-__otpm2\">Getting started</h2><p>Do you want more information about this training?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/introduction-to-data-management-plans/\">&nbsp;Introduction to DMP course</a></p>"
     }
   ],
   "service": {

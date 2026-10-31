@@ -36,7 +36,7 @@
     },
     {
       "type": "text",
-      "html": "<h2>Getting started</h2><p><br><span>MyDRE is offered through a variety of health research organisations, such as the<strong></strong>Health-RI nodes, Lifelines and RIVM. Depending on which data you are planning to process and your organizational affiliation, you can use one of these instances. You can find an overview of organisations that offer MyDRE on </span><a href=\"https://support.mydre.org/\"><span>https://support.mydre.org</span></a><span>. If you are unsure which MyDRE instance to use, please contact the Health-RI Service Desk or research support at your organisation.</span></p><p><span>Please refer to the </span><a href=\"/en/steps-process-data-using-spe-data-user-journey\"><span>National Health Data Portal</span></a><span> for more information about analyzing health data in an SPE.</span></p>"
+      "html": "<h2>Getting started</h2><p><br><span>MyDRE is offered through a variety of health research organisations, such as the<strong></strong>Health-RI nodes, Lifelines and RIVM. Depending on which data you are planning to process and your organizational affiliation, you can use one of these instances. You can find an overview of organisations that offer MyDRE on </span><a href=\"https://support.mydre.org/\"><span>https://support.mydre.org</span></a><span>. If you are unsure which MyDRE instance to use, please contact the Health-RI Service Desk or research support at your organisation.</span></p><p><span>Please refer to the </span><a href=\"/en/process-data-spe\"><span>National Health Data Portal</span></a><span> for more information about analyzing health data in an SPE.</span></p>"
     },
     {
       "type": "text",

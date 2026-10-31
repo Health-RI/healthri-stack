@@ -36,7 +36,7 @@
   "body": [
     {
       "type": "text",
-      "html": "<p><br><a class=\"btn btn-primary\" href=\"#xnat_voorbereiding\">Preparation</a> &nbsp; &nbsp; &gt;&gt; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"#xnat_uitvoering\">Execution</a> &nbsp; &nbsp; &gt;&gt; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"#xnat_voltooiing\">Completion</a> &nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p><a class=\"ck-anchor\" id=\"xnat_voorbereiding\"></a></p><article class=\"align-center media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"768\" height=\"391\" src=\"asset:files/styles/inline_image_768/public/2025-01/XNAT1.PNG.jpg\" alt=\"xnat_voorbereiden\"></div></div></article>"
+      "html": "<p><br><a class=\"btn btn-primary\" href=\"#xnat_voorbereiding\">Preparation</a> &nbsp; &nbsp; &gt;&gt; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"#xnat_uitvoering\">Execution</a> &nbsp; &nbsp; &gt;&gt; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"#xnat_voltooiing\">Completion</a> &nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p><a class=\"ck-anchor anchor-xnat_voorbereiding\"></a></p><article class=\"align-center media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"768\" height=\"391\" src=\"asset:files/styles/inline_image_768/public/2025-01/XNAT1.PNG.jpg\" alt=\"xnat_voorbereiden\"></div></div></article>"
     },
     {
       "type": "expander",
@@ -74,7 +74,7 @@
     },
     {
       "type": "text",
-      "html": "<p><a href=\"/en/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">&lt;&lt; Back to Health-RI XNAT &nbsp;Medical Imaging Service</a></p><p><a class=\"ck-anchor\" id=\"xnat_uitvoering\"></a></p><article class=\"align-center media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"180\" src=\"asset:files/styles/inline_image_500/public/2025-01/XNAT2.PNG.jpg\" alt=\"xnat_uitvoering\"></div></div></article>"
+      "html": "<p><a href=\"/en/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">&lt;&lt; Back to Health-RI XNAT &nbsp;Medical Imaging Service</a></p><p><a class=\"ck-anchor anchor-xnat_uitvoering\"></a></p><article class=\"align-center media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"180\" src=\"asset:files/styles/inline_image_500/public/2025-01/XNAT2.PNG.jpg\" alt=\"xnat_uitvoering\"></div></div></article>"
     },
     {
       "type": "expander",
@@ -96,7 +96,7 @@
     },
     {
       "type": "text",
-      "html": "<p><a href=\"/en/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">&lt;&lt; Back to Health-RI XNAT &nbsp;Medical Imaging Service</a></p><p><a id=\"xnat_voltooiing\"></a></p><article class=\"align-center media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"159\" src=\"asset:files/styles/inline_image_500/public/2025-01/XNAT3.PNG.jpg\" alt=\"xnat_voltooien\"></div></div></article>"
+      "html": "<p><a href=\"/en/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">&lt;&lt; Back to Health-RI XNAT &nbsp;Medical Imaging Service</a></p><p><a class=\"anchor-xnat_voltooiing\"></a></p><article class=\"align-center media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"159\" src=\"asset:files/styles/inline_image_500/public/2025-01/XNAT3.PNG.jpg\" alt=\"xnat_voltooien\"></div></div></article>"
     },
     {
       "type": "expander",

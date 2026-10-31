@@ -32,6 +32,21 @@ across runs. Verify this holds by running the suite twice in a row before consid
 done; a test that only passes against a freshly-emptied database will fail intermittently in
 practice.
 
+## Waiting, and what runs where
+
+`eslint-plugin-playwright` bans `waitForLoadState('networkidle')` (it is flaky by design): wait for
+something the page shows (`await expect(locator).toBeVisible()`), or `expect.poll(...)` a condition.
+To check images, scroll to the bottom first (lazy images load near the viewport) and poll until
+`image.complete`; see `apps/portal-client/e2e/support/images.ts`. A client whose startup waits for
+keycloak-js's `check-sso` can navigate during the first moments (the check falls back to a redirect
+when third-party cookies are unavailable), so wait for the app's own content before calling
+`page.evaluate`. `pnpm nx e2e` needs Node 24, as the workspace requires: on older Node the Nx
+Playwright preset fails to load for every app.
+
+A spec that visits every page the server has (`portal-client/e2e/all-pages.spec.ts`, one test per
+content file, read from the content directory) catches rendering, asset and overflow regressions that
+hand-picked flows miss; it is cheap enough to keep in the suite.
+
 ## Prerequisites
 
 E2E tests exercise the real stack, not mocks — no test doubles for Postgres, Keycloak, or the

@@ -73,7 +73,7 @@ jobs:
       - uses: taiki-e/install-action@cargo-deny
       - run: cargo deny check
 
-  # Playwright e2e for both client apps against the real stack: docker-compose.yml's Postgres and
+  # Playwright e2e for every client app against the real stack: docker-compose.yml's Postgres and
   # Keycloak (realm auto-imported), with each app's playwright.config.mts starting its own Rust API
   # and Angular dev server itself.
   e2e:
@@ -105,6 +105,7 @@ jobs:
       # dependencies' features, so a later single-package `cargo run` recompiles them anyway.
       - run: cargo build -p fair-data-point-server
       - run: cargo build -p federated-catalog-server
+      - run: cargo build -p portal-server
 
       - run: docker compose up -d --wait postgres
       - run: docker compose up -d keycloak

@@ -40,7 +40,7 @@
     },
     {
       "type": "text",
-      "html": "<p><a class=\"ck-anchor\" id=\"cbioportal_voorbereiding\"></a></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"342\" src=\"asset:files/styles/inline_image_1500/public/2025-01/cBioPrepare.jpg\" alt=\"Preperation\"></div></div></article>"
+      "html": "<p><a class=\"ck-anchor anchor-cbioportal_voorbereiding\"></a></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"342\" src=\"asset:files/styles/inline_image_1500/public/2025-01/cBioPrepare.jpg\" alt=\"Preperation\"></div></div></article>"
     },
     {
       "type": "expander",
@@ -66,7 +66,7 @@
     },
     {
       "type": "text",
-      "html": "<p><a href=\"/services/health-ri-cbioportal\" title=\"Health-RI cBioPortal\">&lt;&lt; Terug naar Health-RI cBioPortal</a><br><a class=\"ck-anchor\" id=\"cbioportal_sandbox\"></a>&nbsp;</p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"743\" src=\"asset:files/styles/inline_image_1500/public/2024-12/cBioAccept.jpg\" alt=\"Health-RI cBioPortal accept\"></div></div></article>"
+      "html": "<p><a href=\"/services/health-ri-cbioportal\" title=\"Health-RI cBioPortal\">&lt;&lt; Terug naar Health-RI cBioPortal</a><br><a class=\"ck-anchor anchor-cbioportal_sandbox\"></a>&nbsp;</p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"743\" src=\"asset:files/styles/inline_image_1500/public/2024-12/cBioAccept.jpg\" alt=\"Health-RI cBioPortal accept\"></div></div></article>"
     },
     {
       "type": "expander",
@@ -112,7 +112,7 @@
     },
     {
       "type": "text",
-      "html": "<p><a href=\"/services/health-ri-cbioportal\" title=\"Health-RI cBioPortal\">&lt;&lt; Terug naar Health-RI cBioPortal</a>&nbsp;<br><a class=\"ck-anchor\" id=\"cbioportal_productie\"></a></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"360\" src=\"asset:files/styles/inline_image_1500/public/2024-12/cBioProduce.jpg\" alt=\"image process 3\"></div></div></article>"
+      "html": "<p><a href=\"/services/health-ri-cbioportal\" title=\"Health-RI cBioPortal\">&lt;&lt; Terug naar Health-RI cBioPortal</a>&nbsp;<br><a class=\"ck-anchor anchor-cbioportal_productie\"></a></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"360\" src=\"asset:files/styles/inline_image_1500/public/2024-12/cBioProduce.jpg\" alt=\"image process 3\"></div></div></article>"
     },
     {
       "type": "expander",

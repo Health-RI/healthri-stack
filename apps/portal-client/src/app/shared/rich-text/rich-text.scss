@@ -85,7 +85,12 @@
     border-radius: var(--radius-panel);
   }
 
+  overflow-wrap: break-word;
+
+  // A wide table scrolls on its own instead of widening the page.
   table {
+    display: block;
+    overflow-x: auto;
     width: 100%;
     margin: 0 0 1.75rem;
     border-collapse: collapse;
