@@ -1,0 +1,121 @@
+{
+  "lang": "nl",
+  "path": "/general-tools-en-trainingen",
+  "kind": "page",
+  "title": "General tools en trainingen",
+  "description": "Heb je vragen over de tools en trainingen die Health-ri aanbiedt en promoot? Hier vind je de antwoorden.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/general-tools-en-trainingen"
+    },
+    {
+      "lang": "en",
+      "url": "/en/general-tools-and-trainings"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "General Tools en Trainingen",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Heb je vragen over de tools en trainingen die Health-ri aanbiedt en promoot? Hier vind je de antwoorden.</span>",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Health-RI XNAT",
+      "items": [
+        {
+          "title": "Hoe kan ik een nieuw gebruikersaccount aanvragen in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in op de <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Ga Naar: Home -&gt; Services and Application Forms -&gt; XNAT-&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=03feecb322de4c12827aadc5d74c1a24\">New User Application</a>.</li></ul></div>"
+        },
+        {
+          "title": "Welke rollen kan een gebruiker hebben in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Een gebruiker kan eigenaarsrechten hebben (volledige beheerdersrechten), ledenrechten (volledige toegang behalve verwijdering) of bijdragersrechten (alleen-lezen toegang).</p></div>"
+        },
+        {
+          "title": "Hoe kan ik een gebruiker toegang verlenen tot een bestaande studie in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>U kunt het formulier invullen via de Selfservicedesk -&gt; Startpagina -&gt; Diensten en aanvraagformulieren -&gt; XNAT -&gt; XNAT Aanvraagformulier Nieuwe Gebruiker. Hiermee wordt eerst een nieuw account voor de gebruiker aangemaakt in de selfserviceportal en wordt de nieuwe gebruiker gevraagd akkoord te gaan met de Gebruiksvoorwaarden van Health-RI. Daarna wordt er een nieuw account voor de nieuwe gebruiker aangemaakt in XNAT.</p></div>"
+        },
+        {
+          "title": "Hoe kan ik een nieuwe studie in XNAT aanvragen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in op de <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Ga Naar: Home -&gt; Services and Application Forms -&gt; XNAT-&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=03feecb322de4c12827aadc5d74c1a24\">New User Application</a>.</li></ul></div>"
+        },
+        {
+          "title": "Hoe kan ik mijn scans uploaden naar mijn studie in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>U kunt een zogenaamde lokale CTP-server gebruiken om afbeeldingen te anonimiseren en te uploaden naar de centrale CTP. De centrale CTP stuurt de afbeeldingen vervolgens door naar het XNAT-pre-archief. De collectiebeheerder kan de afbeeldingen vervolgens goedkeuren na controle, waardoor ze zichtbaar worden voor iedereen die toegang heeft tot de collectie.</p></div>"
+        },
+        {
+          "title": "Hoe kan ik mijn wachtwoord opnieuw instellen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ga naar <a href=\"https://xnat.health-ri.nl\">https://xnat.health-ri.n</a>l, ga naar ‘Inloggen’ en klik op ‘Inloggegevens of wachtwoord vergeten’.</p></div>"
+        },
+        {
+          "title": "Hoe activeer ik mijn account?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>De hoofdonderzoeker van het onderzoek moet voor u een aanvraag voor een nieuwe gebruiker indienen via <a href=\"https://health-ri.topdesk.net/tas/public/ssp/d3fed130-0f6c-11e5-a6c0-1697f925ec7b\">Home -&gt; Services and Request Forms -&gt; XNAT-&gt; New USER application</a> op het <a href=\"https://health-ri.topdesk.net/tas/public/login/form\" title=\"(opent in een nieuw venster)\">Health-RI Self Service Portal</a>. U moet akkoord gaan met de gebruiksvoorwaarden door per e-mail te reageren op het ticket dat u ontvangt van <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>.</p></div>"
+        },
+        {
+          "title": "Hoe werkt CTP voor anonimisering?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>CTP is een standalone software voor (pseudo-)anonimisering die beelden van een MRI/CT/PET-scanner kan ontvangen, de beelden in een wachtrij voor anonimisering kan plaatsen en persoonlijke gegevens uit de Dycom-header van de beelden kan verwijderen. Meer informatie vindt u here: <a href=\"https://mircwiki.rsna.org/index.php?title=The_CTP_DICOM_Anonymizer\">The CTP DICOM Anonymizer - MircWiki.</a></p></div>"
+        },
+        {
+          "title": "Hoe krijg ik toegang tot de EGD-gegevensverzameling binnen Europa?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>U kunt een e-mail sturen naar de <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a>. De servicedesk stuurt u vervolgens een e-mail waarin u wordt gevraagd akkoord te gaan met de Health-RI gebruiksvoorwaarden. Daarnaast dient u de EGD-licentie te ondertekenen en terug te sturen naar de <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a>. Zodra alles is goedgekeurd, krijgt de gebruiker toegang tot de EGD-collectie (leesrechten).</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "expander",
+      "title": "Health-RI cBioPortal",
+      "items": [
+        {
+          "title": "Hoe kan ik een nieuwe studie aanvragen in cBioPortal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in op de <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Ga Naar: Home -&gt; Services and Application Forms -&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=c04d03ba18ac401494ba4ba7ce23c8c5\">cBioPortal- cBioPortal Request New Research.</a></li></ul></div>"
+        },
+        {
+          "title": "Hoe kan ik mijn onderzoeksgegevens uploaden voor een initieel datamodel in cBioPortal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>U moet een SFTP-account aanvragen in de <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a> om uw onderzoeksgegevens te uploaden.</li><li>Na het uploaden neemt het Data Team contact met u op.</li></ul></div>"
+        },
+        {
+          "title": "Hoe kan ik een SFTP-account aanvragen om mijn onderzoeksgegevens te uploaden?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in op de <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Ga Naar: Home -&gt; Services and Application Forms -&gt;<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=f003bbe1958e408e8406a6326f524acc\"> cBioPortal sFTP account application form.</a></li></ul></div>"
+        },
+        {
+          "title": "Hoe kan ik een cBioPortal-update aanvragen voor een bestaande studie?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in op de <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Ga Naar: Home -&gt; Services and Application Forms -&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=c04d03ba18ac401494ba4ba7ce23c8c5\">cBioPortal -&gt; Update an existing study.</a></li></ul></div>"
+        },
+        {
+          "title": "Hoe kan ik een nieuw gebruikersaccount aanvragen in cBioPortal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in op de <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Ga Naar: Home -&gt; Services and Application Forms -&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=704b9550ed5245adafc9f5a8ba63f765\">Request new cBioPortal user.</a></li></ul></div>"
+        },
+        {
+          "title": "Hoe kan ik een gebruiker toegang verlenen tot een bestaande studie in cBioPortal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in op de <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Ga Naar: Home -&gt; Services and Application Forms -&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=c04d03ba18ac401494ba4ba7ce23c8c5\">cBioPortal -&gt;</a><a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=d838205891994aa2bf080085482df133\"> Grant cBioPortal user access to existing study.</a></li></ul></div>"
+        }
+      ]
+    },
+    {
+      "type": "expander",
+      "title": "Health-RI Self Service Portal",
+      "items": [
+        {
+          "title": "Hoe vraag ik een Self Service Portal-account aan?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Om uw eigen Self Service Portal-account aan te maken bij Health-RI:</p><ul><li>Stuur een mail naar <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>;</li><li>Accepteer de <a href=\"https://www.health-ri.nl/algemene-voorwaarden\">algemene voorwaarden</a> door op de e-mail te reageren;</li><li>Volg de instructies om in te loggen op het <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a> (TOPdesk);</li><li>Je krijgt toegang tot antwoorden op veelgestelde vragen over de tools en diensten van Health-RI;</li><li>U kunt via het webformulier een verzoek (per dienst) indienen.</li></ul><p>De meeste e-mails die naar de servicedesk worden gestuurd, krijgen een ticketnummer. Vermeld dat ticketnummer (H-RIYYMM XXX) altijd in de onderwerpregel wanneer u contact opneemt met de <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a> over uw vraag.</p><p>Als u een account hebt, kunt u de status van uw vraag volgen via het <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Selfserviceportaal</a>. Daar kunt u ook contact opnemen met de Health-RI Servicedesk over deze vraag.</p></div>"
+        },
+        {
+          "title": "Waarom ontvang ik een ticket over de gebruiksvoorwaarden van Health-RI nadat ik een Self Service Portal-account heb aangemaakt?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Omdat u gebruikmaakt van de diensten van Health-RI, vragen wij u akkoord te gaan met de gebruiksvoorwaarden van Health-RI.</p></div>"
+        },
+        {
+          "title": "Waar vind ik alle aanvraagformulieren in de Self Service Portal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in op het <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Self Service Portal</a>.</li><li>Ga naar de diensten en <a href=\"https://health-ri.topdesk.net/tas/public/ssp/80f08c00-49a7-4704-8950-e5c22a760aa1\">aanvraagformulieren</a></li></ul></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "General tools en trainingen | Nationaal Gezondheidsdataportaal"
+}

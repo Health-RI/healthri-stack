@@ -1,0 +1,89 @@
+{
+  "lang": "nl",
+  "path": "/services/erasmus-mc-imaging-office-imaging-software-development",
+  "kind": "service",
+  "title": "Erasmus MC Imaging Office imaging software development",
+  "description": "Het ontwikkelen van gebruiksvriendelijke, op maat gemaakte imaging software voor interactie met en/of automatische analyse van medische beelden (e.g. CT, MRI, etc.).",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/erasmus-mc-imaging-office-imaging-software-development"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/erasmus-mc-imaging-office-imaging-software-development"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Erasmus MC Imaging Office Imaging Software Development",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het ontwikkelen van gebruiksvriendelijke, op maat gemaakte imaging software voor interactie met en/of automatische analyse van medische beelden (e.g. CT, MRI, etc.).",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><strong>Over</strong></h2><p>In het dynamische landschap van medische beeldvorming is toegang tot de nieuwste imaging technologieën en expertise van cruciaal belang. Het Imaging Office van de afdeling Radiologie &amp; Nucleaire Geneeskunde van het Erasmus MC biedt een uitgebreid aanbod aan diensten richtend op het ondersteunen bij alle aspecten die verband houden met medische beeldvorming. Van data opslag tot (software voor) (automatische) beeld-analyse tot implementatie in de kliniek, het Imaging Office fungeert als toegangspoort tot de gecombineerde kennis en vaardigheden van de afdeling. Ook in een vroeg stadium van de voorbereidingen op een subsidie aanvraag waarbij beeldvorming een rol speelt of van een willekeurig imaging-gerelateerd project, denkt het Imaging Office graag mee over de vervolgstappen.</p><p>Naast het processen van beelden, kunnen we ook software ontwikkelen die het mogelijk maakt om deze processing zelf te verrichten.</p><p><strong>Voorbeelden</strong><br>We hebben verschillende typen software ontwikkeld voor segmentatie en annotatie, bijvoorbeeld:</p><ul><li><a href=\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8523989/\">Automatische (laaggradige) glioma segmentatie</a></li><li>Manuele segmentatie van breininfarcten voor de <a href=\"https://www.erasmusmc.nl/en/research/projects/hbc#:~:text=The%20Heart%2DBrain%20Connection%20(HBC,offering%20promising%20opportunities%20for%20treatment.\">Heart Brain Connection studie</a></li><li>Het graderen van de glandula pinealis voor de <a href=\"https://generationr.nl/\">Generation R studie</a></li><li>Annotatie van de wervelkolom voor de <a href=\"https://generationr.nl/\">Generation R studie</a></li></ul><p>Daarnaast kun je ook denken aan software die één van de genoemde beeldanalyse pipelines op <a href=\"https://eur04.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.health-ri.nl%2Fnode%2F1184&amp;data=05%7C02%7Cbianca.hendriksze%40health-ri.nl%7C5b6bec5c39ce46ded61808dcf1a8fd56%7C4bdee30a0c944865bc521d9f894a4975%7C0%7C0%7C638650960663846204%7CUnknown%7CTWFpbGZsb3d8eyJWIjoiMC4wLjAwMDAiLCJQIjoiV2luMzIiLCJBTiI6Ik1haWwiLCJXVCI6Mn0%3D%7C0%7C%7C%7C&amp;sdata=sqB%2Fiqb9psc5q7i9K%2B%2Fsl2VX%2BnSpkJoxfV4FQHD6Zsw%3D&amp;reserved=0\">deze pagina</a> bevat.</p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1125\" height=\"610\" src=\"asset:files/styles/inline_image_1500/public/2024-10/imaging_software_development_header_image.png\" alt=\"Erasmus MC image software development\"></div></div></article>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Aan de slag</strong></h2><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"410\" src=\"asset:files/styles/inline_image_1500/public/2024-10/erasmus_workflow.png\" alt=\"workflow\"></div></div></article><p>Het Imaging Office werkt met een gestandaardiseerd aanvraagformulier, waarop kan worden aangegeven welke diensten worden aangevraagd op het gebied van imaging data, beeldanalyse en beeldverwerking. Het formulier kan <a href=\"https://eur04.safelinks.protection.outlook.com/?url=https%3A%2F%2Fimagingoffice.erasmusmc.nl%2Fcontact%2F&amp;data=05%7C02%7Cbianca.hendriksze%40health-ri.nl%7C5b6bec5c39ce46ded61808dcf1a8fd56%7C4bdee30a0c944865bc521d9f894a4975%7C0%7C0%7C638650960663867238%7CUnknown%7CTWFpbGZsb3d8eyJWIjoiMC4wLjAwMDAiLCJQIjoiV2luMzIiLCJBTiI6Ik1haWwiLCJXVCI6Mn0%3D%7C0%7C%7C%7C&amp;sdata=QwiR%2BTkJUFQmK14p%2FWiM9OO42OlXNPB4XzREOLby7%2FA%3D&amp;reserved=0\">hier</a> ingediend worden. Na ontvangst van het volledig ingevulde aanvraagformulier wordt binnen drie werkdagen een ontvangstbevestiging gestuurd en wordt binnen tien werkdagen een intakegesprek ingepland. Op basis van het intakegesprek wordt besloten of het verzoek kan worden doorgezet.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Verdere informatie</strong></h2><p><strong>Gebruiksvoorwaarden</strong></p><ol><li>De uitkomsten van elk beeldanalyse gerelateerd verzoek zijn sterk afhankelijk van de kwaliteit van de data en het gebruikte algoritme. Het Imaging Office kan geen enkele garantie geven over de uiteindelijke kwaliteit van de resultaten.&nbsp;</li><li>Als er een pipeline voor beeldanalyse wordt aangevraagd met een laag <a href=\"https://www.rvo.nl/onderwerpen/trl\">Technology Readiness Level </a>(TRE), zijn de kosten/tijdlijnen/resultaten moeilijk te voorspellen. De aanvrager dient hiervan op de hoogte te zijn.</li><li>Als het project resulteert in schriftelijke resultaten (bijvoorbeeld een master thesis of een publicatie), moet er op de juiste wijze naar het werk van het Imaging Office worden gerefereerd. Indien het werk voldoet aan de criteria voor <a href=\"https://www.icmje.org/recommendations/browse/roles-and-responsibilities/defining-the-role-of-authors-and-contributors.html\">co-auteurschap</a>, dient de medewerker van Imaging Office als co-auteur te worden vermeld. Indien het niet aan de criteria voldoet, dient het Imaging Office vermeld te worden onder acknowledgements. Als het werk bestaat uit het toepassen van een pipeline voor beeldanalyse, moet naar de publicatie over deze pipeline worden verwezen. Indien er geen publicatie bestaat, dient de pipeline-ontwikkelaar vermeld te worden onder acknowledgements.&nbsp;</li><li>Een kwaliteitscontrole op de opgeleverde resultaten is de verantwoordelijkheid van de aanvrager (tenzij anders overeengekomen) binnen drie maanden.&nbsp;</li></ol><p><strong>Eerlijk gebruik en prijzen</strong><br>Aan de dienstverlening zijn kosten verbonden. Deze kosten kunnen worden meegenomen in een subsidieaanvraag. Een indicatie van de prijs kunt u opvragen via e-mail.</p><p><strong>Beveiligingsmaatregelen</strong><br>De volgende beveiligingsmaatregelen zijn van toepassing:&nbsp;</p><ul><li>Als data gedeeld wordt, wordt er gebruik gemaakt van een data transfer agreement (DTA)</li><li>Als data wordt verwerkt, wordt er gebruik gemaakt van een <a href=\"https://www.brancheorganisatieszorg.nl/nieuws_list/boz-modelverwerkersovereenkomst-vernieuwd/\">verwerkingsovereenkomst</a></li><li>Beelddata wordt alleen gedeeld en verwerkt na (pseudo-)anonimisatie&nbsp;&nbsp;</li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/ErasmusMS logo_0.jpg",
+          "alt": "Logo Erasmus MC",
+          "width": 360,
+          "height": 142
+        },
+        "url": "https://imagingoffice.erasmusmc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Erasmus MC Imaging Office imaging software development",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "Erasmus MC",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Erasmus MC Imaging Office imaging software development | Nationaal Gezondheidsdataportaal"
+}

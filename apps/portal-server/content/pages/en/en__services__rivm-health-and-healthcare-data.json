@@ -1,0 +1,93 @@
+{
+  "lang": "en",
+  "path": "/en/services/rivm-health-and-healthcare-data",
+  "kind": "service",
+  "title": "RIVM Health and Healthcare Data",
+  "description": "Gateway to information about public health and health care. 'Zorggegevens' provides an overview of all health- and healthcare registrations in the Netherlands with the aim to prevent duplication of data collection.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/rivm-gegevens-over-gezondheid-en-gezondheidszorg"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/rivm-health-and-healthcare-data"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "RIVM Health and Healthcare Data",
+      "url": null
+    }
+  ],
+  "introduction_html": "Gateway to information about public health and health care.</p><p>'Zorggegevens' provides an overview of all health- and healthcare registrations in the Netherlands with the aim to prevent duplication of data collection.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>The '<a href=\"https://bronnen.zorggegevens.nl/\">Zorggegevens</a>' (Dutch) &nbsp;metadatabase gives an overview of organizations that collect data about public health and healthcare in the Netherlands. These are healthcare registers, patient registers, questionaires, monitors, long-term (cohort) studies and other studies that produce data suitable for reuse.</p><p>The metadatabase contains information about who is collecting which data, for what purpose, who is funding, and where the data is used for. The information is aimed for use by health care professionals, researchers, policymakers and students.</p><p>Data sources can be searched on metadata such as ‘category’, ‘medical specialty’ etc. The results will link to data sheets of the specific datasource.</p><p><a class=\"btn btn-primary\" href=\"https://bronnen.zorggegevens.nl/\">Zorggegevens</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Getting Started</strong></h2><ul><li>Search the <a href=\"https://bronnen.zorggegevens.nl/Bron/Zoek\" title=\"(opens in a new window)\">Zorggegevens metadatabase</a></li><li>Search within the <a href=\"https://bronnen.zorggegevens.nl/Veld/Zoek\" title=\"(opens in a new window)\">codebooks</a> of data sources</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Support</strong></h2><p>For more information and support contact: <a href=\"mailto:zorggegevens@rivm.nl\">zorggegevens@rivm.n</a>l</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h4><strong>References and links</strong></h4><p><a href=\"https://www.volksgezondheidenzorg.info/onderwerp/english/introduction\" title=\"(opens in a new window)\">RIVM - Volksgezondheidenzorg.info</a>, the gateway to information about health and disease, risk factors, care and prevention in the Netherlands.</p><ul><li><a href=\"https://www.vzinfo.nl/bronnen-methoden-en-achtergronden/zorggegevens-achtergrondinformatie\" title=\"(opens in a new window)\">Background information on 'Zorggegevens' metadatabase</a></li><li><a href=\"https://www.vzinfo.nl/zorggegevens\">Organizations that collect or process healthcare data</a></li><li><a href=\"https://www.vzinfo.nl/nieuw\">Recently updated sources of healthcare data</a></li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/RIVM.png",
+          "alt": "Logo RIVM",
+          "width": 240,
+          "height": 91
+        },
+        "url": "https://www.rivm.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "RIVM Health and Healthcare Data",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "RIVM",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "RIVM Health and Healthcare Data | National Health Data Portal"
+}

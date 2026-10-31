@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/podium",
+  "kind": "service",
+  "title": "Podium",
+  "description": "Een portaal om monsters, afbeeldingen en gegevens aan te vragen.Een enkel online toegangspunt voor onderzoekers om monsters, afbeeldingen en gegevens aan te vragen bij meerdere nationale gezondheidsregisters, gezondheidsdatabases, beeldarchieven en biobanken.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/podium"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/podium"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Podium",
+      "url": null
+    }
+  ],
+  "introduction_html": "Een portaal om<strong></strong>monsters, afbeeldingen en gegevens aan te vragen.<br>Een enkel online toegangspunt voor onderzoekers om monsters, afbeeldingen en gegevens aan te vragen bij meerdere nationale gezondheidsregisters, gezondheidsdatabases, beeldarchieven en biobanken.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>Health-RI biedt geen ondersteuning meer voor PODIUM.</p><p>Mocht u vragen hebben, stuur dan een e-mail naar <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>.</p><p><br>Datasets zijn vindbaar en aanvraagbaar via onze <a href=\"https://catalogus.healthdata.nl/nl\">Catalogus</a>.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/Logo_ BBMRI voor Podium.png",
+          "alt": "BBMRInl",
+          "width": 240,
+          "height": 94
+        },
+        "url": "https://www.bbmri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Podium",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Podium | Nationaal Gezondheidsdataportaal"
+}

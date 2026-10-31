@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/population-health-management-summer-school",
+  "kind": "service",
+  "title": "Population Health Management Summer School",
+  "description": "Learn strategies and acquire new competences to understand and deal with current issues with ageing population, epidemiological challenges, rising healthcare costs and technical developments in healthcare",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/population-health-management-summer-school"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/population-health-management-summer-school"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Population Health Management Summer School",
+      "url": null
+    }
+  ],
+  "introduction_html": "Learn strategies and acquire new competences to understand and deal with current issues with ageing population, epidemiological challenges, rising healthcare costs and technical developments in healthcare",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>An ageing population, epidemiological challenges, rising healthcare costs, and technical developments in the medical sector are some of the topics that will be covered during the 5 day Summer School on Population Health Management. You will learn strategies and acquire new competences to understand and deal with these current issues and developments in healthcare.</p><p>Join the Summer School Population Health Management 2025 for an inspiring and scientific introduction to the fundamentals of Population Health Management at the LUMC-Campus The Hague&nbsp; for professionals (and students) working in and around healthcare. The keynote speakers and professors during the course are experts in their field and some of the speakers are faculty staff of the two year Master’s programme Population Health Management.</p><p>The Summer School is organised by the Master’s programme Population Health Management (PHM) which is part of the Faculty of Medicine of Leiden University (LUMC).&nbsp;</p><h3><strong>Target group:</strong></h3><ul><li>Healthcare professionals (such as general practitioners, specialists and hospital staff)</li><li>Policy makers</li><li>Managers of hospitals and healthcare related organisations</li><li>Companies in the healthcare sector, such as pharmaceutical companies and health insurers</li><li>Advisors</li><li>PhD and MSc students in health related studies</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p>Do you want more information about this course?</p><p><a class=\"btn btn-primary\" href=\"https://www.lumc.nl/onderwijs/opleidingen--cursussen/phm-summer-school/\">Population Health Management course</a></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1170\" height=\"400\" src=\"asset:files/styles/inline_image_1500/public/2024-12/Population%20health%20managment.jpg\" alt=\"Population health managment\"></div></div></article>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LUMC_logo.png",
+          "alt": "Logo LUMC",
+          "width": 239,
+          "height": 65
+        },
+        "url": "https://www.lumc.nl/onderwijs/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Population Health Management Summer School",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Population Health Management Summer School | National Health Data Portal"
+}

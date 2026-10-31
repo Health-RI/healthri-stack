@@ -1,0 +1,84 @@
+{
+  "lang": "en",
+  "path": "/en/services/data-stewardship-wizard",
+  "kind": "service",
+  "title": "Data Stewardship Wizard",
+  "description": "Data Stewardship Wizard is a simple and powerful tool for researchers and data stewards to create data management plans. It helps to get a grip on good, FAIR-oriented Data Stewardship and get help from experts.Create comprehensive data management plans.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/data-stewardship-wizard"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/data-stewardship-wizard"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Data Stewardship Wizard",
+      "url": null
+    }
+  ],
+  "introduction_html": "Data Stewardship Wizard is a simple and powerful tool for researchers and data stewards to create data management plans. It helps to get a grip on good, FAIR-oriented Data Stewardship and get help from experts.<br>Create comprehensive data management plans.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 class=\"anchor-__otpm0\">About</h2><p>The <a href=\"https://ds-wizard.org/\" title=\"(opens in a new window)\">Data Stewardship Wizard</a> guides researchers and data stewards to a high-quality Data Management Plan that meets the FAIR principles. A logical and effective flowchart reduces the risk of forgetting important details in data management. Data management professionals can use the DS Wizard as a checklist.</p><p>With links to the content of Barend Mons' book on data stewardship, external sources and a facility where data stewards can share knowledge by giving feedback. Data stewards can add their own sources and new areas of expertise.</p><p><strong>The importance of a good data management plan&nbsp;</strong><br>A data management plan (DMP) defines the data generated in a research project and describes the plan for managing and sharing the data.</p><ul><li>It saves time and money. A DMP helps to predict the technical expertise needed for your research. Managing digital data can take up a significant part of the total budget of a life science research project.</li><li>It prevents potential problems in projects such as not being able to reproduce results exactly, not knowing what the latest version is or where specific data is stored.</li><li>It ensures that research data is secured, efficiently annotated and stored safely. Less risk of data loss or data theft. Annotation ensures that the process of obtaining data is transparent and clear for everyone. In this way, data can be used and reused in other research projects, other topics or even in another field of research.</li><li>It is often mandatory for receiving grants from international funding organizations.</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 class=\"anchor-__otpm1\">Getting started</h2><p><a href=\"https://app.dsw.elixir-europe.org/wizard/?originalUrl=%2Fwizard%2F\" title=\"(opens in a new window)\">Register for DSW</a> and start a demo of DSW to try out the features or download and run your own copy.</p><p>Anonymous users can use the Demo Questionnaire. With this sample Data Stewardship Planner it is not possible to save or export the answers.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 class=\"anchor-__otpm2\">Support</h2><p>For further information and support, please contact &nbsp;<a href=\"mailto:rob.hooft@dtls.nl\">Dr Rob Hooft</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Further information</h2><p>DTL has developed a Data Stewardship Wizard in collaboration with colleagues from the Czech ELIXIR node. The development was partly funded by an ELIXIR implementation study.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/DSW icon.png",
+          "alt": "Data Stewardship Wizard",
+          "width": 240,
+          "height": 120
+        },
+        "url": "https://ds-wizard.org/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Data Stewardship Wizard",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Data Stewardship Wizard | National Health Data Portal"
+}

@@ -1,0 +1,115 @@
+{
+  "lang": "nl",
+  "path": "/services/cbs-statistics-netherlands",
+  "kind": "service",
+  "title": "CBS, Statistics Netherlands",
+  "description": "Het Centraal Bureau voor de Statistiek (CBS), levert betrouwbare statistische informatie en gegevens om inzicht te krijgen in maatschappelijke vraagstukken.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/cbs-statistics-netherlands"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/cbs-statistics-netherlands"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "CBS, Statistics Netherlands",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het Centraal Bureau voor de Statistiek (CBS), levert betrouwbare statistische informatie en gegevens om inzicht te krijgen in maatschappelijke vraagstukken.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Geautoriseerde instellingen kunnen zelf onderzoek doen met behulp van <a href=\"https://www.cbs.nl/en-gb/our-services/customised-services-microdata/microdata-conducting-your-own-research/microdata-catalogue\">microdatasets van het Centraal Bureau voor de Statistiek (CBS)</a>. Microdata zijn koppelbare gegevens op het niveau van personen, bedrijven en adressen, die onder strikte voorwaarden beschikbaar kunnen worden gesteld aan onderzoekers voor statistisch onderzoek. De volledige resultaten van uw onderzoek moeten direct beschikbaar worden gesteld aan geïnteresseerden, in de regel kosteloos.</p><p>Het is mogelijk om uw eigen datasets te koppelen aan gegevens van het CBS, mits zowel de verwerving van die datasets als de aanlevering daarvan aan het CBS rechtmatig is. Het CBS zal uw datasets anonimiseren en de koppeling maken met de betreffende CBS microdata.</p><p>De volgende organisaties kunnen toegang krijgen tot de microgegevens van het CBS:</p><ul><li>Nederlandse universiteiten.</li><li>Instellingen voor wetenschappelijk onderzoek.</li><li>Organisaties voor beleidsadvies of beleidsanalyse.</li><li>Statistische instanties in andere EU-landen.</li><li>Andere onderzoeksinstellingen die met de microdata mogen werken. &nbsp;</li></ul><p>Als uw organisatie geen toestemming heeft om met de microgegevens te werken, kan een aanvraag worden ingediend. Er moet ten minste aan de volgende voorwaarden worden voldaan:</p><ol><li>De primaire missie van uw instelling (of het betreffende onderdeel daarvan) is het doen van statistisch of wetenschappelijk onderzoek.</li><li>U gaat de resultaten van uw onderzoek publiceren.</li><li>Uw instelling heeft een goede naam en reputatie.</li></ol><p>Buitenlandse instellingen hebben bij voorkeur een werkrelatie met een Nederlandse toegelaten instelling.<br>&nbsp;</p><h3>Publicatie van resultaten</h3><p>De resultaten van onderzoek, gebaseerd op CBS-microdata, moeten gratis ter beschikking worden gesteld aan geïnteresseerden. In alle publicaties die gebaseerd zijn op onderzoek met microdata dient het CBS vermeld te worden. Verwijzingen naar de publicatie dienen binnen 4 weken na publicatie naar het CBS gestuurd te worden.</p><p>Voorbeelden van het gebruik van CBS-microdata in het verleden zijn te vinden in de lijst van <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/publicaties\">publicaties op basis van CBS-microdata en details over bronvermelding bij het CBS</a> (in het Nederlands).</p>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-09/Peter Bakx.jpg",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "CBS microdata are key to evaluating how healthcare reforms and medical innovations work out in practice.",
+      "text": "Pieter Bakx, Universitair docent, Erasmus School of Health Policy and Management"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Uw organisatie kan een aanvraag indienen voor toestemming om met de microgegevens te werken met het <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/aanvraag-toegang-microdata\">Aanvraagformulier voor organisaties</a>.<br>Als uw organisatie toestemming heeft om met microdata te werken kunt u een aanvraag indienen om een project te starten door het invullen van het <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/aanvraag-toegang-microdata\">Aanvraagformulier onderzoeksproject</a>.</p><p>De microgegevens van het CBS kunnen vanaf elke <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/regels-en-maatregelen\">beveiligde werkplek</a> via een beveiligde internetverbinding worden geanalyseerd (Remote Access). Hiervoor krijgt u een persoonlijk token in bruikleen. U krijgt alleen toegang tot de data die nodig zijn voor uw onderzoek.</p><p>Voor het <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/import-van-externe-bestanden\">uploaden van uw eigen datasets</a> en de koppeling met CBS microdata zorgt het CBS voor een beveiligde werkomgeving waarin u conceptversies, syntaxen en output kunt opslaan. Alle microdata blijven in deze beveiligde CBS-omgeving staan.</p><p>Voor het exporteren van gegevens uit de beveiligde omgeving is het gebruik van de <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/export-van-gegevens\">exportmap</a> noodzakelijk. Als u (concept)resultaten uit de beveiligde omgeving wilt exporteren, controleert het CBS of uw resultaten geen ontsluitingsrisico bevatten. Meer details vindt u in de <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/export-van-gegevens\">uitvoerrichtlijnen</a> van het CBS.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Ondersteuning</h2><p>Mail met accountmanagers op CBS: <a href=\"mailto:microdata@cbs.nl\">microdata@cbs.nl</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><h4>Vergoedingen</h4><p>Voor het werken met CBS microdata wordt een vergoeding gevraagd. De vergoedingen zijn onder andere afhankelijk van het aantal deelnemende onderzoekers, het aantal onderwerpen van de dataset en de duur van het project. Meer informatie in de dienstencatalogus van het CBS.</p><p>Deelnemers aan <a href=\"https://odissei-data.nl/nl/\">ODISSEI </a>kunnen in aanmerking komen voor een vergoeding van de kosten voor Microdata onderzoek, gebruikmakend van de microdataregeling.</p><p>De brochure 'Uw onderzoek Onze gegevens' geeft op een beknoptere en toegankelijkere manier informatie over de diensten van het CBS en de bijbehorende kosten.</p><p>De dienstencatalogus en de brochure Uw onderzoek Onze gegevens vindt u op de <a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata\">website van het CBS</a>.</p><p>Voor meer informatie, het bespreken van de mogelijkheden voor uw onderzoek en het faciliteren van uw project kunt u contact opnemen met <a href=\"mailto:microdata@cbs.nl\">CBS Microdata Services</a>.</p><p><a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/catalogus-microdata/gezondheid-en-welzijn\">Gebruikersgids zorgregistraties</a> beschrijft de beschikbare microdatabestanden voor gezondheid en zorg op basis van registraties.</p><p>Overzicht van<a href=\"https://www.cbs.nl/nl-nl/onze-diensten/maatwerk-en-microdata/microdata-zelf-onderzoek-doen/instellingen-en-projecten\"> instellingen die met CBS-microdata mogen werken en instellingen die met CBS-microdata werken of gewerkt hebben</a>. (in het Nederlands)</p>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-09/Christel de Blok.png",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "CBS microdata gives us new opportunities to evaluate long-term safety of medical treatments.",
+      "text": "Christel de Blok M.D. and Ph.D. candidate, Amsterdam UMC, location VUmc"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-12/logo_CBS_xs.png",
+          "alt": "logo CBS",
+          "width": 180,
+          "height": 165
+        },
+        "url": "https://www.cbs.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "CBS, Statistics Netherlands",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "CBS",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "CBS, Statistics Netherlands | Nationaal Gezondheidsdataportaal"
+}

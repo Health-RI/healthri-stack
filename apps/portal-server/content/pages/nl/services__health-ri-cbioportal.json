@@ -1,0 +1,81 @@
+{
+  "lang": "nl",
+  "path": "/services/health-ri-cbioportal",
+  "kind": "service",
+  "title": "Health-RI cBioPortal",
+  "description": "Multidimensionale genomics-datasets verkennen, visualiseren, analyseren en delen",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/health-ri-cbioportal"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/health-ri-cbioportal"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Health-RI cBioPortal",
+      "url": null
+    }
+  ],
+  "introduction_html": "Multidimensionale genomics-datasets verkennen, visualiseren, analyseren en delen",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Het Health-RI cBioPortal biedt een webgebaseerde voorziening voor onderzoekers om multidimensionale kanker-genomicsdatasets en andere studies met multidimensionale genomicsgegevens te verkennen, visualiseren, analyseren en delen.</p><p>Visualisaties omvatten onder andere overlevingsanalyse, netwerkanalyse, co-expressie en de onco-print (gen-print). Daarnaast biedt een studieoverzicht samenvattende statistieken van je klinische gegevens, waarmee je een subset van je data kunt maken voor verdere analyse.</p><p>Het portaal ondersteunt verschillende typen genomische data, waaronder somatische mutaties, DNA-copy-numbervariaties (CNAs), mRNA- en microRNA (miRNA)-expressie, DNA-methylering, eiwitabundantie en fosfoproteïne-abundantie.</p><p>Om je gegevens te beschermen, hanteert het door Health-RI gehoste cBioPortal toegangsbeleid. Dit betekent dat je als eigenaar van een studie kunt bepalen welke gebruikers toegang hebben tot jouw studies. Er is geen bio-informatica-expertise vereist om gegevens in cBioPortal te bekijken, analyseren en op te vragen.</p><p>&nbsp;</p><h2>Verdere informatie</h2><p><em>Ga naar de </em><a href=\"/en/services/health-ri-cbioportal\"><em>Engelstalige pagina voor handleidingen, ondersteuning en aanvullende informatie</em></a><em>.</em></p><p><a class=\"btn btn-primary\" href=\"/en/services/health-ri-cbioportal\">Nadere informatie Health-RI cBioPortal</a></p><p>&nbsp;</p><p>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-12/Logo_HRI-cBioPortal.png",
+          "alt": "Logo Health-RI cBioPortal",
+          "width": 300,
+          "height": 160
+        },
+        "url": "https://cbioportal.health-ri.nl/login.jsp"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Health-RI cBioPortal",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "TraIT",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Health-RI cBioPortal | Nationaal Gezondheidsdataportaal"
+}

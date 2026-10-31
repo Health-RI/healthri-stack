@@ -1,0 +1,108 @@
+{
+  "lang": "nl",
+  "path": "/services/bbmrinl-catalogus",
+  "kind": "service",
+  "title": "BBMRI.nl Catalogus",
+  "description": "De BBMRI.nl Catalogus geeft een overzicht van een grote set monsterverzamelingen, gegevensverzamelingen, studies en biobanken in Nederland. Alle gegevens en monsters zijn beschikbaar voor aanvraag voor verder onderzoek.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/bbmrinl-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/bbmrinl-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "BBMRI.nl Catalogus",
+      "url": null
+    }
+  ],
+  "introduction_html": "De BBMRI.nl Catalogus geeft een overzicht van een grote set monsterverzamelingen, gegevensverzamelingen, studies en biobanken in Nederland. Alle gegevens en monsters zijn beschikbaar voor aanvraag voor verder onderzoek.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>De BBMRI.nl Catalogus is een doorzoekbare database met gezondheidsgegevens, monsters en beeldverzamelingen. Voor elke biobank, cohort, register of databank zijn contactgegevens van de coördinator en de voorwaarden voor het verzoeken om en gebruik van de gegevens en materialen beschikbaar.</p><p><a class=\"btn btn-primary\" href=\"https://catalogue.bbmri.nl/\">BBMRI Catalogue</a></p><p>De catalogus helpt onderzoekers om:</p><ul><li>Een overzicht te krijgen van Nederlandse bio- en databanken.</li><li>Verzamelingen te vinden op basis van bepaalde kenmerken, zoals het type biomateriaal van de aanwezige monsters, de betrokkenheid van één of meer instituten of onderzoekers, de focus op een specifieke stoornis, enz.</li><li>Een overzicht te krijgen van hoeveel verzamelingen dezelfde kenmerken delen.</li><li>Gegevens en monsters te identificeren voor opname in hun onderzoek, op basis van basiskenmerken zoals geslacht, leeftijd en type ziekte.<br>&nbsp;</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verhoog de zichtbaarheid van uw collectie</h2><p>Verzamelingen in de BBMRI.nl Catalogus zijn gemakkelijk te vinden voor onderzoekers uit heel Europa, omdat de inhoud van de catalogus ook beschikbaar wordt gesteld via de <a href=\"https://directory.bbmri-eric.eu/\">BBMRI-ERIC Directory</a>, een Europese catalogus van biobanken.</p><p>Coördinatoren van verzamelingen kunnen een aanvraag indienen voor opname van hun verzameling in de Catalogus. Dit kan op twee manieren. De eerste is door een aanvraag te sturen naar <a href=\"mailto:support@molgenis.org\">MOLGENIS support</a> voor toegang tot de BBMRI.nl Catalogus. Met deze toegang kan alle relevante informatie direct ingevuld worden via de digitale formulieren op <a href=\"https://catalogue.bbmri.nl/\">catalogue.bbmri.nl</a>. De tweede manier is door het invullen van alle informatie over uw collectie in het <a href=\"https://github.com/molgenis/molgenis-emx2/raw/master/docs/resources/BBMRI-NL_catalogue_form.docx\">BBMRI.nl Catalogusformulier</a> en deze naar <a href=\"mailto:support@molgenis.org\">MOLGENIS support</a> te sturen.</p>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2025-01/Morris Swertz.jpg",
+        "alt": "Foto Prof. Dr. Morris A Swertz",
+        "width": 200,
+        "height": 200
+      },
+      "title": "It’s the catalogue-of-catalogues for biological and clinical samples and data. It makes finding samples and data much easier, and if you find it’s already there you don’t have to start your own collection of samples or your data cohort.",
+      "text": "Prof. Dr. Morris A Swertz"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Bezoek alstublieft de <a href=\"https://catalogue.bbmri.nl/BBMRI-ERIC/directory/#/catalogue\">cataloguswebsite</a>. U kunt in de BBMRI.nl Catalogus op twee manieren zoeken:</p><ul><li>Zoeken op trefwoord in het zoekveld (bijv. DNA of Alzheimer)</li><li>Filteren via de filteropties, bijvoorbeeld op diagnose, monstertype of beschikbaarheid voor commercieel gebruik</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>Voor meer informatie over de Catalogus van BBMRI.nl kunt u contact opnemen met <a href=\"mailto:support@molgenis.org\">MOLGENIS support</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Referenties en links</h2><ul><li><a href=\"https://www.molgenis.org/\">MOLGENIS research data platform</a></li><li>The MOLGENIS toolkit: rapid prototyping of biosoftware at the push of a button DOI: <a href=\"https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-11-S12-S12\">10.1186/1471-2105-11-S12-S12</a></li><li>BBMRI-ERIC Directory: 515 Biobanks with Over 60 Million Biological Samples. DOI: <a href=\"https://www.liebertpub.com/doi/10.1089/bio.2016.0088\">10.1089/bio.2016.0088</a>, <a href=\"https://directory.bbmri-eric.eu/\">https://directory.bbmri-eric.eu</a><br>&nbsp;</li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/Logo_ BBMRI voor Podium.png",
+          "alt": "BBMRInl",
+          "width": 240,
+          "height": 94
+        },
+        "url": "https://www.bbmri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "BBMRI.nl Catalogus",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "BBMRI-NL",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "BBMRI.nl Catalogus | Nationaal Gezondheidsdataportaal"
+}

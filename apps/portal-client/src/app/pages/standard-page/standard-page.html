@@ -1,0 +1,14 @@
+@let p = page();
+<article class="page">
+  <pt-page-head
+    [title]="p.title"
+    [trail]="p.breadcrumbs"
+    [breadcrumbLabel]="site().labels.breadcrumb"
+    [introductionHtml]="p.introduction_html ?? null"
+  />
+  <div class="page__body">
+    @for (block of p.body; track $index) {
+      <pt-block [block]="block" />
+    }
+  </div>
+</article>

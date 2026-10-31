@@ -21,7 +21,7 @@ Then:
 
 1. Add it to the root `Cargo.toml`'s `[workspace] members`.
 2. Copy `apps/fair-data-point-server/project.json`, replacing the crate name and picking an
-   unused `PORT` (8081 and 8082 are taken) — this gives you `build`/`serve`/`test`/`lint`/
+   unused `PORT` (8081–8085 are taken) — this gives you `build`/`serve`/`test`/`lint`/
    `format-check` Nx targets for free.
 3. Copy `.env.example`, `migrations/0001_init.sql`, and the `main.rs` skeleton from an existing
    server, updating the example `DATABASE_URL` (database name/user) and `PORT` values in
@@ -154,6 +154,18 @@ apps/<name>-server/openapi.json`. Keep `"cache": true` on this one (its inputs a
   must NOT be cached the same way.
 - **`openapi.json` is committed to git**, like `Cargo.lock` — a diff to it is a reviewable part
   of whatever change produced it, not a build artifact to gitignore.
+
+## A server with no database
+
+`portal-server` serves static content files and has no Postgres, so none of the database steps above
+apply to it: no `sqlx`, no migration, no `DATABASE_URL`, no entry in `postgres-init`. It loads and
+validates everything at startup (`store.rs`) and fails to start on any mismatch. Two gotchas:
+
+- `serde` needs its `rc` feature to serialize an `Arc<T>`, which is how the store hands out shared,
+  read-only content without cloning it per request.
+- A self-referencing type in an `OpenAPI` schema (`Block::TwoColumns` holding `Vec<Block>`) overflows
+  the stack when the document is built, in the real server as well as the export binary. Name the type
+  (not `Self`) and mark the field `#[schema(no_recursion)]` so utoipa emits a `$ref`.
 
 ## Local dev loop
 

@@ -1,0 +1,74 @@
+{
+  "lang": "en",
+  "path": "/en/process-data-spe",
+  "kind": "page",
+  "title": "Process data in SPE",
+  "description": "5 steps to process data using an SPE",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/dataset-verwerken-spe"
+    },
+    {
+      "lang": "en",
+      "url": "/en/process-data-spe"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Process Data In SPE",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h2>5 steps to process data using an SPE</h2>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"205\" src=\"asset:files/styles/inline_image_1500/public/2026-07/spe-data-processing-steps.png\" alt=\"j\"></div></div></article><p><span>Explore guidance on processes involved in secondary data use.</span></p><p><a class=\"btn btn-primary\" href=\"/en/search-and-find-dataset\">Search and find dataset guidance</a> &nbsp; &nbsp; &nbsp; &nbsp;<a class=\"btn btn-primary\" href=\"/en/request-dataset\">Request dataset guidance</a></p>"
+    },
+    {
+      "type": "highlight",
+      "title": "1. Request SPE project space",
+      "html": "<p><span lang=\"NL-NL\" dir=\"ltr\">You can either bring your own data or request data. To use an SPE, you will need an isolated workspace for your project, that only you and other project members can access.&nbsp;</span></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "2. Receive SPE account information",
+      "html": "<p>Track you project space and SPE account information&nbsp;</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "3. Access SPE project space",
+      "html": "<p>You can open your SPE project space via:</p><p>&nbsp;</p><p>&nbsp;</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "4. Analyze data in SPE",
+      "html": "<p>Analyzing data in the <strong>Secure Processing Environment (SPE)</strong> allows researchers to work with sensitive datasets in a controlled and compliant setting, ensuring security and privacy.</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "5. Request results export",
+      "html": "<p><strong>For guidance on downloading and transferring data files visit:</strong></p><p>&nbsp;</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "text",
+      "html": "<p><span>If you need any help or need more information contact our </span><a href=\"/health-ri-servicedesk\">servicedesk</a><span>.</span></p>"
+    }
+  ],
+  "document_title": "Process data in SPE | National Health Data Portal"
+}

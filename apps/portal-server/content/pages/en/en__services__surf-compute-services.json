@@ -1,0 +1,80 @@
+{
+  "lang": "en",
+  "path": "/en/services/surf-compute-services",
+  "kind": "service",
+  "title": "SURF compute services",
+  "description": "Do you encounter limitations with your own systems? SURF offers researchers a wide range of services in the field of high performance computing (HPC): tens of thousands of times faster than your PC.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-compute-services"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-compute-services"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "SURF Compute Services",
+      "url": null
+    }
+  ],
+  "introduction_html": "Do you encounter limitations with your own systems? SURF offers researchers a wide range of services in the field of high performance computing (HPC): tens of thousands of times faster than your PC.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><div><div><div><div><div><p>SURF offers a range of compute services:</p><ul><li>Dutch National Supercomputer Snellius</li><li>Lisa Compute Cluster: extra processing power for research</li><li>Visualisation: more insight in your data</li><li>HPC Cloud: your flexible compute infrastructure</li></ul><p>Researchers can apply for limited amounts of computing time directly via SURF :</p><p><a class=\"btn btn-primary\" href=\"https://www.surf.nl/en/research-it/apply-for-access-to-compute-services\">Access to compute services</a></p><p>This applies to cloud and cluster computing on HPC Cloud, Lisa, Cartesius Supercomputer and Grid. Large scale research projects need to apply via NWO.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p>What users need to get started</p><ul><li>a NWO grant (<a href=\"https://www.surf.nl/en/research-it/apply-for-access-to-compute-services\" title=\"(opent in een nieuw venster)\">https://www.surf.nl/en/research-it/apply-for-access-to-compute-services</a>)</li><li>or the researcher’s institute has a contract with SURF</li><li>Visit <a href=\"https://www.surf.nl/en/expertises/compute-services\" title=\"(opent in een nieuw venster)\">https://www.surf.nl/en/expertises/compute-services</a></li><li>Follow an introductory course or training, see our <a href=\"https://www.surf.nl/en/training-courses-for-research\" title=\"(opent in een nieuw venster)\">training courses</a></li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Further information</h2><p><span>See </span><a href=\"https://www.surf.nl/en\" title=\"(opent in een nieuw venster)\">www.surf.nl</a><span> for more information about SURF in general.</span><br>&nbsp;</p><h4>Contact Compute services:</h4><p>Phone: &nbsp;+31 88 787 30 00<br>E-mail <a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a><br>More details: <a href=\"https://www.surf.nl/en/expertises/compute-services\" title=\"(opent in een nieuw venster)\">https://www.surf.nl/en/expertises/compute-services</a><br>Or <a href=\"https://www.surf.nl/onderzoek-ict\" title=\"(opent in een nieuw venster)\">https://www.surf.nl/onderzoek-ict</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl/en"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "SURF compute services",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF compute services | National Health Data Portal"
+}

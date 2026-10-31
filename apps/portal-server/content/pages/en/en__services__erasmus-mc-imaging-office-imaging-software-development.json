@@ -1,0 +1,89 @@
+{
+  "lang": "en",
+  "path": "/en/services/erasmus-mc-imaging-office-imaging-software-development",
+  "kind": "service",
+  "title": "Erasmus MC Imaging Office imaging software development",
+  "description": "Developing user-friendly, tailored imaging software for interaction with and/or automatic analysis of medical images (e.g. CT, MRI, etc.).",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/erasmus-mc-imaging-office-imaging-software-development"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/erasmus-mc-imaging-office-imaging-software-development"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Erasmus MC Imaging Office Imaging Software Development",
+      "url": null
+    }
+  ],
+  "introduction_html": "Developing user-friendly, tailored imaging software for interaction with and/or automatic analysis of medical images (e.g. CT, MRI, etc.).",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><strong>About</strong></h2><p>In the dynamic landscape of medical imaging, access to the latest imaging technologies and expertise is crucial. The Imaging Office of the Radiology &amp; Nuclear Medicine department of the Erasmus MC offers a comprehensive range of services aimed at supporting all aspects related to medical imaging. From data storage to (software for) (automatic) image analysis to implementation in the clinic, the Imaging Office acts as a gateway to the combined knowledge and skills of the department. Even in an early stage of preparing a grant proposal in which imaging plays a role or for any imaging-related project, the Imaging Office is happy to advise on how to proceed.</p><p>In addition to the image processing that we perform ourselves, we can also make this become part of user-friendly software for a specific user.</p><p><strong>Examples</strong><br>We implemented servers for segmentation and annotation.&nbsp;For example:</p><ul><li><a href=\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8523989/\" title=\"(opens in a new window)\">Automatic (low-grade) glioma segmentation</a></li><li>Manual segmentation of brain infarcts for the&nbsp;<a href=\"https://www.erasmusmc.nl/en/research/projects/hbc#:~:text=The%20Heart%2DBrain%20Connection%20(HBC,offering%20promising%20opportunities%20for%20treatment.\" title=\"(opens in a new window)\">Heart Brain Connection study</a></li><li>Rating of the glandula pinealis for the&nbsp;<a href=\"https://generationr.nl/\" title=\"(opens in a new window)\">Generation R study</a></li><li>Spine annotation for the&nbsp;<a href=\"https://generationr.nl/\" title=\"(opens in a new window)\">Generation R study</a></li></ul><p>You could also think of user friendly software that includes one of the examples from <a href=\"https://imagingoffice.erasmusmc.nl/imageanalysis/\" title=\"(opens in a new window)\">here&nbsp;</a>.</p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1125\" height=\"610\" src=\"asset:files/styles/inline_image_1500/public/2024-10/imaging_software_development_header_image.png\" alt=\"Erasmus MC image software development\"></div></div></article>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Getting Started</strong></h2><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"410\" src=\"asset:files/styles/inline_image_1500/public/2024-10/erasmus_workflow.png\" alt=\"workflow\"></div></div></article><p><span>The Imaging Office works with a standardized service request form, on which can be indicated which services are requested with regard to imaging data, image analysis and image processing. The form can be submitted </span><a href=\"https://eur04.safelinks.protection.outlook.com/?url=https%3A%2F%2Fimagingoffice.erasmusmc.nl%2Fcontact%2F&amp;data=05%7C02%7Cbianca.hendriksze%40health-ri.nl%7C5b6bec5c39ce46ded61808dcf1a8fd56%7C4bdee30a0c944865bc521d9f894a4975%7C0%7C0%7C638650960663867238%7CUnknown%7CTWFpbGZsb3d8eyJWIjoiMC4wLjAwMDAiLCJQIjoiV2luMzIiLCJBTiI6Ik1haWwiLCJXVCI6Mn0%3D%7C0%7C%7C%7C&amp;sdata=QwiR%2BTkJUFQmK14p%2FWiM9OO42OlXNPB4XzREOLby7%2FA%3D&amp;reserved=0\" title=\"(opens in a new window)\">here</a><span>. After reception of the fully completed request form, a confirmation of receipt will be sent within three working days and an intake interview will be scheduled within ten working days. On the basis of the intake interview it will be decided whether it is possible to accept the request.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Further information</strong></h2><p>&nbsp;</p><h3><strong>Conditions of use</strong></h3><ol><li>The outcomes of any image analysis related request are very much dependent on the quality of the image data and the used algorithm. The Imaging Office cannot make any guarantees on final quality of the deliverables.&nbsp;</li><li>If an image analysis pipeline is requested that has a low&nbsp;<a href=\"https://www.rvo.nl/onderwerpen/trl\" title=\"(opens in a new window)\">technology readiness level</a> (TRE) the costs/timelines/outcomes are difficult to predict. The requester should be aware of this.</li><li>If the project results in written deliverables (e.g. a master thesis or a publication), the work performed by the Imaging Office should be correctly referenced. If the work meets the criteria for&nbsp;<a href=\"https://www.icmje.org/recommendations/browse/roles-and-responsibilities/defining-the-role-of-authors-and-contributors.html\" title=\"(opens in a new window)\">co-authorship</a>, the Imaging Office employee should be included as co-author. If it does not meet the criteria, the Imaging Office should be mentioned under acknowledgements. If the work consists of applying an imaging analysis pipeline, the publication on this pipeline should be referenced. If no publication exists, the pipeline developer should be mentioned under acknowledgements.&nbsp;</li><li>A quality check on the delivered results is the responsibility of the requester (unless agreed upon differently) within three months.&nbsp;</li></ol><h3><strong>Fair use and pricing</strong></h3><p>There will be costs associated with the service provided. These costs could be included in a grant application. An indication for the price can be requested via&nbsp;<a href=\"mailto:imagingoffice.radiology@erasmusmc.nl?subject=Health-RI%20service%20request%20Medical%20Image%20Analysis\">email</a>.<br>&nbsp;</p><h3><strong>Security controls</strong></h3><p>The following security controls are applicable:</p><ul><li>When data is being shared, a data transfer agreement (DTA) will be drafted</li><li>When data is being processed, a&nbsp;<a href=\"https://www.brancheorganisatieszorg.nl/nieuws_list/boz-modelverwerkersovereenkomst-vernieuwd/\" title=\"(opens in a new window)\">data processing agreement</a> (DPA) will be drafted&nbsp;</li><li>Imaging data is only shared and processed after (pseudo-)anonymization.<br>&nbsp;</li></ul></div></div></div></div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/ErasmusMS logo_0.jpg",
+          "alt": "Logo Erasmus MC",
+          "width": 360,
+          "height": 142
+        },
+        "url": "https://imagingoffice.erasmusmc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Erasmus MC Imaging Office imaging software development",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "Erasmus MC",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Erasmus MC Imaging Office imaging software development | National Health Data Portal"
+}

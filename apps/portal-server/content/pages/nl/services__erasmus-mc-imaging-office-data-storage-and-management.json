@@ -1,0 +1,84 @@
+{
+  "lang": "nl",
+  "path": "/services/erasmus-mc-imaging-office-data-storage-and-management",
+  "kind": "service",
+  "title": "Erasmus MC Imaging Office data storage and management",
+  "description": "Het verlenen van verschillende diensten rondom beelddata opslag en management.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/erasmus-mc-imaging-office-data-storage-and-management"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/erasmus-mc-imaging-office-data-storage-and-management"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Erasmus MC Imaging Office Data Storage And Management",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het verlenen van verschillende diensten rondom beelddata opslag en management.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><strong>Over</strong></h2><p>In het dynamische landschap van medische beeldvorming is toegang tot de nieuwste imaging technologieën en expertise van cruciaal belang. Het Imaging Office van de afdeling Radiologie &amp; Nucleaire Geneeskunde van het Erasmus MC biedt een uitgebreid aanbod aan diensten richtend op het ondersteunen bij alle aspecten die verband houden met medische beeldvorming. Van data opslag tot (software voor) (automatische) beeld-analyse tot implementatie in de kliniek, het Imaging Office fungeert als toegangspoort tot de gecombineerde kennis en vaardigheden van de afdeling. Ook in een vroeg stadium van de voorbereidingen op een subsidie aanvraag waarbij beeldvorming een rol speelt of van een willekeurig imaging-gerelateerd project, denkt het Imaging Office graag mee over de vervolgstappen.&nbsp;</p><p>Een gestructureerde database die voldoet aan de <a href=\"https://www.nature.com/articles/sdata201618\">FAIR-principes</a> is cruciaal voor imaging studies. Wij leveren support in opslag en management van beelddata. We leveren, onder andere, (support bij) de volgende diensten:</p><ul><li>Defacing</li><li>(Pseudo-)anonimisatie (bijvoorbeeld met behulp van <a href=\"https://www.rsna.org/research/imaging-research-tools\">CTP</a>)</li><li>Het delen van (imaging) data</li><li>Imaging data opslag (bijvoorbeeld <a href=\"/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">XNAT</a>)</li><li>De link van image data opslag met klinische data opslag (bijvoorbeeld <a href=\"https://www.castoredc.com/\">Castor</a>)</li><li>Data curatie</li></ul><p>Voorbeelden van studies waar deze services al voor worden gebruikt zijn:</p><ul><li><a href=\"https://www.hart-brein.nl/\">Het Hart Brein Connectie Consortium</a></li><li><a href=\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4690838/\">De Rotterdam Scan Studie</a></li><li><a href=\"https://generationr.nl/\">De Generation R Studie</a></li><li><a href=\"https://radioval.eu/\">De RadioVal studie</a></li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Aan de slag</strong></h2><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"410\" src=\"asset:files/styles/inline_image_1500/public/2024-10/erasmus_workflow.png\" alt=\"workflow\"></div></div></article><p>Het Imaging Office werkt met een gestandaardiseerd aanvraagformulier, waarop kan worden aangegeven welke diensten worden aangevraagd op het gebied van imaging data, beeldanalyse en beeldverwerking. Het formulier kan <a href=\"https://eur04.safelinks.protection.outlook.com/?url=https%3A%2F%2Fimagingoffice.erasmusmc.nl%2Fcontact%2F&amp;data=05%7C02%7Cbianca.hendriksze%40health-ri.nl%7C5b6bec5c39ce46ded61808dcf1a8fd56%7C4bdee30a0c944865bc521d9f894a4975%7C0%7C0%7C638650960663867238%7CUnknown%7CTWFpbGZsb3d8eyJWIjoiMC4wLjAwMDAiLCJQIjoiV2luMzIiLCJBTiI6Ik1haWwiLCJXVCI6Mn0%3D%7C0%7C%7C%7C&amp;sdata=QwiR%2BTkJUFQmK14p%2FWiM9OO42OlXNPB4XzREOLby7%2FA%3D&amp;reserved=0\">hier</a> ingediend worden. Na ontvangst van het volledig ingevulde aanvraagformulier wordt binnen drie werkdagen een ontvangstbevestiging gestuurd en wordt binnen tien werkdagen een intakegesprek ingepland. Op basis van het intakegesprek wordt besloten of het verzoek kan worden doorgezet.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Verdere informatie</strong></h2><p><strong>Eerlijk gebruik en prijzen</strong><br>Aan de dienstverlening zijn kosten verbonden. Deze kosten kunnen worden meegenomen in een subsidieaanvraag. Een indicatie van de prijs kunt u opvragen via <a href=\"mailto:imagingoffice.radiology@erasmusmc.nl?subject=Health-RI%20service%20request%20Medical%20Image%20Analysis\">e-mail</a>.<br><br><strong>Beveiligingsmaatregelen</strong><br>De volgende beveiligingsmaatregelen zijn van toepassing:</p><ul><li>Als data gedeeld wordt, wordt er gebruik gemaakt van een data transfer agreement (DTA)</li><li>Als data wordt verwerkt, wordt er gebruik gemaakt van een <a href=\"https://www.brancheorganisatieszorg.nl/nieuws_list/boz-modelverwerkersovereenkomst-vernieuwd/\">verwerkingsovereenkomst</a></li><li>Beelddata wordt alleen gedeeld en verwerkt na (pseudo-)anonimisatie&nbsp;</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td><p><strong>Dit kan u ook interesseren:</strong></p><article class=\"align-right media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"400\" height=\"250\" src=\"asset:files/styles/inline_image_500/public/2024-08/Logo%2011.png\" alt=\"xnat\"></div></div></article><p><a href=\"/services/health-ri-xnat-medical-imaging-service\" title=\"Health-RI XNAT Medical Imaging Service\">XNAT</a><br>Uitbreidbare Beeldarchief Toolkit. Archiveren, bekijken en analyseren van klinische beeldgegevens.</p></td></tr></tbody></table></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/ErasmusMS logo_0.jpg",
+          "alt": "Logo Erasmus MC",
+          "width": 360,
+          "height": 142
+        },
+        "url": "https://imagingoffice.erasmusmc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Erasmus MC Imaging Office data storage and management",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Erasmus MC Imaging Office data storage and management | Nationaal Gezondheidsdataportaal"
+}

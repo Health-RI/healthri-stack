@@ -1,0 +1,39 @@
+{
+  "lang": "nl",
+  "path": "/over-het-portaal/over-inloggen",
+  "kind": "page",
+  "title": "Over inloggen",
+  "description": "We hebben Inloggen geïntroduceerd om u toegang te geven tot extra functies op de Portal en Catalogus. Eenmaal ingelogd, kunt u geselecteerde datasets opslaan in uw winkelmandje, data-aanvragen indienen, en uw aanvragen volgen en beheren, naast andere gepersonaliseerde functies naarmate deze beschikbaar komen. U kunt de Portal en de Catalogus nog steeds vrij doorzoeken zonder account.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/over-het-portaal/over-inloggen"
+    },
+    {
+      "lang": "en",
+      "url": "/en/about-portal/about-log"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Over het portaal",
+      "url": "/over-het-portaal"
+    },
+    {
+      "label": "Over inloggen",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>We hebben Inloggen geïntroduceerd om u toegang te geven tot extra functies op de Portal en Catalogus. Eenmaal ingelogd, kunt u geselecteerde datasets opslaan in uw winkelmandje, data-aanvragen indienen, en uw aanvragen volgen en beheren, naast andere gepersonaliseerde functies naarmate deze beschikbaar komen. U kunt de Portal en de Catalogus nog steeds vrij doorzoeken zonder account.</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p dir=\"ltr\">Ons inlogsysteem maakt gebruik van vertrouwde externe identiteitsproviders voor authenticatie, zodat u inlogt met een account dat u al heeft, in plaats van een apart Portal-account en wachtwoord aan te maken. Dit is een bewuste keuze: het verbetert de beveiliging en betekent dat u geen extra inloggegevens hoeft te onthouden. Op dit moment kunt u inloggen met uw Microsoft-account; er worden na verloop van tijd extra providers toegevoegd.</p><p dir=\"ltr\">Om in te loggen, klikt u op Inloggen in de bovenbalk en kiest u uw identiteitsprovider (op dit moment alleen Microsoft). Nadat u bent geauthenticeerd, wordt u teruggeleid naar de Portal of Catalogus (afhankelijk van waar u inlogt) en bent u automatisch ingelogd.</p><p dir=\"ltr\">Als u uw account verwijderd wilt hebben, neem dan contact op met onze <a href=\"mailto:servicedesk@health-ri.nl\">Servicedesk</a>; wij nemen dan contact met u op. Het verwijderen van uw account verwijdert alleen uw profiel van de Health-RI Portal en Catalogus; uw oorspronkelijke account bij uw identiteitsprovider (bijvoorbeeld Microsoft) wordt apart beheerd en blijft ongewijzigd.</p><p>Vind veelgestelde vragen en antwoorden op uw vragen <a href=\"/inlog-faqs\">hier</a>.</p>"
+    }
+  ],
+  "document_title": "Over inloggen | Nationaal Gezondheidsdataportaal"
+}

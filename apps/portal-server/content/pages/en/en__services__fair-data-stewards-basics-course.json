@@ -1,0 +1,84 @@
+{
+  "lang": "en",
+  "path": "/en/services/fair-data-stewards-basics-course",
+  "kind": "service",
+  "title": "FAIR Data Stewards Basics Course",
+  "description": "Are you a new data steward at one of the Health-RI hubs or their regional partners? Or have you been performing data stewardship tasks in the medical world for a while, but are you in need of a refresher on the FAIR principles and how to apply them in practice? Health-RI organizes an annual introductory course on FAIR data stewardship in the healthcare domain!",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-data-stewards-basics-course"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-data-stewards-basics-course"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "FAIR Data Stewards Basics Course",
+      "url": null
+    }
+  ],
+  "introduction_html": "Are you a new data steward at one of the Health-RI hubs or their regional partners? Or have you been performing data stewardship tasks in the medical world for a while, but are you in need of a refresher on the FAIR principles and how to apply them in practice? Health-RI organizes an annual introductory course on FAIR data stewardship in the healthcare domain!",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 class=\"anchor-__otpm0\">About</h2><p>The course introduces you to the basic principles of research data management and FAIR data stewardship in the healthcare domain. The different task areas of data stewards are discussed and you will hear the perspective of a research funder on FAIR. The course covers technologies that facilitate the process of creating and maintaining FAIR research data. There will be presentations from projects that have successfully implemented FAIR data stewardship. You will define your own learning goals and create a plan to increase awareness of FAIR in your institution.</p><h3>Course topics</h3><p>We will go through the different phases of the data lifecycle and the FAIR principles in more detail. Topics covered:</p><ul><li>FAIR data stewardship landscape</li><li>FAIR principles</li><li>Task areas and competence framework for data stewardship</li><li>(Assess) data management plans</li><li>ELSI topics (ethical, legal, social implications)</li><li>Data security and privacy</li><li>Data discovery and data capture</li><li>Metadata and ontologies</li><li>FAIR data points</li><li>Publishing and archiving data</li><li>Raising awareness about FAIR</li></ul><p>Want to read more about the FAIR data steward basics course? Read the blog about the second round here:</p><p><a class=\"btn btn-primary\" href=\"https://www.health-ri.nl/nieuws/van-beginner-tot-data-steward-inzichten-uit-een-workshop\">From beginner to data steward</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1050\" height=\"788\" src=\"asset:files/styles/inline_image_1500/public/2025-01/Data%20stewards%20course_0.jpg\" alt=\"Data stewards cursus\"></div></div></article>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 class=\"anchor-__otpm1\">Get started</h2><p><strong>Course dates 2026:</strong><br>Day 1: Wednesday 10 June 2026, 10:00 - 17:00<br>Day 2: Wednesday 17 June 2026, 10:00 - 17:00<br>Day 3: Thursday 18 June 2026, 10:00 - 17:00&nbsp;</p><p><strong>Location: </strong>Utrecht, Beatrix Building (walking distance from Utrecht Central Station)</p><p><span>The course dates for the upcoming round will be announced in early 2027.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<p><span>Here you can find more information about the </span><a href=\"https://zenodo.org/records/20727792\"><span>course and the program of 2026</span></a><span>.</span><br>Here you can find more information about the <a href=\"https://zenodo.org/records/14236772\" title=\"(opens in a new window)\">course and the program of 2025.</a><br>Here you can find more information about the <a href=\"https://zenodo.org/records/14236772\" title=\"(opens in a new window)\">course and the program of 2024.</a><br>Here you can find more information about the <a href=\"https://zenodo.org/records/8116590\" title=\"(opens in a new window)\">course and the materials of 2023.</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "FAIR Data Stewards Basics Course",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR Data Stewards Basics Course | National Health Data Portal"
+}

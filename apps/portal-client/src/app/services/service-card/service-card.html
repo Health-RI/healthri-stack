@@ -1,0 +1,21 @@
+@let s = service();
+<article class="service-card">
+  <p class="service-card__category">{{ s.category }}</p>
+  <h2 class="service-card__title">
+    <a class="service-card__link" [routerLink]="s.path">{{ s.title }}</a>
+  </h2>
+  <p class="service-card__description">{{ s.description }}</p>
+  <div class="service-card__footer">
+    <span class="service-card__logos">
+      @for (logo of s.logos; track logo.src) {
+        <img
+          class="service-card__logo"
+          [src]="logo.src | assetUrl"
+          [alt]="logo.alt"
+          loading="lazy"
+        />
+      }
+    </span>
+    <pt-icon class="service-card__arrow" src="/icons/arrow-right.svg" />
+  </div>
+</article>

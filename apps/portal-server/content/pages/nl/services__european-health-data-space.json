@@ -1,0 +1,112 @@
+{
+  "lang": "nl",
+  "path": "/services/european-health-data-space",
+  "kind": "service",
+  "title": "The European Health Data Space",
+  "description": "De European Health Data Space (EHDS) is een voorstel voor een verordening van de Europese Commissie. Deze verordening is een aanvulling op de AVG en maakt het mogelijk om gezondheidsgegevens op nationaal en Europees niveau te delen voor primair en secundair gebruik.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/european-health-data-space"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/european-health-data-space"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "The European Health Data Space",
+      "url": null
+    }
+  ],
+  "introduction_html": "De European Health Data Space (EHDS) is een voorstel voor een verordening van de Europese Commissie. Deze verordening is een aanvulling op de AVG en maakt het mogelijk om gezondheidsgegevens op nationaal en Europees niveau te delen voor primair en secundair gebruik.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p><span>De<strong>&nbsp;</strong>European Health Data Space (EHDS) is een voorstel van de Europese Commissie om snel en makkelijk medische gegevens te kunnen uitwisselen en burgers toegang te geven tot&nbsp; gezondheidsgegevens die over hen zijn opgeslagen. Het voorstel bestaat feitelijk uit drie onderdelen: primair datagebruik, secundair datagebruik en regulering van de zorg-ICT-markt.</span></p><p><span>Het voorstel voor</span><a href=\"https://www.datavoorgezondheid.nl/european-health-data-space-ehds/primair-gebruik-van-zorgdata\"><span> het primaire gebruik van zorgdata</span></a><span> stelt de burger centraal en geeft burgers rechten waarmee zij meer controle en zeggenschap krijgen op de toegang en het gebruik van elektronische gezondheidsgegevens over hen voor de levering van zorg.</span><br><a href=\"https://www.datavoorgezondheid.nl/european-health-data-space-ehds/secundair-gebruik-van-zorgdata\"><span>Het secundaire gebruik van zorgdata</span></a><span> behelst het gebruik van elektronische gezondheidsgegevens voor &nbsp;andere maatschappelijke doelen. Denk hierbij aan bijvoorbeeld &nbsp;wetenschappelijk onderzoek, innovatie, en beleidsvorming.</span><br><span>Het derde onderdeel betreft de ontwikkeling van een interne markt voor digitale gezondheidsproducten en -diensten, zoals elektronische medische dossiersystemen. De commissie wil de regels voor (product)veiligheid, beveiliging en interoperabiliteit binnen de EU harmoniseren. Zo denkt zij de effectiviteit en efficiëntie van de gezondheidszorg te bevorderen. De verordening beoogt om alle gezondheidsgegevens bij de bron te houden.</span>&nbsp;</p>"
+    },
+    {
+      "type": "video",
+      "source_url": "https://vimeo.com/1073278498",
+      "title": "Video-animatie over de EHDS van het ministerie van VWS"
+    },
+    {
+      "type": "reference_list",
+      "title": "Wilt je meer informatie over de EHDS?",
+      "items": [
+        {
+          "label": "Health-RI - European Health Data Space",
+          "url": "https://www.health-ri.nl/european-health-data-space-ehds"
+        },
+        {
+          "label": "Praat mee over de EHDS",
+          "url": "https://www.health-ri.nl/praat-mee-over-de-european-health-data-space"
+        },
+        {
+          "label": "Ministerie van Volksgezondheid, Welzijn en Sport - Data voor gezondheid",
+          "url": "https://www.datavoorgezondheid.nl/european-health-data-space-ehds"
+        },
+        {
+          "label": "Europese Commissie - Q&A of the EHDS",
+          "url": "https://ec.europa.eu/commission/presscorner/detail/en/qanda_24_2251"
+        },
+        {
+          "label": "FAQ over de EHDS",
+          "url": "https://www.health-ri.nl/frequently-asked-questions"
+        }
+      ]
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "The European Health Data Space",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "https://www.health-ri.nl/ehds",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "The European Health Data Space | Nationaal Gezondheidsdataportaal"
+}

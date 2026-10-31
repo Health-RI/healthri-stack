@@ -1,0 +1,76 @@
+{
+  "lang": "nl",
+  "path": "/services/population-health-management-summer-school",
+  "kind": "service",
+  "title": "Population Health Management Summer School",
+  "description": "Leer strategieën en ontwikkel nieuwe competenties om de huidige problemen met de vergrijzing, epidemiologische uitdagingen, stijgende gezondheidszorgkosten en technische ontwikkelingen in de gezondheidszorg te begrijpen en aan te pakken.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/population-health-management-summer-school"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/population-health-management-summer-school"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Population Health Management Summer School",
+      "url": null
+    }
+  ],
+  "introduction_html": "Leer strategieën en ontwikkel nieuwe competenties om de huidige problemen met de vergrijzing, epidemiologische uitdagingen, stijgende gezondheidszorgkosten en technische ontwikkelingen in de gezondheidszorg te begrijpen en aan te pakken.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Een vergrijzende bevolking, epidemiologische uitdagingen, stijgende zorgkosten en technische ontwikkelingen in de medische sector zijn enkele van de onderwerpen die aan bod komen tijdens de 5-daagse Summer School on Population Health Management. Je leert strategieën en ontwikkelt nieuwe competenties om deze huidige vraagstukken en ontwikkelingen in de gezondheidszorg te begrijpen en ermee om te gaan.</p><p>Doe mee aan de Summer School Population Health Management 2025 voor een inspirerende en wetenschappelijke introductie tot de fundamenten van Population Health Management op de LUMC-Campus Den Haag voor professionals (en studenten) werkzaam in en rond de gezondheidszorg. De keynote sprekers en professoren tijdens de cursus zijn experts in hun vakgebied en een aantal van de sprekers zijn docenten van de tweejarige masteropleiding Population Health Management.</p><p>De Summer School wordt georganiseerd door de masteropleiding Population Health Management (PHM) die onderdeel is van de Faculteit der Geneeskunde van de Universiteit Leiden (LUMC).</p><h3><strong>Doelgroep:</strong></h3><ul><li>Zorgprofessionals (zoals huisartsen, specialisten en ziekenhuispersoneel)</li><li>Beleidsmakers</li><li>Leidinggevenden van ziekenhuizen en zorg gerelateerde organisaties</li><li>Bedrijven in de zorgsector, zoals farmaceutische bedrijven en zorgverzekeraars</li><li>Adviseurs</li><li>Promovendi (PhD's) en masterstudenten (MSc) in gezondheid gerelateerde studies</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Wil je meer informatie over deze cursus?</p><p><a class=\"btn btn-primary\" href=\"https://www.lumc.nl/onderwijs/opleidingen--cursussen/phm-summer-school/\">Klik dan hier</a></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1170\" height=\"400\" src=\"asset:files/styles/inline_image_1500/public/2024-12/Population%20health%20managment.jpg\" alt=\"Population health managment\"></div></div></article>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LUMC_logo.png",
+          "alt": "Logo LUMC",
+          "width": 239,
+          "height": 65
+        },
+        "url": "https://www.lumc.nl/onderwijs/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Population Health Management Summer School",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Population Health Management Summer School | Nationaal Gezondheidsdataportaal"
+}

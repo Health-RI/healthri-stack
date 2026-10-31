@@ -1,0 +1,86 @@
+{
+  "lang": "nl",
+  "path": "/services/gegevens-verbeteren-levens",
+  "kind": "service",
+  "title": "Gegevens Verbeteren Levens",
+  "description": "Wat zijn gezondheidsgegevens? Waarvoor worden ze gebruikt? En waarom is dat nodig? De bekendheid over gegevens hergebruik is laag in Nederland. En dat terwijl het zo belangrijk is dat we allemaal begrijpen waarom het hergebruiken van gegevens over ons van belang is om onze zorg goed en betaalbaar te houden.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/gegevens-verbeteren-levens"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/data-improves-lives-website"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Gegevens Verbeteren Levens",
+      "url": null
+    }
+  ],
+  "introduction_html": "Wat zijn gezondheidsgegevens? Waarvoor worden ze gebruikt? En waarom is dat nodig? De bekendheid over gegevens hergebruik is laag in Nederland. En dat terwijl het zo belangrijk is dat we allemaal begrijpen waarom het hergebruiken van gegevens over ons van belang is om onze zorg goed en betaalbaar te houden.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><span>Over</span></h2><p>Sinds 11 juli 2024 staat de website GegevensVerbeterenLevens.nl online. Deze website informeert burgers en patiënten over (her)gebruik van gezondheidsgegevens via teksten, video's en animaties. Er wordt uitgelegd wat gezondheidsgegevens zijn, waarvoor ze gebruikt worden en waarom ze nuttig zijn. Ook wordt aandacht besteed aan veiligheid, privacy en zeggenschap in Nederland. . De website gegevensverbeterenlevens.nl is een initiatief van de stichting Health-RI in samenwerking met het ministerie van Economische Zaken (EZ), het ministerie van Onderwijs, Cultuur en Wetenschap (OCW), het ministerie van Volksgezondheid, Welzijn en Sport (VWS) en diverse veldpartijen.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Voor wie is de website bedoeld?</h2><p>De website is bedoeld voor burgers en patiënten die meer willen weten over (her)gebruik van gezondheidsgegevens. De inhoud is toegankelijk geschreven op taalniveau B1. In een latere fase zal de website worden doorontwikkeld voor andere doelgroepen waaronder zorgverleners en onderzoekers.</p><p><a class=\"btn btn-primary\" href=\"https://www.gegevensverbeterenlevens.nl\">Bezoek de website</a></p>"
+    },
+    {
+      "type": "video",
+      "source_url": "https://vimeo.com/992082102",
+      "title": "Gegevens Verbeteren Levens: 'Burgers en patiënten aan het woord'"
+    },
+    {
+      "type": "video",
+      "source_url": "https://vimeo.com/981954395",
+      "title": "Gegevens Verbeteren Levens: Hergebruik van gezondheidsgegevens"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Gegevens Verbeteren Levens",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Gegevens Verbeteren Levens | Nationaal Gezondheidsdataportaal"
+}

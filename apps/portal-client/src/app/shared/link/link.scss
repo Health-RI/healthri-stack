@@ -1,0 +1,33 @@
+:host {
+  display: contents;
+}
+
+.link:not(.btn) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link--external:not(.btn, .link--bare)::after {
+  content: '';
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-left: 0.3em;
+  background-color: currentcolor;
+  mask: url('/icons/external.svg') center / contain no-repeat;
+}
+
+.btn--cta {
+  padding: 1rem 1.25rem 0.875rem;
+  background: var(--color-surface);
+  border-color: var(--color-surface);
+  color: var(--color-cta-text);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-xl);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-surface-accent);
+    color: var(--color-cta-text);
+  }
+}

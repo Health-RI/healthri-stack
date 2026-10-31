@@ -1,0 +1,81 @@
+{
+  "lang": "en",
+  "path": "/en/onboard-your-data",
+  "kind": "page",
+  "title": "Onboard your data",
+  "description": "6 steps to onboard your data",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/onboarden-van-data"
+    },
+    {
+      "lang": "en",
+      "url": "/en/onboard-your-data"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Onboard Your Data",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h2><strong>6 steps to onboard your data</strong></h2>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"205\" src=\"asset:files/styles/inline_image_1500/public/2026-07/data-onboarding-steps-en.png\" alt=\"Data onboarding steps\"></div></div></article><p>Explore the complete data user journey: from searching for and finding data to requesting and processing it in a Secure Processing Environment (SPE).</p><p>&nbsp; <a class=\"btn btn-primary\" href=\"/datagebruiker-0\">Data holders' journey</a></p>"
+    },
+    {
+      "type": "highlight",
+      "title": "1. Onboarding request",
+      "html": "<p>To onboard your metadata, contact us at <a>servicedesk@health-ri.nl</a>. A Health-RI contact will guide you through the process.</p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/950435842/1.+2.+Request+for+onboarding+and+intake\">Guide to request for onboarding</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "2. Intake",
+      "html": "<p>The Health-RI contact will ask for details about your data and resources. If needed, a meeting can be arranged to discuss further. We’ll also help connect you with any related onboarding efforts within your institute or node.</p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/950435842/1.+2.+Request+for+onboarding+and+intake\">Guide to onboarding intake</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "3. Planning",
+      "html": "<p>In this stage, you will explore the onboarding process and plan a strategy. The resulting strategy should be scalable and ideally usable for multiple data holder/provider when possible (ie. institute level onboarding)</p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/949714962/3.+Planning\">Planning strategy for onboarding</a></p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/define_access_conditions\">Define access conditions</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "4. Implementation",
+      "html": "<p><span>Upon deciding on a strategy for the onboarding of the (meta)data, you need to implement the plan</span></p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/279281676/4A+Metadata+mapping\">Guide to implement onboarding</a> &nbsp;</p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/assess_availability_of_your_metadata\">Assess availability of your metadata</a></p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/apply_metadata_model\">Apply metadata model</a> &nbsp;</p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/transform_and_expose_fair_metadata\">Transform and expose FAIR metadata</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "5. Harvesting",
+      "html": "<p><span>To harvest the exposed metadata you contact the Health-RI service desk with an onboarding request and include the details of the FAIR Data Point to harvest by sending an email to</span>:<span></span><a href=\"mailto:servicedesk@health-ri.nl\" title=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a><span>. Health-RI then performs the harvesting</span></p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/950075393/5.+Metadata+harvesting\">Guide to harvest onboarding</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "6. Onboarded",
+      "html": "<p><span>If the metadata is approved by you it is then onboarded to the</span><a href=\"https://catalogus.healthdata.nl/\" title=\"https://catalogus.healthdata.nl/\"> Data Catalogue.</a><span>&nbsp;</span></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "text",
+      "html": "<p>If you need any help or need more information contact our <a href=\"/health-ri-servicedesk\">servicedesk</a>.</p>"
+    }
+  ],
+  "document_title": "Onboard your data | National Health Data Portal"
+}

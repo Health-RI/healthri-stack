@@ -1,0 +1,153 @@
+{
+  "lang": "en",
+  "path": "/en/services/ldot",
+  "kind": "service",
+  "title": "Ldot",
+  "description": "Workflow tool for clinical research.A web-based software package to help with the logistics of your research.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/ldot"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/ldot"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Ldot",
+      "url": null
+    }
+  ],
+  "introduction_html": "Workflow tool for clinical research.<br>A web-based software package to help with the logistics of your research.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"align-right media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"457\" src=\"asset:files/styles/inline_image_500/public/2024-11/Ldot.png\" alt=\"Image Ldot\"></div></div></article><h2>About</h2><p>Ldot is a web-based tool designed to monitor research logistics and monitor the progress of your research project. It supports the research workflow by indicating which actions need to be performed for which research topics and at what time. Ldot can be configured to display this information as e-mail notifications, an action list or in a graphical calendar.</p><p>Ldot is specifically designed for protocols that require secure storage of personal data and is recommended for studies with a large number of participants, more complex or longitudinal planning and multicentre studies.</p><ul><li>The web application stores only personal and logistical data and no study data.&nbsp;</li><li>No patient data are stored in Ldot (data can be stored in another EDC tool).&nbsp;</li><li>Ldot complies with European data protection legislation, the General Data Protection Regulation (GDPR).</li></ul><p>&nbsp;</p>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-11/Quote Ldot Weijenberg.jpg",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "A multicenter, investigator initiated, prospective cohort study as EnCoRe can’t do without the Ldot infrastructure.",
+      "text": "Prof. dr. ir. Matty P. Weijenberg"
+    },
+    {
+      "type": "expander",
+      "title": "FAQ",
+      "items": [
+        {
+          "title": "How can I get access to Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>If you have an Ldot account, you can access Ldot through <a href=\"https://ldot.maastrichtuniversity.nl/Ldot/\">https://ldot.maastrichtuniversity.nl/Ldot/</a>. If you log in for the first time, click “Request new password” and follow the steps on screen.</li><li>If you don’t have an account, please contact &nbsp;<a href=\"mailto:ldot-memic@maastrichtuniversity.nl\">ldot-memic@maastrichtuniversity.nl</a> to schedule a demo.</li></ul></div>"
+        },
+        {
+          "title": "How can Ldot support in my research participant management?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot has a wide range of possibilities to support researchers in carrying out their research protocol. The backbone of these functionalities is the research participant management module, which allows you to safely and securely store the information you need. Ldot’s extensive role management ensures that all members of the research team only have access to the appropriate information.</p></div>"
+        },
+        {
+          "title": "What functionalities has Ldot have to offer besides research participant management?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot is a modular system that can be tailored to your specific needs. Some functionalities are:</p><ul><li>Create, manage and maintain research participant data.</li><li>Define steps in your study workflow, so Ldot tells you what you have to do for which participant at what moment in time.</li><li>Gather electronic consent from your participants (using the Ldot eConsent module)<br>Managing the invitation and reminder cycles of surveys, using integrations with data collection tools like Castor, Qualtrics and REDCap.</li><li>Enable participants to sign up for a study using a public link.</li><li>Randomise participants.</li><li>Send automated emails and/ or text messages (SMS).</li><li>Generate printable letters containing relevant information (participant’s name, address, appointment dates, etc.)</li><li>Schedule appointments or let participant schedule their own appointment based on your own time slots.</li><li>Keep track of your overall study progress and the progress of individual participants.</li><li>Keep extensive audit trails of all changes.</li><li>Integrate with your own (data collection) tools via a secure API.</li></ul></div>"
+        },
+        {
+          "title": "Is it possible to use Ldot to store key tables?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot is well equipped to store key tables.</p></div>"
+        },
+        {
+          "title": "Is Ldot suitable for multi-center studies?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Yes, Ldot has been designed to perfectly support multi-center studies. Ldot’s extensive role-management ensures that research staff only gain access to the appropriate information. The extensive workflow functionality ensures that all participating centres adhere to the same protocol while the study coordinator keeps an high level overview about the study progress.<br><br>&nbsp;</p></div>"
+        },
+        {
+          "title": "What are the costs of Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot is a modular system. The costs vary depending on the functionalities that are used within your study. Since Ldot is developed and maintained within Maastricht University, costs are relatively low compared to similar packages. Please contact Ldot through <a href=\"mailto:ldot-memic@maastrichtuniversity.nl\">ldot-memic@maastrichtuniversity.nl</a> for a tailored quote.</p></div>"
+        },
+        {
+          "title": "How about my data? Is it save in Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>It is important to mention that Ldot only stores participant data and data regarding study progress. It is of great essence to store this type of data separately from research data. Ldot therefore has extensive possibilities to exchange data with the most common data collection tools.</p><p>Ldot and the Ldot database are hosted within the Microsoft Azure Cloud infrastructure ,which adheres to all relevant laws and research guidelines.</p></div>"
+        },
+        {
+          "title": "How do I get support for Ldot",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot users can contact their study coordinator for questions regarding Ldot. Study coordinators can contact their Ldot-contact for support.</p></div>"
+        },
+        {
+          "title": "How can I create a new study in Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>For more information about implementing a study in Ldot, please email <a href=\"mailto:ldot-memic@maastrichtuniversity.nl\">ldot-memic@maastrichtuniversity.nl</a>.&nbsp;</p></div>"
+        },
+        {
+          "title": "Is Ldot already used in my organisation? Is it possible to contact current users?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot is currently used in all Academic Hospitals (UMCs) and a growing amount of other organisations. Please contact <a href=\"mailto:ldot-memic@maastrichtuniversity.nl\">ldot-memic@maastrichtuniversity.nl</a> for examples of users within your organisation.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-11/Quote Ldot Lucy Overbeek.jpg",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "A work flow support tool like Ldot ensures that our participants receive the right message at the right time.",
+      "text": "Lucy Overbeek, Project Manager Healthy Brain Study Radboud UMC"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Further information</strong></h2><p><span>MEMIC research software engineers have built Ldot based on years of experience with Research Data Management support.</span></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/Memic.jpg.png",
+          "alt": "Logo MEMIC",
+          "width": 240,
+          "height": 62
+        },
+        "url": "https://www.maastrichtuniversity.nl/about-um/other-offices/memic"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Ldot",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "MEMIC",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Ldot | National Health Data Portal"
+}

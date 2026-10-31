@@ -92,7 +92,10 @@ Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
 system of record, and its analysis, decisions and plan are in `docs/data-request-service.md`). The federated catalog's design decisions
 (live querying rather than harvesting, no metadata vocabulary, structured search, catalogs of
 catalogs) and its step-by-step plan are in `docs/federated-catalog.md`; build on them rather than
-re-deciding them.
+re-deciding them. `portal-client`/`portal-server` is the national health data portal, a one-to-one
+rewrite of healthdata.nl: its server has no database and serves static content files (a committed
+crawl of the old site, regenerated with `node scripts/crawl-healthdata.mjs`) as a typed API; what it
+is, how the content is modelled and what is still missing is in `docs/portal.md`.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
@@ -376,5 +379,6 @@ checks — not a bigger `Principal`.
 
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
 `fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
-`data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`. The federated catalog's e2e
+`data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`, `portal-client` `4203`,
+`portal-server` `8085`. The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).

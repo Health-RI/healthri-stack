@@ -1,0 +1,85 @@
+{
+  "lang": "nl",
+  "path": "/services/jupyter-notebooks",
+  "kind": "service",
+  "title": "Jupyter Notebooks",
+  "description": "Gegevensanalyses gemakkelijker maken. Data-analyses opslaan, delen en reproduceren. Snel inzicht in uw gegevensanalyses en snel onderzoeksresultaten verspreiden.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/jupyter-notebooks"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/jupyter-notebooks"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Jupyter Notebooks",
+      "url": null
+    }
+  ],
+  "introduction_html": "Gegevensanalyses gemakkelijker maken. Data-analyses opslaan, delen en reproduceren. Snel inzicht in uw gegevensanalyses en snel onderzoeksresultaten verspreiden.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Jupyter is een interactieve webtoepassing voor het maken van documenten (notebooks) die opgemaakte tekst, vergelijkingen, visualisaties en computercode bevatten die kan worden uitgevoerd om streaming applicaties en dashboards te maken.</p><h3>Jupyter Notebooks</h3><ul><li>Zijn uitbreidbaar met een verscheidenheid aan plug-ins voor datavisualisatie, high performance computing simulaties, dashboards en automatische testscoring.</li><li>Ondersteunen verschillende programmeertalen.</li><li>zijn eenvoudig te delen met anderen</li><li>kunnen worden gebruikt als gebruikersinterface voor big data frameworks, databases en computerclusters zoals Apache Spark.</li><li>open source.</li><li>toegankelijk vanuit elke browser</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Jupyter is een optionele SURF dienst, Surf leden kunnen Jupyter gebruiken zonder extra kosten.</p><p>Het gebruik van Jupyter Notebook via SURF biedt je de volgende voordelen:</p><ul><li>SURFsara zet automatisch een notebook omgeving in voor alle geregistreerde gebruikers (onderzoekers, studenten en docenten).</li><li>Jupyter Notebook is een multi-user omgeving die het mogelijk maakt om eenvoudig data te delen. Instellingen kiezen wie toegang krijgt.&nbsp;</li><li>Onderzoekers en docenten hebben toegang tot de technische helpdesk van SURF.</li></ul><p>Meer informatie:<br><a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a><br>Tel: +31 20 800 13 00</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Jupyter Notebooks",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "SURF",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Jupyter Notebooks | Nationaal Gezondheidsdataportaal"
+}

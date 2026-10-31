@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/kwalitatieve-fair-gegevens",
+  "kind": "service",
+  "title": "Kwalitatieve FAIR-gegevens",
+  "description": "De volgende cursus is bedoeld voor onderzoekers die met kwalitatief onderzoeksmateriaal werken en willen onderzoeken hoe FAIR bij hun werk zou kunnen passen. De cursus zal informatief zijn, maar ook hands-on en praktijkgericht.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/kwalitatieve-fair-gegevens"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/qualitative-fair-data"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Kwalitatieve FAIR-gegevens",
+      "url": null
+    }
+  ],
+  "introduction_html": "De volgende cursus is bedoeld voor onderzoekers die met kwalitatief onderzoeksmateriaal werken en willen onderzoeken hoe FAIR bij hun werk zou kunnen passen. De cursus zal informatief zijn, maar ook hands-on en praktijkgericht.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Kwalitatieve onderzoeksdata, zoals transcripties van interviews, focusgroepen en beleidsdocumenten, kunnen profiteren van de toepassing van FAIR-principes. In deze cursus leer je de belangrijkste FAIR-praktijken voor kwalitatief onderzoek en bekijken we nationale richtlijnen voor hergebruik van kwalitatieve data. De sessie biedt zowel theoretische inzichten als praktische oefeningen met het FAIR Research Data Coursebook.</p><p><strong>Leerdoelen</strong><br>Na deze workshop kun je:</p><ul><li>De basisprincipes van onderzoek datamanagement toepassen, met nadruk op FAIR in kwalitatief onderzoek.</li><li>Data-instrumenten identificeren en gebruiken voor kwalitatieve data.</li><li>Een repository-ingang in DataverseNL hebben voorbereid voor een kwalitatieve dataset.</li></ul><h2>Aan de slag</h2><p>Wil je meer informatie over deze cursus?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/qualitative-fair-data/\">Kwalitatieve FAIR gegevens</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Kwalitatieve FAIR-gegevens",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Kwalitatieve FAIR-gegevens | Nationaal Gezondheidsdataportaal"
+}

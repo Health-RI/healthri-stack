@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/fair-clinics-principles-practice",
+  "kind": "service",
+  "title": "FAIR Clinics: From Principles to Practice",
+  "description": "Weet je niet goed waar je met FAIR moet beginnen? Doe mee aan de FAIR Clinics en zet de eerste stap.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-clinics-principles-practice"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-clinics-principles-practice"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "FAIR Clinics: From Principles To Practice",
+      "url": null
+    }
+  ],
+  "introduction_html": "Weet je niet goed waar je met FAIR moet beginnen? Doe mee aan de FAIR Clinics en zet de eerste stap.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over&nbsp;</h2><p><span>De FAIR Clinics zijn korte, praktische sessies waarin je actief werkt aan concrete resultaten voor je eigen onderzoeksdata. De nadruk ligt niet alleen op het belang van FAIR, maar vooral op hoe je FAIR in je eigen onderzoek kunt toepassen.</span></p><p><span>Deelname is gratis, maar aanmelden is verplicht. Het aantal plaatsen is beperkt.</span></p><p><span><strong>Datum:</strong> 8 oktober 2026</span><br><span><strong>Locatie:</strong> NH Groningen Hotel</span></p><p><span><strong>Meer informatie en aanmelden:&nbsp;</strong></span><a href=\"https://umcgresearch.org/w/fair-clinics\"><span><strong>https://umcgresearch.org/w/fair-clinics</strong></span></a></p><p><span>Dit evenement wordt mogelijk gemaakt door&nbsp;</span><a href=\"https://www.openscience.nl/\"><span><strong>Open Science NL</strong></span></a><span><strong>.</strong></span></p><h2><span>Wat zijn FAIR Clinics?</span></h2><p><span>FAIR Clinics zijn interactieve sessies van één uur, waarbij elke sessie gericht is op een specifieke taak binnen research data management.</span></p><p><span>Tijdens een clinic:</span></p><ul><li><span>Werk je aan een concreet resultaat, zoals voorwaarden voor datahergebruik, een README-bestand of een software-repository.</span></li><li><span>Maak je gebruik van praktische hulpmiddelen, zoals templates en checklists.</span></li><li><span>Krijg je ondersteuning terwijl je werkt aan je eigen onderzoeksmateriaal.</span></li></ul><p><span>Het doel is niet om alles tijdens de sessie af te ronden, maar om naar huis te gaan met een duidelijk startpunt en concrete vervolgstappen.</span></p><h2><span>Uit welke FAIR Clinics kun je kiezen?</span></h2><h3><span><strong>Een effectieve README schrijven</strong></span></h3><p><span>Leer hoe je een duidelijke en gestructureerde README opstelt, zodat anderen je data of code beter kunnen begrijpen en hergebruiken.</span></p><p><span>Na afloop heb je:</span></p><ul type=\"disc\"><li><span>Een README-opzet die aansluit bij jouw project.</span></li><li><span>Een eerste concept van belangrijke onderdelen, zoals beschrijving, inhoud en gebruiksinstructies.</span></li><li><span>Een korte beschrijving van je dataset of bestanden.</span></li><li><span>Een basissectie over hergebruik en contactinformatie.</span></li></ul><h3><span><strong>Software voorbereiden voor publicatie</strong></span></h3><p><span>Leer hoe je onderzoekssoftware beter deelbaar, herbruikbaar en transparant maakt, en zet de eerste stappen richting publicatie.</span></p><p><span>Na afloop heb je:</span></p><ul type=\"disc\"><li><span>Een repositorystructuur die verder kan worden uitgebreid.</span></li><li><span>Een eerste README-sjabloon met doel en basisinstructies.</span></li><li><span>Een eerste keuze voor een licentie en een concept voor softwarecitatie.</span></li><li><span>Een checklist met benodigde bestanden (zoals README, LICENSE en afhankelijkheden) en vervolgstappen.</span></li></ul><h3><span><strong>Voorwaarden voor datahergebruik opstellen</strong></span></h3><p><span>Verken hoe je duidelijke en FAIR voorwaarden kunt formuleren voor toegang tot en hergebruik van je onderzoeksdata.</span></p><p><span>Na afloop heb je:</span></p><ul type=\"disc\"><li><span>Een eerste concept van voorwaarden voor datahergebruik.</span></li><li><span>Een korte beschrijving van gevoeligheid, privacyaspecten en toegangsbeperkingen.</span></li><li><span>Een concept voor een data availability statement, bijvoorbeeld voor een publicatie.</span></li><li><span>Een gestructureerde opzet die je verder kunt uitwerken.</span></li></ul><h3><span><strong>Metadata voorbereiden voor registratie</strong></span></h3><p><span>Leer welke metadata essentieel is om onderzoeksdata vindbaar te maken en oefen met het structureren van die informatie voor je eigen project.</span></p><p><span>Na afloop heb je:</span></p><ul type=\"disc\"><li><span>Een gedeeltelijk ingevuld metadatarecord (zoals titel, beschrijving, auteurs en datatypen).</span></li><li><span>Belangrijke administratieve gegevens, zoals PI, afdeling en contactinformatie.</span></li><li><span>Basisinformatie over de dataset, zoals formaat, omvang, gevoeligheid en toegangsvoorwaarden.</span></li><li><span>Een duidelijk overzicht van welke informatie nog ontbreekt.</span></li></ul><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"624\" src=\"asset:files/styles/inline_image_1500/public/2026-08/UMCG%20Fair%20Clinics%201_0.png\" alt=\"Banner FAIR Clinics: From Principles to Practice\"></div></div></article><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"882\" height=\"870\" src=\"asset:files/styles/inline_image_1500/public/2026-08/UMCG%20Fair%20Clinics%202.png\" alt=\"Programma Fair Clinics\"></div></div></article>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2026-08/Logo UMCG Digital Competence Center.png",
+          "alt": "Logo UMCG Digital Competence Center",
+          "width": 252,
+          "height": 80
+        },
+        "url": "https://umcgresearch.org/w/dcc"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "FAIR Clinics: From Principles to Practice",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR Clinics: From Principles to Practice | Nationaal Gezondheidsdataportaal"
+}

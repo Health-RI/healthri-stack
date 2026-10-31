@@ -1,0 +1,17 @@
+@let b = block();
+<section class="highlight" [class.highlight--image-left]="b.image_align === 'left'">
+  <div class="highlight__content">
+    <h2 class="highlight__title">{{ b.title }}</h2>
+    <pt-rich-text [html]="b.html" />
+  </div>
+  @if (b.image; as image) {
+    <img
+      class="highlight__image"
+      [src]="image.src | assetUrl"
+      [alt]="image.alt"
+      [attr.width]="image.width"
+      [attr.height]="image.height"
+      loading="lazy"
+    />
+  }
+</section>

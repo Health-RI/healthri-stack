@@ -1,0 +1,1394 @@
+{
+  "lang": "nl",
+  "heading": "Services",
+  "filter_toggle_icon": "icons/ff714d03b3.svg",
+  "search": {
+    "label": "Zoeken",
+    "placeholder": "Zoeken...",
+    "submit": "Zoeken"
+  },
+  "pager_label": "Paginering",
+  "facets": [
+    {
+      "id": "service_category",
+      "label": "Service categorie",
+      "values": [
+        {
+          "id": "14",
+          "label": "Training & begeleiding"
+        },
+        {
+          "id": "3",
+          "label": "Tools"
+        }
+      ]
+    },
+    {
+      "id": "roles",
+      "label": "Rol",
+      "values": [
+        {
+          "id": "58",
+          "label": "Datagebruiker"
+        },
+        {
+          "id": "59",
+          "label": "Datahouder"
+        },
+        {
+          "id": "60",
+          "label": "Burger en Patiënt"
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "label": "Provider",
+      "values": [
+        {
+          "id": "17",
+          "label": "BBMRI.nl"
+        },
+        {
+          "id": "75",
+          "label": "LibreClinica"
+        },
+        {
+          "id": "77",
+          "label": "anDREa B.V."
+        },
+        {
+          "id": "78",
+          "label": "UMCG Digital Competence Center"
+        },
+        {
+          "id": "79",
+          "label": "Health-RI myDRE"
+        },
+        {
+          "id": "40",
+          "label": "BioSB"
+        },
+        {
+          "id": "21",
+          "label": "CBS"
+        },
+        {
+          "id": "16",
+          "label": "DSW"
+        },
+        {
+          "id": "15",
+          "label": "DTL"
+        },
+        {
+          "id": "24",
+          "label": "Eatris"
+        },
+        {
+          "id": "42",
+          "label": "ELIXIR"
+        },
+        {
+          "id": "61",
+          "label": "Erasmus MC"
+        },
+        {
+          "id": "7",
+          "label": "Erasmus MC Imaging Office"
+        },
+        {
+          "id": "22",
+          "label": "eScience center"
+        },
+        {
+          "id": "20",
+          "label": "Health-RI"
+        },
+        {
+          "id": "47",
+          "label": "Health-RI Academy"
+        },
+        {
+          "id": "67",
+          "label": "Health-RI cBioPortal"
+        },
+        {
+          "id": "66",
+          "label": "Health-RI XNAT"
+        },
+        {
+          "id": "74",
+          "label": "LUMC"
+        },
+        {
+          "id": "50",
+          "label": "LUMC Boerhaave Nascholing"
+        },
+        {
+          "id": "49",
+          "label": "LUMC Onderwijs"
+        },
+        {
+          "id": "48",
+          "label": "MEMIC"
+        },
+        {
+          "id": "41",
+          "label": "Molgenis"
+        },
+        {
+          "id": "68",
+          "label": "MUMC+"
+        },
+        {
+          "id": "43",
+          "label": "NFU"
+        },
+        {
+          "id": "39",
+          "label": "RIVM"
+        },
+        {
+          "id": "19",
+          "label": "SURF"
+        },
+        {
+          "id": "51",
+          "label": "UMCG Onderwijs"
+        },
+        {
+          "id": "73",
+          "label": "World Duchenne Organization"
+        },
+        {
+          "id": "37",
+          "label": "X-omics"
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "path": "/services/cursus-essentials-quantitative-research",
+      "title": "Cursus Essentials of Quantitative Research",
+      "category": "Training & begeleiding",
+      "description": "Cursus Essentials of Quantitative Research: een stevige basis voor senior onderzoekers",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-12/erasmus_logo.jpg",
+          "alt": "Erasmus MC logo",
+          "width": 160,
+          "height": 69
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["61"]
+      }
+    },
+    {
+      "path": "/services/health-ri-mydre",
+      "title": "Health-RI myDRE",
+      "category": "Tools",
+      "description": "Health-RI myDRE is een beveiligde verwerkingsomgeving (BVO/SPE) voor veilige toegang tot data.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2026-09/Logo Health-RI anDREa_0.png",
+          "alt": "Logo Health-RI anDREa",
+          "width": 160,
+          "height": 91
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "providers": ["79"]
+      }
+    },
+    {
+      "path": "/services/health-ri-xnat-medical-imaging-service",
+      "title": "Health-RI XNAT Medical Imaging Service",
+      "category": "Tools",
+      "description": "Uitbreidbare Beeldarchief Toolkit. Archiveren, bekijken en analyseren van klinische beeldgegevens.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-12/Log_HRI_XNAT.png",
+          "alt": "Logo_HRI_XNAT",
+          "width": 160,
+          "height": 85
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["66"]
+      }
+    },
+    {
+      "path": "/services/andrea-mydre",
+      "title": "anDREa myDRE",
+      "category": "Tools",
+      "description": "myDRE is een beveiligde verwerkingsomgeving (SPE) voor vertrouwd data delen en onderzoekssamenwerkingen.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2026-04/anDREa-logo-kleur.png",
+          "alt": "anDREa Logo",
+          "width": 160,
+          "height": 49
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "providers": ["77"]
+      }
+    },
+    {
+      "path": "/services/fair-clinics-principles-practice",
+      "title": "FAIR Clinics: From Principles to Practice",
+      "category": "Training & begeleiding",
+      "description": "Weet je niet goed waar je met FAIR moet beginnen? Doe mee aan de FAIR Clinics en zet de eerste stap.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2026-08/Logo UMCG Digital Competence Center.png",
+          "alt": "Logo UMCG Digital Competence Center",
+          "width": 160,
+          "height": 51
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["78"]
+      }
+    },
+    {
+      "path": "/services/fair-data-stewards-basics-course",
+      "title": "FAIR Data Stewards Basics Course",
+      "category": "Training & begeleiding",
+      "description": "Ben je onlangs begonnen als datasteward bij een van de Health-RI-knooppunten of hun regionale partners? Of voer je al een tijdje...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/overzicht-van-covid-19-initiatieven",
+      "title": "Overzicht van COVID-19 initiatieven",
+      "category": "Tools",
+      "description": "Werkgroepen, bronnen, gegevenshulpmiddelen en -diensten, financiering, richtlijnen en verzoeken om samenwerking.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["20"]
+      }
+    },
+    {
+      "path": "/services/statistiek-cursussen-voor-phd-studenten-en-onderzoekers",
+      "title": "Statistiek cursussen voor PhD studenten en onderzoekers",
+      "category": "Training & begeleiding",
+      "description": "Een aanbod van verschillende statistiek cursussen voor PhD studenten en onderzoekers.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/Boerhaave_nascholing_logo.png",
+          "alt": "Logo Boerhave Nascholing LUMC",
+          "width": 160,
+          "height": 46
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["50"]
+      }
+    },
+    {
+      "path": "/services/european-health-data-space",
+      "title": "The European Health Data Space",
+      "category": "Training & begeleiding",
+      "description": "De European Health Data Space (EHDS) is een voorstel voor een verordening van de Europese Commissie. Deze verordening is een aanvulling op...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59", "60"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/introductie-reproduceerbaarheid-met-python",
+      "title": "Introductie Reproduceerbaarheid met Python",
+      "category": "Training & begeleiding",
+      "description": "Leer hoe je Python kunt gebruiken om de reproduceerbaarheid van uw onderzoeksgegevens te garanderen.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["68"]
+      }
+    },
+    {
+      "path": "/services/kwalitatieve-fair-gegevens",
+      "title": "Kwalitatieve FAIR-gegevens",
+      "category": "Training & begeleiding",
+      "description": "De volgende cursus is bedoeld voor onderzoekers die met kwalitatief onderzoeksmateriaal werken en willen onderzoeken hoe FAIR bij hun werk...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["68"]
+      }
+    },
+    {
+      "path": "/services/handleiding-voor-het-health-ri-aanvraagformulier-voor-toegang-tot-datasets",
+      "title": "Handleiding voor het Health-RI aanvraagformulier voor toegang tot datasets",
+      "category": "Training & begeleiding",
+      "description": "Een handleiding om datagebruikers te ondersteunen bij een correcte en efficiënte data aanvraag.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/internationale-cursus-klinische-epidemiologie",
+      "title": "Internationale Cursus Klinische Epidemiologie",
+      "category": "Training & begeleiding",
+      "description": "Het doel van deze intensieve cursus is de deelnemers in één week tijd de basisprincipes van epidemiologisch onderzoek bij te brengen die...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/Boerhaave_nascholing_logo.png",
+          "alt": "Logo Boerhave Nascholing LUMC",
+          "width": 160,
+          "height": 46
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["50"]
+      }
+    },
+    {
+      "path": "/services/population-health-management-summer-school",
+      "title": "Population Health Management Summer School",
+      "category": "Training & begeleiding",
+      "description": "Leer strategieën en ontwikkel nieuwe competenties om de huidige problemen met de vergrijzing, epidemiologische uitdagingen, stijgende...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LUMC_logo.png",
+          "alt": "Logo LUMC",
+          "width": 160,
+          "height": 44
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["49"]
+      }
+    },
+    {
+      "path": "/services/high-performance-computing-cluster-course",
+      "title": "High Performance Computing Cluster Course",
+      "category": "Training & begeleiding",
+      "description": "Bij High Performance Computing (HPC) draait alles om schaal en snelheid. Met HPC kunt u veel sneller berekeningen uitvoeren dan met een...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/UMCG logo.png",
+          "alt": "Logo UMCG",
+          "width": 160,
+          "height": 87
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["51"]
+      }
+    },
+    {
+      "path": "/services/research-data-management-awareness",
+      "title": "Research Data Management Awareness",
+      "category": "Training & begeleiding",
+      "description": "Deze bewustwordings-e-module helpt je na te denken over verschillende aspecten van databeheer (gegevensverzameling, organisatie...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/UMCG logo.png",
+          "alt": "Logo UMCG",
+          "width": 160,
+          "height": 87
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["51"]
+      }
+    },
+    {
+      "path": "/services/fair-essentials",
+      "title": "FAIR Essentials",
+      "category": "Training & begeleiding",
+      "description": "Als onderzoeker heb je vast wel eens gehoord van de FAIR (Findable, Accessible, Interoperable, Reusable) principes. Maar hoe maak je...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["59"],
+        "providers": ["68"]
+      }
+    },
+    {
+      "path": "/services/rdm-voor-dataprofessionals-de-gezondheids-en-levenswetenschappen",
+      "title": "RDM voor dataprofessionals in de gezondheids- en levenswetenschappen",
+      "category": "Training & begeleiding",
+      "description": "Leer de nieuwste ontwikkelingen op het gebied van Research Data Management voor de levenswetenschappen en de gezondheidszorg.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["59"],
+        "providers": ["68"]
+      }
+    },
+    {
+      "path": "/services/fair-data-voor-onderzoek-en-diagnostiek",
+      "title": "FAIR data voor Onderzoek en Diagnostiek",
+      "category": "Training & begeleiding",
+      "description": "Dit training programma biedt een overzicht van de FAIR-principes (Findable, Accessible, Interoperable, Reusable) en hoe deze toegepast...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2025-04/World Duchenne Foundation.png",
+          "alt": "World Duchenne Logo",
+          "width": 160,
+          "height": 65
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["73"]
+      }
+    },
+    {
+      "path": "/services/introductie-onderzoek-software-beheer",
+      "title": "Introductie Onderzoek software beheer",
+      "category": "Training & begeleiding",
+      "description": "In deze workshop maak je kennis met de basisprincipes van Onderzoek software beheer, inclusief best practices en praktijkvoorbeelden",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["68"]
+      }
+    },
+    {
+      "path": "/services/introductie-data-management-plannen",
+      "title": "Introductie Data management plannen",
+      "category": "Training & begeleiding",
+      "description": "In deze training worden DMP's uitgelegd en wordt een praktische hands-on tool aangereikt. Er wordt tijd en energie gestoken in het...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["68"]
+      }
+    },
+    {
+      "path": "/services/gegevens-verbeteren-levens",
+      "title": "Gegevens Verbeteren Levens",
+      "category": "Training & begeleiding",
+      "description": "Wat zijn gezondheidsgegevens? Waarvoor worden ze gebruikt? En waarom is dat nodig? De bekendheid over gegevens hergebruik is laag in...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["60"],
+        "providers": ["20"]
+      }
+    },
+    {
+      "path": "/services/elsi-servicedesk",
+      "title": "ELSI Servicedesk",
+      "category": "Training & begeleiding",
+      "description": "Informatie en advies aan onderzoekers en andere professionals over ethische, juridische en maatschappelijke vraagstukken rondom het gebruik...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["20"]
+      }
+    },
+    {
+      "path": "/services/podium",
+      "title": "Podium",
+      "category": "Tools",
+      "description": "Een portaal om monsters, afbeeldingen en gegevens aan te vragen.Een enkel online toegangspunt voor onderzoekers om monsters, afbeeldingen en...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/Logo_ BBMRI voor Podium.png",
+          "alt": "BBMRInl",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["17"]
+      }
+    },
+    {
+      "path": "/services/bbmrinl-catalogus",
+      "title": "BBMRI.nl Catalogus",
+      "category": "Tools",
+      "description": "De BBMRI.nl Catalogus geeft een overzicht van een grote set monsterverzamelingen, gegevensverzamelingen, studies en biobanken in Nederland...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/Logo_ BBMRI voor Podium.png",
+          "alt": "BBMRInl",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["17"]
+      }
+    },
+    {
+      "path": "/services/molgenis",
+      "title": "Molgenis",
+      "category": "Tools",
+      "description": "Een modulaire webtoepassing voor wetenschappelijke gegevens. Een flexibel platform voor gegevensintegratie om wetenschappelijke gegevens te...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/MolgenisLogo_0.png",
+          "alt": "Logo Molgenis",
+          "width": 74,
+          "height": 100
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["41"]
+      }
+    },
+    {
+      "path": "/services/libreclinica",
+      "title": "LibreClinica",
+      "category": "Tools",
+      "description": "LibreClinica is een open source Electronic Data Capture applicatie voor klinisch onderzoek, waarmee onderzoekers veilig en gestructureerd...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2026-03/logo_LibreClinica.png",
+          "alt": "LibreClinica Logo",
+          "width": 160,
+          "height": 34
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "providers": ["75"]
+      }
+    },
+    {
+      "path": "/services/surf-sane",
+      "title": "SURF SANE",
+      "category": "Tools",
+      "description": "SANE (Secure ANalysis Environment) is een vertrouwde onderzoeksomgeving (TRE) voor analyse van gevoelige data. Een TRE implementeert de Five...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/data-stewardship-e-learning",
+      "title": "Data stewardship e-learning",
+      "category": "Training & begeleiding",
+      "description": "Datamanagement in alle fasen van het onderzoek",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LUMC_logo.png",
+          "alt": "Logo LUMC",
+          "width": 160,
+          "height": 44
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["74"]
+      }
+    },
+    {
+      "path": "/services/health-ri-cbioportal",
+      "title": "Health-RI cBioPortal",
+      "category": "Tools",
+      "description": "Multidimensionale genomics-datasets verkennen, visualiseren, analyseren en delen",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-12/Logo_HRI-cBioPortal.png",
+          "alt": "Logo Health-RI cBioPortal",
+          "width": 160,
+          "height": 85
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["67"]
+      }
+    },
+    {
+      "path": "/services/nationale-gezondheidsdata-catalogus",
+      "title": "Nationale Gezondheidsdata Catalogus",
+      "category": "Tools",
+      "description": "Een overzicht van beschikbare gezondheids (onderzoeks)data en life sciences onderzoeksdata in Nederland.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59", "60"],
+        "providers": ["20"]
+      }
+    },
+    {
+      "path": "/services/fair-training-en-begeleiding",
+      "title": "FAIR training en begeleiding",
+      "category": "Training & begeleiding",
+      "description": "De Metrolijn - Stappen voor je FAIRification-workflow",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59", "60"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/registry-box",
+      "title": "Registry in a Box",
+      "category": "Training & begeleiding",
+      "description": "Richtlijnen en hulpmiddelen voor registers.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/ldot",
+      "title": "Ldot",
+      "category": "Tools",
+      "description": "Hulpmiddel voor werkstromen in klinisch onderzoek.Een webgebaseerd softwarepakket om te helpen bij de logistiek van je onderzoek.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/Memic.jpg.png",
+          "alt": "Logo MEMIC",
+          "width": 160,
+          "height": 41
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["48"]
+      }
+    },
+    {
+      "path": "/services/dtl-cursusoverzicht",
+      "title": "DTL cursusoverzicht",
+      "category": "Training & begeleiding",
+      "description": "Nederlandstalige cursussen, trainingen en workshops op het gebied van data en technologieën voor de biowetenschappen.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/DTL_RGB_ddls-0182.png",
+          "alt": "Logo DTL",
+          "width": 160,
+          "height": 56
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["15"]
+      }
+    },
+    {
+      "path": "/services/escience-center-digital-skills-programme",
+      "title": "eScience Center Digital Skills Programme",
+      "category": "Training & begeleiding",
+      "description": "Het eScience Center biedt een scala aan cursussen voor onderzoekers en ondersteunend personeel op alle carrièreniveaus.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/netherlands-escience-center-logo-RGB.jpg",
+          "alt": "eScience center",
+          "width": 160,
+          "height": 44
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["22"]
+      }
+    },
+    {
+      "path": "/services/hands",
+      "title": "HANDS",
+      "category": "Training & begeleiding",
+      "description": "Handboek voor Adequaat Databeheer.Richtlijnen voor data stewardship en praktische toolbox voor onderzoekers van Nederlandse Universitair...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/Partner Logos_Health-RI_RGB_NFU1.png",
+          "alt": "NFU",
+          "width": 160,
+          "height": 100
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["43"]
+      }
+    },
+    {
+      "path": "/services/data-stewardship-wizard",
+      "title": "Data Stewardship Wizard",
+      "category": "Training & begeleiding",
+      "description": "Data Stewardship Wizard is een eenvoudig en krachtig hulpmiddel voor onderzoekers en data stewards om datamanagementplannen te maken. Het...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/DSW icon.png",
+          "alt": "Data Stewardship Wizard",
+          "width": 160,
+          "height": 80
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["16"]
+      }
+    },
+    {
+      "path": "/services/tess-training-portal",
+      "title": "TeSS Training Portal",
+      "category": "Training & begeleiding",
+      "description": "Doorzoek de portal voor cursussen, evenementen, video's, presentaties, leerpaden, handboeken...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/Elixir-TESS.jpg",
+          "alt": "Elixir TeSS",
+          "width": 100,
+          "height": 100
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["42"]
+      }
+    },
+    {
+      "path": "/services/metadata-onboarding-voor-de-nationale-gezondsheidsdata-catalogus",
+      "title": "Metadata onboarding voor de Nationale Gezondsheidsdata Catalogus",
+      "category": "Training & begeleiding",
+      "description": "Begeleiding en ondersteuning bij het vindbaar en toegankelijk maken van uw datasets in de Nationale Gezondheidsdata catalogus middels...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["59"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/cbs-statistics-netherlands",
+      "title": "CBS, Statistics Netherlands",
+      "category": "Tools",
+      "description": "Het Centraal Bureau voor de Statistiek (CBS), levert betrouwbare statistische informatie en gegevens om inzicht te krijgen in...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-12/logo_CBS_xs.png",
+          "alt": "logo CBS",
+          "width": 109,
+          "height": 100
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59", "60"],
+        "providers": ["21"]
+      }
+    },
+    {
+      "path": "/services/open-science-cursus-phd-studenten",
+      "title": "Open Science Cursus PhD studenten",
+      "category": "Training & begeleiding",
+      "description": "Project BOSE richt zich op het ontwikkelen van een introductiecursus in Open Science, speciaal voor beginnende onderzoekers. De cursus is...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-12/erasmus_logo.jpg",
+          "alt": "Erasmus MC logo",
+          "width": 160,
+          "height": 69
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["61"]
+      }
+    },
+    {
+      "path": "/services/werken-volgens-de-gedragscode",
+      "title": "Werken volgens de Gedragscode",
+      "category": "Training & begeleiding",
+      "description": "De website ‘Werken volgens de Gedragscode Gezondheidsonderzoek’ biedt onderzoekers duidelijke handvatten hoe wet- en regelgeving in de...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/x-omics-training-en-evenementen",
+      "title": "X-omics training en evenementen",
+      "category": "Training & begeleiding",
+      "description": "Opleidingsscholen voor onderwijs over omics en cursussen over X-omics-benaderingen.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/xomicslogo_0.png",
+          "alt": "X-omics logo",
+          "width": 160,
+          "height": 61
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58", "59"],
+        "providers": ["37"]
+      }
+    },
+    {
+      "path": "/services/rivm-gegevens-over-gezondheid-en-gezondheidszorg",
+      "title": "RIVM Gegevens over gezondheid en gezondheidszorg",
+      "category": "Tools",
+      "description": "Toegangspoort tot informatie over volksgezondheid en gezondheidszorg.Zorggegevens biedt een overzicht van alle gezondheids- en...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/RIVM.png",
+          "alt": "Logo RIVM",
+          "width": 160,
+          "height": 61
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59", "60"],
+        "providers": ["39"]
+      }
+    },
+    {
+      "path": "/services/technology-hotels",
+      "title": "Technology Hotels",
+      "category": "Training & begeleiding",
+      "description": "Toegang tot hoogwaardige technologische faciliteiten en expertise op het gebied van biowetenschappen.Meer dan 130 Technology Hotels bieden...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/DTL_RGB_ddls-0182.png",
+          "alt": "Logo DTL",
+          "width": 160,
+          "height": 56
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["15"]
+      }
+    },
+    {
+      "path": "/services/erasmus-mc-imaging-office-medical-image-analysis",
+      "title": "Erasmus MC Imaging Office medical image analysis",
+      "category": "Tools",
+      "description": "Toepassing van in-huis ontwikkelde en open-source (automatische) image analyse methoden voor medische beelden (e.g. CT, MRI, etc.)",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/ErasmusMS logo_0.jpg",
+          "alt": "Logo Erasmus MC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["7"]
+      }
+    },
+    {
+      "path": "/services/erasmus-mc-imaging-office-data-storage-and-management",
+      "title": "Erasmus MC Imaging Office data storage and management",
+      "category": "Tools",
+      "description": "Het verlenen van verschillende diensten rondom beelddata opslag en management.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/ErasmusMS logo_0.jpg",
+          "alt": "Logo Erasmus MC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["7"]
+      }
+    },
+    {
+      "path": "/services/icrf-generator",
+      "title": "The iCRF Generator",
+      "category": "Tools",
+      "description": "Genereer interoperabele CRF's voor belangrijke EDC's.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["20"]
+      }
+    },
+    {
+      "path": "/services/bbmrinl-image-analyse-platform",
+      "title": "BBMRI.nl Image analyse platform",
+      "category": "Tools",
+      "description": "Het mogelijk maken voor onderzoekers om medische beeldgegevens en beeldanalysepipelines te delen.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/Logo_ BBMRI voor Podium.png",
+          "alt": "BBMRInl",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["17"]
+      }
+    },
+    {
+      "path": "/services/surf-compute-services",
+      "title": "SURF compute services",
+      "category": "Tools",
+      "description": "Loopt u tegen beperkingen aan met uw eigen systemen? SURF biedt onderzoekers een breed scala aan diensten op het gebied van high performance...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/surf-gegevensopslag-en-beheer",
+      "title": "SURF gegevensopslag en -beheer",
+      "category": "Tools",
+      "description": "We bieden een breed scala aan diensten voor verschillende fasen in de levenscyclus van uw onderzoeksgegevens. Het gaat hierbij niet alleen...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/erasmus-mc-imaging-office-imaging-software-development",
+      "title": "Erasmus MC Imaging Office imaging software development",
+      "category": "Tools",
+      "description": "Het ontwikkelen van gebruiksvriendelijke, op maat gemaakte imaging software voor interactie met en/of automatische analyse van medische...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/ErasmusMS logo_0.jpg",
+          "alt": "Logo Erasmus MC",
+          "width": 160,
+          "height": 63
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["7"]
+      }
+    },
+    {
+      "path": "/services/surf-research-drive",
+      "title": "SURF Research Drive",
+      "category": "Tools",
+      "description": "Heeft uw onderzoeksteam grote opslagquota's nodig en werkt het samen met andere onderwijs- en overheidsinstellingen of externe private...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/jupyter-notebooks",
+      "title": "Jupyter Notebooks",
+      "category": "Tools",
+      "description": "Gegevensanalyses gemakkelijker maken. Data-analyses opslaan, delen en reproduceren. Snel inzicht in uw gegevensanalyses en snel...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/x-omics-helpdesk",
+      "title": "X-omics Helpdesk",
+      "category": "Training & begeleiding",
+      "description": "De X-omics helpdesk geeft onderzoekers toegang tot de X-omics onderzoeksinfrastructuur. Onderzoekers kunnen contact opnemen met X-omics...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/xomicslogo_0.png",
+          "alt": "X-omics logo",
+          "width": 160,
+          "height": 61
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["37"]
+      }
+    },
+    {
+      "path": "/services/eatris-education-training",
+      "title": "EATRIS Education & Training",
+      "category": "Training & begeleiding",
+      "description": "Opleidings- en trainingsmogelijkheden in translationeel onderzoek.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/Eatris.png",
+          "alt": "eatris",
+          "width": 160,
+          "height": 99
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["24"]
+      }
+    },
+    {
+      "path": "/services/surf-data-archive",
+      "title": "SURF Data Archive",
+      "category": "Tools",
+      "description": "Het SURF Data Archive is de centrale locatie voor data-archivering en (langdurige) opslag. Je kunt er onderzoeksdata veilig opslaan, zelfs...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/surf-data-persistent-identifier",
+      "title": "SURF Data Persistent Identifier",
+      "category": "Tools",
+      "description": "Persistent identifiers (PID's) zorgen voor de vindbaarheid van je gegevens, nu en altijd. PID's zijn vergelijkbaar met de ISBN-nummers die...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/surf-filesender",
+      "title": "SURF filesender",
+      "category": "Tools",
+      "description": "Veilig verzenden en ontvangen van kleine tot zeer grote gegevensbestanden.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["3"],
+        "roles": ["58", "59"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/surf-trainingen-voor-onderzoek",
+      "title": "SURF Trainingen voor onderzoek",
+      "category": "Training & begeleiding",
+      "description": "Wil je aan de slag met onze systemen maar ontbreekt het je aan de nodige kennis? We organiseren regelmatig hands-on systeemtrainingen op...",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 160,
+          "height": 79
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["19"]
+      }
+    },
+    {
+      "path": "/services/ebrokr",
+      "title": "eBROK®",
+      "category": "Training & begeleiding",
+      "description": "De eBROK® leeromgeving voor onderzoekers",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/Partner Logos_Health-RI_RGB_NFU1.png",
+          "alt": "NFU",
+          "width": 160,
+          "height": 100
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "roles": ["58"],
+        "providers": ["43"]
+      }
+    },
+    {
+      "path": "/services/demonstrator-portfolio",
+      "title": "Demonstrator portfolio",
+      "category": "Training & begeleiding",
+      "description": "Demonstrators zijn projecten die laten zien hoe de FAIR principes in de praktijk gebracht worden.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/data-champion-portfolio",
+      "title": "Data champion portfolio",
+      "category": "Training & begeleiding",
+      "description": "Een Data Champion is een expert met kennis van de FAIR principes die ervaring heeft met het in de praktijk brengen van deze principes.",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 160,
+          "height": 42
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["47"]
+      }
+    },
+    {
+      "path": "/services/biosb-research-school",
+      "title": "BioSB Research School",
+      "category": "Training & begeleiding",
+      "description": "Activiteiten, evenementen en cursussen georganiseerd door BioSB en BioSB-partners",
+      "logos": [
+        {
+          "src": "files/styles/service_provider/public/2024-09/BioSB.jpg",
+          "alt": "Logo BioSB",
+          "width": 111,
+          "height": 100
+        }
+      ],
+      "facets": {
+        "service_category": ["14"],
+        "providers": ["40"]
+      }
+    }
+  ]
+}

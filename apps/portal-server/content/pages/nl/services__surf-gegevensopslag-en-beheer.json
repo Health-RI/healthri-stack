@@ -1,0 +1,89 @@
+{
+  "lang": "nl",
+  "path": "/services/surf-gegevensopslag-en-beheer",
+  "kind": "service",
+  "title": "SURF gegevensopslag en -beheer",
+  "description": "We bieden een breed scala aan diensten voor verschillende fasen in de levenscyclus van uw onderzoeksgegevens. Het gaat hierbij niet alleen om de veilige opslag van een grote hoeveelheid gegevens, maar bijvoorbeeld ook om gegevensbeheer, replicatie, retentie en identificatie.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-gegevensopslag-en-beheer"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-data-storage-and-management"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "SURF Gegevensopslag en -beheer",
+      "url": null
+    }
+  ],
+  "introduction_html": "We bieden een breed scala aan diensten voor verschillende fasen in de levenscyclus van uw onderzoeksgegevens. Het gaat hierbij niet alleen om de veilige opslag van een grote hoeveelheid gegevens, maar bijvoorbeeld ook om gegevensbeheer, replicatie, retentie en identificatie.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2>Over</h2><div><div>&nbsp;</div></div><h3>Levenscyclus van gegevens</h3><p>Bij het kiezen van een bepaalde opslaginfrastructuur gaat het niet alleen om het type of de hoeveelheid gegevens. De onderzoeksfase van de gegevens is net zo belangrijk. De bovenstaande grafiek laat dit zien.</p><article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"596\" height=\"335\" src=\"asset:files/styles/inline_image_768/public/2024-09/surf.png\" alt=\"Image\"></div></div></article><p>SURF biedt onderzoekers de volgende diensten:</p><ul><li><strong>SURFdrive: </strong>Een toegankelijke online cloudopslagdienst voor het Nederlandse onderwijs en onderzoek. Je kunt deze dienst gebruiken om bestanden op te slaan, te synchroniseren en te delen. Elke gebruiker krijgt 250GB opslagruimte.</li><li><strong>Research Drive: </strong>Een dienst bedoeld voor onderzoeksteams die veel opslagcapaciteit nodig hebben. Hiermee kun je eenvoudig gegevens delen met andere instellingen, het bedrijfsleven of internationale partners.</li><li><strong>B2SAFE/Datareplicatie:</strong> Met deze service kun je gegevens veilig op meerdere locaties opslaan. B2SAFE maakt standaard gebruik van persistente identifiers om de locatie van de gegevens duurzaam te kunnen vaststellen.</li><li><strong>Data Archief</strong>: Dit is de centrale locatie voor de opslag en (lange termijn) archivering van gegevens. Vanuit dit archief heb je snel toegang tot de SURF rekenfaciliteiten.</li><li><strong>Object Store: </strong>Met deze online opslagdienst kun je grote hoeveelheden onderzoeksgegevens opslaan. &nbsp;Deze service is ideaal voor het opslaan van verschillende soorten gegevens. Uw opslagruimte kan onbeperkt groeien, terwijl uw gegevens snel en gemakkelijk toegankelijk blijven.</li><li><strong>Data Persistent Identifier: </strong>Met deze dienst zorg je ervoor dat je data altijd toegankelijk is en blijft. SURF biedt deze dienst aan samen met het European Persistent Identifier Consortium (EPIC).</li><li><strong>iRODS Hosting: </strong>Met iRODS Hosting kunt u eenvoudig gebruik maken van de hoogwaardige datamanagementfaciliteiten die iRODS biedt. Zonder tijd, middelen of hardware te besteden aan het beheer van de software.</li></ul></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Het instituut van de onderzoeker heeft een contract nodig voor de specifieke service. Informeer eerst bij de onderzoeksbalie van uw instituut!</p><h3>Advies en consultancy</h3><p>Onze experts op het gebied van data-infrastructuur helpen u graag bij het kiezen van de oplossing die het beste past bij uw onderzoeksproject. Neem contact met ons op via <a href=\"mailto:info@surfsara.nl\">info@surfsara.nl</a></p><p>Wilt u onafhankelijk advies over bijvoorbeeld het inrichten van uw data-infrastructuur of het optimaal benutten van de reken- en opslagfaciliteiten van SURF? Dan kunt u terecht bij onze consultancydienst.</p><p>Zie <a href=\"https://www.surf.nl/onderzoek-ict/dataverwerking-en-analyse\">https://www.surf.nl/onderzoek-ict/dataverwerking-en-analyse</a> voor meer informatie.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>Zie <a href=\"http://www.surf.nl\">www.surf.nl</a> &nbsp;voor meer informatie over SURF in het algemeen.</p><h5>Contact SURF helpdesk</h5><p>Telefoon: 020 800 14 00<br>Email: <a href=\"mailto:helpdesk@surfsara.nl\">helpdesk@surfsara.nl</a><br><a href=\"https://servicedesk.surfsara.nl/jira/plugins/servlet/samlsso?redirectTo=%2Fservicedesk%2Fcustomer%2Fportal%2F1\">Servicedesk portal</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "SURF gegevensopslag en -beheer",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "SURF",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF gegevensopslag en -beheer | Nationaal Gezondheidsdataportaal"
+}

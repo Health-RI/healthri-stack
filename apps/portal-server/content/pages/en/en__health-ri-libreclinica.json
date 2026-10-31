@@ -1,0 +1,35 @@
+{
+  "lang": "en",
+  "path": "/en/health-ri-libreclinica",
+  "kind": "page",
+  "title": "Health-RI LibreClinica",
+  "description": "Health-RI LibreClinica is no longer available.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/health-ri-libreclinica"
+    },
+    {
+      "lang": "en",
+      "url": "/en/health-ri-libreclinica"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Health-RI LibreClinica",
+      "url": null
+    }
+  ],
+  "introduction_html": "Health-RI LibreClinica is no longer available.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>The service LibreClinica is no longer supported by Health-RI.</p><p>If you have any questions, please contact the Servicedesk.<br>Send an email to <a href=\"mailto:servicedesk@health-ri.nl\"><span>servicedesk@health-ri.nl</span></a>.</p>"
+    }
+  ],
+  "document_title": "Health-RI LibreClinica | National Health Data Portal"
+}

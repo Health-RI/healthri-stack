@@ -1,0 +1,35 @@
+{
+  "lang": "en",
+  "path": "/en/data-holder",
+  "kind": "page",
+  "title": "Data holder",
+  "description": "The importance of health data reuse.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datahouder"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-holder"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Data Holder",
+      "url": null
+    }
+  ],
+  "introduction_html": "The importance of health data reuse.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>A national health data portal provides users with a central source of information, services, support and training related to the use of health data for scientific research, policy-making and innovation. It also provides training and tools to increase knowledge on topics such as making data FAIR (Findable, Accessible, Interoperable, Reusable) and addressing ethical and legal issues when conducting research.</p><h4>Support for data holders&nbsp;</h4><ul><li><a href=\"https://fairmetroline.org/\"><span>FAIR Metroline</span></a><span>, steps for your FAIRification Workflow.</span></li><li><a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/279150593/Metadata+onboarding+on+the+National+Catalogue\"><span>Onboarding process</span></a><span>, guidance in onboarding metadata in the National Health Data Catalogue.</span></li><li><a href=\"https://catalogus.healthdata.nl/\"><span>National Health Data Catalogue</span></a><span> for searching and finding data.</span></li><li><a href=\"https://elsi.health-ri.nl/\"><span>ELSI Servicedesk</span></a><span>. Servicedesk for Ethical, Legal and Social issues on the use of data and body material in health research.</span></li></ul><p>&nbsp;</p><p><a class=\"btn btn-primary\" href=\"/services?f%5B0%5D=roles%3A59\">See all available tools and training courses&nbsp;</a></p><p>&nbsp;</p><article class=\"align-center media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"491\" height=\"500\" src=\"asset:files/styles/inline_image_768/public/2024-12/HealthRI_datahouders_0.png\" alt=\"datahouders\"></div></div></article>"
+    }
+  ],
+  "document_title": "Data holder | National Health Data Portal"
+}

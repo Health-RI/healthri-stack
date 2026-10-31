@@ -1,0 +1,107 @@
+{
+  "lang": "en",
+  "path": "/en/services/european-health-data-space",
+  "kind": "service",
+  "title": "The European Health Data Space",
+  "description": "The European Health Data Space (EHDS) is a proposed regulation from the European Commission. This regulation complements the AVG and allows for the sharing of health data at national and European level for primary and secondary use.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/european-health-data-space"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/european-health-data-space"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "The European Health Data Space",
+      "url": null
+    }
+  ],
+  "introduction_html": "The European Health Data Space (EHDS) is a proposed regulation from the European Commission. This regulation complements the AVG and allows for the sharing of health data at national and European level for primary and secondary use.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>The European Health Data Space (EHDS) is a proposal by the European Commission to enable the quick and easy sharing of medical data and give citizens access to health data stored about them. The proposal actually consists of three parts: primary data use, secondary data use and healthcare ICT market regulation.</p><p>The <a href=\"https://www.datavoorgezondheid.nl/european-health-data-space-ehds/primair-gebruik-van-zorgdata\">primary use of healthcare data</a> proposal puts the citizen at the centre and gives citizens rights that give them more control and say over the access and use of electronic health data about them for the delivery of care.<br><a href=\"https://www.datavoorgezondheid.nl/european-health-data-space-ehds/secundair-gebruik-van-zorgdata\">The secondary use of healthcare data</a> involves the use of electronic health data for other societal purposes. For example, scientific research, innovation, and policy-making.<br>The third component concerns the development of a single market for digital health products and services, such as electronic health record systems. The commission wants to harmonise the rules for (product) safety, security and interoperability within the EU. By doing so, it thinks it will promote the effectiveness and efficiency of healthcare. The regulation aims to keep all health data at the source.</p>"
+    },
+    {
+      "type": "reference_list",
+      "title": "More information on the EHDS",
+      "items": [
+        {
+          "label": "Health-RI - European Health Data Space",
+          "url": "https://www.health-ri.nl/en/european-health-data-space-ehds"
+        },
+        {
+          "label": "Ministerie van Volksgezondheid, Welzijn en Sport - Data voor gezondheid",
+          "url": "https://www.datavoorgezondheid.nl/european-health-data-space-ehds"
+        },
+        {
+          "label": "Europese Commissie - Q&A of the EHDS",
+          "url": "https://ec.europa.eu/commission/presscorner/detail/en/qanda_24_2251"
+        },
+        {
+          "label": "FAQ over de EHDS",
+          "url": "https://www.health-ri.nl/frequently-asked-questions"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1123\" height=\"628\" src=\"asset:files/styles/inline_image_1500/public/2024-12/EHDS.png\" alt=\"EHDS\"></div></div></article>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "The European Health Data Space",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "https://www.health-ri.nl/ehds",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "The European Health Data Space | National Health Data Portal"
+}

@@ -1,0 +1,102 @@
+{
+  "lang": "en",
+  "path": "/en/services/health-ri-xnat-medical-imaging-service",
+  "kind": "service",
+  "title": "Health-RI XNAT Medical Imaging Service",
+  "description": "Extensible Imaging Archive Toolkit. Archiving, viewing and analysing clinical imaging data.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/health-ri-xnat-medical-imaging-service"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/health-ri-xnat-medical-imaging-service"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Health-RI XNAT Medical Imaging Service",
+      "url": null
+    }
+  ],
+  "introduction_html": "Extensible Imaging Archive Toolkit. Archiving, viewing and analysing clinical imaging data.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><strong>About</strong></h2><p>XNAT is an open source imaging informatics platform.&nbsp;It facilitates common management, productivity, and quality assurance tasks for imaging and associated data.</p><p>Health-RI hosts and supports&nbsp;this service for research projects aiming at archiving, viewing and analysing clinical imaging data.</p><h3><strong>Features</strong></h3><p>XNAT enables access to data via</p><ul><li>Manual upload and download via a website</li><li>With the DICOM®&nbsp;(Digital Imaging and Communications in Medicine)&nbsp;protocol</li><li>an application programming interface (API).</li></ul><p>XNAT stores images along with image-derived information such as annotations and processed versions of the images. It is therefore recommended for large studies that require automated image analysis by advanced, technically oriented researchers.</p><p>Even though XNAT provides image querying and viewing capabilities, Image data in XNAT can also be queried and retrieved by many viewers through the XNAT Gateway. These include popular viewers such as Osirix and 3D Slicer.</p><h4><strong>Advantages and conditions of using Health-RI XNAT</strong></h4><ul><li>Only the Principal Investigator (PI) has data control</li><li>Links to other data storage and analysis tools within the Health-RI platform, enabling you to directly open the specific patient images in XNAT from within the other tool. This allows researchers to integrate and analyse case-report data, imaging data, experimental data and bio banking information.</li><li>Multi Center Access to data. The XNAT environment is accessible via the internet, enabling sharing of data for multi-center studies.</li><li>Can be implemented in an ecosystem of research tools like the&nbsp;BBMRI image analysis platform.</li><li>A fair-use policy applies, associated with a <a href=\"https://www.health-ri.nl/en/terms-and-conditions\">terms of use</a> and&nbsp;<a href=\"/en/pricing-model-health-ri-services\">pricing model</a>.</li><li>Secure deployment by professional hosting party.</li><li>High-quality user support via&nbsp;<a href=\"/en/health-ri-servicedesk\" title=\"Health-RI Servicedesk \">Health-RI Servicedesk</a>.</li></ul>"
+    },
+    {
+      "type": "video",
+      "source_url": "https://youtu.be/ENk589mOkhI",
+      "title": "What Is XNAT?"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Getting Started</strong></h2><div><div>&nbsp;</div></div><h3><strong>Pricing model and conditions</strong></h3><p>Research projects that were initiated in the Netherlands can make use of Health-RI XNAT. &nbsp;</p><p>A fair-use policy applies to the use of XNAT, associated with a&nbsp;<a href=\"https://www.health-ri.nl/en/terms-and-conditions\">terms and conditions</a>&nbsp;and&nbsp;<a href=\"/en/pricing-model-health-ri-services\">pricing model</a>.</p><p>Each XNAT study should make sure not to perform activities that could potentially be disruptive for the proper operation of the XNAT service in general (fair use policy). Please contact Health-RI before performing activities which could cause excessive load disruptive for other users. These include: large data uploads, use of the REST-API, automated data entry scripts, a.o.</p><h3><strong>Request user and collection account</strong></h3><p>To start using XNAT for your study, images need to be uploaded to a new project.</p><h3>File a request with the Health-RI service desk</h3><ol><li>Please mail&nbsp;<a href=\"mailto:servicedesk@health-ri.nl?subject=Request%20new%20SelfServiceDesk%20account%20for%20use%20of%20XNAT\">servicedesk@health-ri.nl</a>&nbsp;and request a user account for the Health-RI Self Service Desk, explaining you intend to use XNAT for your research project</li><li>Login to the&nbsp;<a href=\"https://health-ri.topdesk.net/tas/public/login/form\" title=\"(opens in a new window)\">Health-RI&nbsp;Self Service Desk</a> with your account information .</li><li>Fill out and submit the form:&nbsp;'<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=7fe1268c2f1446e6a27eb0adfdbd0200&amp;from=9d1bb064-b616-4f96-a567-4600bc0b3956&amp;openedFromService=true\" title=\"(opens in a new window)\">XNAT New Collection Request</a>' for XNAT.&nbsp;This request includes an account for the person who will manage the XNAT Collection on the Health-RI server and will act as Collection Administrator by default. This collection administrator&nbsp;also has a coordinating role to set-up the study.</li></ol><p>The preparation for submitting images to XNAT can be a lengthy iterative process, partly because of the pseudonymisation process. Health-RI uses <a href=\"https://trait.health-ri.nl/trait-tools/ctp\">CTP</a>. We strongly advise to follow the <a href=\"/en/services/health-ri-xnat-medical-imaging-service/setting-xnat\" title=\"Setting up XNAT\">instructions on the step by step guide</a> to get your study up and running in Health-RI XNAT. For questions or advice, please contact the <a href=\"/en/health-ri-servicedesk\" title=\"Health-RI Servicedesk \">Health-RI Servicedesk</a>.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Support</strong></h2><p>A brief introduction to using <a href=\"https://projects.gitlab.io/auth?domain=http://xnat.bigr.nl&amp;state=OEOJ07fC0S9irjqpIZ-Piw==\" title=\"(opens in a new window)\">XNAT</a>.</p><p>Setting up studies and user support in Health-RI XNAT is carried out by the <a href=\"/en/health-ri-servicedesk\" title=\"Health-RI Servicedesk \">Health-RI service desk</a>.</p><p>Health-RI supports users in the Health-RI XNAT environment. Support is provided for specific questions/problems related to the XNAT software, but the support model assumes a do-it-yourself approach.</p><h4>Large user and active development community</h4><p>XNAT and CTP are supported by large communities and/or organisations that guarantee their continuous development. As open-source applications, users can view and improve the source code, which becomes available to the whole community.</p><p>Users can ask questions, suggest new features and report problems in user forums or directly to developing organisations. XNAT is maintained by the Washington University School of Medicine and CTP by the Radiological Society of North America (RSNA).</p><h4>Training</h4><p>There is currently no formal training available for Health-RI XNAT.</p><h4>Questions</h4><p>For questions about the XNAT training programme and to request a temporary training environment, please contact the <a href=\"/en/health-ri-servicedesk\" title=\"Health-RI Servicedesk \">Health-RI service desk</a>.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Further information</strong></h2><h3><br><strong>Security and Privacy</strong></h3><h4><strong>Health-RI security measures</strong></h4><p>Health-RI offers a tailor-made <a href=\"/en/quality-and-security-services-provided-health-ri\" title=\"Quality and Security of services provided by Health-RI\">Technical and organizational quality system</a> to manage legal, customer and ICT-security requirements.</p><p>Health-RI uses standardized procedures (SOPs) for creating new user accounts in order to comply to the data owner’s data access policies and to prevent unauthorized access to study data.</p><h4><strong>Secure deployment by professional hosting party</strong></h4><p>The Health-RI XNAT environment is hosted by&nbsp;<a href=\"http://www.vancis.nl/\" title=\"(opens in a new window)\">Vancis</a> and meets the ISO 27001 standard for information security management. The network communication with the XNAT web-application (incl. the upload process) is secured via the HTTPS protocol, meaning that hospitals do not have to open ports on their firewall (assuming the basic HTTPS port is open&nbsp;<em>to&nbsp;</em>the outside world).<br>Our certificate guarantees that the Health-RI XNAT&nbsp;user is really communicating with the Health-RI XNAT&nbsp;environment.</p><p>Our infrastructure architecture has been optimized for data security. The XNAT database is backed up every night and every other year we perform a disaster recovery test.</p><p>Health-RI&nbsp;takes security seriously at the application level. It works with controlled access through user accounts and authorization at the level of study and role. XNAT&nbsp;offers similar authorization options.</p><p>For each project in XNAT, the data controller, generally the principal investigator of the research project, or an appointed delegate, decides who gets access to the study and indicates the role/authorization that should be applied to the user account. The institute or investigator that supplies the data to Health-RI&nbsp;remains the owner of the data and access to the data is controlled by the owner. In order to comply to privacy regulations, it is only allowed to store anonymized or pseudonymized data on the Health-RI XNAT server.</p><h3>The visibility of a project/collection can be set as:</h3><ul><li>Public: all project data visible to outside world.</li><li>Protected: project description visible to other users, but image (derived) data not. Users can request access</li><li>Private: As a default, the project is only visible to logged in project members</li></ul><p>The data controller can change this any moment.</p><p>For more information, please see: <a href=\"https://wiki.xnat.org/documentation/understanding-user-roles-and-permissions\" title=\"(opens in a new window)\">XNAT User roles and Permissions</a>.</p><p>Security at transport level, especially with regards to data collection/ingestion and data consumption, is covered by standard ciphering protocols for encrypted communication over the Internet.</p><h3><strong>Current version and release notes</strong></h3><p>1.7.5&nbsp;(<a href=\"https://wiki.xnat.org/display/XNAT17/What&amp;apos;s+New+In+XNAT\" title=\"(opens in a new window)\">release notes</a>)</p><p>XNAT was originally developed as Extensible Neuroimaging Archive Toolkit at Washington University in the&nbsp;<a href=\"https://cnl.rc.fas.harvard.edu/\" title=\"(opens in a new window)\">Buckner Lab</a>, which is now located at Harvard University.</p><p>For information on the organization behind XNAT visit <a href=\"http://xnat.org/\" title=\"(opens in a new window)\">this page</a>.<br>For technical background information visit <a href=\"https://wiki.xnat.org/display/XNAT16/Home\" title=\"(opens in a new window)\">this page</a>.</p><h3><strong>References</strong></h3><p>XNAT:<br>Marcus DS, Olsen T, Ramaratnam M, Buckner RL: <a href=\"http://link.springer.com/article/10.1385%2FNI%3A5%3A1%3A11\" title=\"(opens in a new window)\">The Extensible Neuroimaging Archive Toolkit (XNAT): An informatics platform for managing, exploring, and sharing neuroimaging data</a>. Neuroinformatics. 2007, 5 (1): 11-34</p><p>XNAT.bmia.nl:<br>Klein S, Vast E, van Soest J, Dekker A, Koek M, Niessen W: <a href=\"http://jclinbioinformatics.biomedcentral.com/articles/10.1186/2043-9113-5-S1-S18\" title=\"(opens in a new window)\">XNAT imaging platform for BioMedBridges and CTMM TraIT. Journal of Clinical Bioinformatics</a>. 2015, 5(Suppl 1): S18</p><p>About BMIA.nl (in Dutch):<br>Dekker A, van Soest J, Klein S, Hoekstra R, Groot P, Vast E, Huguet J, Niessen WJ, Boiten J-W, van der Lugt A: <a href=\"https://www.radiologen.nl/publicaties/memorad-2015-2\" title=\"(opens in a new window)\">BMIA – nationaal biomedisch imaging archief voor onderzoek</a>. MemoRad. 2015, 2: 7-10</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td><p><strong>This may also interest you</strong></p><article class=\"align-right media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"215\" src=\"asset:files/styles/inline_image_500/public/2024-12/erasmus_logo.jpg\" alt=\"Erasmus MC logo\"></div></div></article><p><a href=\"/en/services/erasmus-mc-imaging-office-data-storage-and-management\" title=\"Erasmus MC Imaging Office data storage and management\">Erasmus MC Imaging Office data storage and management</a><br><span>Offering a variety of services regarding image data storage and management.</span><br>&nbsp;</p></td></tr></tbody></table></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-12/Log_HRI_XNAT.png",
+          "alt": "Logo_HRI_XNAT",
+          "width": 300,
+          "height": 160
+        },
+        "url": "https://xnat.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Health-RI XNAT Medical Imaging Service",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "BBMRI-NL, EPI-2, TraIT",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Health-RI XNAT Medical Imaging Service | National Health Data Portal"
+}

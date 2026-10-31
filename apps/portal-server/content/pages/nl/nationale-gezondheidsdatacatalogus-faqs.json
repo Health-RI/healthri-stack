@@ -1,0 +1,83 @@
+{
+  "lang": "nl",
+  "path": "/nationale-gezondheidsdatacatalogus-faqs",
+  "kind": "page",
+  "title": "Nationale Gezondheidsdatacatalogus FAQs",
+  "description": "Heeft u vragen over de Nationale Gezondheidsdatacatalogus? Vind hier antwoorden op veelgestelde vragen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/nationale-gezondheidsdatacatalogus-faqs"
+    },
+    {
+      "lang": "en",
+      "url": "/en/nationale-gezondheidsdata-catalogus-faqs"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Datacatalogus",
+      "url": "https://catalogus.healthdata.nl"
+    },
+    {
+      "label": "Veelgestelde Vragen",
+      "url": null
+    }
+  ],
+  "introduction_html": "Heeft u vragen over de Nationale Gezondheidsdatacatalogus? Vind hier antwoorden op veelgestelde vragen.",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Algemene FAQs",
+      "items": [
+        {
+          "title": "Hoe kan ik datasets registreren in de Nationale Gezondheidsdatacatalogus?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Bedankt voor uw interesse om bij te dragen aan de promotie van datagebruik! Raadpleeg deze informatie voor meer informatie over hoe u de data van uw organisatie kunt koppelen aan de Catalogus: <a href=\"https://health-ri.atlassian.net/wiki/x/AYCjE\" title=\"(opens in a new window)\">Metadata onboarding on the Nationale Gezondheidsdatacatalogus</a>.</p><p>Heeft u vragen over het onboardingproces? Neem dan contact op met de Servicedesk. U kunt ook de Health-RI-kalender raadplegen voor aankomende inloopspreekuren waar onze technische en metadata-experts u graag meer informatie geven. Gebruik hiervoor het registratieformulier.</p></div>"
+        },
+        {
+          "title": "Er staan ​​onjuiste metadata in de Catalogus. Hoe kan dit worden gecorrigeerd?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Voor het melden van fouten kunt u contact opnemen met Health-RI via <a href=\"mailto:servicedesk@health-ri.nl?subject=Vraag Nationale Gezondheidsdatacatalogus\">servicedesk@health-ri.nl</a>.</p></div>"
+        },
+        {
+          "title": "Wanneer kan ik een uitbreiding van het aantal datasets in de Catalogus verwachten?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Health-RI werkt dagelijks aan het onboarden van nieuwe data(sets). Health-RI werkt hiervoor samen met datahouders.</p><p>Voordat datasets gekoppeld worden, moeten organisaties beleid ontwikkelen over hoe en vanuit welke systemen de datasets vindbaar gemaakt moeten worden. Organisaties hebben namelijk vaak een heel landschap aan applicaties waarin de datasets zich bevinden. Dit vereist tijd en coördinatie van zowel Health-RI als de datahouders. In het komende jaar zullen er zeker meer datasets beschikbaar, vindbaar en opvraagbaar worden gemaakt in de Catalogus.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "expander",
+      "title": "Nationale Gezondheidsdatacatalogus en de EHDS FAQs",
+      "items": [
+        {
+          "title": "Waar kan de datagebruiker datasets zoeken en vinden?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>De datagebruiker kan datasets zoeken en vinden in de Nationale&nbsp;Gezondheidsdatacatalogus. De Nationale&nbsp;Gezondheidsdatacatalogus&nbsp;biedt een overzicht van&nbsp;datasets&nbsp;op het gebied van gezondheid en levenswetenschappen in Nederland.&nbsp;Datagebruikers&nbsp;kunnen hier domeinoverschrijdende data vinden voor&nbsp;secundair gebruik, zoals onderzoek, beleid en innovatie.&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Hoe bereidt de Nationale Gezondheidsdatacatalogus zich voor op de EHDS?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>De Nationale&nbsp;Gezondheidsdatacatalogus&nbsp;baseert&nbsp;datasetbeschrijvingen (metadata) op de&nbsp;standaard die wordt gevolgd door&nbsp;de&nbsp;EHDS,&nbsp;de&nbsp;HealthDCAT-AP&nbsp;metadatastandaard. Door aan deze&nbsp;standaard te voldoen, kunnen datasets die binnen het bereik van&nbsp;de&nbsp;EHDS vallen, ook vindbaar worden gemaakt in de Europese&nbsp;Gezondheidsdatacatalogus.&nbsp;Zo wordt deNationale&nbsp;Gezondheidsdatacatalogus&nbsp;van Nederland meegenomen in&nbsp;de&nbsp;EHDS.</span></p></div>"
+        },
+        {
+          "title": "Wat zijn de voordelen van de Nationale Gezondheidsdatacatalogus?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>De&nbsp;Nationale&nbsp;Gezondheidsdatacatalogus:</span></p><ul><li><span>Is&nbsp;een centrale plek om&nbsp;datasets&nbsp;te vinden en op te vragen, ongeacht&nbsp;organisatorische banden met onderzoeksgroepen of netwerken.&nbsp;</span></li><li><span>Harmoniseert&nbsp;metadata&nbsp;van datasets, zodat met één zoekopdracht meerdere datasets gevonden kunnen worden binnen de domeinen van de gezondheidszorg en de levenswetenschappen, en van verschillende&nbsp;datahouders&nbsp;in het hele land.</span></li><li><span>Zorgt&nbsp;samen met het aanvraagproces&nbsp;voor&nbsp;een sneller proces om te bepalen of datasets daadwerkelijk bruikbaar zijn voor onderzoek en voldoende&nbsp;data&nbsp;bevatten voor de onderzoeksvraag.</span></li><li><span>Via&nbsp;het aanvraagproces&nbsp;is het&nbsp;in de toekomst&nbsp;mogelijk om&nbsp;meerdere datasets van verschillende datahouders aan te vragen met maar&nbsp;één data-aanvraag.</span></li><li><span>Datahouders&nbsp;voorbereiden op&nbsp;de&nbsp;EHDS.</span></li></ul></div>"
+        },
+        {
+          "title": "Wat kan de datagebruiker wel en niet met de Nationale Gezondheidsdatacatalogus?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Met de&nbsp;Nationale&nbsp;Gezondheidsdatacatalogus&nbsp;kan&nbsp;de datagebruiker&nbsp;wel:</span></p><ul><li><span>Datasets zoeken en de informatie over de dataset bekijken.</span></li><li><span>Zien wie de datahouder is en onder welke voorwaarden data beschikbaar is.</span></li><li><span>Data aanvragen vanuit de&nbsp;Nationale&nbsp;Gezondheidsdatacatalogus&nbsp;via de&nbsp;aanvraagservice.</span></li></ul><p><span>Met de&nbsp;Nationale&nbsp;Gezondheidsdatacatalogus&nbsp;kun je geen&nbsp;data&nbsp;inzien, dit is alleen mogelijk in een veilige verwerkingsomgeving.</span></p></div>"
+        },
+        {
+          "title": "Staan medische data van burgers in de Nationale Gezondheidsdatacatalogus?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>De Nationale&nbsp;Gezondheidsdatacatalogus&nbsp;bevat alleen beschrijvingen van datasets, geen persoonsgegevens.</span></p></div>"
+        },
+        {
+          "title": "Kan de datagebruiker meerdere datasets tegelijk aanvragen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>De Nationale&nbsp;Gezondheidsdatacatalogus&nbsp;is gekoppeld aan het data-aanvraagproces van Health-RI. Op het moment kunnen aanvragen voor meerdere datasets nog niet gebundeld worden ingediend. Hier wordt aan gewerkt. In de toekomst, wanneer de data-aanvraagservice dit proces ondersteunt, wordt het wel mogelijk om meerdere datasets gebundeld&nbsp;aan te vragen.</span></p></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "Nationale Gezondheidsdatacatalogus FAQs | Nationaal Gezondheidsdataportaal"
+}

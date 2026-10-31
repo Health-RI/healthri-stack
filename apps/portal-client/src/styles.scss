@@ -1,0 +1,26 @@
+@use 'health-ri-theme';
+@use 'app-tokens';
+
+body {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+// Dutch compounds ("Gezondheidsdatacatalogus") are wider than a phone at heading sizes; break them
+// (with a hyphen where the browser knows how) rather than scroll the page sideways.
+h1,
+h2,
+h3,
+h4 {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+a {
+  text-underline-offset: 0.15em;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}

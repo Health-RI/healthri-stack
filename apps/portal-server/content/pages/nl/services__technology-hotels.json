@@ -1,0 +1,85 @@
+{
+  "lang": "nl",
+  "path": "/services/technology-hotels",
+  "kind": "service",
+  "title": "Technology Hotels",
+  "description": "Toegang tot hoogwaardige technologische faciliteiten en expertise op het gebied van biowetenschappen.Meer dan 130 Technology Hotels bieden toegang tot geavanceerde technologie en expertise op het gebied van biobeeldvorming, bio-informatica, genomica, medische beeldvorming, metabolomica, fenotypering, proteomica, structurele biologie en/of systeembiologie.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/technology-hotels"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/technology-hotels"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Technology Hotels",
+      "url": null
+    }
+  ],
+  "introduction_html": "Toegang tot hoogwaardige technologische faciliteiten en expertise op het gebied van biowetenschappen.<br>Meer dan 130 Technology Hotels bieden toegang tot geavanceerde technologie en expertise op het gebied van biobeeldvorming, bio-informatica, genomica, medische beeldvorming, metabolomica, fenotypering, proteomica, structurele biologie en/of systeembiologie.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Technology Hotels zijn expertgroepen die hoogwaardige technologieën, de bijbehorende expertise en infrastructuur aanbieden. Nederlandse life science expertgroepen kunnen hun faciliteiten of expertise registreren als DTL-geassocieerd 'Technology Hotel'. De hotelgasten zijn life scientists die in hun eigen instituut geen toegang hebben tot deze specifieke technologische faciliteiten of expertise.</p><h3>Technologiehotels</h3><ul><li>Hebben een uitstekende staat van dienst in het toepassen van specifieke technologie of data-expertise in gebieden zoals bioimaging, bio-informatica, genomica, medische beeldvorming, metabolomica, fenotypering, proteomica, structurele biologie en systeembiologie.</li><li>Zijn bereid hun expertise en infrastructuur te delen met het DTL-netwerk.</li><li>Kunnen publieke onderzoeksorganisaties of particuliere bedrijven (dienstverleners) zijn.</li><li>Werken op basis van samenwerking of kostendekking.</li></ul><h3>Word lid van de Technologiehotels</h3><p>Publieke en private onderzoeks- en technologieontwikkelingsgroepen in de biowetenschappen worden uitgenodigd om lid te worden en zich te registreren als Technology Hotel. Neem contact op met de programmamanager van DTL Technologies: <a href=\"mailto:merlijn.van.rijswijk@dtls.nl\">Merlijn van Rijswijk</a>.&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Doorzoek de <a href=\"https://www.dtls.nl/technology-hotels/list/\">catalogus van Technology Hotels</a> om snel de expertgroep te vinden die je nodig hebt. Je kunt een selectie maken op specifieke expertise, life sciences domein, locatie, publieke of private bedrijven.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/DTL_RGB_ddls-0182.png",
+          "alt": "Logo DTL",
+          "width": 285,
+          "height": 100
+        },
+        "url": "https://www.dtls.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Technology Hotels",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "DTL",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Technology Hotels | Nationaal Gezondheidsdataportaal"
+}

@@ -1,0 +1,35 @@
+{
+  "lang": "en",
+  "path": "/en/maintenance-notice-cbioportal",
+  "kind": "page",
+  "title": "Maintenance notice cBioPortal",
+  "description": "Maintenance cBioPortal",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/onderhoudsmelding-cbioportal"
+    },
+    {
+      "lang": "en",
+      "url": "/en/maintenance-notice-cbioportal"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Maintenance Notice CBioPortal",
+      "url": null
+    }
+  ],
+  "introduction_html": "Maintenance cBioPortal",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>This website is temporarily unavailable due to scheduled maintenance.</p><p>We are currently working on improvements to optimize the availability, performance, and security of the website. As a result, the website is temporarily offline.</p><p>We apologize for the inconvenience and are working to complete the maintenance as quickly as possible.</p><p>Please try again later.</p><p>Thank you for your understanding.</p>"
+    }
+  ],
+  "document_title": "Maintenance notice cBioPortal | National Health Data Portal"
+}

@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/introduction-reproducibility-python",
+  "kind": "service",
+  "title": "Introduction to Reproducibility with Python",
+  "description": "Learn how to use coding language Python to ensure reproducibility of your research data.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/introductie-reproduceerbaarheid-met-python"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/introduction-reproducibility-python"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Introduction To Reproducibility With Python",
+      "url": null
+    }
+  ],
+  "introduction_html": "Learn how to use coding language Python to ensure reproducibility of your research data.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 class=\"anchor-__otpm0\">About</h2><p>Ensuring research reproducibility is important for establishing the validity and reliability of research results. In this introductory workshop, learn how to enhance the reproducibility of research workflows with Python, a popular programming language used in various research disciplines. Participants will leverage generic examples such as data processing automation, or data publishing to DataverseNL, promoting reproducibility in their work.&nbsp;</p><p><strong>Learning objectives</strong>&nbsp;<br>By the end of this workshop, you will:&nbsp;</p><ul><li>have acquired an understanding of the basic concepts of research reproducibility, with a focus on Python programming.</li><li>have developed the skills to apply best practices for replicable data workflows and seamless data publishing in the DataverseNL sandbox.&nbsp;</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2 class=\"anchor-__otpm1\">Getting started</h2><p>Do you want more information about this course?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/introduction-to-reproducibility-with-python/\">Python reproducibility course&nbsp;</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Introduction to Reproducibility with Python",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Introduction to Reproducibility with Python | National Health Data Portal"
+}

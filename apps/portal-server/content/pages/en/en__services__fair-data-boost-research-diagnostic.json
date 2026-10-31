@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/fair-data-boost-research-diagnostic",
+  "kind": "service",
+  "title": "FAIR Data to Boost Research & Diagnostic",
+  "description": "This training programme provides an overview of the FAIR principles (Findable, Accessible, Interoperable, Reusable) and how to apply them in practice. Through three sessions, participants learn about the benefits of FAIR, the FAIRification process, and project management related to FAIR data.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-data-voor-onderzoek-en-diagnostiek"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-data-boost-research-diagnostic"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "FAIR Data To Boost Research & Diagnostic",
+      "url": null
+    }
+  ],
+  "introduction_html": "This training programme&nbsp;provides an overview of the FAIR principles (Findable, Accessible, Interoperable, Reusable) and how to apply them in practice. Through three sessions, participants learn about the benefits of FAIR, the FAIRification process, and project management related to FAIR data.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>In three videos, recorded during a webinar in 2023, FAIR experts, researchers and data stewards explain the FAIR principles and how to apply them in practice in a domain independent manner.<br>Session I: General Overview on the FAIR Guiding Principles &amp; Benefits of making data FAIR&nbsp;<br>Session II: In-depth knowledge on a FAIRIfication process &amp; Related Services&nbsp;<br>Session III: FAIR Project Management and Technical Interactive Sessions&nbsp;</p><p><strong>Learning goals:</strong><br><br>•&nbsp;&nbsp;&nbsp;&nbsp;To understand the value and benefits of FAIR<br>•&nbsp;&nbsp;&nbsp;&nbsp;To show the participants tangible examples on how to query FAIR data<br>•&nbsp;&nbsp;&nbsp;&nbsp;To know what is needed to get started with a FAIR-related project<br>&nbsp;</p><h2>Getting started</h2><p>Do you want more information about this training?</p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/39256187/FAIR+Training+and+Capacity+Building#Highlighted-FAIR-training\">FAIR Data to Boost Research &amp; Diagnostic</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-04/World Duchenne Foundation.png",
+          "alt": "World Duchenne Logo",
+          "width": 400,
+          "height": 164
+        },
+        "url": "https://www.worldduchenne.org/news/register-for-the-fair-training-march-2023/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "FAIR Data to Boost Research & Diagnostic",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR Data to Boost Research & Diagnostic | National Health Data Portal"
+}

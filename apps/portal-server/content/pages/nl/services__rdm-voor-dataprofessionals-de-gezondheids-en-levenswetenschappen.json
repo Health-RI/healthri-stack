@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/rdm-voor-dataprofessionals-de-gezondheids-en-levenswetenschappen",
+  "kind": "service",
+  "title": "RDM voor dataprofessionals in de gezondheids- en levenswetenschappen",
+  "description": "Leer de nieuwste ontwikkelingen op het gebied van Research Data Management voor de levenswetenschappen en de gezondheidszorg.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/rdm-voor-dataprofessionals-de-gezondheids-en-levenswetenschappen"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/rdm-data-professionals-health-and-life-sciences"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "RDM Voor Dataprofessionals In de Gezondheids- en Levenswetenschappen",
+      "url": null
+    }
+  ],
+  "introduction_html": "Leer de nieuwste ontwikkelingen op het gebied van Research Data Management voor de levenswetenschappen en de gezondheidszorg.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Deze onboardingworkshop behandelt de belangrijkste aspecten van datamanagement binnen de gezondheids- en levenswetenschappen aan de Universiteit Maastricht. De deelnemers zijn data-professionals met diverse achtergronden en uiteenlopende niveaus van expertise in verschillende tools voor Research Data Management (RDM). Dit betekent dat sommige onderwerpen voor de een te specifiek kunnen zijn en voor de ander juist te algemeen.</p><p>De workshop biedt niet alleen de mogelijkheid om nieuwe kennis op te doen, maar ook om actief bij te dragen en ervaringen te delen op een interactieve manier. Alle concepten die je hier leert, kun je direct toepassen in je dagelijkse datamanagementpraktijk.</p><p>&nbsp;</p><h2>Aan de slag</h2><p>Wil je meer informatie over deze workshop?</p><p>&nbsp;<a class=\"btn btn-outline\" href=\"https://zenodo.org/records/13736064\">Hier vind je alle materialen.</a></p><p>Deze workshop is op aanvraag beschikbaar – stuur een e-mail naar <a href=\"mailto:m.vivasromero@maastrichtuniversity.nl\">m.vivasromero@maastrichtuniversity.nl</a> voor toegang tot de training. Bij voldoende aanmeldingen wordt een sessie ingepland.</p><p>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "RDM voor dataprofessionals in de gezondheids- en levenswetenschappen",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "RDM voor dataprofessionals in de gezondheids- en levenswetenschappen | Nationaal Gezondheidsdataportaal"
+}

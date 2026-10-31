@@ -1,0 +1,30 @@
+@let b = block();
+@switch (b.type) {
+  @case ('text') {
+    <pt-text-block [block]="b" />
+  }
+  @case ('highlight') {
+    <pt-highlight-block [block]="b" />
+  }
+  @case ('expander') {
+    <pt-expander-block [block]="b" />
+  }
+  @case ('quote') {
+    <pt-quote-block [block]="b" />
+  }
+  @case ('video') {
+    <pt-video-block [block]="b" />
+  }
+  @case ('reference_list') {
+    <pt-reference-list-block [block]="b" />
+  }
+  @case ('cards') {
+    <pt-cards-block [block]="b" />
+  }
+  @case ('features') {
+    <pt-features-block [block]="b" />
+  }
+  @case ('two_columns') {
+    <pt-two-columns-block [block]="b" />
+  }
+}

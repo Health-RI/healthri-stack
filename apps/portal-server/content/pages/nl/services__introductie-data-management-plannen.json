@@ -1,0 +1,76 @@
+{
+  "lang": "nl",
+  "path": "/services/introductie-data-management-plannen",
+  "kind": "service",
+  "title": "Introductie Data management plannen",
+  "description": "In deze training worden DMP's uitgelegd en wordt een praktische hands-on tool aangereikt. Er wordt tijd en energie gestoken in het verkrijgen van waardevolle onderzoeksgegevens. Goed datamanagement is cruciaal om ervoor te zorgen dat de data ook in de toekomst toegankelijk en bruikbaar blijven, voor jezelf en anderen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/introductie-data-management-plannen"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/introduction-data-management-plans"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Introductie Data Management Plannen",
+      "url": null
+    }
+  ],
+  "introduction_html": "In deze training worden DMP's uitgelegd en wordt een praktische hands-on tool aangereikt.&nbsp;Er wordt tijd en energie gestoken in het verkrijgen van waardevolle onderzoeksgegevens. Goed datamanagement is cruciaal om ervoor te zorgen dat de data ook in de toekomst toegankelijk en bruikbaar blijven, voor jezelf en anderen.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p><span>In deze inleidende workshop leer je aan de hand van praktische voorbeelden en praktijkgerichte oefeningen de belangrijkste aspecten van het creëren, implementeren en onderhouden van een succesvol Data Management Plan. Tijdens deze training leggen we je meer uit over wat onderzoeksdatamanagement inhoudt, goede datamanagementpraktijken, voordelen van goed onderzoeksdatamanagement, wat het betekent om je data FAIR te maken en meer.</span><br><br><span><strong>Leerdoelen</strong></span><br><span>Aan het einde van deze training zul je:</span><br><span>• uitgerust zijn met de kennis om aan de slag te gaan met Data Management Plannen.</span><br><span>• een duidelijker idee hebben van onderzoeksdatamanagement, inclusief datamanagementpraktijken (bijv. FAIR) en hun voordelen.</span><br><span>• in staat zijn een Data Management Plan op te stellen met behulp van een sjabloon van een financier, waarbij je kijkt naar praktische voorbeelden voor toepassing in de praktijk.</span><br>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Wil je meer informatie over deze cursus?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/introduction-to-data-management-plans/\">&nbsp;Cursus Introductie DMP's</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Introductie Data management plannen",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Introductie Data management plannen | Nationaal Gezondheidsdataportaal"
+}

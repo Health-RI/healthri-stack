@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/introductie-reproduceerbaarheid-met-python",
+  "kind": "service",
+  "title": "Introductie Reproduceerbaarheid met Python",
+  "description": "Leer hoe je Python kunt gebruiken om de reproduceerbaarheid van uw onderzoeksgegevens te garanderen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/introductie-reproduceerbaarheid-met-python"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/introduction-reproducibility-python"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Introductie Reproduceerbaarheid Met Python",
+      "url": null
+    }
+  ],
+  "introduction_html": "Leer hoe je Python kunt gebruiken om de reproduceerbaarheid van uw onderzoeksgegevens te garanderen.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Het waarborgen van reproduceerbaarheid in onderzoek is essentieel voor de validiteit en betrouwbaarheid van onderzoeksresultaten. In deze inleidende cursus leer je hoe je onderzoeksworkflows reproduceerbaar maakt met Python, een veelgebruikte programmeertaal in diverse wetenschappelijke disciplines. Tijdens de workshop werk je met praktijkvoorbeelden, zoals het automatiseren van dataverwerking en het publiceren van data naar DataverseNL.</p><p><strong>Leerdoelen</strong><br>Na afloop van deze workshop zul je:</p><ul><li>Inzicht hebben verworven in de basisprincipes van reproduceerbaarheid in onderzoek, met focus op Python.</li><li>Best practices gebruiken voor reproduceerbare dataworkflows en datapublicatie in DataverseNL.</li></ul><h2>Aan de slag</h2><p>Wil je meer informatie over deze cursus?</p><p><a class=\"btn btn-primary\" href=\"https://library.maastrichtuniversity.nl/course/introduction-to-reproducibility-with-python/\">Reproduceerbaarheid met Python&nbsp;</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Introductie Reproduceerbaarheid met Python",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Introductie Reproduceerbaarheid met Python | Nationaal Gezondheidsdataportaal"
+}

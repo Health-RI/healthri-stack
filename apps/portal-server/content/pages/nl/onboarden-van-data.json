@@ -1,0 +1,81 @@
+{
+  "lang": "nl",
+  "path": "/onboarden-van-data",
+  "kind": "page",
+  "title": "Onboarden van data",
+  "description": "6 stappen om data te onboarden",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/onboarden-van-data"
+    },
+    {
+      "lang": "en",
+      "url": "/en/onboard-your-data"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Onboarden van Data",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h2><strong>6 stappen om data te onboarden</strong></h2>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"205\" src=\"asset:files/styles/inline_image_1500/public/2026-07/data-onboarding-steps-nl.png\" alt=\"j\"></div></div></article><p><span>Verken de volledige data user journey: van het zoeken en vinden van data tot het aanvragen en verwerken ervan in een Secure Processing Environment (SPE)</span></p><p><a class=\"btn btn-primary\" href=\"/datagebruiker-0\" title=\"Datagebruiker\">Datagebruikers' journey</a> &nbsp;</p>"
+    },
+    {
+      "type": "highlight",
+      "title": "1. Aanvraag onboarding",
+      "html": "<p>Neem contact met ons op via <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a> om jouw metadata te onboarden. Een contactpersoon van Health-RI begeleidt je door het proces.</p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/950435842/1.+2.+Request+for+onboarding+and+intake\">Handleiding voor het aanvragen van onboarding</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "2. Intake",
+      "html": "<p>De contactpersoon van Health-RI zal u om details over jouw data en bronnen vragen. Indien nodig kunnen we een afspraak maken om dit verder te bespreken. We helpen u ook in contact te komen met relevante onboardingactiviteiten binnen uw eigen instituut of knooppunt.</p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/950435842/1.+2.+Request+for+onboarding+and+intake\">Handleiding bij de onboarding intake</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "3. Planning",
+      "html": "<p>In deze fase verken je het onboardingproces en plan je een strategie. De resulterende strategie moet schaalbaar zijn en idealiter bruikbaar voor meerdere datahouders/-leveranciers, indien mogelijk (d.w.z. onboarding op instituutsniveau).</p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/949714962/3.+Planning\">Planningsstrategie voor onboarding</a></p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/define_access_conditions\">Toegangsvoorwaarden bepalenefine&nbsp;</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "4. Implementatie",
+      "html": "<p><span>Nadat je een strategie voor het onboarden van de data hebt bepaald, ga je het plan implementeren</span></p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/279281676/4A+Metadata+mapping\">Handleiding voor het implementeren van onboarding</a></p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/assess_availability_of_your_metadata\">Beoordeel de beschikbaarheid van je metadata</a></p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/apply_metadata_model\">Metadatamodel toepassen</a> &nbsp;</p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/transform_and_expose_fair_metadata\">FAIR-metadata transformeren en beschikbaar stellen</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "5. Harvesting",
+      "html": "<p><span>Om de beschikbaargestelde metadata te laten landen in de catalogus, neem je contact op met de servicedesk van Health-RI met een onboardingverzoek en vermeld je de details van het FAIR Data Point dat u wil laten harvesten, door een e-mail te sturen naar </span><a href=\"mailto:servicedesk@health-ri.nl\"><span>servicedesk@health-ri.nl.</span></a><span> Health-RI voert vervolgens de verzameling uit.</span></p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/950075393/5.+Metadata+harvesting\">Handleiding voor het laten harvesten</a></p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "highlight",
+      "title": "6. Onboarding voltooid",
+      "html": "<p><span>Als je &nbsp;de metadata goedkeurt zoals ze getoond worden in de acceptatie-omgeving, , worden deze toegevoegd aan de productie-omgeving van de</span><a href=\"https://catalogus.healthdata.nl/\" title=\"https://catalogus.healthdata.nl/\">Data Catalogus.</a><span>&nbsp;</span></p><p>&nbsp;</p>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "text",
+      "html": "<p>Als je hulp nodig hebt of meer informatie wilt, neem dan contact op met onze <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a>.</p>"
+    }
+  ],
+  "document_title": "Onboarden van data | Nationaal Gezondheidsdataportaal"
+}

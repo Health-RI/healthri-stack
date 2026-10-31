@@ -1,0 +1,121 @@
+{
+  "name": "portal-client",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "pt",
+  "sourceRoot": "apps/portal-client/src",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/portal-client",
+        "browser": "apps/portal-client/src/main.ts",
+        "tsConfig": "apps/portal-client/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "stylePreprocessorOptions": {
+          "includePaths": ["packages/health-ri-theme/src"]
+        },
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/portal-client/public"
+          }
+        ],
+        "styles": ["apps/portal-client/src/styles.scss"]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true,
+          "fileReplacements": [
+            {
+              "replace": "apps/portal-client/src/environments/environment.ts",
+              "with": "apps/portal-client/src/environments/environment.development.ts"
+            }
+          ]
+        }
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 4203
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "portal-client:build:production"
+        },
+        "development": {
+          "buildTarget": "portal-client:build:development"
+        }
+      }
+    },
+    "lint": {
+      "dependsOn": ["ui-imports"]
+    },
+    "test": {
+      "options": {
+        "passWithNoTests": true
+      },
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverage": true
+        }
+      }
+    },
+    "serve-static": {
+      "continuous": true,
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "portal-client:build",
+        "staticFilePath": "dist/apps/portal-client/browser",
+        "spa": true
+      }
+    },
+    "generate-types": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["portal-server:generate-openapi"],
+      "outputs": ["{projectRoot}/src/app/core/api-types.ts"],
+      "options": {
+        "command": "pnpm exec openapi-typescript apps/portal-server/openapi.json -o apps/portal-client/src/app/core/api-types.ts",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "stylelint": {},
+    "ui-imports": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/src/**/*.html",
+        "{projectRoot}/src/**/*.ts",
+        "{workspaceRoot}/packages/ui/src/**/*.ts",
+        "{workspaceRoot}/scripts/check-ui-imports.mjs"
+      ],
+      "options": {
+        "command": "node scripts/check-ui-imports.mjs apps/portal-client/src/app"
+      }
+    }
+  }
+}

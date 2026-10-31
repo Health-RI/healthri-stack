@@ -1,0 +1,81 @@
+{
+  "lang": "en",
+  "path": "/en/services/fair-training-and-guidance",
+  "kind": "service",
+  "title": "FAIR Training and guidance",
+  "description": "The Metro Line - Steps for your FAIRification workflow",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-training-en-begeleiding"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-training-and-guidance"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "FAIR Training and Guidance",
+      "url": null
+    }
+  ],
+  "introduction_html": "The Metro Line - Steps for your FAIRification workflow",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>The FAIR principles were developed to make data <strong>Findable</strong>, <strong>Accessible</strong>, <strong>Interoperable </strong>and <strong>Reusable</strong>, with the aim of promoting maximum reuse of (research) data. More information about FAIR can be found on the Health-RI website.</p><p>But where do you start with making data FAIR? &nbsp;What steps are needed? What do these steps entail and, more importantly, how do you implement them?</p><p>The <strong>FAIR Metroline </strong>offers practical support to help you achieve your FAIR goals and make your data FAIR. Each step in the Metroline contains:</p><ul><li>A short, accessible description, aimed at a general audience.</li><li>A section on required expertise, explaining what knowledge or support is needed to implement the step.</li></ul><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org\">Visit the FAIR Metroline</a></p><p>The required expertise can vary greatly per step and can consist of, for example, domain experts, software developers or legal professionals. Due to the time and specialist knowledge required, the support of a data steward is often essential. The <a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/272859151/The+Metroline+-+Steps+for+your+FAIRification+Workflow\">FAIR Metroline</a> helps you with this.<br>&nbsp;</p><a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/272859151/The+Metroline+-+Steps+for+your+FAIRification+Workflow\"><article class=\"align-center media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1393\" height=\"534\" src=\"asset:files/styles/inline_image_1500/public/2024-11/FAIR%20Metroline.jpg\" alt=\"Afbeelding FAIR Metrolijn\"></div></div></article></a>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "FAIR Training and guidance",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "Health-RI",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR Training and guidance | National Health Data Portal"
+}

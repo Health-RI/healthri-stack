@@ -1,0 +1,19 @@
+@let b = block();
+<section class="expander">
+  @if (b.title) {
+    <h2 class="expander__title">{{ b.title }}</h2>
+  }
+  <div class="expander__list">
+    @for (item of b.items; track item.title) {
+      <details class="expander__item">
+        <summary class="expander__summary">
+          <span>{{ item.title }}</span>
+          <pt-icon class="expander__chevron" src="/icons/chevron-down.svg" />
+        </summary>
+        <div class="expander__body">
+          <pt-rich-text [html]="item.html" />
+        </div>
+      </details>
+    }
+  </div>
+</section>

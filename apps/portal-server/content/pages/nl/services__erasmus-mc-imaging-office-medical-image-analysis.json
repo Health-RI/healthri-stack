@@ -1,0 +1,97 @@
+{
+  "lang": "nl",
+  "path": "/services/erasmus-mc-imaging-office-medical-image-analysis",
+  "kind": "service",
+  "title": "Erasmus MC Imaging Office medical image analysis",
+  "description": "Toepassing van in-huis ontwikkelde en open-source (automatische) image analyse methoden voor medische beelden (e.g. CT, MRI, etc.)",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/erasmus-mc-imaging-office-medical-image-analysis"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/erasmus-mc-imaging-office-medical-image-analysis"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Erasmus MC Imaging Office Medical Image Analysis",
+      "url": null
+    }
+  ],
+  "introduction_html": "Toepassing van in-huis ontwikkelde en open-source (automatische) image analyse methoden voor medische beelden (e.g. CT, MRI, etc.)",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h3>OVER</h3><p>In het dynamische landschap van medische beeldvorming is toegang tot de nieuwste imaging technologieën en expertise van cruciaal belang. Het Imaging Office van de afdeling Radiologie &amp; Nucleaire Geneeskunde van het Erasmus MC biedt een uitgebreid aanbod aan diensten richtend op het ondersteunen bij alle aspecten die verband houden met medische beeldvorming. Van data opslag tot (software voor) (automatische) beeld-analyse tot implementatie in de kliniek, het Imaging Office fungeert als toegangspoort tot de gecombineerde kennis en vaardigheden van de afdeling. Ook in een vroeg stadium van de voorbereidingen op een subsidie aanvraag waarbij beeldvorming een rol speelt of van een willekeurig imaging-gerelateerd project, denkt het Imaging Office graag mee over de vervolgstappen.</p><p>We hebben toegang tot een grote variëteit aan indrukwekkende AI tools, ontwikkeld door onze eigen onderzoekers. Met de hulp van onze ervaren research software engineers, kunnen we deze, en andere state-of-the-art open-source tools, inzetten voor hoge kwaliteit image analyse. &nbsp;</p><h4>Voorbeelden</h4><p>We noemen hier wat voorbeelden van tools die we kunnen inzetten, georganiseerd per lichaamsdeel. Houd er rekening mee dat de lijst niet uitputtend is en elke dag groeit. Schroom daarom ook niet op contact op te nemen als de tool voor jouw specifieke use-case niet genoemd staat!</p><h5>Imaging niet specifiek voor een lichaamsdeel&nbsp;</h5><ul><li><a href=\"https://pubs.rsna.org/doi/abs/10.1148/ryai.230024?journalCode=ai\">Automatische orgaansegmentatie op CT </a>(zie figuur hieronder)</li><li><a href=\"https://arxiv.org/pdf/2405.19492\">Automatische orgaansegmentatie op MRI</a> (zie figuur hieronder)</li><li>Automatische orgaansegmentatie op verschillende modaliteiten</li><li><a href=\"https://arxiv.org/abs/2402.07746\">Minimaal-interactieve zachte weefsel-tumoren segmentatie op MRI of CT</a></li><li>Automatische tumorsegmentatie (en morfologie metingen, zoals RECIST) op verschillende modaliteiten</li><li><a href=\"https://worc.readthedocs.io/en/latest/\">Automatische radiomics analyse om voorspellingsmodellen te ontwikkelen op verschillende modaliteiten</a></li><li>Automatische tumor kwantificatie (e.g. diagnose) gebruikmakend van een eerder ontwikkeld radiomics model (e.g. lever, weke delen, rectale tumoren) op MRI of CT</li><li><a href=\"https://pure.eur.nl/en/publications/general-and-efficient-super-resolution-method-for-multi-slice-mri\">Super-resolutie methode voor multi-slice MRI</a></li><li>Automatische registratie voor een varieteit aan toepassingen</li></ul><figure class=\"caption caption-drupal-media media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"633\" height=\"354\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_Organs_onACT.png\" alt=\"Organs on a CT\"></div></div></article><figcaption>&nbsp;Organen die automatisch gesegmenteerd kunnen worden op een CT scan gebruikmakend van <a href=\"https://pubs.rsna.org/doi/abs/10.1148/ryai.230024?journalCode=ai\">TotalSegmentator</a></figcaption></figure><figure class=\"caption caption-drupal-media media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"633\" height=\"361\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_Organs_onAMRI_0.png\" alt=\"Organs on a MRI\"></div></div></article><figcaption>Organen die automatisch gesegmenteerd kunnen worden op een MRI scan gebruikmakend van <a href=\"https://pubs.rsna.org/doi/abs/10.1148/ryai.230024?journalCode=ai\">TotalSegmentator</a></figcaption></figure><h5>Brein imaging</h5><ul><li><a href=\"https://surfer.nmr.mgh.harvard.edu/\">Automatische brein(regio) segmentatie/volume op MRI</a></li><li>Analyse van witte stofbanen op brein diffusie MRI</li><li>Arterial spin labelling (ASL) kwantificatie op brein MRI</li><li><a href=\"https://www.sciencedirect.com/science/article/pii/S1053811921004171\">Witte stof laesie segmentatie op brein MRI</a></li><li><a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC7782469/\">Automatische labelling van MRI scans naar T1, T1C, T2, PD en afgeleiden &nbsp;</a></li><li>Automatische glioma segmentatie op MRI</li><li>Multi-parametrische analyse van het brein op (geavanceerde) (PET-)MRI sequenties</li><li><a href=\"https://www.frontiersin.org/articles/10.3389/fnimg.2023.1239703/full\">Collaterale scoring voor patiënten met een beroerte op CTA</a></li><li>Segmentatie van de breinvaten op CTA</li><li><a href=\"https://ieeexplore.ieee.org/document/9420702\">Automatische TICI scoring voor patiënten met een beroerte op DSA</a></li><li><a href=\"https://ieeexplore.ieee.org/document/7950718\">Brein atlas probability maps</a></li></ul><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"574\" height=\"292\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_brainImaging.png\" alt=\"Brain Imaging\"></div></div></article><h5><br>Thoracic imaging</h5><ul><li><a href=\"https://aapm.onlinelibrary.wiley.com/doi/10.1118/1.4817577\">Kwantificatie van epicardiaal vet op CT</a></li></ul><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"633\" height=\"322\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_thoracicImaging.png\" alt=\"Thoracic Imaging\"></div></div></article><h5><br>Musculoskeletal imaging</h5><ul><li><a href=\"https://repository.tudelft.nl/islandora/object/uuid:9009e4af-1d2e-446c-a083-6ad07c809e06\">Automatische botleeftijdbepaling op DXA scans van de hand</a></li><li><a href=\"https://www.sciencedirect.com/science/article/pii/S2772654123000491?via%3Dihub\">Uitgebreide knie(structuren) segmentatie op MRI</a></li><li><a href=\"https://www.sciencedirect.com/science/article/pii/S2772654124000217?via%3Dihub\">Uitgebreide heup(structuren) segmentatie op MRI</a></li><li>Verschillende biomarkers voor een varieteit aan (groei)stoornissen aan de heup</li></ul><article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"483\" height=\"421\" src=\"asset:files/styles/inline_image_768/public/2025-03/EMC_IO_musculoskeletalImaging.png\" alt=\"Musculoskeletal Imaging\"></div></div></article><h5><br>(Samenwerking met) andere afdelingen:</h5><p>Medische beeldvorming beperkt zich niet tot de afdeling van Radiologie &amp; Nucleaire Geneeskunde. Denk eens aan <a href=\"https://journals.lww.com/plasreconsurg/fulltext/2023/10000/sagittal_craniosynostosis__comparing_surgical.32.aspx\">automatische 3D metingen aan de schedel</a> voor <em><strong>neurochirurgie </strong></em>en een <a href=\"https://www.medrxiv.org/content/10.1101/2023.10.04.23296549v1\">automatische risico-beoordeling voor huidkanker</a> op basis van reguliere fotografie voor <em><strong>dermatologie</strong></em>. Binnen de <em><strong>oogheelkunde </strong></em>heb je bijvoorbeeld automatische segmentatie van de kegelreceptoren in AO-FIO beelden, een <a href=\"https://www.oogziekenhuis.nl/celda-improved-endothelial-cell-counting-with-ai\">algoritme om automatisch endotheelcellen te tellen</a> en een varieteit aan manuele en AI-assisted beoordelingsopties voor beelden van de retina voor de kwantificatie van het deel aangetast door ziekte (bijvoorbeeld AMD) en morfologie (bijvoorbeeld vasculatuur en retina lagen) aangeboden door het <a href=\"https://www.eyened.nl/\">EyeNED Reading Center</a>. In de <em><strong>longgeneeskunde </strong></em>is er een variëteit aan (semi-)automatische luchtwegmetingen en kwantificatiemogelijkheden voor structurele longziekten (zoals CF en BPD) voor long CT scans, uitgevoerd door onze collega’s van <a href=\"https://lunganalysis.erasmusmc.nl/\">LungAnalysis</a>. In de <em><strong>gynaecologie </strong></em>kunnen er automatisch metingen worden gedaan op 3D echo’s om de feutale groei te beoordelen tijdens zwangerschap. Vanuit een <em><strong>epidemiologisch </strong></em>perspectief, is het erg waardevol om bepaalde metingen zo goed mogelijk te standaardiseren voor studies met een erg groot deelnemersaantal, bijvoorbeeld bij het <a href=\"https://alz-journals.onlinelibrary.wiley.com/doi/10.1002/alz.13496\">meten van verkalkingen in de halsslagader vertebrobasilaire slagader op CT scans</a>. Ten slotte zou je bijvoorbeeld <em><strong>pathologie </strong></em>beelden kunnen integreren met (een van origine) radiologische pipeline voor automatische diagnose.</p><p>Als een van deze voorbeelden de interesse heeft gewekt, schroom dan niet om contact op te nemen, dan brengen we je graag in contact met de betrokken personen!</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Het Imaging Office werkt met een gestandaardiseerd aanvraagformulier, waarop kan worden aangegeven welke diensten worden aangevraagd op het gebied van imaging data, beeldanalyse en beeldverwerking. Het formulier <a href=\"https://imagingoffice.erasmusmc.nl/contact/\">hier</a> ingediend worden. Na ontvangst van het volledig ingevulde aanvraagformulier wordt binnen drie werkdagen een ontvangstbevestiging gestuurd en wordt binnen tien werkdagen een intakegesprek ingepland. Op basis van het intakegesprek wordt besloten of het verzoek kan worden doorgezet.</p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"576\" height=\"173\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_AanDeSlag.png\" alt=\"Aan de slag\"></div></div></article>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Gebruiksvoorwaarden</h2><ol><li>De uitkomsten van elk beeldanalyse gerelateerd verzoek zijn sterk afhankelijk van de kwaliteit van de data en het gebruikte algoritme. Het Imaging Office kan geen enkele garantie geven over de uiteindelijke kwaliteit van de resultaten.</li><li>Als er een pipeline voor beeldanalyse wordt aangevraagd met een laag <a href=\"https://www.rvo.nl/onderwerpen/trl\">Technology Readiness Level</a> (TRE), zijn de kosten/tijdlijnen/resultaten moeilijk te voorspellen. De aanvrager dient hiervan op de hoogte te zijn.</li><li>Als het project resulteert in schriftelijke resultaten (bijvoorbeeld een master thesis of een publicatie), moet er op de juiste wijze naar het werk van het Imaging Office worden gerefereerd. Indien het werk voldoet aan de criteria voor <a href=\"https://www.icmje.org/recommendations/browse/roles-and-responsibilities/defining-the-role-of-authors-and-contributors.html\">co-auteurschap</a>, dient de medewerker van Imaging Office als co-auteur te worden vermeld. Indien het niet aan de criteria voldoet, dient het Imaging Office vermeld te worden onder acknowledgements. Als het werk bestaat uit het toepassen van een pipeline voor beeldanalyse, moet naar de publicatie over deze pipeline worden verwezen. Indien er geen publicatie bestaat, dient de pipeline-ontwikkelaar vermeld te worden onder acknowledgements.</li><li>Een kwaliteitscontrole op de opgeleverde resultaten is de verantwoordelijkheid van de aanvrager (tenzij anders overeengekomen) binnen drie maanden.&nbsp;<br>&nbsp;</li></ol>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Eerlijk gebruik en prijzen</h2><p><span>Aan de dienstverlening zijn kosten verbonden. Deze kosten kunnen worden meegenomen in een subsidieaanvraag. Een indicatie van de prijs kunt u opvragen via </span><a href=\"mailto:imagingoffice.radiology@erasmusmc.nl?subject=Health-RI%20service%20request%20Medical%20Image%20Analysis\"><span>e-mail</span></a><span>.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Beveiligingsmaatregelen</h2><p><span>De volgende beveiligingsmaatregelen zijn van toepassing</span>:</p><ul><li>Als data gedeeld wordt, wordt er gebruik gemaakt van een data transfer agreement (DTA)</li><li>Als data wordt verwerkt, wordt er gebruik gemaakt van een <a href=\"https://www.brancheorganisatieszorg.nl/nieuws_list/boz-modelverwerkersovereenkomst-vernieuwd/\">verwerkingsovereenkomst</a></li><li>Beelddata wordt alleen gedeeld en verwerkt na (pseudo-)anonimisatie&nbsp;</li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/ErasmusMS logo_0.jpg",
+          "alt": "Logo Erasmus MC",
+          "width": 360,
+          "height": 142
+        },
+        "url": "https://imagingoffice.erasmusmc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Erasmus MC Imaging Office medical image analysis",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "Erasmus MC",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Erasmus MC Imaging Office medical image analysis | Nationaal Gezondheidsdataportaal"
+}

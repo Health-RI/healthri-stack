@@ -1,0 +1,74 @@
+{
+  "lang": "nl",
+  "path": "/dataset-zoeken-en-vinden",
+  "kind": "page",
+  "title": "Dataset zoeken en vinden",
+  "description": "5 stappen om datasets te vinden",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/dataset-zoeken-en-vinden"
+    },
+    {
+      "lang": "en",
+      "url": "/en/search-and-find-dataset"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Dataset Zoeken en Vinden",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h2><strong>5 stappen om datasets te vinden&nbsp;</strong></h2>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"293\" src=\"asset:files/styles/inline_image_1500/public/2026-07/ChatGPT%20Image%20Jul%2024%2C%202026%2C%2012_23_03%20PM.png\" alt=\"Vijf eenvoudige stappen om datasets te vinden\"></div></div></article><p><span>Verken de richtlijnen en veelgestelde vragen over de processen binnen secundair datagebruik</span></p><p><a class=\"btn btn-primary\" href=\"/aanvragen-van-een-dataset\">Hulp bij dataset aanvragen</a>&nbsp;<a class=\"btn btn-primary\" href=\"/dataset-verwerken-spe\"> &nbsp;<span>Hulp bij dataset verwerken in een SPE</span></a></p><p><a class=\"btn btn-primary\" href=\"/nationale-gezondheidsdatacatalogus-faqs\" title=\"Nationale Gezondheidsdatacatalogus FAQs\"><span>&nbsp;Algemene FAQs datacatalogus</span></a><span></span><a class=\"btn btn-primary\" href=\"/nationale-gezondheidsdatacatalogus-faqs\"><span>EHDS-FAQs datacatalogus</span></a></p>"
+    },
+    {
+      "type": "highlight",
+      "title": "1. Zoeken naar relevante data",
+      "html": "<p><a class=\"btn btn-primary\" href=\"https://catalogus.healthdata.nl/\">Ontdek de catalogus voor de datasets</a></p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "2. Bekijk de datasetlijst",
+      "html": "<p>Blader door het grote aanbod aan datasets in de catalogus</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "3. Selecteer een dataset",
+      "html": "<p>Kies de meest relevante dataset voor jouw onderzoek</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "4. Controleer de bruikbaarheid van de dataset",
+      "html": "<p>Controleer of de dataset past bij uw onderzoeksdoel, door bijvoorbeeld de populatie en andere metadata van de dataset te bekijken</p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/data_access_and_retrieval\">Toegang tot en verkrijgen van data</a></p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "5. Voeg de dataset in toe aan je mandje",
+      "html": "<p>Heb je een dataset gevonden die aan je behoeften voldoet of wil je deze vergelijken met andere? Voeg hem toe aan je mandje om nog even door te kunnen zoeken en deze dataset later weer te bekijken via je mandje en verdere actie te ondernemen.</p><p>&nbsp;</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "text",
+      "html": "<p><span>Als je hulp nodig hebt of meer informatie wilt, neem dan contact op met onze </span><a href=\"mailto:servicedesk@health-ri.nl\">servicedesk</a><span>.</span></p>"
+    }
+  ],
+  "document_title": "Dataset zoeken en vinden | Nationaal Gezondheidsdataportaal"
+}

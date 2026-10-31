@@ -1,0 +1,39 @@
+{
+  "lang": "en",
+  "path": "/en/about-portal/about-log",
+  "kind": "page",
+  "title": "About the Log-in",
+  "description": "We have introduced Log-in to give you access to additional features on the Portal and Catalogue. Once signed in, you can save selected datasets to your basket, submit data access requests, and track and manage your requests, along with other personalised features as they become available. You can still browse and search the Portal and the Catalogue freely without an account.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/over-het-portaal/over-inloggen"
+    },
+    {
+      "lang": "en",
+      "url": "/en/about-portal/about-log"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "About The Portal",
+      "url": "/en/about-portal"
+    },
+    {
+      "label": "About The Log-in",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>We have introduced Log-in&nbsp;to give you access to additional features on the Portal and&nbsp;Catalogue. Once signed in, you can save selected&nbsp;datasets to your basket, submit data access requests, and track and manage your requests, along with other personalised features as they become available. You can still browse and search the Portal and the Catalogue freely without an account.</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p><span>Our log-in uses trusted external identity providers for authentication, so you sign in with an account you already have rather than creating a separate Portal&nbsp;account and password&nbsp;password. This approach is intentional: it improves security and means you don't need to remember another set of login credentials. Currently, you can sign in with your Microsoft account .</span><br><span>Currently, you can sign in with your Microsoft account, and additional providers will be added over time. This approach is intentional: it improves security and means you don't need to remember another set of login credentials.</span><br><br><span>To sign in, click Log-in at the topbar and choose your identity provider (Currently only&nbsp;Microsoft). Once you've authenticated, you'll be returned to the Portal or Catalogue (wherever you choose to log-in) and are&nbsp;logged in automatically.</span><br><br><span>If you'd like your account removed, contact our&nbsp;</span><a href=\"mailto:servicedesk@health-ri.nl\"><span lang=\"EN-US\" dir=\"ltr\">Servicedesk,</span></a><span>&nbsp;and we'll get in touch with you. Deleting your account removes </span><em><span><strong>your profile from the Health-RI Portal and Catalogue only</strong></span></em><span>; your original account with your identity provider (for example, Microsoft) is managed separately and is not affected.</span></p><p><br>Browse <a href=\"/en/log-faqs\">FAQs</a> for more queries on Log-in.</p>"
+    }
+  ],
+  "document_title": "About the Log-in | National Health Data Portal"
+}

@@ -1,0 +1,35 @@
+{
+  "lang": "nl",
+  "path": "/onderhoudsmelding-catalogus",
+  "kind": "page",
+  "title": "Onderhoudsmelding Catalogus",
+  "description": "Onderhoud National Health Data Catalogue",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/onderhoudsmelding-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/maintenance-notice-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Onderhoudsmelding Catalogus",
+      "url": null
+    }
+  ],
+  "introduction_html": "Onderhoud <span>National Health Data Catalogue</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><p>Deze website is momenteel tijdelijk niet beschikbaar vanwege gepland onderhoud.</p></div></div></div></div></div><div><div><div><div><div><p>Wij werken op dit moment aan verbeteringen om de beschikbaarheid, prestaties en beveiliging van de website te optimaliseren. Hierdoor is de website tijdelijk offline.</p><p>Onze excuses voor het ongemak. Wij doen ons best om de werkzaamheden zo snel mogelijk af te ronden.</p><p>Probeer het later opnieuw.</p><p>Bedankt voor uw begrip.</p></div></div></div></div></div>"
+    }
+  ],
+  "document_title": "Onderhoudsmelding Catalogus | Nationaal Gezondheidsdataportaal"
+}

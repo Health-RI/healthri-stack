@@ -1,0 +1,21 @@
+{
+  "lang": "en",
+  "path": "/en/services",
+  "kind": "overview",
+  "title": "Services",
+  "description": "Tools and training to effectively promote your research and innovation.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services"
+    }
+  ],
+  "breadcrumbs": [],
+  "introduction_html": null,
+  "body": [],
+  "document_title": "Services | National Health Data Portal"
+}

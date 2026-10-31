@@ -1,0 +1,153 @@
+{
+  "lang": "nl",
+  "path": "/services/ldot",
+  "kind": "service",
+  "title": "Ldot",
+  "description": "Hulpmiddel voor werkstromen in klinisch onderzoek.Een webgebaseerd softwarepakket om te helpen bij de logistiek van je onderzoek.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/ldot"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/ldot"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Ldot",
+      "url": null
+    }
+  ],
+  "introduction_html": "Hulpmiddel voor werkstromen in klinisch onderzoek.<br>Een webgebaseerd softwarepakket om te helpen bij de logistiek van je onderzoek.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"align-right media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"500\" height=\"457\" src=\"asset:files/styles/inline_image_500/public/2024-11/Ldot.png\" alt=\"Image Ldot\"></div></div></article><h2>Over</h2><p>Ldot is een webgebaseerd instrument, ontworpen om de logistiek van het onderzoek te monitoren en de voortgang van uw onderzoeksproject te bewaken. Het ondersteunt de onderzoeksworkflow door aan te geven welke acties moeten worden uitgevoerd voor welke onderzoeksonderwerpen en op welk moment. Ldot kan geconfigureerd worden om deze informatie weer te geven als e-mailmeldingen, een actielijst of in een grafische kalender.</p><p>Ldot is specifiek ontworpen voor protocollen die veilige opslag van persoonlijke gegevens vereisen en wordt aanbevolen voor onderzoeken met een groot aantal deelnemers, een complexere of longitudinale planning en multicentrische onderzoeken.</p><p>De webtoepassing slaat alleen persoonlijke en logistieke gegevens op en geen onderzoeksgegevens op. Er worden geen patiëntgegevens in Ldot opgeslagen (gegevens kunnen in een andere EDC-tool worden opgeslagen). Ldot voldoet aan de Europese wetgeving inzake gegevensbescherming, de Algemene Verordening Gegevensbescherming (AVG).</p>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-11/Quote Ldot Weijenberg.jpg",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "A multicenter, investigator initiated, prospective cohort study as EnCoRe can’t do without the Ldot infrastructure.",
+      "text": "Prof. dr. ir. Matty P. Weijenberg"
+    },
+    {
+      "type": "expander",
+      "title": "FAQ",
+      "items": [
+        {
+          "title": "Hoe krijg ik toegang tot Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Als je een Ldot-account hebt, kun je toegang krijgen tot Ldot via <a href=\"https://ldot.maastrichtuniversity.nl/Ldot/.&amp;nbsp\">https://ldot.maastrichtuniversity.nl/Ldot/.&amp;nbsp</a>;<br>Als je voor de eerste keer inlogt, klik dan op “Nieuw wachtwoord aanvragen” en volg de stappen op het scherm.</li><li>Als je geen account hebt, neem dan contact op met <a href=\"mailto:ldot-memic@maastrichtuniversity.nl\">ldot-memic@maastrichtuniversity.nl</a> om een demo in te plannen.</li></ul></div>"
+        },
+        {
+          "title": "Hoe kan Ldot helpen bij het beheer van mijn onderzoeksdeelnemers?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot heeft een breed scala aan mogelijkheden om onderzoekers te ondersteunen bij het uitvoeren van hun onderzoeksprotocol. De ruggengraat van deze functionaliteiten is de module voor het beheer van onderzoeksdeelnemers, waarmee u de benodigde informatie veilig en beveiligd kunt opslaan. Het uitgebreide rollenbeheer van Ldot zorgt ervoor dat alle leden van het onderzoeksteam alleen toegang hebben tot de juiste informatie.</p></div>"
+        },
+        {
+          "title": "Welke functionaliteiten heeft Ldot te bieden naast het beheer van onderzoeksdeelnemers?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot is een modulair systeem dat kan worden aangepast aan uw specifieke behoeften. Enkele functionaliteiten zijn:</p><ul><li>Gegevens van onderzoeksdeelnemers creëren, beheren en onderhouden.</li><li>Stappen in uw onderzoeksworkflow definiëren, zodat Ldot u vertelt wat u op welk moment voor welke deelnemer moet doen.</li><li>Verzamel elektronische toestemming van uw deelnemers (met behulp van de Ldot eConsent module)<br>De uitnodigings- en herinneringscycli van enquêtes beheren, met behulp van integraties met tools voor gegevensverzameling zoals Castor, Qualtrics en REDCap.</li><li>Deelnemers in staat stellen zich aan te melden voor een onderzoek via een openbare link.</li><li>Deelnemers randomiseren.</li><li>Geautomatiseerde e-mails en/of sms-berichten verzenden.</li><li>Afdrukbare brieven genereren met relevante informatie (naam deelnemer, adres, afspraakdata, etc.)</li><li>Afspraken plannen of deelnemers hun eigen afspraak laten plannen op basis van uw eigen tijdslots.</li><li>De algemene voortgang van het onderzoek en de voortgang van individuele deelnemers bijhouden.</li><li>Uitgebreide audit trails bijhouden van alle wijzigingen.</li><li>Integreer met uw eigen (dataverzameling) tools via een beveiligde API</li></ul></div>"
+        },
+        {
+          "title": "Is het mogelijk om Ldot te gebruiken om sleuteltabellen op te slaan?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot is goed uitgerust om sleuteltabellen op te slaan.</p></div>"
+        },
+        {
+          "title": "Is Ldot geschikt voor multicenteronderzoek?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ja, Ldot is ontworpen om multi-center studies perfect te ondersteunen. Het uitgebreide rolbeheer van Ldot zorgt ervoor dat onderzoeksmedewerkers alleen toegang krijgen tot de juiste informatie. De uitgebreide workflowfunctionaliteit zorgt ervoor dat alle deelnemende centra zich aan hetzelfde protocol houden, terwijl de studiecoördinator op hoog niveau overzicht houdt over de voortgang van het onderzoek.</p></div>"
+        },
+        {
+          "title": "Wat zijn de kosten voor Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot is een modulair systeem. De kosten variëren afhankelijk van de functionaliteiten die binnen je studie worden gebruikt. Omdat Ldot binnen de Universiteit Maastricht wordt ontwikkeld en onderhouden, zijn de kosten relatief laag in vergelijking met vergelijkbare pakketten. Neem contact op met Ldot via <a href=\"mailto:ldot-memic@maastrichtuniversity.nl\">ldot-memic@maastrichtuniversity.nl</a> voor een offerte op maat.</p></div>"
+        },
+        {
+          "title": "Hoe zit het met mijn gegevens? Zijn ze opgeslagen in Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Het is belangrijk om te vermelden dat Ldot alleen deelnemersgegevens en gegevens over de voortgang van het onderzoek opslaat. Het is van groot belang om dit soort gegevens gescheiden van onderzoeksgegevens op te slaan. Ldot heeft daarom uitgebreide mogelijkheden om gegevens uit te wisselen met de meest gangbare tools voor gegevensverzameling.</p><p>Ldot en de Ldot database worden gehost binnen de Microsoft Azure Cloud infrastructuur, die voldoet aan alle relevante wetten en onderzoeksrichtlijnen.</p></div>"
+        },
+        {
+          "title": "Hoe kan ik ondersteuning krijgen voor Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Gebruikers van Ldot kunnen contact opnemen met hun studiecoördinator voor vragen over Ldot. Studiecoördinatoren kunnen contact opnemen met hun Ldot-contactpersoon voor ondersteuning.</p></div>"
+        },
+        {
+          "title": "Hoe kan ik een nieuw onderzoek aanmaken in Ldot?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Stuur voor meer informatie over het implementeren van een onderzoek in Ldot een e-mail naar <a href=\"mailto:ldot-memic@maastrichtuniversity.nl\">ldot-memic@maastrichtuniversity.nl</a>.&nbsp;</p></div>"
+        },
+        {
+          "title": "Wordt Ldot al gebruikt in mijn organisatie? Is het mogelijk om contact op te nemen met huidige gebruikers?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ldot wordt momenteel gebruikt in alle Academische Ziekenhuizen (UMC's) en een groeiend aantal andere organisaties. Neem contact op met <a href=\"mailto:ldot-memic@maastrichtuniversity.nl\">ldot-memic@maastrichtuniversity.nl</a> voor voorbeelden van gebruikers binnen uw organisatie.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-11/Quote Ldot Lucy Overbeek.jpg",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "A work flow support tool like Ldot ensures that our participants receive the right message at the right time.",
+      "text": "Lucy Overbeek, Project Manager Healthy Brain Study Radboud UMC"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Verdere informatie</strong></h2><p>MEMIC-onderzoekssoftware-engineers hebben Ldot gebouwd op basis van jarenlange ervaring met ondersteuning voor Research Data Management.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/Memic.jpg.png",
+          "alt": "Logo MEMIC",
+          "width": 240,
+          "height": 62
+        },
+        "url": "https://www.maastrichtuniversity.nl/about-um/other-offices/memic"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Ldot",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "MEMIC",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Ldot | Nationaal Gezondheidsdataportaal"
+}

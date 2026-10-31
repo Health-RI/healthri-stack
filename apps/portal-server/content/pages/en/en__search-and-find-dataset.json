@@ -1,0 +1,74 @@
+{
+  "lang": "en",
+  "path": "/en/search-and-find-dataset",
+  "kind": "page",
+  "title": "Search and find dataset",
+  "description": "5 steps to search and find the dataset",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/dataset-zoeken-en-vinden"
+    },
+    {
+      "lang": "en",
+      "url": "/en/search-and-find-dataset"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Search and Find Dataset",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h2>5 steps to search and find the dataset&nbsp;</h2>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"299\" src=\"asset:files/styles/inline_image_1500/public/2026-07/Five-step%20dataset%20discovery%20workflow%282%29.png\" alt=\"j\"></div></div></article><p><span>Explore guidance and FAQs on processes involved in secondary data use.</span></p><p><a class=\"btn btn-primary\" href=\"/en/request-dataset\">Request dataset guidance</a> &nbsp;&nbsp;<a class=\"btn btn-primary\" href=\"/en/process-data-spe\">Process dataset in SPE guidance</a>&nbsp;</p><p>&nbsp;<a class=\"btn btn-primary\" href=\"/en/nationale-gezondheidsdata-catalogus-faqs\">Data catalogue general FAQs</a><a class=\"btn btn-primary\" href=\"/en/nationale-gezondheidsdata-catalogus-faqs\">Data catalogue EHDS FAQs</a></p>"
+    },
+    {
+      "type": "highlight",
+      "title": "1. Search for relevant data",
+      "html": "<p><a class=\"btn btn-primary\" href=\"https://catalogus.healthdata.nl/\">Explore the catalogue for the datasets</a></p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "2. View dataset list",
+      "html": "<p>Browse a wide variety of datasets available in the catalogue.</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "3. Select datasets",
+      "html": "<p>Choose the most relevant dataset for your research</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "4. Determine the feasibility of the dataset for your research",
+      "html": "<p>Check if the dataset fits your research aim by exploring, for example, the population, and other metadata of the dataset</p><p><a class=\"btn btn-primary\" href=\"https://fairmetroline.org/metroline_steps/data_access_and_retrieval\">Data access and retrieval</a></p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "highlight",
+      "title": "5. Put dataset in the basket",
+      "html": "<p>Found a dataset that fits your needs or want to compare it with others? Add it to your basket to review and take further action</p><p>&nbsp;</p>",
+      "image": null,
+      "image_align": "right"
+    },
+    {
+      "type": "text",
+      "html": "<p><span>If you need any help or need more information contact our </span><a href=\"/health-ri-servicedesk\">servicedesk</a><span>.</span></p>"
+    }
+  ],
+  "document_title": "Search and find dataset | National Health Data Portal"
+}
