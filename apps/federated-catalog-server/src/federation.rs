@@ -35,9 +35,9 @@ pub const MEDIA_TYPE_JSON: &str = "application/json";
 /// The query a health check sends to a FAIR Data Point: valid SPARQL that any endpoint can answer
 /// without touching data.
 const PROBE_QUERY: &str = "ASK {}";
-/// What a health check sends to a nested catalog: a search with no filters, which the exhausted
-/// hop budget (see [`FederationEngine::probe`]) keeps from reaching any further.
-const PROBE_SEARCH: &str = r#"{"filters":[]}"#;
+/// What a health check sends to a nested catalog: an empty search, which the exhausted hop budget
+/// (see [`FederationEngine::probe`]) keeps from reaching any further.
+const PROBE_SEARCH: &str = "{}";
 
 #[derive(Debug, thiserror::Error)]
 pub enum FederationError {
@@ -302,7 +302,9 @@ impl FederationEngine {
         for source in sources {
             let outbound = match source.kind {
                 SourceKind::Fdp => OutboundRequest::sparql(PROBE_QUERY.to_owned()),
-                SourceKind::FederatedCatalog => OutboundRequest::json(PROBE_SEARCH.to_owned()),
+                SourceKind::FederatedCatalog => {
+                    OutboundRequest::catalog(CatalogOperation::Search, PROBE_SEARCH.to_owned())
+                }
             };
             self.spawn_fetch(
                 &mut join_set,
@@ -344,12 +346,48 @@ impl FederationEngine {
     }
 }
 
+/// What one catalog asks another that has it as a source.
+///
+/// A catalog source is registered with the URL of its search (`.../api/federation/search`); every
+/// operation is served next to it, at its own last path segment, so one registered URL reaches
+/// them all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatalogOperation {
+    Search,
+    Fields,
+    FacetValues,
+}
+
+impl CatalogOperation {
+    /// The operation's last path segment, which both the routes and the requests use.
+    #[must_use]
+    pub const fn segment(self) -> &'static str {
+        match self {
+            Self::Search => "search",
+            Self::Fields => "fields",
+            Self::FacetValues => "facet-values",
+        }
+    }
+
+    /// Where to send this operation, given the URL the catalog is registered with: that URL with
+    /// its last path segment replaced. `None` if the registered URL isn't a valid URL.
+    fn url(self, endpoint_url: &str) -> Option<url::Url> {
+        url::Url::parse(endpoint_url)
+            .ok()?
+            .join(self.segment())
+            .ok()
+    }
+}
+
 /// What to send one source: a body, and what to tell it about that body and the answer wanted.
 #[derive(Debug, Clone)]
 pub struct OutboundRequest {
     content_type: &'static str,
     accept: &'static str,
     body: String,
+    /// For a nested catalog, which of its operations this is; a FAIR Data Point has only the one
+    /// endpoint it is registered with.
+    operation: Option<CatalogOperation>,
 }
 
 impl OutboundRequest {
@@ -360,6 +398,7 @@ impl OutboundRequest {
             content_type: MEDIA_TYPE_SPARQL_QUERY,
             accept: MEDIA_TYPE_SPARQL_RESULTS_JSON,
             body: query,
+            operation: None,
         }
     }
 
@@ -370,16 +409,18 @@ impl OutboundRequest {
             content_type: MEDIA_TYPE_SPARQL_QUERY,
             accept: MEDIA_TYPE_TURTLE,
             body: query,
+            operation: None,
         }
     }
 
-    /// A JSON body for a nested catalog, answered as JSON.
+    /// One of a nested catalog's operations, with a JSON body, answered as JSON.
     #[must_use]
-    pub const fn json(body: String) -> Self {
+    pub const fn catalog(operation: CatalogOperation, body: String) -> Self {
         Self {
             content_type: MEDIA_TYPE_JSON,
             accept: MEDIA_TYPE_JSON,
             body,
+            operation: Some(operation),
         }
     }
 }
@@ -401,8 +442,16 @@ async fn fetch_source(client: &reqwest::Client, request: SourceRequest) -> Sourc
         outbound_ttl,
         outbound_path,
     } = request;
+    let url = match outbound.operation {
+        None => url::Url::parse(&source.endpoint_url).ok(),
+        Some(operation) => operation.url(&source.endpoint_url),
+    };
+    let Some(url) = url else {
+        tracing::warn!(source = %source.label, "federated source has an unusable endpoint URL");
+        return SourceOutcome::Failed;
+    };
     let response = client
-        .post(&source.endpoint_url)
+        .post(url)
         .timeout(limits.request_timeout)
         .header(CONTENT_TYPE, outbound.content_type)
         .header(ACCEPT, outbound.accept)
@@ -468,8 +517,8 @@ fn failure_outcome(error: &reqwest::Error) -> SourceOutcome {
 #[allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::{
-        FdpSource, FederationContext, FederationEngine, FederationLimits, OutboundRequest,
-        SourceKind, SourceOutcome, SourceStatus,
+        CatalogOperation, FdpSource, FederationContext, FederationEngine, FederationLimits,
+        OutboundRequest, SourceKind, SourceOutcome, SourceStatus,
     };
     use axum::body::Body;
     use axum::http::HeaderMap;
@@ -770,5 +819,66 @@ mod tests {
         assert_eq!(status(up.id), Some(SourceStatus::Answered));
         assert_eq!(status(down.id), Some(SourceStatus::Failed));
         assert_eq!(status(slow.id), Some(SourceStatus::TimedOut));
+    }
+
+    #[test]
+    fn a_catalogs_operations_are_served_next_to_the_search_it_is_registered_with() {
+        let registered = "http://nested.example:8093/api/federation/search";
+        let url = |operation: CatalogOperation| operation.url(registered).map(String::from);
+
+        assert_eq!(url(CatalogOperation::Search).as_deref(), Some(registered));
+        assert_eq!(
+            url(CatalogOperation::Fields).as_deref(),
+            Some("http://nested.example:8093/api/federation/fields")
+        );
+        assert_eq!(
+            url(CatalogOperation::FacetValues).as_deref(),
+            Some("http://nested.example:8093/api/federation/facet-values")
+        );
+        assert_eq!(CatalogOperation::Fields.url("not a url"), None);
+    }
+
+    /// A nested catalog is registered with its search URL; asking it for anything else must reach
+    /// that operation, not its search.
+    #[tokio::test]
+    async fn a_request_to_a_nested_catalog_reaches_the_operation_asked_for() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let addr = listener.local_addr().expect("local addr");
+        let app = axum::Router::new()
+            .route("/api/federation/search", post(|| async { "search" }))
+            .route("/api/federation/fields", post(|| async { "fields" }))
+            .route(
+                "/api/federation/facet-values",
+                post(|| async { "facet-values" }),
+            );
+        tokio::spawn(async move {
+            axum::serve(listener, app).await.expect("serve");
+        });
+        let mut nested = source(&format!("http://{addr}"));
+        nested.kind = SourceKind::FederatedCatalog;
+        nested.endpoint_url = format!("http://{addr}/api/federation/search");
+        let engine = engine_with(limits());
+
+        for operation in [
+            CatalogOperation::Search,
+            CatalogOperation::Fields,
+            CatalogOperation::FacetValues,
+        ] {
+            let outcomes = engine
+                .fan_out_per_source(
+                    std::slice::from_ref(&nested),
+                    "http://self.example",
+                    &FederationContext::from_headers(&HeaderMap::new(), 3),
+                    |_| Some(OutboundRequest::catalog(operation, "{}".to_owned())),
+                )
+                .await;
+
+            let SourceOutcome::Answered(body) = &outcomes[0].1 else {
+                panic!("{operation:?} was not answered");
+            };
+            assert_eq!(body.as_slice(), operation.segment().as_bytes());
+        }
     }
 }

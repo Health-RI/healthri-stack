@@ -1,3 +1,5 @@
+@use 'breakpoints';
+
 // Shared looks for recurring page content - previously hand-rolled, near-identically, in each
 // page's own stylesheet (five copies of the Turtle/raw-output block, three of the metadata `<dl>`
 // grid, three of the data table, two of the muted callout box). A page's own `.scss` keeps only
@@ -54,5 +56,23 @@
   ul {
     margin: 0.5rem 0 0;
     padding-left: 1.25rem;
+  }
+}
+
+// A narrow sidebar beside the main content (both search pages' filter panel next to their
+// results), stacked above it below the wide breakpoint.
+.sidebar-layout {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+
+  @media (width >= breakpoints.$wide) {
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  }
+
+  // A grid item is otherwise at least as wide as its longest unbreakable content (a long IRI),
+  // which would push it out of its column.
+  > * {
+    min-width: 0;
   }
 }

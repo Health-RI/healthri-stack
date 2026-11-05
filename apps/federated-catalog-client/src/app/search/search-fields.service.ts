@@ -20,7 +20,7 @@ export interface SearchFields {
 }
 
 /**
- * The filter fields a federated search offers. The server reads every connected source's SHACL
+ * The fields a federated search can filter on. The server reads every connected source's SHACL
  * schemas and merges them (see `federated-catalog-server`'s `fields.rs`); this only hands the
  * result to `@health-ri/search-builder`'s UI in the shape it works with.
  */
@@ -52,10 +52,14 @@ export class SearchFieldsService {
       })),
       representativeShape: this.toPropertyShape(field.representative_shape),
       hasDatatypeConflict: field.has_datatype_conflict,
+      inUse: field.in_use,
     };
   }
 
-  /** A search only reads a shape's path, name, datatype, node kind and allowed values. */
+  /**
+   * A search reads a shape's path, name, datatype, node kind and allowed values; the panel ranks
+   * fields by its order and minimum count.
+   */
   private toPropertyShape(shape: FieldPropertyShape): PropertyShape {
     return {
       path: shape.path,
@@ -63,9 +67,9 @@ export class SearchFieldsService {
       datatype: shape.datatype ?? null,
       nodeKind: shape.node_kind ?? null,
       in: shape.in ?? null,
-      minCount: null,
+      minCount: shape.min_count ?? null,
       maxCount: null,
-      order: null,
+      order: shape.order ?? null,
       editor: null,
     };
   }

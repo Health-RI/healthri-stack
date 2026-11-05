@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { parentCatalog, registerSource } from './support/federation-api';
+import { parentCatalog, registerSource, THEME_PATH } from './support/federation-api';
 import {
   arrangeFederation,
   tearDownFederation,
@@ -10,7 +10,8 @@ import {
 /**
  * The search page, against the federation in playwright.config.mts (see support/topology.ts): a
  * dataset on each of two FAIR Data Points, one of them reached directly and through a nested
- * catalog, the other only through the nested catalog.
+ * catalog, the other only through the nested catalog. The page is a facet panel beside the
+ * results; the search lives in the URL.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -27,37 +28,98 @@ test.afterAll(async ({ request }) => {
   await tearDownFederation(request, registered);
 });
 
-/** Fills in "Title contains <text>" and searches, as a user would. */
-async function searchTitleContaining(page: Page, text: string): Promise<void> {
-  await page.getByLabel('Field', { exact: true }).selectOption({ label: 'Title' });
-  await page.getByLabel('Operator', { exact: true }).selectOption({ label: 'contains' });
-  await page.getByLabel('Value', { exact: true }).fill(text);
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+const textBox = (page: Page) => page.getByRole('searchbox', { name: 'Search', exact: true });
+const count = (page: Page) => page.getByRole('status');
+
+/** Searches for `text` with the panel's text box, as a user would. */
+async function searchText(page: Page, text: string): Promise<void> {
+  await textBox(page).fill(text);
+  await textBox(page).press('Enter');
 }
 
-test('finds resources across an FDP and a nested catalog, showing where each was found', async ({
+test('lists resources on arrival, and finds them by text across an FDP and a nested catalog', async ({
   page,
 }) => {
   await page.goto('/search');
-  await searchTitleContaining(page, `Federation ${run}`);
+  await expect(count(page)).toContainText('resources');
 
-  await expect(page.getByRole('heading', { name: 'Results (2)' })).toBeVisible();
+  await searchText(page, `Federation ${run}`);
+
+  await expect(count(page)).toHaveText('2 resources');
+  await expect(page).toHaveURL(/[?&]q=Federation/);
   const alpha = page.getByRole('row').filter({ hasText: alphaDataset.iri });
   const beta = page.getByRole('row').filter({ hasText: betaDataset.iri });
-  // Each result shows the value searched on, named by the schema, and the FDP that has it.
-  await expect(alpha).toContainText(`Title: ${alphaDataset.title}`);
+  // Each result shows the FDP that has it.
   await expect(alpha).toContainText('E2E alpha');
   await expect(beta).toContainText('E2E beta');
 });
 
+test('narrows by a picked value, shown as a chip that takes it away again', async ({ page }) => {
+  await page.goto('/search');
+  await searchText(page, `Federation ${run}`);
+  await expect(count(page)).toHaveText('2 resources');
+
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
+  // Other runs' themes are offered too; narrow the list to this run's.
+  await page.getByRole('searchbox', { name: 'Find a value in Theme' }).fill(String(run));
+  await page.getByRole('checkbox', { name: alphaDataset.theme }).check();
+
+  await expect(count(page)).toHaveText('1 resource');
+  await expect(page.getByRole('row').filter({ hasText: alphaDataset.iri })).toBeVisible();
+  // The row shows the value it was found by, named by the schema.
+  await expect(page.getByRole('row').filter({ hasText: alphaDataset.iri })).toContainText(
+    `Theme: ${alphaDataset.theme}`,
+  );
+
+  await page.getByRole('button', { name: `Remove ${alphaDataset.theme}` }).click();
+
+  await expect(count(page)).toHaveText('2 resources');
+});
+
+test('filters by a date range and a number range', async ({ page }) => {
+  await page.goto('/search');
+  await searchText(page, `Federation ${run}`);
+
+  await page.getByLabel('Release date, from').fill('2024-01-01');
+  await page.getByLabel('Release date, from').press('Tab');
+  await expect(count(page)).toHaveText('1 resource');
+  await expect(page.getByText(alphaDataset.iri)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clear Release date' }).click();
+  await expect(count(page)).toHaveText('2 resources');
+
+  await page.getByLabel('Number of records, from').fill('1000');
+  await page.getByLabel('Number of records, from').press('Tab');
+  await expect(count(page)).toHaveText('1 resource');
+  await expect(page.getByText(betaDataset.iri)).toBeVisible();
+});
+
+test('opens a shared link with its search in place, and clears it', async ({ page }) => {
+  const params = new URLSearchParams([
+    ['q', `Federation ${run}`],
+    ['v', `${THEME_PATH}|${betaDataset.theme}`],
+  ]);
+  await page.goto(`/search?${params.toString()}`);
+
+  await expect(count(page)).toHaveText('1 resource');
+  await expect(textBox(page)).toHaveValue(`Federation ${run}`);
+  await expect(page.getByRole('button', { name: `Remove ${betaDataset.theme}` })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clear all filters' }).click();
+
+  await expect(page).toHaveURL(/\/search$/);
+  await expect(textBox(page)).toHaveValue('');
+  await expect(page.getByRole('button', { name: `Remove ${betaDataset.theme}` })).toBeHidden();
+});
+
 test('narrows the results to the FDPs ticked', async ({ page }) => {
   await page.goto('/search');
-  await searchTitleContaining(page, `Federation ${run}`);
-  await expect(page.getByRole('heading', { name: 'Results (2)' })).toBeVisible();
+  await searchText(page, `Federation ${run}`);
+  await expect(count(page)).toHaveText('2 resources');
 
   await page.getByRole('group', { name: 'Show results found at' }).getByLabel('E2E beta').uncheck();
 
-  await expect(page.getByRole('heading', { name: 'Results (1)' })).toBeVisible();
+  await expect(count(page)).toHaveText('1 resource');
   await expect(page.getByText(alphaDataset.iri)).toBeVisible();
   await expect(page.getByText(betaDataset.iri)).toBeHidden();
 });
@@ -66,7 +128,7 @@ test('shows how every source fared, including the FDPs behind a nested catalog',
   page,
 }) => {
   await page.goto('/search');
-  await searchTitleContaining(page, `Federation ${run}`);
+  await searchText(page, `Federation ${run}`);
 
   const sources = page.locator('fc-source-status-list').first();
   await expect(sources).toContainText('E2E nested');
@@ -87,7 +149,7 @@ test('warns that results may be incomplete when a source does not answer', async
   registered.push({ catalog: parentCatalog, source: unreachable });
 
   await page.goto('/search');
-  await searchTitleContaining(page, `Federation ${run} alpha`);
+  await searchText(page, `Federation ${run} alpha`);
 
   await expect(page.getByRole('alert')).toContainText('Some sources did not answer');
   await expect(page.getByRole('row').filter({ hasText: alphaDataset.iri })).toBeVisible();
@@ -96,17 +158,7 @@ test('warns that results may be incomplete when a source does not answer', async
 
 test('says so when nothing matches', async ({ page }) => {
   await page.goto('/search');
-  await searchTitleContaining(page, `no such title ${run}`);
+  await searchText(page, `no such title ${run}`);
 
   await expect(page.getByText('No resources match this search.')).toBeVisible();
-});
-
-test('clears the results along with the filters', async ({ page }) => {
-  await page.goto('/search');
-  await searchTitleContaining(page, `Federation ${run}`);
-  await expect(page.getByRole('heading', { name: 'Results (2)' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Clear' }).click();
-
-  await expect(page.getByRole('heading', { name: /Results/ })).toBeHidden();
 });

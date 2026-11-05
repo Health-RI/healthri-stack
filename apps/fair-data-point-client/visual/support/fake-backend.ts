@@ -91,6 +91,9 @@ const API_RESPONSES = new Map<string, unknown>([
   ['/api/me', { ...USER, roles: ['admin'] }],
   ['/api/metadata-schemas', SCHEMAS],
   ['/api/resources', RESOURCES],
+  // The search page asks which properties the listed resources use, to rank its facets by; an
+  // empty answer leaves them ranked by the schemas alone.
+  ['/api/search/sparql', { head: { vars: ['predicate'] }, results: { bindings: [] } }],
 ]);
 
 /** Requests this fake didn't recognize - a spec asserts this stays empty, so a page can't silently render an error state. */

@@ -1,7 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { FilterOperator, createEmptyFilterRow } from '@health-ri/search-builder';
+import {
+  EMPTY_FACET_SEARCH,
+  type FilterField,
+  setRange,
+  toggleValue,
+  withText,
+} from '@health-ri/search-builder';
+import type { PropertyShape } from '@health-ri/shacl-form';
 import { ConfigService } from '../core/config.service';
 import type { SearchResult } from './catalog-search.model';
 import { CatalogSearchService } from './catalog-search.service';
@@ -34,56 +41,68 @@ describe('CatalogSearchService', () => {
     service = TestBed.inject(CatalogSearchService);
   });
 
-  describe('filtersFrom', () => {
-    const row = (patch: Partial<ReturnType<typeof createEmptyFilterRow>>) => ({
-      ...createEmptyFilterRow(),
-      ...patch,
+  describe('requestFor', () => {
+    const XSD = 'http://www.w3.org/2001/XMLSchema#';
+    const field = (path: string, overrides: Partial<PropertyShape> = {}): FilterField => {
+      const shape: PropertyShape = {
+        path,
+        name: null,
+        datatype: null,
+        nodeKind: null,
+        in: null,
+        minCount: null,
+        maxCount: null,
+        order: null,
+        editor: null,
+        ...overrides,
+      };
+      return { path, origins: [], representativeShape: shape, hasDatatypeConflict: false };
+    };
+    const fields = [
+      field('urn:theme', { nodeKind: 'IRI' }),
+      field('urn:issued', { datatype: `${XSD}date` }),
+    ];
+
+    it('sends the text, trimmed, and every selection as a facet, open range ends as null', () => {
+      let search = withText(EMPTY_FACET_SEARCH, ' cohort ');
+      search = toggleValue(search, 'urn:theme', 'urn:a');
+      search = toggleValue(search, 'urn:theme', 'urn:b');
+      search = setRange(search, 'urn:issued', '2024-01-01', '');
+
+      expect(service.requestFor(search, fields)).toEqual({
+        text: 'cohort',
+        facets: [
+          { kind: 'values', field_path: 'urn:theme', values: ['urn:a', 'urn:b'] },
+          { kind: 'range', field_path: 'urn:issued', from: '2024-01-01', to: null },
+        ],
+      });
     });
 
-    it('turns complete rows into filters, trimmed, and leaves out the rest', () => {
-      const filters = service.filtersFrom([
-        row({ fieldPath: 'urn:title', operator: FilterOperator.Contains, value: ' cohort ' }),
-        row({ fieldPath: 'urn:half-done', operator: FilterOperator.Equals }),
-        createEmptyFilterRow(),
-      ]);
-
-      expect(filters).toEqual([
-        { field_path: 'urn:title', operator: 'contains', value: 'cohort', value_to: null },
-      ]);
+    it('sends no text when there is none', () => {
+      expect(service.requestFor(withText(EMPTY_FACET_SEARCH, '  '), fields)).toEqual({
+        text: null,
+        facets: [],
+      });
     });
 
-    it('sends the upper value only for between', () => {
-      const [between] = service.filtersFrom([
-        row({
-          fieldPath: 'urn:issued',
-          operator: FilterOperator.Between,
-          value: '2024-01-01',
-          valueTo: ' 2024-12-31 ',
-        }),
-      ]);
-      const [after] = service.filtersFrom([
-        row({
-          fieldPath: 'urn:issued',
-          operator: FilterOperator.After,
-          value: '2024-01-01',
-          valueTo: 'left over from before',
-        }),
-      ]);
+    it('leaves out a selection on a field no source declares, or of the wrong kind', () => {
+      let search = toggleValue(EMPTY_FACET_SEARCH, 'urn:gone', 'x');
+      search = toggleValue(search, 'urn:issued', '2024-01-01');
+      search = setRange(search, 'urn:theme', '1', '2');
 
-      expect(between.value_to).toBe('2024-12-31');
-      expect(after.value_to).toBeNull();
+      expect(service.requestFor(search, fields).facets).toEqual([]);
     });
   });
 
-  it('posts the filters as a structured search', () => {
+  it('posts a structured search', () => {
     const httpMock = TestBed.inject(HttpTestingController);
-    const filter = { field_path: 'urn:title', operator: 'equals' as const, value: 'x' };
+    const request = { text: 'x', facets: [] };
 
-    service.search([filter]).subscribe();
+    service.search(request).subscribe();
 
-    const request = httpMock.expectOne(`${TestBed.inject(ConfigService).apiBaseUrl}/api/search`);
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ filters: [filter] });
+    const sent = httpMock.expectOne(`${TestBed.inject(ConfigService).apiBaseUrl}/api/search`);
+    expect(sent.request.method).toBe('POST');
+    expect(sent.request.body).toEqual(request);
     httpMock.verify();
   });
 

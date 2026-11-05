@@ -65,6 +65,45 @@
         }
       }
     },
+    "/api/search/facet-values": {
+      "post": {
+        "summary": "`POST /api/search/facet-values` - what a facet on a field offers, across the active sources.",
+        "description": "# Errors\n\nSee [`run_facet_values`].",
+        "operationId": "search_facet_values",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacetValuesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacetValuesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/search/fields": {
       "get": {
         "summary": "`GET /api/search/fields` - what can be filtered on across the active sources.",
@@ -238,6 +277,133 @@
           }
         }
       },
+      "FacetFilter": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The field has at least one of `values`.",
+            "required": [
+              "field_path",
+              "values",
+              "kind"
+            ],
+            "properties": {
+              "field_path": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "values"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The field has a value from `from` up to `to`, both included; an end left out is open. A\ndate field's bounds are dates (`YYYY-MM-DD`), a number field's are decimal numbers.",
+            "required": [
+              "field_path",
+              "kind"
+            ],
+            "properties": {
+              "field_path": {
+                "type": "string"
+              },
+              "from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "range"
+                ]
+              },
+              "to": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "One facet of a search: what the resources must have for one field."
+      },
+      "FacetValuesRequest": {
+        "type": "object",
+        "description": "Which field's values to list: those containing `contains` (ignoring case) when given, and at\nmost `limit` of them, which can't exceed what this node allows.",
+        "required": [
+          "field_path"
+        ],
+        "properties": {
+          "contains": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "field_path": {
+            "type": "string"
+          },
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "FacetValuesResponse": {
+        "type": "object",
+        "description": "What a facet offers, and how every source fared.",
+        "required": [
+          "values",
+          "complete",
+          "sources"
+        ],
+        "properties": {
+          "bounds": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NumberBounds",
+                "description": "For a number field, its smallest and largest value; none when no source has one."
+              }
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Whether `values` holds every matching value the sources that answered have. When it\ndoesn't, narrowing with `contains` finds the rest."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceReport"
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The distinct values, as text, sorted; empty for a number field."
+          }
+        }
+      },
       "FdpSource": {
         "type": "object",
         "required": [
@@ -324,7 +490,7 @@
       },
       "FieldValues": {
         "type": "object",
-        "description": "The values a resource has for a field that was filtered on.",
+        "description": "The values a resource has for a field a facet filtered on.",
         "required": [
           "path",
           "values"
@@ -347,45 +513,6 @@
             }
           }
         }
-      },
-      "Filter": {
-        "type": "object",
-        "description": "One filter row: `field_path` compared to `value` with `operator`.",
-        "required": [
-          "field_path",
-          "operator",
-          "value"
-        ],
-        "properties": {
-          "field_path": {
-            "type": "string"
-          },
-          "operator": {
-            "$ref": "#/components/schemas/FilterOperator"
-          },
-          "value": {
-            "type": "string"
-          },
-          "value_to": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The upper end of a `between` filter."
-          }
-        }
-      },
-      "FilterOperator": {
-        "type": "string",
-        "description": "The comparisons a filter can apply to a field's value.",
-        "enum": [
-          "contains",
-          "equals",
-          "before",
-          "after",
-          "between",
-          "is"
-        ]
       },
       "HealthStatus": {
         "type": "object",
@@ -430,6 +557,24 @@
           }
         }
       },
+      "NumberBounds": {
+        "type": "object",
+        "description": "The smallest and largest value a number field has.",
+        "required": [
+          "min",
+          "max"
+        ],
+        "properties": {
+          "max": {
+            "type": "number",
+            "format": "double"
+          },
+          "min": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Origin": {
         "type": "object",
         "description": "Where a resource was found: a FAIR Data Point, by the label and base URL its catalog knows it\nby. The base URL is what identifies it across catalogs.",
@@ -469,6 +614,15 @@
             },
             "description": "The values `sh:in` allows, if it is present."
           },
+          "min_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The schema's `sh:minCount`; at least one means every resource must have the property.",
+            "minimum": 0
+          },
           "name": {
             "type": [
               "string",
@@ -482,6 +636,14 @@
             ],
             "description": "The `sh:nodeKind` local name, e.g. `IRI` or `Literal`."
           },
+          "order": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The schema's `sh:order` for the property, which a UI uses to put fields in order."
+          },
           "path": {
             "type": "string"
           }
@@ -494,12 +656,17 @@
           "path",
           "representative_shape",
           "origins",
-          "has_datatype_conflict"
+          "has_datatype_conflict",
+          "in_use"
         ],
         "properties": {
           "has_datatype_conflict": {
             "type": "boolean",
             "description": "Whether the declarations disagree on datatype, node kind or allowed values."
+          },
+          "in_use": {
+            "type": "boolean",
+            "description": "Whether some resource at a source that answered has a value for the field. A schema can\ndeclare far more than any resource fills in, and a facet on an unused field finds nothing."
           },
           "origins": {
             "type": "array",
@@ -541,15 +708,12 @@
       },
       "SearchRequest": {
         "type": "object",
-        "description": "A search: the filters to apply (all of them must match), and optionally how many resources each\nsource may contribute, which can't exceed what this node allows.",
-        "required": [
-          "filters"
-        ],
+        "description": "A search: free text, facets, and how many resources each source may contribute.\n\nSome value of a resource must contain the text, and the resource must match every facet. The\nlimit can't exceed what this node allows. Every part is optional; an empty search lists\nresources.",
         "properties": {
-          "filters": {
+          "facets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Filter"
+              "$ref": "#/components/schemas/FacetFilter"
             }
           },
           "limit": {
@@ -559,6 +723,12 @@
             ],
             "format": "int32",
             "minimum": 0
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

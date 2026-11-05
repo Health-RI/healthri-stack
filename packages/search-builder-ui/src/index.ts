@@ -1,4 +1,5 @@
-export { FilterRowEditor } from './lib/filter-row-editor/filter-row-editor';
-export { FilterRowsEditor, type RowPatch } from './lib/filter-rows-editor/filter-rows-editor';
-export { FilterRowsState } from './lib/filter-rows-state';
-export type { ValueSuggester } from './lib/value-suggester';
+export { FacetPanel } from './lib/facet-panel/facet-panel';
+export type { FacetValueSource } from './lib/facet-value-source';
+export { RangeFacet, type RangeEnds } from './lib/range-facet/range-facet';
+export { type CountNoun, SearchSummary } from './lib/search-summary/search-summary';
+export { ValuesFacet } from './lib/values-facet/values-facet';

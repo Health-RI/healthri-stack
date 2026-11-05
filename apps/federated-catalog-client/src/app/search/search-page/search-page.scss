@@ -1,8 +1,14 @@
+.search-page__results {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
 .search-page__origins {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
-  margin: 0 0 1rem;
+  margin: 0;
   padding: 0;
   border: 0;
 
@@ -16,6 +22,32 @@
     align-items: center;
     gap: 0.5rem;
   }
+}
+
+.search-page__reset {
+  justify-self: start;
+  padding: 0;
+  font: inherit;
+  color: var(--color-link);
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+// The IRI is what identifies a result, so it keeps a fair share of the row however long the
+// values beside it are.
+.search-page__iri {
+  width: 40%;
+}
+
+td {
+  overflow-wrap: anywhere;
+}
+
+.search-page__found-at {
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 code {

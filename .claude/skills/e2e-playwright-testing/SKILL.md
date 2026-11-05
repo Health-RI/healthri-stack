@@ -57,6 +57,11 @@ docker compose up -d          # Postgres + Keycloak (only thing you start manual
 pnpm nx e2e <name>-client      # Playwright starts the Rust API and the Angular dev server itself
 ```
 
+Run it on Node 24, the version CI uses. On Node 22 Playwright can't even load
+`playwright.config.mts`: Nx's native-module loader, pulled in by `@nx/playwright`'s preset, runs
+`delete require.cache[...]` where `require.cache` is undefined, and fails with `TypeError: Cannot
+convert undefined or null to object` before a single test starts.
+
 `playwright.config.mts`'s `webServer` array starts the paired Rust server (with the same env
 vars as `.env.example`, supplied inline in the config rather than requiring a `.env` file — see
 CLAUDE.md's "no hardcoded defaults" rule; this is the test harness's own config, playing the

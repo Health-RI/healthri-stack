@@ -1,4 +1,5 @@
-//! The structured search: filter rows in, resources found across the connected sources out.
+//! The structured search: free text and facets in, resources found across the connected sources
+//! out.
 //!
 //! The request is checked against the fields the sources declare and compiled to SPARQL (see
 //! [`crate::compile`]), sent to every active FAIR Data Point; a nested catalog is sent the same
@@ -13,26 +14,31 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
 use oxigraph::model::Term;
-use oxigraph::sparql::results::{
-    QueryResultsFormat, QueryResultsParser, ReaderQueryResultsParserOutput,
-};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::AppState;
-use crate::compile::{CompiledSearch, Filter, column_variable, compile};
+use crate::compile::{CompiledSearch, FacetFilter, column_variable, compile};
 use crate::error::AppError;
 use crate::federation::{
-    FederationContext, OutboundRequest, SourceOutcome, SourceReport, SourceStatus,
+    CatalogOperation, FederationContext, OutboundRequest, SourceOutcome, SourceReport, SourceStatus,
 };
 use crate::search_fields::collect_fields;
 use crate::sources::{FdpSource, SourceKind};
+use crate::sparql_results::{solutions, term_text};
 
-/// A search: the filters to apply (all of them must match), and optionally how many resources each
-/// source may contribute, which can't exceed what this node allows.
-#[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
+/// A search: free text, facets, and how many resources each source may contribute.
+///
+/// Some value of a resource must contain the text, and the resource must match every facet. The
+/// limit can't exceed what this node allows. Every part is optional; an empty search lists
+/// resources.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, ToSchema)]
 pub struct SearchRequest {
-    pub filters: Vec<Filter>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub facets: Vec<FacetFilter>,
+    #[serde(default)]
     pub limit: Option<u32>,
 }
 
@@ -44,7 +50,7 @@ pub struct Origin {
     base_url: String,
 }
 
-/// The values a resource has for a field that was filtered on.
+/// The values a resource has for a field a facet filtered on.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct FieldValues {
     path: String,
@@ -68,7 +74,7 @@ pub struct SearchResponse {
     sources: Vec<SourceReport>,
 }
 
-/// The values of each filtered field, by field path, for one resource.
+/// The values of each field filtered on, by field path, for one resource.
 type ValuesByPath = BTreeMap<String, BTreeSet<String>>;
 
 /// Results being merged: by IRI, with the values and origins of every copy found.
@@ -124,15 +130,8 @@ impl Merged {
 /// Reads a FAIR Data Point's SPARQL results into resources with their values. `columns[i]` is the
 /// field whose values are in variable `?f{i}`. `None` when the answer isn't SPARQL results.
 fn read_hits(body: &[u8], columns: &[String]) -> Option<BTreeMap<String, ValuesByPath>> {
-    let parsed = QueryResultsParser::from_format(QueryResultsFormat::Json)
-        .for_reader(body)
-        .ok()?;
-    let ReaderQueryResultsParserOutput::Solutions(solutions) = parsed else {
-        return None;
-    };
-
     let mut hits: BTreeMap<String, ValuesByPath> = BTreeMap::new();
-    for solution in solutions {
+    for solution in solutions(body)? {
         let solution = solution.ok()?;
         let Some(Term::NamedNode(resource)) = solution.get("resource") else {
             continue;
@@ -141,14 +140,7 @@ fn read_hits(body: &[u8], columns: &[String]) -> Option<BTreeMap<String, ValuesB
         for (index, path) in columns.iter().enumerate() {
             let found = values.entry(path.clone()).or_default();
             if let Some(term) = solution.get(column_variable(index).as_str()) {
-                #[allow(clippy::match_wildcard_for_single_variants)]
-                // quoted triples exist only with RDF-star on
-                let text = match term {
-                    Term::NamedNode(node) => node.as_str().to_owned(),
-                    Term::Literal(literal) => literal.value().to_owned(),
-                    other => other.to_string(),
-                };
-                found.insert(text);
+                found.insert(term_text(term));
             }
         }
     }
@@ -250,7 +242,12 @@ pub async fn run_search(
     let ceiling = state.federation_max_results_per_source;
     let limit = request.limit.map_or(ceiling, |limit| limit.min(ceiling));
     let fields = collect_fields(state, context).await?;
-    let compiled = compile(fields.fields(), &request.filters, limit)?;
+    let compiled = compile(
+        fields.fields(),
+        request.text.as_deref(),
+        &request.facets,
+        limit,
+    )?;
     let names: BTreeMap<String, Option<String>> = fields
         .fields()
         .iter()
@@ -263,7 +260,8 @@ pub async fn run_search(
         .collect();
 
     let forwarded = serde_json::to_string(&SearchRequest {
-        filters: request.filters.clone(),
+        text: request.text.clone(),
+        facets: request.facets.clone(),
         limit: Some(limit),
     })
     .map_err(|error| AppError::InvalidRequest(error.to_string()))?;
@@ -272,7 +270,9 @@ pub async fn run_search(
         .fan_out_per_source(&sources, &state.public_base_url, context, |source| {
             Some(match source.kind {
                 SourceKind::Fdp => OutboundRequest::sparql(compiled.sparql.clone()),
-                SourceKind::FederatedCatalog => OutboundRequest::json(forwarded.clone()),
+                SourceKind::FederatedCatalog => {
+                    OutboundRequest::catalog(CatalogOperation::Search, forwarded.clone())
+                }
             })
         })
         .await;

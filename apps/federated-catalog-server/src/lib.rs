@@ -5,12 +5,14 @@
 
 pub mod compile;
 pub mod error;
+pub mod facet_values;
 pub mod federation;
 pub mod fields;
 pub mod health;
 pub mod search;
 pub mod search_fields;
 pub mod sources;
+pub mod sparql_results;
 
 use auth_core::Principal;
 use axum::Json;
@@ -23,6 +25,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use error::ApiErrorBody;
+use federation::CatalogOperation;
 
 #[derive(Debug, Clone)]
 pub struct AppState {
@@ -87,6 +90,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(health::check_all))
         .routes(routes!(search::search))
         .routes(routes!(search_fields::search_fields))
+        .routes(routes!(facet_values::facet_values))
 }
 
 /// The routes served under `/api` without authentication, kept apart from [`protected_router`]
@@ -98,9 +102,20 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
 /// is validated and bounded like a user's (see [`compile`]), and the hop budget and path it
 /// carries keep catalogs registered with each other from looping.
 pub fn public_router() -> OpenApiRouter<AppState> {
+    let federation = |operation: CatalogOperation| format!("/federation/{}", operation.segment());
     OpenApiRouter::new()
-        .route("/federation/search", post(search::federation_search))
-        .route("/federation/fields", post(search_fields::federation_fields))
+        .route(
+            &federation(CatalogOperation::Search),
+            post(search::federation_search),
+        )
+        .route(
+            &federation(CatalogOperation::Fields),
+            post(search_fields::federation_fields),
+        )
+        .route(
+            &federation(CatalogOperation::FacetValues),
+            post(facet_values::federation_facet_values),
+        )
 }
 
 #[utoipa::path(

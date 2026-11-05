@@ -1,11 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { FacetQueryParam } from '@health-ri/search-builder';
 import { environment } from '../../../environments/environment';
 import { SearchBuilder } from './search-builder';
+import { SCHEMA_QUERY_PARAM } from './search-builder.service';
 
 const resourcesUrl = `${environment.apiBaseUrl}/api/resources`;
+const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
+const EMPTY_SPARQL_ANSWER = JSON.stringify({ head: { vars: [] }, results: { bindings: [] } });
 const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
 
 const schemaFixture = {
@@ -28,6 +32,12 @@ const resourceFixture = {
 
 async function settle(): Promise<void> {
   await Promise.resolve();
+}
+
+/** Lets a navigation the component started finish. */
+async function navigated(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve));
+  await settle();
 }
 
 describe('SearchBuilder', () => {
@@ -55,13 +65,17 @@ describe('SearchBuilder', () => {
       .flush([resourceFixture]);
     await settle();
     fixture.detectChanges();
+    await settle();
+    // Which properties the listed resources use, asked once there are any.
+    httpMock.expectOne((request) => request.url === searchUrl).flush(EMPTY_SPARQL_ANSWER);
+    fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Thing Schema');
     expect(compiled.textContent).toContain('alice');
   });
 
-  it('scopes the resource list once a schema is selected', async () => {
+  it('puts the schemas selected in the URL, which scopes the resource list', async () => {
     const fixture = TestBed.createComponent(SearchBuilder);
     fixture.detectChanges();
 
@@ -76,9 +90,10 @@ describe('SearchBuilder', () => {
     const option = select.querySelector('option') as HTMLOptionElement;
     option.selected = true;
     select.dispatchEvent(new Event('change'));
-    await settle();
+    await navigated();
     fixture.detectChanges();
 
+    expect(TestBed.inject(Router).url).toBe(`/?${SCHEMA_QUERY_PARAM}=${schemaFixture.id}`);
     httpMock.expectOne(`${schemasUrl}/${schemaFixture.id}`).flush(schemaFixture);
     httpMock.expectOne(`${schemasUrl}/${schemaFixture.id}/effective-shacl`).flush('');
     httpMock
@@ -88,6 +103,9 @@ describe('SearchBuilder', () => {
       )
       .flush([resourceFixture]);
     await settle();
+    fixture.detectChanges();
+    await settle();
+    httpMock.expectOne((request) => request.url === searchUrl).flush(EMPTY_SPARQL_ANSWER);
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('alice');
@@ -109,20 +127,27 @@ describe('SearchBuilder', () => {
     );
   });
 
-  it('adds and removes filter rows', async () => {
+  it('puts a submitted text search in the URL, keeping the selected schemas', async () => {
+    await TestBed.inject(Router).navigateByUrl(`/?${SCHEMA_QUERY_PARAM}=${schemaFixture.id}`);
     const fixture = TestBed.createComponent(SearchBuilder);
     fixture.detectChanges();
-    httpMock.expectOne((request) => request.url === schemasUrl).flush([]);
+    httpMock.expectOne((request) => request.url === schemasUrl).flush([schemaFixture]);
+    httpMock.expectOne(`${schemasUrl}/${schemaFixture.id}`).flush(schemaFixture);
+    httpMock.expectOne(`${schemasUrl}/${schemaFixture.id}/effective-shacl`).flush('');
     httpMock.expectOne((request) => request.url === resourcesUrl).flush([]);
     await settle();
     fixture.detectChanges();
 
-    const addButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
-      (button) => (button as HTMLButtonElement).textContent?.trim() === '+ Add filter',
-    ) as HTMLButtonElement;
-    addButton.click();
-    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector(
+      '.facet-panel__search-input',
+    ) as HTMLInputElement;
+    input.value = 'cohort';
+    input.dispatchEvent(new Event('input'));
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    await navigated();
 
-    expect(fixture.nativeElement.querySelectorAll('sb-filter-row-editor').length).toBe(2);
+    expect(TestBed.inject(Router).url).toBe(
+      `/?${FacetQueryParam.text}=cohort&${SCHEMA_QUERY_PARAM}=${schemaFixture.id}`,
+    );
   });
 });

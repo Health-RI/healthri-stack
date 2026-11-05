@@ -1,0 +1,139 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// A range section of the facet panel: a heading, an optional slider, and the two ends side by
+// side, with a rule under it like the panel's other facets.
+.range-facet {
+  display: grid;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.9rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.range-facet__label {
+  float: left; // A floated legend sits inside the fieldset's grid like any other row.
+  width: 100%;
+  padding: 0;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-heading);
+}
+
+.range-facet__ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.range-facet__end {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+
+  input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.range-facet__end-label {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+}
+
+// Two native range inputs stacked on one track. The inputs themselves are transparent and let
+// clicks through; only their thumbs take the pointer, so each thumb drags its own end. The track,
+// with the chosen part filled, is drawn underneath from the thumbs' positions. The thumbs and the
+// chosen part are --color-link, which keeps a UI component's 3:1 against the panel in both
+// palettes (6.22:1 light, 7.59:1 dark; --color-accent is only 2.52:1 in the dark one), and the
+// rest of the track --color-border-control (3.43:1 light, 4.39:1 dark).
+.range-facet__slider {
+  position: relative;
+  height: 1.5rem;
+
+  &::before {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 0.3rem;
+    content: '';
+    background: linear-gradient(
+      to right,
+      var(--color-border-control) var(--range-from),
+      var(--color-link) var(--range-from),
+      var(--color-link) var(--range-to),
+      var(--color-border-control) var(--range-to)
+    );
+    border-radius: var(--radius-pill);
+    transform: translateY(-50%);
+  }
+}
+
+.range-facet__thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  pointer-events: none;
+  background: transparent;
+  appearance: none;
+
+  &::-webkit-slider-thumb {
+    width: 1.1rem;
+    height: 1.1rem;
+    pointer-events: auto;
+    cursor: grab;
+    background: var(--color-link);
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    width: 1.1rem;
+    height: 1.1rem;
+    pointer-events: auto;
+    cursor: grab;
+    background: var(--color-link);
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+  }
+
+  // The theme's focus ring goes on the thumb, which is all of the input that is visible.
+  &:focus-visible {
+    box-shadow: none;
+
+    &::-webkit-slider-thumb {
+      box-shadow: var(--shadow-focus);
+    }
+
+    &::-moz-range-thumb {
+      box-shadow: var(--shadow-focus);
+    }
+  }
+}
+
+.range-facet__clear {
+  justify-self: start;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-link);
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &:hover {
+    color: var(--color-link-hover);
+  }
+}

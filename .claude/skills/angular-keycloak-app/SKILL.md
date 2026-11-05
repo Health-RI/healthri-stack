@@ -101,6 +101,13 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
   `@Service()`. Move query construction, response parsing, filtering, validation, and
   multi-source orchestration into that service and unit-test the service directly; components
   should delegate those rules rather than hiding them in private helpers or RxJS pipelines.
+- A `linkedSignal` seeded from an object `input()` resets whenever that input changes _identity_,
+  not value. A parent that passes `[range]="rangeOf(field)"` builds a fresh, equal object on every
+  change detection, so a `linkedSignal` holding an edit in progress (a draft) is wiped after each
+  keystroke. Caught in `@health-ri/search-builder-ui`'s `RangeFacet`, where a typed number was gone
+  before the input lost focus while a date (committed at once on `change`) seemed fine. Seed it
+  from a `computed` with a value `equal` instead (`computed(() => this.range(), { equal: ... })`),
+  or have the parent pass a stable object.
 - `viewChild<T>('templateRefVar')` with a _string_ locator always resolves to
   `Signal<ElementRef<T> | undefined>`, never `Signal<T | undefined>` — this holds even for a
   template variable on a plain native element (e.g. `<form #resourceForm>`), not just on a
