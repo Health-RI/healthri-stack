@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/high-performance-computing-cluster-course",
+  "kind": "service",
+  "title": "High Performance Computing Cluster Course",
+  "description": "High Performance Computing (HPC) is all about scale and speed. With HPC, you can perform calculations much faster than is possible with a standard computer. HPC is a time-saving solution that can make complex scientific research questions transparent. This can open up new possibilities, result in cost reduction and improve research quality.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/high-performance-computing-cluster-course"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/high-performance-computing-cluster-course"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "High Performance Computing Cluster Course",
+      "url": null
+    }
+  ],
+  "introduction_html": "High Performance Computing (HPC) is all about scale and speed. With HPC, you can perform calculations much faster than is possible with a standard computer. HPC is a time-saving solution that can make complex scientific research questions transparent. This can open up new possibilities, result in cost reduction and improve research quality.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>HPC allows you to solve computational problems for which a single computer does not have the power. An HPC cluster runs on Linux software, a computer operating system slightly less familiar than, say, Windows. A cluster consists of a collection of a large number of individual computers, called nodes, connected by a high-speed connection. All these different nodes in a cluster work in parallel with each other, increasing processing speed to deliver powerful computing power. Whether you are working with human or non-human subject data, there is always an HPC cluster available to suit your research.</p><p>Depending on the type of cluster, it is possible to make use of bulk data storage, including backup facilities. As a result, your data is always securely stored. Moreover, various analysis pipelines are available and data can be shared securely and easily.</p><h3>What services do the UMCG HPC clusters offer?</h3><ul><li>They are able to solve computational problems for which a single PC does not have the power</li><li>They provide temporary storage (tmp) for high-performance computing.</li><li>They enable the use of bulk data storage (persistent storage, prm), including backup facilities.</li><li>They provide support for bioinformatics analyses.</li><li>Several analysis pipelines are available (for DNA, RNA and microbiome analysis, global screening array and analysis, and metagenomics).</li><li>A solid scheduling system is in place: computations are automatically scheduled and executed when it is your turn and capacity becomes available.</li><li>Users can be given certain rights or specific roles.</li><li>Data sharing is possible.</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p>Want more information about HPC?</p><p><a class=\"btn btn-primary\" href=\"https://umcgresearch.org/w/high-performance-computing\">Click here</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/UMCG logo.png",
+          "alt": "Logo UMCG",
+          "width": 400,
+          "height": 219
+        },
+        "url": "https://onderwijs.umcg.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "High Performance Computing Cluster Course",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "High Performance Computing Cluster Course | National Health Data Portal"
+}

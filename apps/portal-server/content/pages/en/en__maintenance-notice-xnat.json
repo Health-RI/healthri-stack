@@ -1,0 +1,35 @@
+{
+  "lang": "en",
+  "path": "/en/maintenance-notice-xnat",
+  "kind": "page",
+  "title": "Maintenance notice XNAT",
+  "description": "XNAT maintenance",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/onderhoudsmelding-xnat"
+    },
+    {
+      "lang": "en",
+      "url": "/en/maintenance-notice-xnat"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Maintenance Notice XNAT",
+      "url": null
+    }
+  ],
+  "introduction_html": "XNAT maintenance",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>This website is temporarily unavailable due to scheduled maintenance.</p><p>We are currently working on improvements to optimize the availability, performance, and security of the website. As a result, the website is temporarily offline.</p><p>We apologize for the inconvenience and are working to complete the maintenance as quickly as possible.</p><p>Please try again later.</p><p>Thank you for your understanding.</p>"
+    }
+  ],
+  "document_title": "Maintenance notice XNAT | National Health Data Portal"
+}

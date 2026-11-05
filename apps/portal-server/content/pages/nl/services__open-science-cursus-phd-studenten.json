@@ -1,0 +1,89 @@
+{
+  "lang": "nl",
+  "path": "/services/open-science-cursus-phd-studenten",
+  "kind": "service",
+  "title": "Open Science Cursus PhD studenten",
+  "description": "Project BOSE richt zich op het ontwikkelen van een introductiecursus in Open Science, speciaal voor beginnende onderzoekers. De cursus is primair bedoeld voor startende onderzoekers binnen universitaire medische centra in Nederland, maar is ook geschikt voor een breder publiek. Het programma behandelt de belangrijkste aspecten van Open Science, waaronder het waarom, hoe en wanneer, en is gestructureerd rond de verschillende fasen van de onderzoekscyclus.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/open-science-cursus-phd-studenten"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/open-science-course-phd-students"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Open Science Cursus PhD Studenten",
+      "url": null
+    }
+  ],
+  "introduction_html": "Project BOSE richt zich op het ontwikkelen van een introductiecursus in Open Science, speciaal voor beginnende onderzoekers. De cursus is primair bedoeld voor startende onderzoekers binnen universitaire medische centra in Nederland, maar is ook geschikt voor een breder publiek. Het programma behandelt de belangrijkste aspecten van Open Science, waaronder het waarom, hoe en wanneer, en is gestructureerd rond de verschillende fasen van de onderzoekscyclus.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Deze tweedaagse, praktijkgerichte cursus over Open Science is speciaal ontworpen voor promovendi, met een focus op beginnende onderzoekers binnen universitaire medische centra in Nederland. De cursus is ook geschikt voor een breder publiek. Het programma is opgezet om op een interactieve en realistische manier te worden gegeven en richt zich op de volgende leerdoelen:</p><ul><li>Begrijpen waarom Open Science oplossingen biedt voor enkele van de (historische) uitdagingen in de wetenschap, en waarom het belangrijk is voor zowel de samenleving als de academische wereld.</li><li>Leren hoeje jouw onderzoek opener, transparanter, reproduceerbaarder en inclusiever kunt maken in alle fasen van de onderzoek cyclus.</li><li>Inzicht krijgen in de voordelen en uitdagingen van Open Science, zodat je kunt bepalen wanneer en hoe het voor jouw onderzoek nuttig kan zijn.</li></ul><p>Alle cursusmaterialen zijn <a href=\"https://osf.io/vr6ng/\" title=\"(opens in a new window)\">hier beschikbaar</a>. De materialen omvatten slides met aantekeningen, lesplannen, oefeningen, organisatorische details (zoals duur en groepsgrootte), en advies over de doelgroep en de ideale cursusleider.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"768\" height=\"725\" src=\"asset:files/styles/inline_image_768/public/2024-12/riots_logo.png\" alt=\"RIOTS logo\"></div></div></article>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Wil je meer informatie over deze cursus?</p><p><a class=\"btn btn-primary\" href=\"https://libguides.eur.nl/bose\">Klik dan hier</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-12/erasmus_logo.jpg",
+          "alt": "Erasmus MC logo",
+          "width": 400,
+          "height": 172
+        },
+        "url": "https://libguides.eur.nl/bose"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Open Science Cursus PhD studenten",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "Erasmus MC",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Open Science Cursus PhD studenten | Nationaal Gezondheidsdataportaal"
+}

@@ -1,0 +1,121 @@
+{
+  "lang": "en",
+  "path": "/en/general-tools-and-trainings",
+  "kind": "page",
+  "title": "General tools and trainings",
+  "description": "Have questions on tools and trainings offered and promoted by Health-ri, find your answers here.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/general-tools-en-trainingen"
+    },
+    {
+      "lang": "en",
+      "url": "/en/general-tools-and-trainings"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "General Tools and Trainings",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Have questions on tools and trainings offered and promoted by Health-ri, find your answers here.</span>",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Health-RI XNAT",
+      "items": [
+        {
+          "title": "How can I request a new user account in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in to the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Go to: Home -&gt; Services and Application Forms -&gt; XNAT-&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=03feecb322de4c12827aadc5d74c1a24\">New User Application</a>.</li></ul></div>"
+        },
+        {
+          "title": "What roles can a user have in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>A user can have owner rights (full admin access), member rights (full access except deletion), or contributor rights (read-only access).</p></div>"
+        },
+        {
+          "title": "How can I grant a user access to an existing study in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>You can fill in the form in the Self-Service Desk -&gt; Start page -&gt; Services and Request Forms -&gt; XNAT -&gt; XNAT New User Request Form. This will first create a new account for the user in the self-service portal and ask the new user to agree to the Health-RI Terms of Use. After that, a new account will be created for the new user in XNAT.</p></div>"
+        },
+        {
+          "title": "How can I request a new study in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in to the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a>.</li><li>Go to: Home -&gt; Services and Application Forms -&gt; XNAT-&gt; XNAT New Collection Request.</li></ul></div>"
+        },
+        {
+          "title": "How can I upload my scans to my study in XNAT?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>You can use a so-called local CTP server to anonymize images and upload them to the central CTP. The central CTP then forwards the images to the XNAT pre-archive. The collection administrator can then approve the images after checking them, making them visible to everyone who has access to the collection.</p></div>"
+        },
+        {
+          "title": "How can I reset my password?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>You can go to <a href=\"https://xnat.health-ri.nl\">https://xnat.health-ri.n</a>l, go to login, and click on Forget login or password.</p></div>"
+        },
+        {
+          "title": "How do I activate my account?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>The principal investigator of the study must complete a <a href=\"https://health-ri.topdesk.net/tas/public/ssp/d3fed130-0f6c-11e5-a6c0-1697f925ec7b\">Home -&gt; Services and Request Forms -&gt; XNAT-&gt; New USER application </a>for you on the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a>. You must agree to the Health-RI terms of use by replying by email to the ticket you receive from <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>.</p></div>"
+        },
+        {
+          "title": "How does CTP work for anonymization?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>CTP is standalone software for (pseudo-)anonymization that can receive images from an MRI/CT/PET scanner, place the images in a queue for anonymization, and remove personal data stored in the dycom header of the images. More information can be found here: <a href=\"https://mircwiki.rsna.org/index.php?title=The_CTP_DICOM_Anonymizer\">The CTP DICOM Anonymizer - MircWiki.</a></p></div>"
+        },
+        {
+          "title": "How can I access EGD data collection within Europe?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>You can send an email to <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>. The service desk will send you an email asking you to agree to the Health-RI Terms of Use. You will also need to sign the EGD license and return it to <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>. Once everything has been agreed, the user will be granted access to the EGD collection (read rights).</p><p>&nbsp;</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "expander",
+      "title": "Health-RI cBioPortal",
+      "items": [
+        {
+          "title": "How can I request a new study in cBioPortal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in to the &nbsp;<a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a>.</li><li>Go to: Home -&gt; Services and Application Forms -&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=c04d03ba18ac401494ba4ba7ce23c8c5\">cBioPortal- cBioPortal Request New Research.</a></li></ul></div>"
+        },
+        {
+          "title": "How can I upload my research data for an initial data model in cBioPortal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>You must request an sftp account in the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a> to upload your research data.</li><li>After uploading, the Data Team will contact you.</li></ul></div>"
+        },
+        {
+          "title": "How can I request an SFTP account to upload my research data?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Log in to the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a>.<br>Go to: Home -&gt; Services and Application Forms -&gt; cBioportal -&gt;<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=f003bbe1958e408e8406a6326f524acc\"> cBioPortal sFTP account application form.</a></p></div>"
+        },
+        {
+          "title": "How can I request a cBioPortal Update for an existing study?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in to the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal.</a></li><li>Go to: Home -&gt; Services and Application Forms -&gt; cBioportal -&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=97e6a0448ed14d67ba8da00711bdd0cc\">Update an existing study.</a></li></ul></div>"
+        },
+        {
+          "title": "How can I request a new user account in cBioPortal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in to the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a>.</li><li>Go to Home -&gt; Services and Application Forms -&gt; cBioportal -&gt; <a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=704b9550ed5245adafc9f5a8ba63f765\">Request new cBioPortal user.</a></li></ul></div>"
+        },
+        {
+          "title": "How can I grant a user access to an existing study in cBioPortal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in to the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Health-RI Self Service Portal</a>.</li><li>Go to Home -&gt; Services and Application Forms -&gt; cBioportal -&gt;<a href=\"https://health-ri.topdesk.net/tas/public/ssp/content/serviceflow?unid=d838205891994aa2bf080085482df133\"> Grant cBioPortal user access to existing study.</a></li></ul></div>"
+        }
+      ]
+    },
+    {
+      "type": "expander",
+      "title": "Health-RI Self Service Portal",
+      "items": [
+        {
+          "title": "How do I request a Self Service Portal account?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>To create your own Self Service Portal account with Health-RI:</p><ul><li>Send an email to <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>;</li><li>Accept the<a href=\"https://www.health-ri.nl/en/terms-and-conditions\"> terms and conditions </a>by replying to the email;</li><li>Follow the instructions <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">to log in to the Self Service Portal</a> (TOPdesk);</li><li>You will have access to answers to frequently asked questions about Health-RI tools and services;</li><li>You can create a call or request (per service) via the web form.</li></ul><p>Most emails sent to the service desk will receive a ticket code. When communicating with the <a href=\"mailto:servicedesk@health-ri.nl\">service desk</a> about your question, always use that ticket number (H-RIYYMM XXX) in the subject line.</p><p>With an account, you can track the status of your question via <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">the Self Service Portal</a>. There you can also communicate with the Health-RI Service Desk about this question.</p></div>"
+        },
+        {
+          "title": "Why do I receive a Health-RI Terms of Use ticket after creating a Self Service Portal account?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>As you will be using Health-RI’s services, we kindly ask you to agree to Health-RI’s Terms of Use.</p></div>"
+        },
+        {
+          "title": "Where can I find all application forms in the Self Service Portal?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><ul><li>Log in to the <a href=\"https://health-ri.topdesk.net/tas/public/login/form\">Self Service Portal</a>.</li><li>Go to the Services and <a href=\"https://health-ri.topdesk.net/tas/public/ssp/80f08c00-49a7-4704-8950-e5c22a760aa1\">Request Forms&nbsp;</a></li></ul></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "General tools and trainings | National Health Data Portal"
+}

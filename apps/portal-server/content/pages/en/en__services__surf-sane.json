@@ -1,0 +1,101 @@
+{
+  "lang": "en",
+  "path": "/en/services/surf-sane",
+  "kind": "service",
+  "title": "SURF SANE",
+  "description": "SANE (Secure ANalysis Environment) is a trusted research environment (TRE) for analysis of sensitive data. A TRE implements the Five Safes and therefore also fits the requirements for a secure processing environment (SPE).",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-sane"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-sane"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "SURF SANE",
+      "url": null
+    }
+  ],
+  "introduction_html": "SANE (Secure ANalysis Environment) is a trusted research environment (TRE) for analysis of sensitive data. A TRE implements the <a href=\"https://ukdataservice.ac.uk/help/secure-lab/what-is-the-five-safes-framework/\">Five Safes</a> and therefore also fits the requirements for a secure processing environment (SPE).",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About&nbsp;</h2><p><a href=\"https://www.surf.nl/themas/onderzoeksinfrastructuur/sane-veilige-omgeving-voor-analyse-van-gevoelige-data\">SANE (Secure ANalysis Environment)</a> SANE (Secure ANalysis Environment) is a secure digital workspace where researchers can work with sensitive (health) data. It is a so-called <strong>Trusted Research Environment (TRE)</strong>, offered by SURF.</p><ul><li>Researchers can analyze data within SANE after the data provider has granted access.</li><li>Analysis results can only be exported to the researcher outside the SANE environment after verification by the data provider.</li><li>The data provider can even prevent the researcher from viewing the data.</li></ul><h3>Who is SANE for?</h3><ul><li><strong>Researchers </strong>working with sensitive (health) data</li><li><strong>Data providers</strong> who want to make data securely available</li></ul><h3>Why use it?</h3><ul><li><strong>Data security</strong>: sensitive personal data is processed only within a protected environment</li><li><strong>Access control</strong>: roles and permissions are strictly managed</li><li><strong>Compliance</strong>: meets the requirements of the GDPR and DGA and is ISO27001 certified and periodically subjected to independent penetration tests. SANE also follows The <a href=\"https://ukdataservice.ac.uk/help/secure-lab/what-is-the-five-safes-framework/\">Five Safes Principles</a></li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p>SANE is centrally offered by SURF and can be requested by researchers affiliated with Dutch research organizations. When initiating a SANE project environment, the data provider is involved. This data provider must have a data processing agreement with SURF to offer data via SANE. For a more detailed description of the conditions for using SANE, please refer to the information available on the <a href=\"https://servicedesk.surf.nl/wiki/spaces/WIKI/pages/92668435/Working+with+sensitive+data\">informatie op de SURF servicedesk</a>.&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Support</h2><p>User support for SANE is available through SURF. A wealth of information can be found on the <a href=\"https://servicedesk.surf.nl/wiki/spaces/WIKI/pages/92668435/Working+with+sensitive+data\">SURF Service Desk</a>, and users may also <a href=\"https://servicedesk.surf.nl/jira/plugins/servlet/samlsso?redirectTo=%2Fservicedesk%2Fcustomer%2Fplugins%2Fservlet%2Fdesk%2Fportal%2F13%2F\">reach out directly</a> for assistance.&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Conditions of use</h2><p>SANE is available for collaborations between researchers and data providers at Dutch education and research institutions (SURF member institutes). There may be some exceptions to this. Please review the conditions under “Prerequisites” on the <a href=\"https://servicedesk.surf.nl/wiki/spaces/WIKI/pages/92668435/Working+with+sensitive+data\">SURF Service Desk</a>.&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Fair use and pricing</h2><p>Use of SANE can be financed in two ways:</p><ul><li>Through an <a href=\"https://www.surf.nl/en/small-compute-applications-nwo\">NWO small compute application</a>, requested via SURF.</li><li>Through a direct contract for the purchase of compute capacity between the data user’s organization and SURF. For this, please refer to the <a href=\"https://www.surf.nl/en/access-to-computing-and-storage-capacity-via-direct-contract\">overview of organizations</a> with a direct contract.&nbsp;</li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Security controls</h2><p>SANE is a <a href=\"https://eosc-entrust.eu/about\">Trusted Research Environment (TRE)</a> and falls under the <a href=\"https://www.surf.nl/en/information-security-surf-services\">ISO27001-certificering van Research Cloud</a>. In addition to the ISO27001 standard, SANE periodically undergoes independent penetration tests to ensure the capabilities of safeguarding sensitive data. SANE is a service component of Research Cloud where a data provider and one or more researchers form an <a href=\"https://www.surf.nl/diensten/surf-research-access-management\">SRAM</a> Collaboration (CO) and work together. It is specifically designed to conduct research with sensitive data. The data provider uploads the data to a secure analysis environment, where only the researchers within that Collaboration can perform their analysis on that data. Data that are placed in SANE cannot be extracted outside the environment by the researcher. Any (aggregated) results that need to be exported are done upon request of the data provider.</p><p>For more information, see the <a href=\"https://servicedesk.surf.nl/wiki/spaces/WIKI/pages/92668435/Working+with+sensitive+data\">SURF Servicedesk</a>.&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl/en"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "SURF SANE",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "SURF",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF SANE | National Health Data Portal"
+}

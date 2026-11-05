@@ -1,0 +1,28 @@
+<ul class="cards">
+  @for (card of block().cards; track card.link.url) {
+    <li class="cards__item">
+      <article class="card">
+        @if (card.image; as image) {
+          <img
+            class="card__image"
+            [src]="image.src | assetUrl"
+            [alt]="image.alt"
+            [attr.width]="image.width"
+            [attr.height]="image.height"
+            loading="lazy"
+          />
+        }
+        <div class="card__info">
+          <h3 class="card__title">{{ card.title }}</h3>
+          @if (card.html; as html) {
+            <pt-rich-text [html]="html" />
+          }
+        </div>
+        <div class="card__action">
+          <span class="card__bubble"><pt-icon src="/icons/arrow-right.svg" /></span>
+          <pt-link class="card__link" [url]="card.link.url">{{ card.link.label }}</pt-link>
+        </div>
+      </article>
+    </li>
+  }
+</ul>

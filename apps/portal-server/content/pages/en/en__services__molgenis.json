@@ -1,0 +1,95 @@
+{
+  "lang": "en",
+  "path": "/en/services/molgenis",
+  "kind": "service",
+  "title": "Molgenis",
+  "description": "A modular web application for scientific data. Flexible data integration platform to find, capture, exchange, manage and analyse scientific data.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/molgenis"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/molgenis"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Molgenis",
+      "url": null
+    }
+  ],
+  "introduction_html": "A modular web application for scientific data. Flexible data integration platform to find, capture, exchange, manage and analyse scientific data.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>About</strong></h2><div><div><div><div><div><p>Molgenis helps to find, capture, exchange, manage and analyse and exploit the large amounts of data that is being produced by scientific organisations. It is a fully customizable and scalable software infrastructure that offers the possibility to plug-in your own (bioinformatics) scripts.</p><p>The MOLGENIS software package will help setting up an online database application, making your data query-able and allowing you to share your data with collaborators. Enabling to store, edit, analyse, and share your data.</p><p>Molgenis provides the following features:</p><ul><li>Structured data management</li><li>FAIR data sharing</li><li>Secure access</li><li>Scripting &amp; visualisation</li><li>Harmonization &amp; integration: Make your data interoperable with multiple FAIRification tools.</li><li>Task automation</li><li>Questionnaires: Use the questionnaire tool to ask for individuals input.</li><li>Extreme customization: Change data structure, menus, logic and layout.</li><li>App development platform: Add your own user interfaces to the app store.</li><li>High performance computing</li></ul><p>Molgenis evolved from research in molecular genetics and is now a broadly applicable data tool. It is used in scientific areas such as biobanking, rare disease research, patient registries by organisations worldwide.</p><p>The tools are used for research support, next-generation sequencing, multi-omics research, biobanking, genome diagnostics, infrastructure and publishing your data.</p><p>Examples of Molgenis applications are:</p><ul><li>FAIR data catalogues</li><li>Interoperability service</li><li>High performance computing (HPC) - for big data analysis pipelines</li><li>Standardised and validated DNA &amp; RNA pipelines</li><li>Imputation service</li><li>BioBank Connect</li></ul></div></div></div></div></div></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Getting Started</strong></h2><p>Molgenis is open source and free. The software can be accessed at&nbsp;<a href=\"http://www.molgenis.org/\" title=\"(opens in a new window)\">www.molgenis.org</a>.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Support</strong></h2><p>For general advice or to discuss the best solution for you, please contact our helpdesk at <a href=\"mailto:support@molgenis.org\"><span>support@molgenis.org</span></a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Further information</strong></h2><p>Molgenis is open source and can be used free of charge. A tailored solution, a management Molgenis environment or data management support, can be provided as well, for a fee.</p><p>The Molgenis team developed extensive expertise on FAIR data management and big data analysis. The Molgenis team can be contacted for general data stewardship questions on bioinformatics methods &amp; tools, and training courses.</p><p>In case you want us to host your Molgenis or provide data management support, please send a mail to: <a href=\"mailto:support@molgenis.org\"><span>support@molgenis.org</span></a><span>.</span><br>&nbsp;</p></div></div></div></div></div>"
+    },
+    {
+      "type": "quote",
+      "image": {
+        "src": "files/styles/quote/public/2024-09/Esther.jpg",
+        "alt": "Foto",
+        "width": 200,
+        "height": 200
+      },
+      "title": "We analyse next-generation sequencing data for you",
+      "text": "Esther van Enckevort - Technical Project Lead at UMCG"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/MolgenisLogo_0.png",
+          "alt": "Logo Molgenis",
+          "width": 184,
+          "height": 250
+        },
+        "url": "https://molgenis.org/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Molgenis",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Molgenis | National Health Data Portal"
+}

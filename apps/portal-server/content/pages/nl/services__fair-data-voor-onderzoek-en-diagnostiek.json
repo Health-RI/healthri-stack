@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/fair-data-voor-onderzoek-en-diagnostiek",
+  "kind": "service",
+  "title": "FAIR data voor Onderzoek en Diagnostiek",
+  "description": "Dit training programma biedt een overzicht van de FAIR-principes (Findable, Accessible, Interoperable, Reusable) en hoe deze toegepast kunnen worden in de praktijk. In drie sessies leren deelnemers over de voordelen van FAIR, het FAIRificatieproces en projectmanagement rondom FAIR-data.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/fair-data-voor-onderzoek-en-diagnostiek"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/fair-data-boost-research-diagnostic"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "FAIR Data Voor Onderzoek en Diagnostiek",
+      "url": null
+    }
+  ],
+  "introduction_html": "Dit training programma&nbsp;biedt een overzicht van de FAIR-principes (Findable, Accessible, Interoperable, Reusable) en hoe deze toegepast kunnen worden in de praktijk. In drie sessies leren deelnemers over de voordelen van FAIR, het FAIRificatieproces en projectmanagement rondom FAIR-data.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>In drie video's, opgenomen tijdens een webinar in 2023, leggen FAIR-experts, onderzoekers en data stewards de FAIR-principes uit en hoe deze in de praktijk toegepast kunnen worden op een domeinonafhankelijke manier.<br>Sessie I: Algemene introductie van de FAIR-principes en de voordelen van FAIR data.<br>Sessie II: Diepgaande Verdiepende kennis over het FAIRificatieproces en gerelateerde diensten.<br>Sessie III: FAIR-projectmanagement en technische interactieve sessies.<br><br><strong>Leerdoelen:</strong><br><br>•&nbsp;&nbsp;&nbsp;&nbsp;Inzicht krijgen in de waarde en voordelen van FAIR.<br>•&nbsp;&nbsp;&nbsp;&nbsp;Praktische voorbeelden zien van het opvragen van FAIR-data.<br>•&nbsp;&nbsp;&nbsp;&nbsp;Begrijpen wat nodig is om met een FAIR-gerelateerd project te starten.</p><h2>Aan de slag</h2><p>Wil je meer informatie over deze training?</p><p><a class=\"btn btn-primary\" href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/39256187/FAIR+Training+and+Capacity+Building#Highlighted-FAIR-training\">FAIR data voor Onderzoek en Diagnostiek</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-04/World Duchenne Foundation.png",
+          "alt": "World Duchenne Logo",
+          "width": 400,
+          "height": 164
+        },
+        "url": "https://www.worldduchenne.org/news/register-for-the-fair-training-march-2023/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "FAIR data voor Onderzoek en Diagnostiek",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "FAIR data voor Onderzoek en Diagnostiek | Nationaal Gezondheidsdataportaal"
+}

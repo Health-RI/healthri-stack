@@ -1,0 +1,119 @@
+// Not encapsulated: the HTML inside is injected, so Angular's emulated scoping can't reach it.
+// Everything is under `.rich-text` so none of it leaks.
+.rich-text {
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  h2,
+  h3,
+  h4 {
+    color: var(--color-heading);
+  }
+
+  h2 {
+    margin: 2.5rem 0 0.75rem;
+    font-size: var(--font-size-heading);
+    line-height: var(--line-height-heading);
+    scroll-margin-top: 1rem;
+  }
+
+  h3 {
+    margin: 2rem 0 0.75rem;
+    font-size: var(--font-size-xxl);
+    line-height: var(--line-height-xxl);
+  }
+
+  h4 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: var(--font-size-xl);
+    line-height: var(--line-height-xl);
+  }
+
+  p {
+    margin: 0 0 1.75rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.75rem;
+    padding-left: 2rem;
+  }
+
+  li {
+    margin-bottom: 0.75rem;
+    padding-left: 0.5rem;
+    line-height: 1.4;
+
+    &::marker {
+      color: var(--color-link-soft);
+    }
+  }
+
+  a {
+    color: var(--color-link);
+    text-decoration: underline;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--color-link-hover);
+    }
+  }
+
+  // A button authored in the CMS (`<a class="btn btn-primary">`).
+  a.btn {
+    display: inline-flex;
+    padding: 0.625rem 1.375rem;
+    background: var(--color-accent);
+    color: var(--color-text-on-primary);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--color-primary-dark);
+      color: var(--color-text-on-primary);
+    }
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-panel);
+  }
+
+  overflow-wrap: break-word;
+
+  // A wide table scrolls on its own instead of widening the page.
+  table {
+    display: block;
+    overflow-x: auto;
+    width: 100%;
+    margin: 0 0 1.75rem;
+    border-collapse: collapse;
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-md);
+  }
+
+  th,
+  td {
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--color-surface-muted);
+    color: var(--color-heading);
+  }
+
+  blockquote {
+    margin: 0 0 1.75rem;
+    padding-left: 1.25rem;
+    border-left: 4px solid var(--color-highlight);
+  }
+}

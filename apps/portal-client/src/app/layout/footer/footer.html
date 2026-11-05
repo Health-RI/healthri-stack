@@ -1,0 +1,70 @@
+@let s = site();
+<footer class="footer">
+  <div class="footer__inner">
+    <a class="footer__brand" routerLink="/">
+      <img
+        class="footer__logo"
+        [src]="s.brand.footer_logo | assetUrl"
+        [alt]="s.brand.alt"
+        width="158"
+        height="70"
+      />
+      <span class="footer__site-name">{{ s.site_name }}</span>
+    </a>
+
+    <div class="footer__columns">
+      <div class="footer__info">
+        <pt-rich-text [html]="infoHtml()" />
+        <ul class="footer__logos">
+          @for (logo of s.footer.logos; track logo.src) {
+            <li><img class="footer__partner" [src]="logo.src | assetUrl" [alt]="logo.alt" /></li>
+          }
+        </ul>
+      </div>
+
+      <nav class="footer__nav">
+        <ul class="footer__nav-list footer__nav-list--primary">
+          @for (link of s.footer.primary; track link.url) {
+            <li>
+              <pt-link [url]="link.url">{{ link.label }}</pt-link>
+            </li>
+          }
+        </ul>
+        <ul class="footer__nav-list">
+          @for (link of s.footer.secondary; track link.url) {
+            <li>
+              <pt-link [url]="link.url">{{ link.label }}</pt-link>
+            </li>
+          }
+        </ul>
+      </nav>
+
+      <ul class="footer__social">
+        @for (item of s.footer.social; track item.url) {
+          <li>
+            <a
+              class="footer__social-link"
+              [href]="item.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              @if (item.icon; as icon) {
+                <pt-icon [src]="icon | assetUrl" />
+              }
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <ul class="footer__legal">
+      <li>{{ copyright }}</li>
+      @for (link of s.footer.legal; track link.url) {
+        <li>
+          <pt-link [url]="link.url">{{ link.label }}</pt-link>
+        </li>
+      }
+    </ul>
+  </div>
+</footer>

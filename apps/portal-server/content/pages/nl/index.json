@@ -1,0 +1,149 @@
+{
+  "lang": "nl",
+  "path": "/",
+  "kind": "landing-page",
+  "title": "Home",
+  "description": "Verken de Health-RI services, inclusief tools en trainingen. Van het aanvragen van data tot het opslaan en analyseren van gezondheidsdata.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/"
+    },
+    {
+      "lang": "en",
+      "url": "/en"
+    }
+  ],
+  "breadcrumbs": [],
+  "introduction_html": "Verken de Health-RI services, inclusief tools en trainingen. Van het aanvragen van data tot het opslaan en analyseren van gezondheidsdata.",
+  "body": [
+    {
+      "type": "cards",
+      "cards": [
+        {
+          "title": "Datagebruiker",
+          "image": {
+            "src": "files/styles/news_teaser/public/2025-06/AdobeStock_1031190161.jpg",
+            "alt": "",
+            "width": 514,
+            "height": 316
+          },
+          "html": null,
+          "link": {
+            "label": "Ik ben een datagebruiker",
+            "url": "/datagebruiker-0"
+          }
+        },
+        {
+          "title": "Datahouder",
+          "image": {
+            "src": "files/styles/news_teaser/public/2025-06/AdobeStock_842323224.jpg",
+            "alt": "",
+            "width": 514,
+            "height": 316
+          },
+          "html": null,
+          "link": {
+            "label": "Ik ben een datahouder",
+            "url": "/datahouder-0"
+          }
+        },
+        {
+          "title": "Burger en Patiënt",
+          "image": {
+            "src": "files/styles/news_teaser/public/2025-06/AdobeStock_1032243856.jpg",
+            "alt": "",
+            "width": 514,
+            "height": 316
+          },
+          "html": null,
+          "link": {
+            "label": "Ik ben een burger/patiënt",
+            "url": "/burger-en-patient"
+          }
+        }
+      ]
+    },
+    {
+      "type": "features",
+      "features": [
+        {
+          "title": "Health-RI Servicedesk",
+          "link": {
+            "label": "Bekijk de FAQ",
+            "url": "/health-ri-servicedesk"
+          },
+          "icon": "icons/322785fcde.svg",
+          "html": "Bij de Servicedesk van Health-RI kun je terecht met al jouw vragen over het portaal, de aangeboden services en aanverwante initiatieven en diensten."
+        },
+        {
+          "title": "Health-RI Academy",
+          "link": {
+            "label": "Health-RI Academy",
+            "url": "/over-het-portaal/health-ri-academy"
+          },
+          "icon": "icons/62de66f715.svg",
+          "html": "De Health-RI Academy biedt training en begeleiding. Onze Academy is ontworpen om datagebruikers, datahouders, burgers/patiënten en andere belanghebbenden te ondersteunen in iedere fase van hun werk."
+        },
+        {
+          "title": "Health-RI in Cijfers",
+          "link": {
+            "label": "Bekijk de cijfers",
+            "url": "/over-het-portaal/cijfers"
+          },
+          "icon": "icons/b2334f613b.svg",
+          "html": "Ontdek in één oogopslag wat Health-RI te bieden heeft voor het vinden, gebruiken en delen van gezondheidsdata."
+        }
+      ]
+    }
+  ],
+  "hero": {
+    "src": "files/styles/hero_large/public/2024-08/BG portal.png",
+    "alt": "",
+    "width": 450,
+    "height": 450
+  },
+  "calls_to_action": [
+    {
+      "label": "Naar services",
+      "url": "/services",
+      "icon": "icons/bf80aa94a9.svg"
+    },
+    {
+      "label": "Naar datacatalogus",
+      "url": "https://catalogus.healthdata.nl",
+      "icon": "icons/7803332f7d.svg"
+    }
+  ],
+  "counters": [
+    {
+      "value": "65",
+      "link": {
+        "label": "Health Data Services",
+        "url": "/services"
+      }
+    },
+    {
+      "value": "26",
+      "link": {
+        "label": "Tools ter ondersteuning",
+        "url": "/services?f%5B0%5D=service_category%3A3"
+      }
+    },
+    {
+      "value": "39",
+      "link": {
+        "label": "Trainingen & begeleiding",
+        "url": "/services?f%5B0%5D=service_category%3A14"
+      }
+    },
+    {
+      "value": "703",
+      "link": {
+        "label": "Datasets in de Nationale Gezondheidsdata Catalogus",
+        "url": "https://catalogus.healthdata.nl/"
+      }
+    }
+  ],
+  "document_title": "Home | Nationaal Gezondheidsdataportaal"
+}

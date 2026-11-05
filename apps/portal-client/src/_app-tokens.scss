@@ -1,0 +1,57 @@
+// The portal's own design tokens: what healthdata.nl needs that the shared `@health-ri/theme`
+// doesn't have (its larger type scale, a few blues), plus the places it deliberately differs
+// from the theme's defaults. Every value was measured from the live site's computed styles, not
+// guessed; a page's `.scss` reads these (and the theme's) as `var(--…)`, never a literal.
+//
+// Light only: the previous portal has no dark mode and none of these values has a measured dark
+// counterpart, so `index.html` pins `data-theme="light"` (the theme's documented switch) instead
+// of letting the OS flip half the tokens. Adding dark mode means adding a dark value for every
+// token below, then removing that pin.
+:root {
+  // The portal's headings and hero are the theme's accent navy, not its darker primary.
+  --color-heading: var(--color-accent);
+  --color-text: #242424;
+  --color-link: #295ba6;
+
+  // Soft blue: breadcrumb links, the service category label and tag badges.
+  --color-link-soft: #4174c3;
+
+  // Text and icons on the navy surfaces (hero, header bar, footer links).
+  --color-on-primary-muted: #cbe0ff;
+
+  // Text of the white call-to-action buttons on the hero.
+  --color-cta-text: #102f64;
+
+  // The brighter amber the portal uses for text on navy (the theme's own highlight is a fill).
+  --color-highlight-text: #fb0;
+
+  // The highlighted counter tile.
+  --color-surface-accent: #cbe0ff;
+
+  // Type scale beyond the theme's xs-lg, in rem so it follows the user's font-size setting. The
+  // portal's body text is 17px (1.0625rem), not the theme's 16px.
+  --font-size-body: 1.0625rem;
+  --line-height-body: 1.765;
+  --font-size-xl: 1.25rem;
+  --line-height-xl: 1.5;
+  --font-size-lead: 1.375rem;
+  --line-height-lead: 1.45;
+  --font-size-intro: 1.5rem;
+  --line-height-intro: 1.5;
+  --font-size-xxl: 1.75rem;
+  --line-height-xxl: 1.2;
+  --font-size-heading: 2rem;
+  --line-height-heading: 1.22;
+  --font-size-title: 3.4375rem;
+  --line-height-title: 1.235;
+  --font-size-brand: 2.25rem;
+  --font-size-counter: 5rem;
+  --line-height-counter: 1.2;
+
+  // Layout.
+  --layout-max-width: 90rem;
+  --layout-gutter: clamp(1rem, 5vw, 4.5rem);
+  --layout-text-width: 46.5rem;
+  --radius-card: 1.25rem;
+  --radius-panel: 0.75rem;
+}

@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/ebrokr",
+  "kind": "service",
+  "title": "eBROK®",
+  "description": "The eBROK® learning environment for researchers",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/ebrokr"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/ebrokr"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "EBROK®",
+      "url": null
+    }
+  ],
+  "introduction_html": "The eBROK® learning environment for researchers",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>The eBROK® course helps you meet all the requirements of the eBROK® certification. In university medical centers in the Netherlands, only researchers with an eBROK® certificate are allowed to conduct research that falls under the Medical Research Involving Human Subjects Act. The eBROK® course is also open to researchers in other organizations.</p><p>Every researcher must meet the strict requirements set by the legislator for conducting medical research. In the eBROK® you will learn everything about the legislation and regulations, organization and execution of clinical research.</p><p>Many pharmaceutical companies and the Health and Youth Care Inspectorate accept eBROK® as the standard course on legislation and regulations for medical research involving human subjects.</p><p>The new eBROK® is available in Dutch and English and contains innovative practice material, videos, animations and interactive learning material, carefully designed with the help of experts from the field.</p><p><a class=\"btn btn-primary\" href=\"https://ebrok.nl/\">eBROK®</a>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Further information</h2><p>The <a href=\"https://ebrok.nl/\">eBROK®</a> was developed on the initiative of the NFU in close cooperation with Elevate.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/Partner Logos_Health-RI_RGB_NFU1.png",
+          "alt": "NFU",
+          "width": 240,
+          "height": 150
+        },
+        "url": "https://nfu-ebrok.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "eBROK®",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "eBROK® | National Health Data Portal"
+}

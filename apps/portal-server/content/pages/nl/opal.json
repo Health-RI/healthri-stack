@@ -1,0 +1,31 @@
+{
+  "lang": "nl",
+  "path": "/opal",
+  "kind": "page",
+  "title": "Opal",
+  "description": "Opal is niet langer beschikbaar.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/opal"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Opal",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Opal is niet langer beschikbaar.</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>De service Opal wordt niet langer ondersteund door Health-RI.</p><p>Wanneer u vragen heeft kunt u contact opnemen het de Health-RI Servicedesk.<br>Stuur een mail naar <a href=\"mailto:servicedesk@health-ri.nl\"><span>servicedesk@health-ri.nl</span></a></p>"
+    }
+  ],
+  "document_title": "Opal | Nationaal Gezondheidsdataportaal"
+}

@@ -1,0 +1,42 @@
+{
+  "lang": "nl",
+  "path": "/over-het-portaal",
+  "kind": "page",
+  "title": "Over het Portaal",
+  "description": "Het Nationale Gezondheidsdataportaal is ontwikkeld voor het vinden en verkrijgen van data, tools, trainingen. Gezondheidsgegevens zijn verspreid over verschillende domeinen en platforms, wat het lastig maakt om toegang te krijgen. Met onze services integreren we de toegang tot hoogwaardige gezondheidsdata en bieden we begeleiding om deze effectief te gebruiken.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/over-het-portaal"
+    },
+    {
+      "lang": "en",
+      "url": "/en/about-portal"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Over het portaal",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Het Nationale Gezondheidsdataportaal is ontwikkeld voor het vinden en verkrijgen van data, tools, trainingen. Gezondheidsgegevens zijn verspreid over verschillende domeinen en platforms, wat het lastig maakt om toegang te krijgen. Met onze services integreren we de toegang tot hoogwaardige gezondheidsdata en bieden we begeleiding om deze effectief te gebruiken. &nbsp;</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><p>Wij zetten ons continue in voor de verbetering van het portaal en werken samen met onze partners om te voldoen aan de behoeften van datagebruikers, datahouders en burgers en patiënten.</p><h4><strong>Voor 2026 hebben we de volgende ontwikkelingen gepland:</strong></h4><ul><li>Een inlogfunctie voor zowel het portaal als de catalogus, waarmee u datasets aan uw winkelmandje in de catalogus kunt toevoegen en een data-aanvraag kunt indienen.<span></span></li><li>Een dashboard waarin u de status van uw data-aanvragen kunt volgen.</li><li><span>Een operationeel Secure Processing Environment.</span></li></ul><p><span>&nbsp;</span><a class=\"btn btn-primary\" href=\"/services\" title=\"Services\"><span>Compleet overzicht van Services</span></a></p><p>Heb je &nbsp;interesse in een mogelijke samenwerkingen of ideeën die je met ons wilt delen? Neem &nbsp;dan gerust contact op met de<a href=\"mailto:servicedesk@health-ri.nl\"> Health-RI Servicedesk</a>.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "highlight",
+      "title": "Doe mee aan onze userpanels!",
+      "html": "<p>We nodigen u graag uit om als portaalgebruiker deel te nemen aan de &nbsp;userpanels. Hier kan je input en feedback geven over toekomstige diensten.&nbsp;</p><p><a class=\"btn btn-outline\" href=\"https://www.health-ri.nl/health-ri-focus-group\">Lees meer over het userpanel</a> &nbsp;&nbsp;<a class=\"btn btn-outline\" href=\"https://forms.office.com/pages/responsepage.aspx?id=CuPeS5QMZUi8Uh2fiUpJdesoiwNnH89CiIEpD0A1n69UOTNUU083SkYxWVFDVzVKNUlON1FYU09FNi4u\">Meld je direct aan</a></p>",
+      "image": null,
+      "image_align": "right"
+    }
+  ],
+  "document_title": "Over het Portaal | Nationaal Gezondheidsdataportaal"
+}

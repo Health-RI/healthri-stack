@@ -1,0 +1,54 @@
+<div class="ui-file-upload">
+  <span class="field-label" [id]="labelId">{{ label() }}</span>
+  @if (hint(); as hint) {
+    <p class="field-hint" [id]="hintId">{{ hint }}</p>
+  }
+  @if (file(); as file) {
+    <div class="ui-file-upload__file">
+      <span class="ui-file-upload__name">{{ file.name }}</span>
+      @if (file.sizeBytes !== undefined) {
+        <span class="field-hint">{{ formatSize(file.sizeBytes) }}</span>
+      }
+      <button
+        uiButton
+        variant="outline"
+        type="button"
+        [disabled]="disabled()"
+        (click)="fileRemoved.emit()"
+      >
+        {{ removeLabel() }}
+      </button>
+    </div>
+    @if (progress() !== null) {
+      <progress
+        class="ui-file-upload__progress"
+        [attr.aria-labelledby]="labelId"
+        [max]="progressMax"
+        [value]="progress()"
+      ></progress>
+    }
+  } @else {
+    <label
+      class="ui-file-upload__drop"
+      [class.ui-file-upload__drop--active]="dragging()"
+      [class.ui-file-upload__drop--disabled]="disabled()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave()"
+      (drop)="onDrop($event)"
+    >
+      <input
+        class="visually-hidden"
+        type="file"
+        [accept]="acceptAttribute()"
+        [disabled]="disabled()"
+        [attr.aria-labelledby]="labelId + ' ' + chooseId"
+        [attr.aria-describedby]="describedBy()"
+        (change)="onChange($event)"
+      />
+      <span [id]="chooseId">{{ chooseLabel() }}</span>
+    </label>
+  }
+  @if (error(); as error) {
+    <p class="field-error" [id]="errorId" role="alert">{{ error }}</p>
+  }
+</div>

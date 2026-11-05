@@ -1,0 +1,16 @@
+.request-summary__list {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) 3fr;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+
+  dt {
+    font-weight: var(--font-weight-bold);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+}

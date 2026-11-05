@@ -1,0 +1,57 @@
+{
+  "lang": "en",
+  "path": "/en/log-faqs",
+  "kind": "page",
+  "title": "Log in FAQs",
+  "description": "Have questions on how to log-in on the portal and the catalogue? Find your answers here.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/inlog-faqs"
+    },
+    {
+      "lang": "en",
+      "url": "/en/log-faqs"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Log In FAQs",
+      "url": null
+    }
+  ],
+  "introduction_html": "Have questions on how to log-in on the portal and the catalogue? Find your answers here.",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Log in FAQs",
+      "items": [
+        {
+          "title": "Why should I create an account?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Creating an account allows you to access additional features on the Catalogue. Once logged in, you can:</p><ul type=\"disc\"><li>Save datasets to your basket.</li><li>Submit data access requests.</li><li>Track and manage your requests and other future personalised features as they become available.</li></ul><p>You can still browse and search the Portal without logging in.</p></div>"
+        },
+        {
+          "title": "How do I sign in?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Click <strong>Log in</strong> and choose one of the available identity providers.</p><p>Currently, you can sign in using your <strong>Microsoft account</strong>. Additional sign-in providers will be added over time.</p><p>After successful authentication, you will be returned to the Portal and logged in automatically.</p></div>"
+        },
+        {
+          "title": "Why don't I need to create a username or password?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Our log-in functionality uses <strong>trusted external identity providers</strong> for authentication. This means you sign in with an account you already have (such as Microsoft), rather than creating a separate Portal password.</p><p>This approach improves security and reduces the need to remember another set of login credentials.</p></div>"
+        },
+        {
+          "title": "How do I delete my account?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>If you would like your account removed, please contact our </span><a href=\"mailto:servicedesk@health-ri.nl\" title=\"mailto:servicedesk@health-ri.nl\">servicedesk </a><span>, we will get in touch with you shortly. Please note that deleting your account removes your profile from the Health-RI Portal and Catalogue. Your original account with your identity provider (for example, Microsoft) is managed separately and will not be affected.</span></p></div>"
+        },
+        {
+          "title": "I'm having trouble signing in. What should I do?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>If you're unable to sign in:</p><ul type=\"disc\"><li>Make sure you are using a supported identity provider.</li><li>Check that you can successfully sign in to your Microsoft account.</li><li>Try refreshing your browser or using a different browser.</li><li>If the problem persists, please contact us at <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>.</li></ul></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "Log in FAQs | National Health Data Portal"
+}

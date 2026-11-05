@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/podium",
+  "kind": "service",
+  "title": "Podium",
+  "description": "A portal to request samples, images and data. A single online point of entry for researchers to request samples, images and data from multiple national health registries, health databases, image archives and biobanks.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/podium"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/podium"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Podium",
+      "url": null
+    }
+  ],
+  "introduction_html": "A portal to request samples, images and data.&nbsp;<br>A single online point of entry for researchers to request samples, images and data from multiple national health registries, health databases, image archives and biobanks.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>Health-RI is no longer supports PODIUM.</p><p>If you have any questions, please send an e-mail to <a href=\"mailto:servicedesk@health-ri.nl\">servicedesk@health-ri.nl</a>.</p><p><br><span>Datasets can be found and requested on our </span><a href=\"https://catalogus.healthdata.nl/nl\" title=\"(opent in een nieuw venster)\">Catalogus</a><span>.</span></p><p>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/Logo_ BBMRI voor Podium.png",
+          "alt": "BBMRInl",
+          "width": 240,
+          "height": 94
+        },
+        "url": "https://www.bbmri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Podium",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Podium | National Health Data Portal"
+}

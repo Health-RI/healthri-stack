@@ -1,0 +1,57 @@
+{
+  "lang": "nl",
+  "path": "/inlog-faqs",
+  "kind": "page",
+  "title": "Inlog FAQs",
+  "description": "Heeft u vragen over hoe u kunt inloggen op het portaal en de catalogus? Vind hier de antwoorden.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/inlog-faqs"
+    },
+    {
+      "lang": "en",
+      "url": "/en/log-faqs"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Inlog FAQs",
+      "url": null
+    }
+  ],
+  "introduction_html": "Heeft u vragen over hoe u kunt inloggen op het portaal en de catalogus? Vind hier de antwoorden.",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Inlog FAQs",
+      "items": [
+        {
+          "title": "Waarom zou ik een account aanmaken?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Door een account aan te maken, krijgt u toegang tot extra functies in de catalogus. Nadat u bent ingelogd, kunt u:</p><ul><li>Datasets opslaan in uw mandje.</li><li>Verzoeken om toegang tot data indienen.</li><li>Uw verzoeken volgen en beheren en gebruikmaken van andere toekomstige gepersonaliseerde functies zodra deze beschikbaar zijn.</li></ul><p>U kunt het portaal ook zonder in te loggen blijven bekijken en doorzoeken.</p></div>"
+        },
+        {
+          "title": "Hoe kan ik inloggen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Klik op <strong>Inloggen</strong> en kies een van de beschikbare identiteitsproviders.</p><p>Momenteel kunt u inloggen met uw Microsoft-account. In de toekomst worden er meer inlogmogelijkheden toegevoegd.</p><p>Na een succesvolle authenticatie keert u terug naar het portaal en bent u automatisch ingelogd.</p></div>"
+        },
+        {
+          "title": "Waarom hoef ik geen gebruikersnaam of wachtwoord aan te maken?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Onze inlogfunctionaliteit maakt voor authenticatie gebruik van vertrouwde externe identiteitsproviders. Dit betekent dat u inlogt met een account dat u al heeft, zoals uw Microsoft-account, in plaats van een apart wachtwoord voor het portaal aan te maken.</p><p>Deze aanpak verhoogt de veiligheid en zorgt ervoor dat u geen extra inloggegevens hoeft te onthouden.</p></div>"
+        },
+        {
+          "title": "Hoe kan ik mijn account verwijderen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Als u uw account wilt laten verwijderen, neem dan contact op met onze servicedesk. Wij nemen zo snel mogelijk contact met u op.</p><p>Houd er rekening mee dat bij het verwijderen van uw account uw profiel uit het Health-RI-portaal en de Nationale Gezondheidsdatacatalogus wordt verwijderd. Uw oorspronkelijke account bij uw identiteitsprovider, bijvoorbeeld Microsoft, wordt afzonderlijk beheerd en blijft behouden.</p></div>"
+        },
+        {
+          "title": "Ik heb problemen met inloggen. Wat moet ik doen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Als u niet kunt inloggen:</p><ul><li>Controleer of u een ondersteunde identiteitsprovider gebruikt.</li><li>Controleer of u met succes kunt inloggen op uw Microsoft-account.</li><li>Vernieuw de pagina of probeer een andere browser.</li></ul><p>Als het probleem zich blijft voordoen, neem dan contact met ons op via <a>servicedesk@health-ri.nl</a>.</p></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "Inlog FAQs | Nationaal Gezondheidsdataportaal"
+}

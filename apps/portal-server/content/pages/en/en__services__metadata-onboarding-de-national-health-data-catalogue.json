@@ -1,0 +1,89 @@
+{
+  "lang": "en",
+  "path": "/en/services/metadata-onboarding-de-national-health-data-catalogue",
+  "kind": "service",
+  "title": "Metadata onboarding for the de National Health Data Catalogue",
+  "description": "Guidance and support in making your datasets findable and accessible in the National Health Data Catalogue through standardised metadata.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/metadata-onboarding-voor-de-nationale-gezondsheidsdata-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/metadata-onboarding-de-national-health-data-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Metadata Onboarding For The de National Health Data Catalogue",
+      "url": null
+    }
+  ],
+  "introduction_html": "Guidance and support in making your datasets findable and accessible in the National Health Data Catalogue through standardised metadata.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2>About</h2><p>Health-RI offers data holders guidance and support on onboarding metadata into the <a href=\"https://catalogus.healthdata.nl/\">National Health Data Catalogue</a> to make datasets findable, accessible and reusable by others. &nbsp;</p><p>If you are interested in publishing your metadata in the <a href=\"https://catalogus.healthdata.nl/\">National Health Data Catalogue</a>, you can submit a so-called onboarding request. If your dataset is suitable, we will help you where necessary to follow the steps described in the instructions so that your dataset is effectively and correctly described in the catalogue.</p><p>The dataset should be properly prepared and described. The catalogue uses a <a href=\"https://github.com/Health-RI/health-ri-metadata\">Health-RI metadata schema</a> which is based on <a href=\"https://www.w3.org/TR/vocab-dcat-3/\">DCAT v3</a> and <a href=\"https://joinup.ec.europa.eu/collection/semantic-interoperability-community-semic/solution/dcat-application-profile-data-portals-europe/release/200\">DCAT AP</a>. The metadata are then incorporated into the catalogue using a FAIR Data Point.</p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2><strong>Getting started</strong></h2><ol><li>We recommend that you read our <a href=\"https://health-ri.atlassian.net/wiki/spaces/FSD/pages/279150593/General+Metadata+onboarding+op+de+Nationale+Catalogus\">instruction page on Confluence</a> which explains the onboarding process, the metadata standards that apply, and the architecture solutions to implement onboarding;</li><li>View the schematic overview of the onboarding process below;</li><li>If you want to start the first step of the onboarding process or if you have any questions about onboarding, please contact our service desk.</li></ol><article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"596\" height=\"308\" src=\"asset:files/styles/inline_image_768/public/2024-10/onboarding%20process.png.jpg\" alt=\"Image Onboarding process\"></div></div></article></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><div><div><h2>Support</h2><p>For issues known to us and for the latest developments, please check the relevant Confluence pages: &nbsp;&nbsp;</p><ul><li>Known issues:<a href=\"https://health-ri.atlassian.net/wiki/x/EwDTGw\" title=\"(opens in a new window)\">https://health-ri.atlassian.net/wiki/x/EwDTGw</a></li><li>Latest developments: <a href=\"https://health-ri.atlassian.net/wiki/x/AYA4H\" title=\"(opens in a new window)\">https://health-ri.atlassian.net/wiki/x/AYA4H</a>&nbsp;</li></ul><p>With &nbsp;questions about the onboarding process, please contact the service desk.&nbsp;<br>You can also check the Health-RI calendar for upcoming walk-in sessions where our technical and metadata experts can provide additional explanations; please use the <a href=\"https://forms.office.com/Pages/ResponsePage.aspx?id=CuPeS5QMZUi8Uh2fiUpJdWuBk3tO5-BNvyV8gfwHlIlUQjMzMzRUMFQwMjlMUlpBQTBVQzJDTjgzVS4u\">registration form</a>.</p><p>Technical problems and bugs related to metadata, SHACLs, FDP or scrips such as SeMPyRO or img2catalog can be reported directly via the relevant <a href=\"https://github.com/Health-RI\">Health-RI Github repository</a> (Github issues). &nbsp; &nbsp;</p></div></div></div></div></div></div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Metadata onboarding for the de National Health Data Catalogue",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "Health-RI",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Metadata onboarding for the de National Health Data Catalogue | National Health Data Portal"
+}

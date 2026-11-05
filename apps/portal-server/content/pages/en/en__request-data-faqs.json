@@ -1,0 +1,57 @@
+{
+  "lang": "en",
+  "path": "/en/request-data-faqs",
+  "kind": "page",
+  "title": "Request data FAQs",
+  "description": "We are currently working on this page. Information will be updated soon..",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/data-aanvragen-faqs"
+    },
+    {
+      "lang": "en",
+      "url": "/en/request-data-faqs"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Request Data FAQs",
+      "url": null
+    }
+  ],
+  "introduction_html": "We are currently working on this page. Information will be updated soon..",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Request service and the EHDS FAQs",
+      "items": [
+        {
+          "title": "What types of requests may a data requester submit?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">Currently, a data requester can submit an access request, also known as a data access application, via the data request service. This is a request from the data requester to gain access to the dataset(s) in a secure processing environment.</span><span>&nbsp;</span></p><p><span lang=\"EN-US\" dir=\"ltr\">In the future, it will also be possible to submit a statistical request, also known as a data request application, to the HDAB. Through a statistical request, a data requester can ask a statistical question about a dataset.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "How does the data requester complete the request form?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">A request can be made to the Health-RI data request service via the request form. A manual is available for this: </span><a href=\"/en/services/manual-health-ri-dataset-access-request-form\"><span lang=\"EN-US\" dir=\"ltr\">Manual for the Health-RI request form for access to datasets | National Health Data Portal.</span></a><span lang=\"NL-NL\"></span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Who assesses the request?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">Data requests received by Health-RI are first assessed for completeness by the Health-RI case owner. The substantive assessment is carried out by the data holder. With the arrival of the HDAB in 2029, the HDAB will be responsible for assessing data requests. The HDAB may also outsource this to Trusted Data Holders.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "How is the data requester kept informed of the processing time?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">The processing time of a request is currently still determined in consultation between the various parties. For the HDAB, work is underway on a Data User Space with a personal login, where the requester can view the progress of their request online. In addition, data holders will be bound by the processing times as stated in the EHDS (typically 3 months).</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "For what purposes can data be requested under the EHDS?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-US\" dir=\"ltr\">Data can be requested for purposes permitted under the EHDS, such as scientific research and education. Activities of general interest in the field of public health and occupational health are permitted, as is supporting government agencies and producing official statistics. More information can be found in Article 53 of the EHDS. It is prohibited to request data for purposes such as: decision-making that is detrimental to a natural person, or excluding persons or groups from benefits of insurance agreements and premiums. Advertising and marketing activities are not permitted. Nor is the development of products or services that may be harmful to individuals or society as a whole. For more information on the prohibited purposes, see Article 54 of the EHDS.</span><span>&nbsp;</span></p></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "Request data FAQs | National Health Data Portal"
+}

@@ -1,0 +1,111 @@
+{
+  "lang": "nl",
+  "path": "/datacatalogus/release-informatie-catalogus",
+  "kind": "page",
+  "title": "Release-informatie Catalogus",
+  "description": "Een overzicht van onze releaseprocessen, van de Nationale Gezondheidsdatacatalogus en het onderliggende Health-RI metadataschema, en een overzicht van eerdere en aankomende releases.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datacatalogus/release-informatie-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-catalogue/release-information-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Datacatalogus",
+      "url": "https://catalogus.healthdata.nl"
+    },
+    {
+      "label": "Release-informatie Catalogus",
+      "url": null
+    }
+  ],
+  "introduction_html": "Een overzicht van onze releaseprocessen, van de Nationale Gezondheidsdatacatalogus en het onderliggende Health-RI metadataschema, en een overzicht van eerdere en aankomende releases.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Hoe werken onze releaseprocessen?</h2><p>Voor het beheer en de verdere ontwikkeling van de catalogus en het Health-RI metadataschemavoeren we een vaste reeks werkzaamheden uit die onderdeel zijn van twee releaseprocessen: het metadataschema en het catalogus releaseproces. In samenwerking en afstemming met alle stakeholders en betrokken partijen &nbsp;stellen we nieuwe releases samen, voeren we wijzigingsverzoeken door en bepalen we de impact van deze wijzigingen. Nieuwe releases worden in fasen voorbereid, uitgewerkt en ingevoerd. &nbsp;</p><article class=\"align-center media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1500\" height=\"1061\" src=\"asset:files/styles/inline_image_1500/public/2026-09/0926HRI_Management%20proces.jpg\" alt=\"Release management cyclus\"></div></div></article>"
+    },
+    {
+      "type": "text",
+      "html": "<div><div><h2><span lang=\"NL-NL\" dir=\"ltr\"><strong>Meer weten of met ons meedenken?</strong></span><span>&nbsp;</span></h2></div><div><p><span lang=\"EN-GB\" dir=\"ltr\">Heb</span><span lang=\"EN-GB\" dir=\"ltr\"> je </span><span lang=\"EN-GB\" dir=\"ltr\">een</span><span lang=\"EN-GB\" dir=\"ltr\"> idee </span><span lang=\"EN-GB\" dir=\"ltr\">voor</span><span lang=\"EN-GB\" dir=\"ltr\"></span><span lang=\"EN-GB\" dir=\"ltr\">een</span><span lang=\"EN-GB\" dir=\"ltr\"></span><span lang=\"EN-GB\" dir=\"ltr\">verbetering</span><span lang=\"EN-GB\" dir=\"ltr\">, </span><span lang=\"EN-GB\" dir=\"ltr\">wil</span><span lang=\"EN-GB\" dir=\"ltr\"> je </span><span lang=\"EN-GB\" dir=\"ltr\">een</span><span lang=\"EN-GB\" dir=\"ltr\"></span><span lang=\"EN-GB\" dir=\"ltr\">wijziging</span><span lang=\"EN-GB\" dir=\"ltr\"></span><span lang=\"EN-GB\" dir=\"ltr\">voorstellen</span><span lang=\"EN-GB\" dir=\"ltr\">, </span><span lang=\"EN-GB\" dir=\"ltr\">een</span><span lang=\"EN-GB\" dir=\"ltr\"> release candidate </span><span lang=\"EN-GB\" dir=\"ltr\">testen</span><span lang=\"EN-GB\" dir=\"ltr\"> of </span><span lang=\"EN-GB\" dir=\"ltr\">een</span><span lang=\"EN-GB\" dir=\"ltr\"></span><span lang=\"EN-GB\" dir=\"ltr\">probleem</span><span lang=\"EN-GB\" dir=\"ltr\"></span><span lang=\"EN-GB\" dir=\"ltr\">melden</span><span lang=\"EN-GB\" dir=\"ltr\">? We </span><span lang=\"EN-GB\" dir=\"ltr\">horen</span><span lang=\"EN-GB\" dir=\"ltr\"></span><span lang=\"EN-GB\" dir=\"ltr\">graag</span><span lang=\"EN-GB\" dir=\"ltr\"> van je.</span><span>&nbsp;</span></p></div><div><p><span lang=\"EN-GB\" dir=\"ltr\"><strong>Neem contact op via:</strong></span><span>&nbsp;</span></p></div><div><ul><li><span lang=\"EN-GB\" dir=\"ltr\"><strong>Catalogus</strong></span><span lang=\"EN-GB\" dir=\"ltr\"><strong>:</strong></span><a href=\"mailto:catalogus@health-ri.nl\"><span lang=\"EN-GB\" dir=\"ltr\">catalogus@health-ri.nl</span></a><span lang=\"EN-GB\"></span><span>&nbsp;</span></li></ul></div><div><ul><li><span lang=\"EN-GB\" dir=\"ltr\"><strong>Onboarding:</strong></span><a href=\"mailto:onboarding@health-ri.nl\"><span lang=\"EN-GB\" dir=\"ltr\">onboarding@health-ri.nl</span></a><span lang=\"EN-GB\"></span><span>&nbsp;</span></li></ul></div><div><ul><li><span lang=\"EN-GB\" dir=\"ltr\"><strong>Metadata:</strong></span><a href=\"https://github.com/Health-RI/health-ri-metadata/blob/develop/CONTRIBUTING.md\"><span lang=\"EN-GB\" dir=\"ltr\">GitHub</span></a><span lang=\"EN-GB\"></span><span>&nbsp;</span></li></ul></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Versiebeheer: major, minor en patch releases</h2><p>Voor het versiebeheer van releases hanteren we de Semantic Versioning-specificatie. Een major release (bijvoorbeeld van 1.x.x naar 2.x.x) betreft een structurele of ingrijpende wijziging die niet achterwaarts compatibel is. Een minor release (bijvoorbeeld van x.1.x naar x.2.x) betreft een uitbreiding of verbetering die &nbsp;wel achterwaarts compatibel is, zoals een nieuwe functionaliteit of enkele nieuwe eigenschappen. Een patch release (bijvoorbeeld van x.x.1 naar x.x.2) betreft een kleine, achterwaarts compatibele technische bugfix of aanpassing in de documentatie.</p><h2>Scrum-werkwijze</h2><p>Het catalogus releaseproces werkt volgens de Scrum-methode. In &nbsp;sprints van twee weken werkt het implementatieteam wijzigingen uit, bouwt en test het team de oplossing, en wordt steeds opnieuw teruggekoppeld naar het productbacklog. Zo blijft de catalogus doorlopend in ontwikkeling en sluiten releases goed aan op wat er leeft bij gebruikers.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Releasetijdlijn</h2><p>Onderstaand overzicht toont wanneer &nbsp;releases zijn uitgebracht en welke releases gepland staan, voor zowel de catalogus als het metadataschema. Geplande data zijn indicatief en kunnen wijzigen.&nbsp;</p>"
+    },
+    {
+      "type": "expander",
+      "title": "Gepland",
+      "items": [
+        {
+          "title": "Okt 2026 – Catalogus V2.9",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><strong>Catalogus V2.9 </strong>Informatieboxen bij filters, gedekte tijdsperiode-filter, verbeterde zoekfunctionaliteit, keywords &nbsp;</p></div>"
+        },
+        {
+          "title": "Nov 2026 – Metadataschema V2.1.0",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><strong>Metadataschema V2.1.0</strong> Uitbreiding van het metadataschema met domeinwensen en enkele HealthDCAT-AP velden Q4 2026</p></div>"
+        },
+        {
+          "title": "Q1 2027 – Catalogus V2.10",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><strong>Catalogus &nbsp;v2.10</strong> Implementatie van metadataschema V2.1.x Q4 2026/Q1 2027*</p></div>"
+        },
+        {
+          "title": "Q2 2027 - Metadataschema V3",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><strong>Metadataschema v3</strong> Major release van een HealthDCAT-AP-compliant metadataschema</p></div>"
+        },
+        {
+          "title": "Q3 2027 – Catalogus V3",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><strong>Catalogus V3</strong> Implementatie V3 metadatamodel &nbsp;</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "expander",
+      "title": "Afgerond",
+      "items": [
+        {
+          "title": "Juli 2026 – Catalogus V2.8",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"NL-NL\" dir=\"ltr\"><strong>Catalogus V2.8</strong></span><span>&nbsp;</span></p><p><em><span lang=\"NL-NL\" dir=\"ltr\"><strong>Nieuwe filters &amp; aankomende releases</strong></span><span>&nbsp;</span></em></p><p><span lang=\"NL-NL\" dir=\"ltr\">De catalogus is bijgewerkt met nieuwe filter- en zoekmogelijkheden:</span><span>&nbsp;</span></p><ul><li><span lang=\"NL-NL\" dir=\"ltr\">Filter voor het aantal unieke individuen toegevoegd aan \"Meer filters\"</span><span>&nbsp;</span></li><li><span lang=\"NL-NL\" dir=\"ltr\">Filteren en vrije-tekst zoeken op rol en naam van een overige verantwoordelijke organisatie</span><span>&nbsp;</span></li></ul></div>"
+        },
+        {
+          "title": "Juni 2026 - Catalogus v2.7",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"NL-NL\" dir=\"ltr\"><strong>Catalogus V2.7</strong></span><span>&nbsp;</span></p><p><em><span lang=\"NL-NL\" dir=\"ltr\"><strong>Nieuwe functies en verbeterde zoekfunctionaliteit&nbsp;</strong></span><span>&nbsp;</span></em></p><p><span lang=\"NL-NL\" dir=\"ltr\">Onder meer geïntroduceerd: filteren op datasetreeks, uitgebreide ondersteuning voor voorbeelden en statistieken, een leeftijdsfilter met schuifbalk en zoeken op coderingssysteem-labels. Enkele filters (distributie, identifier, documentatie) zijn verwijderd om de interface te vereenvoudigen.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Juni 2026 – Metadataschema V2.0.3",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"NL-NL\" dir=\"ltr\"><strong>Health-RI Metadataschema V2.0.3</strong></span><span>&nbsp;</span></p><p><span lang=\"NL-NL\" dir=\"ltr\">Alleen documentatie: de specificatie is naar Bikeshed verplaatst, de toelichting bij </span><em><span lang=\"NL-NL\" dir=\"ltr\">applicable legislation</span></em><span lang=\"NL-NL\" dir=\"ltr\">, </span><em><span lang=\"NL-NL\" dir=\"ltr\">legal basis</span></em><span lang=\"NL-NL\" dir=\"ltr\">, </span><em><span lang=\"NL-NL\" dir=\"ltr\">purpose</span></em><span lang=\"NL-NL\" dir=\"ltr\"> en </span><em><span lang=\"NL-NL\" dir=\"ltr\">licence</span></em><span lang=\"NL-NL\" dir=\"ltr\"> is aangescherpt en er zijn instructies toegevoegd voor het gebruik van gecontroleerde vocabulaires.</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "November 2025 – Catalogus V2.6",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><em><span lang=\"NL-NL\" dir=\"ltr\"><strong>Catalogus V2.6</strong></span><span>&nbsp;</span></em></p><p><em><span lang=\"NL-NL\" dir=\"ltr\"><strong>Implementatie gedeelte van Health-RI metadatamodel v2</strong></span><span>&nbsp;</span></em></p><p><span lang=\"NL-NL\" dir=\"ltr\">Per 3 November 2025 is de catalogus bijgewerkt met een aantal extra velden en filters vanuit het Health-RI metadatamodel v2. Deze is gebaseerd op de HealthDCAT-AP metadatastandaard die door de EHDS vereist wordt. Kleinere toevoegingen kunnen het komend jaar nog verwacht worden, omdat deze Europese standaard nog in ontwikkeling is.&nbsp;</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Oktober 2025 – Metadataschema V2.0.2",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"EN-GB\" dir=\"ltr\"><strong>Metadataschema</strong></span><span>&nbsp;</span></p><p><em><span lang=\"EN-GB\"></span></em><a href=\"https://github.com/Health-RI/health-ri-metadata/releases/tag/v2.0.2\"><em><span lang=\"EN-GB\" dir=\"ltr\"><strong>Health-RI metadata schema v2.0.2</strong></span></em></a><em><span lang=\"EN-GB\"></span><span>&nbsp;</span></em></p><p><span lang=\"NL-NL\" dir=\"ltr\">Patchrelease: publicatie onder CC BY 4.0, aangevulde documentatie en enkele correcties in de SHACL-validatie</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "September 2025 – Metadataschema V2.0.1",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"NL-NL\" dir=\"ltr\"><strong>Health – RI Metadataschema V2.0.1</strong></span><span>&nbsp;</span></p><p><span lang=\"NL-NL\" dir=\"ltr\">Patchrelease: publicatie onder CC BY 4.0, aangevulde documentatie en enkele correcties in de SHACL-validatie&nbsp;</span><span>&nbsp;</span></p></div>"
+        },
+        {
+          "title": "Juni 2025 – Metadataschema V2",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span lang=\"NL-NL\" dir=\"ltr\"><strong>Health-RI Metadata schema V2</strong></span><span>&nbsp;</span></p><p><span lang=\"NL-NL\" dir=\"ltr\">Deze major release van het Health-RI metadata schema is een uitbreiding op versie 1. Er zijn slechts enkele verplichte properties toegevoegd; daarnaast biedt het model een groot aantal nieuwe aanbevolen properties voor een rijkere beschrijving van datasets. Deze zijn grotendeels overgenomen uit de conceptversie van HealthDCAT-AP.</span><span>&nbsp;</span></p></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "Release-informatie Catalogus | Nationaal Gezondheidsdataportaal"
+}

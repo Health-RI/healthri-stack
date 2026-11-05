@@ -1,0 +1,49 @@
+{
+  "lang": "nl",
+  "path": "/gegevens-aanvragen-uit-onze-data-catalogus",
+  "kind": "page",
+  "title": "Gegevens aanvragen uit onze Data Catalogus",
+  "description": "Hier vindt u antwoorden op veelgestelde vragen over Gegevens aanvragen uit onze Data Catalogus.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/gegevens-aanvragen-uit-onze-data-catalogus"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Gegevens Aanvragen Uit Onze Data Catalogus",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Hier vindt u antwoorden op veelgestelde vragen over Gegevens aanvragen uit onze Data Catalogus.</span>",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Veelgestelde vragen",
+      "items": [
+        {
+          "title": "Hoeveel datasets kan een Data Requestor tegelijk aanvragen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Op dit moment kan een Data Requestor slechts één dataset tegelijk aanvragen.</p></div>"
+        },
+        {
+          "title": "Welke aanvragen kan Health-RI verwerken?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Health-RI faciliteert momenteel data-aanvragen voor datasets die afkomstig zijn uit de Health-RI Data Catalogue.</p></div>"
+        },
+        {
+          "title": "Kunnen de Data Requestor en Data Provider hun aanvraag volgen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ja, zodra de data-aanvraag is geregistreerd, wordt een link naar het aanvraagdashboard verzonden naar het geregistreerde e-mailadres van zowel de Data Requestor als de Data Provider. Via deze link kunnen zij de status van de aanvraag volgen en met elkaar communiceren.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<p>Kunt u hier onder het antwoord op uw vraag niet vinden?&nbsp;<br>Neem dan contact op met onze servicedesk via <a href=\"mailto:servicedesk@health-ri.nl\"><span><strong>servicedesk@health-ri.nl</strong></span></a>.</p>"
+    }
+  ],
+  "document_title": "Gegevens aanvragen uit onze Data Catalogus | Nationaal Gezondheidsdataportaal"
+}

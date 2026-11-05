@@ -1,5 +1,5 @@
 @if (schemas.error()) {
-  <fdp-error-banner message="Unable to load schemas." />
+  <ui-banner>Unable to load schemas.</ui-banner>
 } @else if (schemas.isLoading()) {
   <p>Loading…</p>
 } @else if (schemas.value(); as availableSchemas) {
@@ -30,7 +30,7 @@
 
     <div class="search-builder__results">
       @if (service.results.error()) {
-        <fdp-error-banner message="Unable to run this search." />
+        <ui-banner>Unable to run this search.</ui-banner>
       } @else if (service.results.isLoading()) {
         <p>Searching…</p>
       } @else if (service.results.value(); as result) {

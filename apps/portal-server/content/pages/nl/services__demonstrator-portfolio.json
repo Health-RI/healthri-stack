@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/demonstrator-portfolio",
+  "kind": "service",
+  "title": "Demonstrator portfolio",
+  "description": "Demonstrators zijn projecten die laten zien hoe de FAIR principes in de praktijk gebracht worden.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/demonstrator-portfolio"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/demonstrator-portfolio"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Demonstrator Portfolio",
+      "url": null
+    }
+  ],
+  "introduction_html": "Demonstrators zijn projecten die laten zien hoe de FAIR principes in de praktijk gebracht worden.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>Een Demonstrator is een project waarin de FAIR principes succesvol in de praktijk zijn gebracht.&nbsp;<br>FAIR staat voor Findable, Accessible, Interoperable and Reusable (vindbaar, toegankelijk, interoperabel en herbruikbaar). Deze projecten tonen de toegevoegde waarde van FAIR data en dienen als een inspiratie en voorbeeld voor het in de praktijk brengen van FAIR.&nbsp;</p><p><a class=\"btn btn-primary\" href=\"https://www.health-ri.nl/demonstrator-portfolio\">&nbsp;Bekijk hier</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Demonstrator portfolio",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Demonstrator portfolio | Nationaal Gezondheidsdataportaal"
+}

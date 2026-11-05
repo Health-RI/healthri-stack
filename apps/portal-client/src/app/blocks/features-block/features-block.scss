@@ -1,0 +1,50 @@
+@use 'breakpoints';
+
+:host {
+  display: block;
+  margin-bottom: 5.8rem;
+}
+
+.features {
+  padding: 5rem var(--layout-gutter);
+  background: var(--color-surface-muted);
+}
+
+.features__list {
+  display: grid;
+  gap: 3rem 2.5rem;
+  max-width: calc(var(--layout-max-width) - 2 * var(--layout-gutter));
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+
+  @media (width >= breakpoints.$wide) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: var(--color-accent);
+}
+
+.feature__icon {
+  --pt-icon-size: 3rem;
+
+  margin-bottom: 1.5rem;
+}
+
+.feature__title {
+  margin: 0 0 1rem;
+  font-size: var(--font-size-xxl);
+  line-height: var(--line-height-xxl);
+}
+
+.feature__text {
+  flex: 1;
+  margin-bottom: 1.9rem;
+  color: var(--color-accent);
+}

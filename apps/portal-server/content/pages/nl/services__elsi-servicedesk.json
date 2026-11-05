@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/elsi-servicedesk",
+  "kind": "service",
+  "title": "ELSI Servicedesk",
+  "description": "Informatie en advies aan onderzoekers en andere professionals over ethische, juridische en maatschappelijke vraagstukken rondom het gebruik van data en lichaamsmateriaal in wetenschappelijk onderzoek.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/elsi-servicedesk"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/elsi-servicedesk"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "ELSI Servicedesk",
+      "url": null
+    }
+  ],
+  "introduction_html": "Informatie en advies aan onderzoekers en andere professionals over ethische, juridische en maatschappelijke vraagstukken rondom het gebruik van data en lichaamsmateriaal in wetenschappelijk onderzoek.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p><a href=\"https://elsi.health-ri.nl/\"><span>De ELSI Servicedesk</span></a><span> helpt onderzoekers, professionals, ethici, juristen en beleidsadviseurs om problemen op het gebied van ELSI (Ethical, Legal, Social Implications) aan te pakken door informatie en advies beschikbaar te stellen. Denk bijvoorbeeld aan informed consent of bezwaarprocedures, deelnemersinformatie, het toepassen van de AVG in uw onderzoek, pseudonimiseren van gegevens, nevenbevindingen, betrekken van patiënten bij gebruik van gegevens, of wat de EHDS gaat betekenen voor onderzoekers. Op de website van de ELSI Servicedesk staat hier veel informatie over. Ook kunnen er vragen ingediend worden.</span></p><p><span>De ELSI Servicedesk bevat informatie over onderwerpen zoals :&nbsp;</span></p><ul><li>Gegevensbescherming</li><li>Toetsing van onderzoek</li><li>Implementatie richtlijnen en wetgeving</li><li><span>Toestemming- en bezwaarprocedure</span></li><li>Donor- en patiënten participatie&nbsp;</li></ul><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1346\" height=\"855\" src=\"asset:files/styles/inline_image_1500/public/2024-12/ELSI%20Servicedesk_0.png\" alt=\"ELSI Servicedesk \"></div></div></article>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "ELSI Servicedesk",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "ELSI Servicedesk | Nationaal Gezondheidsdataportaal"
+}

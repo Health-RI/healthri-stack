@@ -1,0 +1,1462 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "portal-server",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/not-found/{lang}": {
+      "get": {
+        "summary": "`GET /api/not-found/{lang}` — the page to show for a path no page exists at.",
+        "description": "A missing page answers 404 with a plain error body; this is the content to display for it.\n\n# Errors\n\nReturns not-found only if the store lacks the language, which it can't after a successful load.",
+        "operationId": "get_not_found_page",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "path",
+            "description": "Content language",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pages": {
+      "get": {
+        "summary": "`GET /api/pages?lang=…&path=…` — one page.",
+        "description": "The page is addressed by query parameters rather than a path because a portal path has any\nnumber of segments and a language prefix of its own.\n\n# Errors\n\nReturns not-found if no page in that language has that path.",
+        "operationId": "get_page",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "path",
+            "description": "Content language.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "description": "The page's portal path including any language prefix, e.g. `/en/services/fair-essentials`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/services/{lang}": {
+      "get": {
+        "summary": "`GET /api/services/{lang}` — every service and the facets to filter them by.",
+        "description": "# Errors\n\nReturns not-found only if the store lacks the language, which it can't after a successful load.",
+        "operationId": "get_service_overview",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "path",
+            "description": "Content language",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOverview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/site/{lang}": {
+      "get": {
+        "summary": "`GET /api/site/{lang}` — the header, footer and interface strings of one language.",
+        "description": "# Errors\n\nReturns not-found only if the store lacks the language, which it can't after a successful load.",
+        "operationId": "get_site",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "path",
+            "description": "Content language",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Site"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Alternate": {
+        "type": "object",
+        "required": [
+          "lang",
+          "url"
+        ],
+        "properties": {
+          "lang": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiErrorBody": {
+        "type": "object",
+        "description": "Every non-2xx JSON response from this server uses this shape.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Block": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Free rich text.",
+            "required": [
+              "html",
+              "type"
+            ],
+            "properties": {
+              "html": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A heading and text beside an image.",
+            "required": [
+              "title",
+              "html",
+              "image_align",
+              "type"
+            ],
+            "properties": {
+              "html": {
+                "type": "string"
+              },
+              "image": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Image"
+                  }
+                ]
+              },
+              "image_align": {
+                "$ref": "#/components/schemas/ImageAlign"
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "highlight"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An accordion of questions and answers.",
+            "required": [
+              "title",
+              "items",
+              "type"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ExpanderItem"
+                }
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "expander"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A short call-out with an optional picture.",
+            "required": [
+              "title",
+              "text",
+              "type"
+            ],
+            "properties": {
+              "image": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Image"
+                  }
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "quote"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An embedded video.",
+            "required": [
+              "source_url",
+              "title",
+              "type"
+            ],
+            "properties": {
+              "source_url": {
+                "type": "string",
+                "description": "The video's public page (Vimeo or `YouTube`); the client derives the embed from it."
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "video"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A titled list of links.",
+            "required": [
+              "title",
+              "items",
+              "type"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Link"
+                }
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "reference_list"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A grid of cards, each linking elsewhere.",
+            "required": [
+              "cards",
+              "type"
+            ],
+            "properties": {
+              "cards": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Card"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "cards"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Icon-topped teasers side by side.",
+            "required": [
+              "features",
+              "type"
+            ],
+            "properties": {
+              "features": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Feature"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "features"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Two columns of blocks.",
+            "required": [
+              "left",
+              "right",
+              "type"
+            ],
+            "properties": {
+              "left": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Block"
+                }
+              },
+              "right": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Block"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "two_columns"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "A page's body is a sequence of blocks; the variants are the Drupal \"paragraph\" types the\nprevious site used."
+      },
+      "Brand": {
+        "type": "object",
+        "required": [
+          "logo",
+          "footer_logo",
+          "alt"
+        ],
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "footer_logo": {
+            "type": "string",
+            "description": "The footer logo (light text, for the dark footer)."
+          },
+          "logo": {
+            "type": "string",
+            "description": "The header logo (dark text, for the light header)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CallToAction": {
+        "type": "object",
+        "required": [
+          "label",
+          "url"
+        ],
+        "properties": {
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Card": {
+        "type": "object",
+        "required": [
+          "title",
+          "link"
+        ],
+        "properties": {
+          "html": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Image"
+              }
+            ]
+          },
+          "link": {
+            "$ref": "#/components/schemas/Link"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Counter": {
+        "type": "object",
+        "description": "A headline figure on the landing page.",
+        "required": [
+          "value",
+          "link"
+        ],
+        "properties": {
+          "link": {
+            "$ref": "#/components/schemas/Link"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CurrentLanguage": {
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "aria_label"
+        ],
+        "properties": {
+          "aria_label": {
+            "type": "string"
+          },
+          "code": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "The short label on the switcher's button (\"NL\")."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Entries": {
+        "type": "object",
+        "description": "The switcher between Health-RI's sites (this portal, the data catalog, …).",
+        "required": [
+          "current_label",
+          "items"
+        ],
+        "properties": {
+          "current_label": {
+            "type": "string",
+            "description": "Label of the entry for the site the visitor is on, shown on the mobile dropdown's button."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Entry": {
+        "type": "object",
+        "required": [
+          "label",
+          "url",
+          "current",
+          "secondary"
+        ],
+        "properties": {
+          "current": {
+            "type": "boolean",
+            "description": "Whether this entry is the site the visitor is on."
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "secondary": {
+            "type": "boolean",
+            "description": "Whether this entry is a secondary action (the service desk) rather than a sister site."
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExpanderItem": {
+        "type": "object",
+        "required": [
+          "title",
+          "html"
+        ],
+        "properties": {
+          "html": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Facet": {
+        "type": "object",
+        "description": "A property services can be filtered by, such as the service category or the provider.",
+        "required": [
+          "id",
+          "label",
+          "values"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetValue"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "FacetValue": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Feature": {
+        "type": "object",
+        "required": [
+          "title",
+          "html",
+          "link"
+        ],
+        "properties": {
+          "html": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Asset path of an SVG."
+          },
+          "link": {
+            "$ref": "#/components/schemas/Link"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Footer": {
+        "type": "object",
+        "required": [
+          "info_html",
+          "logos",
+          "primary",
+          "secondary",
+          "social",
+          "legal"
+        ],
+        "properties": {
+          "info_html": {
+            "type": "string"
+          },
+          "legal": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "logos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FooterLogo"
+            }
+          },
+          "primary": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "secondary": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "social": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IconLink"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "FooterLogo": {
+        "type": "object",
+        "required": [
+          "src",
+          "alt"
+        ],
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string",
+            "description": "Asset path; an SVG or a raster image."
+          }
+        },
+        "additionalProperties": false
+      },
+      "HealthStatus": {
+        "type": "object",
+        "description": "`GET /health`'s response shape.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        }
+      },
+      "IconLink": {
+        "type": "object",
+        "description": "A link with an icon, as used in the header's entry list and the footer's social links.",
+        "required": [
+          "label",
+          "url"
+        ],
+        "properties": {
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Asset path of an SVG that is tinted with the current text colour."
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Image": {
+        "type": "object",
+        "description": "An image or icon from the content's asset store.",
+        "required": [
+          "src",
+          "alt"
+        ],
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "height": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "src": {
+            "type": "string",
+            "description": "Asset path, relative to `/assets`."
+          },
+          "width": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "ImageAlign": {
+        "type": "string",
+        "enum": [
+          "left",
+          "right"
+        ]
+      },
+      "Labels": {
+        "type": "object",
+        "description": "The fixed interface strings of one language. These live in the content, not in the client, so\nthe client holds no user-facing text of its own.",
+        "required": [
+          "skip_link",
+          "menu",
+          "menu_close",
+          "menu_heading",
+          "main_navigation",
+          "filter_toggle",
+          "breadcrumb",
+          "results_unit"
+        ],
+        "properties": {
+          "breadcrumb": {
+            "type": "string",
+            "description": "The visually hidden heading of the breadcrumb trail."
+          },
+          "filter_toggle": {
+            "type": "string"
+          },
+          "main_navigation": {
+            "type": "string"
+          },
+          "menu": {
+            "type": "string"
+          },
+          "menu_close": {
+            "type": "string"
+          },
+          "menu_heading": {
+            "type": "string"
+          },
+          "results_unit": {
+            "type": "string",
+            "description": "The noun after the result count on the services overview (\"services\")."
+          },
+          "skip_link": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Language": {
+        "type": "string",
+        "description": "The portal's content languages. Each has its own URL space: Dutch lives at the root, English\nunder `/en`, and every page names its counterpart in the other language (see [`Alternate`]).",
+        "enum": [
+          "nl",
+          "en"
+        ]
+      },
+      "LanguageOption": {
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "label": {
+            "type": "string",
+            "description": "The language's name in that language (\"Nederlands\")."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Link": {
+        "type": "object",
+        "description": "A labelled link target.",
+        "required": [
+          "label",
+          "url"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Login": {
+        "type": "object",
+        "required": [
+          "label",
+          "logout_label"
+        ],
+        "properties": {
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "logout_label": {
+            "type": "string",
+            "description": "The label of the same button once the visitor is signed in."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Me": {
+        "type": "object",
+        "description": "`GET /api/me`'s response shape.",
+        "required": [
+          "sub",
+          "roles"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preferred_username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sub": {
+            "type": "string"
+          }
+        }
+      },
+      "NavItem": {
+        "type": "object",
+        "description": "A main-navigation entry: either a plain link (`url` set, no `children`) or a dropdown.",
+        "required": [
+          "label",
+          "children"
+        ],
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OptionalLink": {
+        "type": "object",
+        "description": "A link that may be absent: a breadcrumb's last item names the current page and has no target.",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OverviewSearch": {
+        "type": "object",
+        "required": [
+          "label",
+          "placeholder",
+          "submit"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "submit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page": {
+        "type": "object",
+        "description": "One page in one language, addressed by `lang` and `path`.",
+        "required": [
+          "lang",
+          "path",
+          "kind",
+          "title",
+          "document_title",
+          "alternates",
+          "breadcrumbs",
+          "body"
+        ],
+        "properties": {
+          "alternates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alternate"
+            },
+            "description": "The same page in every language it exists in, itself included."
+          },
+          "body": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            }
+          },
+          "breadcrumbs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionalLink"
+            }
+          },
+          "calls_to_action": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CallToAction"
+            },
+            "description": "Landing page only."
+          },
+          "counters": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "description": "Landing page only."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The meta description."
+          },
+          "document_title": {
+            "type": "string",
+            "description": "The browser tab's title."
+          },
+          "hero": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Image",
+                "description": "Landing page only."
+              }
+            ]
+          },
+          "introduction_html": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PageKind"
+          },
+          "lang": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "path": {
+            "type": "string",
+            "description": "The page's portal path including any language prefix: `/`, `/services/fair-essentials`,\n`/en/services/fair-essentials`."
+          },
+          "service": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ServiceDetail",
+                "description": "Service pages only."
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageKind": {
+        "type": "string",
+        "description": "The Drupal content types the portal's pages come in; each has its own layout.",
+        "enum": [
+          "landing-page",
+          "page",
+          "service",
+          "overview"
+        ]
+      },
+      "Provider": {
+        "type": "object",
+        "description": "An organisation that offers a service: its logo, linking to its site.",
+        "properties": {
+          "logo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Image"
+              }
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ServiceDetail": {
+        "type": "object",
+        "required": [
+          "providers",
+          "properties"
+        ],
+        "properties": {
+          "properties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceProperty"
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Provider"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ServiceOverview": {
+        "type": "object",
+        "description": "The services overview: every service plus the facets it can be filtered by. Filtering happens\nin the client, over this one document (there are tens of services, not thousands).",
+        "required": [
+          "lang",
+          "heading",
+          "search",
+          "pager_label",
+          "facets",
+          "services"
+        ],
+        "properties": {
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            }
+          },
+          "filter_toggle_icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heading": {
+            "type": "string"
+          },
+          "lang": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "pager_label": {
+            "type": "string"
+          },
+          "search": {
+            "$ref": "#/components/schemas/OverviewSearch"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceSummary"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ServiceProperty": {
+        "type": "object",
+        "description": "A labelled fact in a service's sidebar (\"Categorie: Tools\").",
+        "required": [
+          "label",
+          "values"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionalLink"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ServiceSummary": {
+        "type": "object",
+        "description": "A service as listed on the overview.",
+        "required": [
+          "path",
+          "title",
+          "category",
+          "description",
+          "logos",
+          "facets"
+        ],
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "facets": {
+            "type": "object",
+            "description": "For each facet id, the ids of the values this service has.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "logos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
+          },
+          "path": {
+            "type": "string",
+            "description": "Portal path of the service's page."
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Site": {
+        "type": "object",
+        "description": "Everything around the page content that is the same on every page of one language: the\nheader, the footer and the interface strings.",
+        "required": [
+          "lang",
+          "site_name",
+          "brand",
+          "entries",
+          "service_desk",
+          "languages",
+          "language_current",
+          "login",
+          "nav",
+          "search",
+          "footer",
+          "labels"
+        ],
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/Brand"
+          },
+          "entries": {
+            "$ref": "#/components/schemas/Entries"
+          },
+          "footer": {
+            "$ref": "#/components/schemas/Footer"
+          },
+          "labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "lang": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "language_current": {
+            "$ref": "#/components/schemas/CurrentLanguage"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LanguageOption"
+            }
+          },
+          "login": {
+            "$ref": "#/components/schemas/Login"
+          },
+          "nav": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavItem"
+            }
+          },
+          "search": {
+            "$ref": "#/components/schemas/SiteSearch"
+          },
+          "service_desk": {
+            "$ref": "#/components/schemas/IconLink"
+          },
+          "site_name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SiteSearch": {
+        "type": "object",
+        "required": [
+          "action",
+          "label",
+          "placeholder",
+          "submit"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Portal path of the search page."
+          },
+          "label": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "submit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Status": {
+        "type": "string",
+        "description": "The value of [`HealthStatus`]'s `status` field.",
+        "enum": [
+          "ok"
+        ]
+      }
+    }
+  }
+}

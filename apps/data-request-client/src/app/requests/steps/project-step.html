@@ -1,0 +1,66 @@
+<div class="form-stack">
+  <dr-text-question
+    [label]="questions.title"
+    [required]="true"
+    [value]="value().title"
+    [error]="errors()['title'] ?? null"
+    (valueChange)="change({ title: $event })"
+  />
+  <ui-radio-group
+    [legend]="questions.purpose"
+    [options]="purposes"
+    [value]="value().purpose"
+    [required]="true"
+    [error]="errors()['purpose'] ?? null"
+    (valueChange)="onPurpose($event)"
+  />
+  <dr-text-question
+    [multiline]="true"
+    [label]="questions.purpose_of_project"
+    [required]="true"
+    [value]="value().purpose_of_project"
+    [error]="errors()['purpose_of_project'] ?? null"
+    (valueChange)="change({ purpose_of_project: $event })"
+  />
+  <dr-text-question
+    [multiline]="true"
+    [label]="questions.dataset_description"
+    [required]="true"
+    [value]="value().dataset_description"
+    [error]="errors()['dataset_description'] ?? null"
+    (valueChange)="change({ dataset_description: $event })"
+  />
+  <dr-text-question
+    [multiline]="true"
+    [label]="questions.required_variables"
+    [value]="value().required_variables"
+    [error]="errors()['required_variables'] ?? null"
+    (valueChange)="change({ required_variables: $event })"
+  />
+  <ui-radio-group
+    [legend]="questions.data_kind"
+    [options]="dataKinds"
+    [value]="value().data_kind"
+    [required]="true"
+    [error]="errors()['data_kind'] ?? null"
+    (valueChange)="onDataKind($event)"
+  />
+  <dr-yes-no-field
+    [legend]="questions.linked_to_other_sources"
+    [required]="true"
+    [value]="value().linked_to_other_sources"
+    [error]="errors()['linked_to_other_sources'] ?? null"
+    (valueChange)="change({ linked_to_other_sources: $event })"
+  />
+  @if (value().linked_to_other_sources) {
+    <dr-text-question
+      [multiline]="true"
+      [label]="questions.linking_method"
+      hint="For example based on a personal identification code. Describe any other linkage method here."
+      [required]="true"
+      [value]="value().linking_method"
+      [error]="errors()['linking_method'] ?? null"
+      (valueChange)="change({ linking_method: $event })"
+    />
+  }
+</div>

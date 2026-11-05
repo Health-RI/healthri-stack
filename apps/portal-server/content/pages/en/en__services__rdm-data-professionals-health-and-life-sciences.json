@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/rdm-data-professionals-health-and-life-sciences",
+  "kind": "service",
+  "title": "RDM for Data Professionals in Health and Life Sciences",
+  "description": "Learn the latest developments in Research Data Management for the life Sciences and Health Care",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/rdm-voor-dataprofessionals-de-gezondheids-en-levenswetenschappen"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/rdm-data-professionals-health-and-life-sciences"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "RDM For Data Professionals In Health and Life Sciences",
+      "url": null
+    }
+  ],
+  "introduction_html": "Learn the latest developments in Research Data Management for the life Sciences and Health Care",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2 class=\"anchor-__otpm0\">About</h2><p><span>This onboarding workshop touches upon key aspects of data management in the health and life sciences at Maastricht University Participants are  Data Professionals with different professional backgrounds and levels of expertise in different tools regarding RDM. This means some topics might be too specific or general for some.</span></p><p><span>This workshop allows to inhale but also exhale information in an interactive fashion. You can apply all concepts learned here in your daily data management practices This is training is a co-creative process so comments and feedbacks are welcome.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p><span>Do you want more information about this course?</span></p><p><a class=\"btn btn-primary btn-outline\" href=\"https://zenodo.org/records/13736064\">Training materials</a></p><p>This workshop is available on demand – please email <a href=\"mailto:m.vivasromero@maastrichtuniversity.nl\">m.vivasromero@maastrichtuniversity.nl</a> for access to the training. If there are enough registrations, a session will be scheduled.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2025-02/MUMC logo.png",
+          "alt": "Logo Maastricht UMC",
+          "width": 400,
+          "height": 158
+        },
+        "url": "https://www.mumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "RDM for Data Professionals in Health and Life Sciences",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "RDM for Data Professionals in Health and Life Sciences | National Health Data Portal"
+}

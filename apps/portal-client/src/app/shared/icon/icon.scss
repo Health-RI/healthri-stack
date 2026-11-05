@@ -1,0 +1,12 @@
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+.icon {
+  display: block;
+  width: var(--pt-icon-size, 1.5em);
+  height: var(--pt-icon-size, 1.5em);
+  background-color: currentcolor;
+  mask: var(--pt-icon) center / contain no-repeat;
+}

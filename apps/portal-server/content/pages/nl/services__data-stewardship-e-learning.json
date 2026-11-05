@@ -1,0 +1,81 @@
+{
+  "lang": "nl",
+  "path": "/services/data-stewardship-e-learning",
+  "kind": "service",
+  "title": "Data stewardship e-learning",
+  "description": "Datamanagement in alle fasen van het onderzoek",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/data-stewardship-e-learning"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/data-stewardship-e-learning"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Data Stewardship E-learning",
+      "url": null
+    }
+  ],
+  "introduction_html": "Datamanagement in alle fasen van het onderzoek",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Het doel van deze e‑learning is om basiskennis te bieden over datastewardship. Aan bod komen alle fasen van de datalevenscyclus en de vereisten voor het creëren van FAIR onderzoeksdata. Dit zorgt ervoor dat onderzoek kan worden gerepliceerd en data kunnen worden hergebruikt. Deze kennis heb je nodig voordat je een DMP kunt schrijven.</p><p>Onderwerpen zijn onder meer:</p><ul><li>Wat is datastewardship en de datalevenscyclus, en waarom zijn ze belangrijk?</li><li>Wat zijn de FAIR‑principes en hoe pas je ze toe in je onderzoek?</li><li>Welke activiteiten zijn nodig voor goed datastewardship?</li><li>Welke stappen kun je zetten richting meer FAIR data?</li></ul><h2>Leerdoelen</h2><p>Aan het einde van de e‑learning Data Stewardship zijn deelnemers in staat om:</p><ul><li>De fasen in de datalevenscyclus te herkennen en de bijbehorende datastewardshipactiviteiten te benoeme</li><li>De veelgebruikte termen binnen datastewardship te herkennen</li><li>Ondersteuning en informatie over datastewardship binnen en buiten het LUMC te vinden</li><li>Uit te leggen waarom datastewardship en FAIR‑data belangrijk zijn</li><li>Datastewardship toe te passen op hun eigen situatie in elke fase van de datalevenscyclus, zoals geschikte opslagopties gebruiken, onderzoeksdata documenteren, beveiliging en privacy borgen, en data delen en hergebruiken</li><li>Te bepalen welke stappen nodig zijn om hun eigen onderzoek meer FAIR te maken</li></ul><h2>Programma</h2><p>Deze cursus bestaat uit een e-learningmodule van 3–4 uur met interactieve onderdelen. Je kunt de e learning op elk moment pauzeren en later verdergaan.</p><p><a class=\"btn btn-primary\" href=\"https://lumc.capp12.nl/open-courses/recourses/169/storefront\">Meer informatie over deze cursus</a></p><p><br>Voor meer informatie of vragen over deze cursus kun je ook mail sturen aan <a href=\"mailto:ADM@lumc.nl\">ADM@lumc.nl</a>.<br>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LUMC_logo.png",
+          "alt": "Logo LUMC",
+          "width": 239,
+          "height": 65
+        },
+        "url": "https://www.lumc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Data stewardship e-learning",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "Advanced Data Management, Leiden University Medical Center",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Data stewardship e-learning | Nationaal Gezondheidsdataportaal"
+}

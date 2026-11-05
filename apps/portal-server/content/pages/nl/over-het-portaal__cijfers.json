@@ -1,0 +1,47 @@
+{
+  "lang": "nl",
+  "path": "/over-het-portaal/cijfers",
+  "kind": "page",
+  "title": "Cijfers",
+  "description": "Ontdek in één oogopslag hoe onderzoekers, zorgprofessionals en organisaties gebruikmaken van het Health-RI Portaal en de Health-RI Catalogus om gezondheidsdata te vinden, verkennen en toegankelijk te maken.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/over-het-portaal/cijfers"
+    },
+    {
+      "lang": "en",
+      "url": "/en/about-portal/figures"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Over het portaal",
+      "url": "/over-het-portaal"
+    },
+    {
+      "label": "Cijfers",
+      "url": null
+    }
+  ],
+  "introduction_html": "Ontdek in één oogopslag hoe onderzoekers, zorgprofessionals en organisaties gebruikmaken van het Health-RI Portaal en de Health-RI Catalogus om gezondheidsdata te vinden, verkennen en toegankelijk te maken.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h3>Nationaal Gezondheidsdataportaal</h3><div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td>&nbsp;</td><td><strong>2026 Q2</strong></td><td><strong>2026 Q3</strong></td></tr><tr><td>Portaalbezoeken</td><td>763</td><td>754</td></tr><tr><td>Unieke bezoekers</td><td>421</td><td>419</td></tr><tr><td>Paginaweergaven</td><td>1817</td><td>2143</td></tr></tbody></table></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h3><span>Nationale Gezondheidsdatacatalogus</span></h3><div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td>&nbsp;</td><td><strong>2026 Q2</strong></td><td><strong>2026 Q3</strong></td></tr><tr><td>Catalogusbezoeken</td><td>521</td><td>476</td></tr><tr><td>Paginaweergaven</td><td>1172</td><td>1377</td></tr><tr><td>Nieuwe bezoekers</td><td>172</td><td>177</td></tr></tbody></table></div><p>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h3>Data aanvraagservice</h3><div class=\"table-responsive\"><table class=\"table\"><tbody><tr><td>&nbsp;</td><td><strong>2026 Q2</strong></td><td><strong>2026 Q3</strong></td></tr><tr><td>Aantal nieuwe aanvragen</td><td>7</td><td>15</td></tr><tr><td>Totaal aantal aanvragen</td><td>10</td><td>25</td></tr></tbody></table></div><p>&nbsp;</p>"
+    }
+  ],
+  "document_title": "Cijfers | Nationaal Gezondheidsdataportaal"
+}

@@ -9,10 +9,9 @@ import {
   isFacetSearchEmpty,
 } from '@health-ri/search-builder';
 import { type CountNoun, FacetPanel, SearchSummary } from '@health-ri/search-builder-ui';
-import { Checkbox } from '@health-ri/ui';
+import { Banner, Checkbox } from '@health-ri/ui';
 import { map } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error.model';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { CatalogSearchService } from '../catalog-search.service';
 import { FacetValuesService } from '../facet-values.service';
 import { SearchFieldsService } from '../search-fields.service';
@@ -27,7 +26,7 @@ const RESOURCES: CountNoun = { one: 'resource', other: 'resources' };
  */
 @Component({
   selector: 'fc-search-page',
-  imports: [Checkbox, ErrorBanner, FacetPanel, SearchSummary, SourceStatusList],
+  imports: [Banner, Checkbox, FacetPanel, SearchSummary, SourceStatusList],
   templateUrl: './search-page.html',
   styleUrl: './search-page.scss',
 })

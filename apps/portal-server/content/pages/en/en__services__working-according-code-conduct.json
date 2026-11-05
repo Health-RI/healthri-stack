@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/working-according-code-conduct",
+  "kind": "service",
+  "title": "Working according to the Code of Conduct",
+  "description": "The website 'Working according to the Code of Conduct for Health Research' (only in Dutch) offers researchers clear guidance on how to apply legislation and regulations in practice.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/werken-volgens-de-gedragscode"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/working-according-code-conduct"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Working According To The Code of Conduct",
+      "url": null
+    }
+  ],
+  "introduction_html": "The website 'Working according to the Code of Conduct for Health Research' (only in Dutch) offers researchers clear guidance on how to apply legislation and regulations in practice.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>The website '<a href=\"https://elsi.health-ri.nl/gedragscode\">Working according to the Code of Conduct</a>' (in Dutch) contains a practical elaboration of the Code of Conduct for Health Research. This Code of Conduct, created by COREON and published in 2022, provides researchers with guidance on how to apply the current legal framework of laws and regulations for data protection in health research in practice. This Code of Conduct has now been given further practical elaboration so that the content is even easier to apply for researchers. The website is in Dutch. Do you speak English and do you have a specific question about how to handle health data in observational scientific research responsibly?</p><p>&nbsp;Submit your question to the ELSI Service Desk via <a href=\"mailto:elsiservicedesk@health-ri.nl\">elsiservicedesk@health-ri.nl</a>.</p><a href=\"https://elsi.health-ri.nl/\"><article class=\"align-right media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"438\" height=\"199\" src=\"asset:files/styles/inline_image_768/public/2024-09/logoELSI2.jpg\" alt=\"ELSI servicedesk\"></div></div></article></a>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Working according to the Code of Conduct",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Working according to the Code of Conduct | National Health Data Portal"
+}

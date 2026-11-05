@@ -1,0 +1,53 @@
+{
+  "lang": "nl",
+  "path": "/gegevens-onboarden-op-onze-data-catalogus",
+  "kind": "page",
+  "title": "Gegevens onboarden op onze Data Catalogus",
+  "description": "Hier vindt u antwoorden op veelgestelde vragen over het invoeren van gegevens in de gegevenscatalogus.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/gegevens-onboarden-op-onze-data-catalogus"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Gegevens Onboarden Op Onze Data Catalogus",
+      "url": null
+    }
+  ],
+  "introduction_html": "Hier vindt u antwoorden op veelgestelde vragen over het invoeren van gegevens in de gegevenscatalogus.",
+  "body": [
+    {
+      "type": "expander",
+      "title": "Veelgestelde vragen",
+      "items": [
+        {
+          "title": "Wat houdt het onboardingproces precies in?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Het onboardingproces bestaat uit meerdere stappen die enigszins afhankelijk zijn van de huidige infrastructuur in uw instelling. In de kern moet de dataleverancier/houder zijn metadata in kaart brengen naar de HRI metadatastandaard en de metadata blootstellen aan de Nationale Gezondheidsdatacatalogus. Je kunt hier alles te weten komen over het proces en meer vragen stellen over <a href=\"mailto:servicedesk@health-ri.nl?subject=Onboarding\">servicedesk@health-ri.nl</a> met Onboarding in het onderwerp.&nbsp;</p></div>"
+        },
+        {
+          "title": "Waarom zou ik mijn metadata onboarden naar de Nationale Gezondheidsgegevenscatalogus?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>De Nationale Gezondheidsdatacatalogus heeft als doel om Nederlandse life science en gezondheidszorg data vindbaar, toegankelijk, herbruikbaar en interoperabel (FAIR) te maken en tegelijkertijd te voldoen aan de grotere EU-visie voor het delen van data als onderdeel van de European Health Data Space (EHDS). &nbsp;</p></div>"
+        },
+        {
+          "title": "Kunnen meerdere organisaties/datasets tegelijkertijd aan boord worden genomen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Ja. Idealiter sluit de implementatie van het onboardingproces aan op een grotere infrastructuur van uw instelling, zodat het verzamelen van gegevens op veel datasets of hele catalogi/repositories tegelijk wordt uitgevoerd om de onboardingtijd efficiënt te houden. Als u niet zeker weet of uw instelling of organisatie al een onboarding-oplossing implementeert, neem dan contact op met <a href=\"mailto:servicedesk@health-ri.nl?subject=Onboarding\">servicedesk@health-ri.nl</a> met Onboarding als onderwerp. &nbsp;</p></div>"
+        },
+        {
+          "title": "Welke kennis is er nodig van de gegevenshouder/aanbieder om metadata te onboarden. Als er geen data steward beschikbaar is, kan HRI dan helpen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p>Over het algemeen zijn er twee “deskundige” stappen nodig voor de onboarding. De FDP-implementatie moet worden gedaan door iemand met basiskennis van IT, zoals een IT-afdeling, en de metadata mapping door iemand met basiskennis van metadata, zoals een Data Steward. Als deze expertise niet beschikbaar is, kan Health-RI helpen met enige ondersteuning, afhankelijk van de situatie. We moedigen instituten ook aan om de onboarding te combineren in een grote oplossing. In sommige gevallen is het ook mogelijk om een bestaande oplossing in hetzelfde knooppunt te gebruiken. Als u de optie wilt bespreken, neem dan contact op met <a href=\"mailto:servicedesk@health-ri.nl?subject=Onboarding\">servicedesk@health-ri.nl</a> met Onboarding als onderwerp.</p></div>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "html": "<p>Kunt u het antwoord op uw vraag niet vinden? Neem dan contact op met onze servicedesk via <a href=\"mailto:servicedesk@health-ri.nl\"><span>servicedesk@health-ri.nl</span></a></p>"
+    }
+  ],
+  "document_title": "Gegevens onboarden op onze Data Catalogus | Nationaal Gezondheidsdataportaal"
+}

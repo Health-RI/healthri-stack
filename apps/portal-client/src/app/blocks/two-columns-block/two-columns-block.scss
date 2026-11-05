@@ -1,0 +1,14 @@
+@use 'breakpoints';
+
+:host {
+  display: block;
+}
+
+.columns {
+  display: grid;
+  gap: 2rem;
+
+  @media (width >= breakpoints.$wide) {
+    grid-template-columns: 1fr 1fr;
+  }
+}

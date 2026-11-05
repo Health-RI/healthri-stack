@@ -3,7 +3,7 @@
 <h1>Compare versions</h1>
 
 @if (versions.error()) {
-  <fdp-error-banner message="Unable to load this schema's versions." />
+  <ui-banner>Unable to load this schema's versions.</ui-banner>
 } @else if (versions.isLoading()) {
   <p>Loading…</p>
 } @else if (versions.value(); as versionList) {
@@ -30,7 +30,7 @@
     </div>
 
     @if (diff.error()) {
-      <fdp-error-banner message="Unable to compute this diff." />
+      <ui-banner>Unable to compute this diff.</ui-banner>
     } @else if (diff.isLoading()) {
       <p>Loading diff…</p>
     } @else if (diff.value(); as result) {

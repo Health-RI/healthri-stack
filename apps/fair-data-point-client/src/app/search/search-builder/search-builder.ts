@@ -7,10 +7,9 @@ import {
   isFacetSearchEmpty,
 } from '@health-ri/search-builder';
 import { type CountNoun, FacetPanel, SearchSummary } from '@health-ri/search-builder-ui';
-import { Select } from '@health-ri/ui';
+import { Banner, Select } from '@health-ri/ui';
 import { ResourceSummaryTable } from '../../resources/resource-summary-table/resource-summary-table';
 import { SchemaService } from '../../schemas/schema.service';
-import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { SearchBuilderService } from './search-builder.service';
 
 const RESOURCES: CountNoun = { one: 'resource', other: 'resources' };
@@ -24,7 +23,7 @@ const RESOURCES: CountNoun = { one: 'resource', other: 'resources' };
  */
 @Component({
   selector: 'fdp-search-builder',
-  imports: [ErrorBanner, FacetPanel, ResourceSummaryTable, SearchSummary, Select],
+  imports: [Banner, FacetPanel, ResourceSummaryTable, SearchSummary, Select],
   templateUrl: './search-builder.html',
   styleUrl: './search-builder.scss',
 })

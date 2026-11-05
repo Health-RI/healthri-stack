@@ -1,0 +1,47 @@
+{
+  "lang": "en",
+  "path": "/en/citizen-and-patient",
+  "kind": "page",
+  "title": "Citizen and Patient",
+  "description": "The importance of health data reuse A national health data portal provides users with a central source of information, services, support and training related to the use of health data for scientific research, policy-making and innovation. It also provides training and tools to increase knowledge on topics such as making data FAIR (Findable, Accessible, Interoperable, Reusable) and addressing ethical and legal issues when conducting research.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/burger-en-patient"
+    },
+    {
+      "lang": "en",
+      "url": "/en/citizen-and-patient"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Citizen and Patient",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h4>The importance of health data reuse</h4><p>A national health data portal provides users with a central source of information, services, support and training related to the use of health data for scientific research, policy-making and innovation. It also provides training and tools to increase knowledge on topics such as making data FAIR (Findable, Accessible, Interoperable, Reusable) and addressing ethical and legal issues when conducting research.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h4>Data improves lives</h4><p>The more we understand about patients' health, the better we can treat or even prevent diseases. Health data is vital not only for patients, but also for researchers, policymakers and innovators working on healthcare improvements. These stakeholders use health data to develop new treatments and create better healthcare policies and innovations.</p><h4>How Health-RI engages citizens and patients</h4><p>Your voice as a citizen or patient is vital when it comes to the (re)use of health data.&nbsp;<br>Health-RI ensures public involvement through the following initiatives:</p><ul><li><a href=\"https://www.gegevensverbeterenlevens.nl/\"><span>Data Improves Lives website</span></a></li><li><a href=\"https://www.health-ri.nl/over-ons/organisatie/public-policy-affairs-and-communications/maatschappelijke-adviesraad\">Social Advisory Council</a></li><li><a href=\"https://www.health-ri.nl/search?text=dialoog\">Public dialogue</a></li></ul>"
+    },
+    {
+      "type": "highlight",
+      "title": "Data improves lives",
+      "html": "<p>Visit <a href=\"https://www.gegevensverbeterenlevens.nl/\">Data Improves Lives</a> to learn more about health data, your rights, privacy and control over how health data is used for research, policy-making and innovation.</p>",
+      "image": {
+        "src": "files/styles/highlight_large/public/2024-12/GVL_logo_png.png",
+        "alt": "Gegevens Verbeteren Levens",
+        "width": 766,
+        "height": 400
+      },
+      "image_align": "left"
+    }
+  ],
+  "document_title": "Citizen and Patient | National Health Data Portal"
+}

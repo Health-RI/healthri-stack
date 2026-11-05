@@ -1,0 +1,88 @@
+{
+  "lang": "nl",
+  "path": "/services/andrea-mydre",
+  "kind": "service",
+  "title": "anDREa myDRE",
+  "description": "myDRE is een beveiligde verwerkingsomgeving (SPE) voor vertrouwd data delen en onderzoekssamenwerkingen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/andrea-mydre"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/andrea-mydre"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "AnDREa MyDRE",
+      "url": null
+    }
+  ],
+  "introduction_html": "myDRE is een beveiligde verwerkingsomgeving (SPE) voor vertrouwd data delen en onderzoekssamenwerkingen.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p><span>MyDRE (My Digital Research Environment) is een veilige digitale werkomgeving waarin onderzoekers met gevoelige (gezondheids)data kunnen werken. Het is een zogeheten Secure Processing Environment (SPE), aangeboden door anDREa B.V..</span></p><p><span>Binnen MyDRE kunnen gebruikers:</span></p><ul><li><span>datasets uploaden en verwerken</span></li><li><span>samenwerken met collega’s</span></li><li><span>resultaten exporteren onder gecontroleerde voorwaarden</span></li></ul><h4><span><strong>Voor wie is MyDRE bedoeld?</strong></span></h4><p><span>MyDRE is ontworpen voor:</span></p><ul><li><span>Onderzoekers die werken met gezondheidsdata</span></li><li><span>Datahouders die data beschikbaar stellen</span></li></ul><h4><span><strong>Waarom gebruiken?</strong></span></h4><ul><li><span>Dataveiligheid: gevoelige persoonsgegevens worden alleen verwerkt binnen een afgeschermde omgeving</span></li><li><span>Toegangsbeheer: rollen en rechten zijn strikt geregeld</span></li><li><span>Compliance: voldoet aan eisen van de AVG en DGA en is ISO27001 gecertificeerd</span></li></ul>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag&nbsp;</h2><p><span>MyDRE wordt aangeboden door verschillende organisaties in gezondheidsonderzoek zoals o.a. de Health-RI knooppunten, RIVM en Lifelines.<strong>&nbsp;</strong>Afhankelijk van welke data je gaat verwerken en aan welke organisatie je zelf verbonden bent kun je gebruik maken van één van deze instanties. Op&nbsp;</span><a href=\"https://support.mydre.org/\"><span>https://support.mydre.org</span></a><span>vind je een overzicht van de organisaties die MyDRE aanbieden. Als je niet weet welke MyDRE instantie bij je project past kun je contact opnemen met de Health-RI Service desk of Research Support bij je eigen organisatie.</span></p><p><span>Raadpleeg het&nbsp;</span><a href=\"/dataset-verwerken-spe\"><span>Nationale Gezondheidsdataportaal</span></a><span> voor meer informatie over het analyseren van gezondheidsdata in een SPE.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Ondersteuning</h2><p>Als je nieuw bent bij MyDRE en informatie nodig hebt over hoe je kunt beginnen, doorloop dan eerst de <a href=\"https://sites.google.com/andrea-cloud.com/e-learning/1-welcome\">myDRE e-learningmodule</a>en raadpleeg de <a href=\"https://support.mydre.org/portal/en/kb\">Knowledge Base</a>. De e-learningmodule biedt een stapsgewijze introductie tot het beheren van je workspace met tekst, illustraties en video’s. Deze module wordt sterk aanbevolen voor alle gebruikers om de mogelijkheden van het platform te leren kennen. De Knowledge Base bevat zowel algemene als meer gedetailleerde informatie, geschreven en onderhouden door anDREa en alle lokale ondersteuningsteams. Maak zoveel mogelijk gebruik van deze informatie voor je een support-ticket indient.</p><p><span>Heb je na het volgen van de e-learningmodule en het lezen van artikelen op de Knowledge Base nog vragen? Neem dan contact op met het ondersteuningsteam van de instelling die jouw workspace aanbiedt (inclusief Health-RI) door een ticket in te dienen via </span><a href=\"https://support.mydre.org/portal/en/myarea?viewId=56391000013465095\"><span>support.mydre.org</span></a><span>. Heb je nog geen MyDRE-supportaccount? Dan kun je ook contact opnemen met de </span><a href=\"/health-ri-servicedesk#Health-RI%20Servicedesk\"><span>Health-RI Service Desk</span></a><span>.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Eerlijk gebruik en prijzen</h2><p>Health-RI werkt aan een eenduidig kostenmodel voor myDRE. Op dit moment kunnen de bekostigingsmodellen nog verschillen tussen licentiehouders. Raadpleeg voor meer informatie de pagina van het instituut waar je een workspace kunt aanvragen op de myDRE support pagina:</p><ul><li><a href=\"https://support.mydre.org/portal/en/kb/articles/aumc-general-information-about-mydre#32_Amsterdam_UMC_Fair-Use_policy\">AUMC</a></li><li>ErasmusMC: pay-per-use, <a href=\"https://support.mydre.org/portal/en/kb/articles/dre-information\">algemene informatie</a> beschikbaar</li><li><a href=\"https://support.mydre.org/portal/en/kb/articles/dre-costs\">RUMC</a></li></ul><p><span>Niet alle knooppunten hebben informatie over prijzen beschikbaar op hun myDRE support pagina, neem in dat geval contact op met het loket voor meer informatie.</span></p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Beveiligingsmaatregelen</h2><p>MyDRE is een Secure Processing Environment, dit betekent dat gegevens in myDRE zijn beschermd tegen ongeoorloofde toegang, bewerking, verwijdering en export. MyDRE is <a href=\"https://support.mydre.org/portal/en/kb/articles/iso-27001-overview#Management_Reports\">ISO27001 gecertificeerd</a>. Meer informatie over compliance is te vinden in de <a href=\"https://support.mydre.org/portal/en/kb/andrea-organization/compliance\">compliance sectie</a> op de Knowledge Base.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2026-04/anDREa-logo-kleur.png",
+          "alt": "anDREa Logo",
+          "width": 191,
+          "height": 59
+        },
+        "url": "https://andrea-cloud.com/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "anDREa myDRE",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "anDREa myDRE | Nationaal Gezondheidsdataportaal"
+}

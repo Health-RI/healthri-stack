@@ -1,0 +1,211 @@
+{
+  "lang": "en",
+  "site_name": "National Health Data Portal",
+  "brand": {
+    "logo": "theme/logo.svg",
+    "footer_logo": "theme/logo-dia.svg",
+    "alt": "Home Health RI National Health Data Portal"
+  },
+  "entries": {
+    "current_label": "Portal",
+    "items": [
+      {
+        "label": "Health-RI",
+        "url": "https://www.health-ri.nl/en",
+        "current": false,
+        "secondary": false,
+        "icon": "icons/2c1547ec74.svg"
+      },
+      {
+        "label": "Portal",
+        "url": "/en",
+        "current": true,
+        "secondary": false,
+        "icon": "icons/bf80aa94a9.svg"
+      },
+      {
+        "label": "Data Catalogue",
+        "url": "https://catalogus.healthdata.nl/en",
+        "current": false,
+        "secondary": false,
+        "icon": "icons/df8d5d08cc.svg"
+      },
+      {
+        "label": "Health-RI Servicedesk",
+        "url": "/health-ri-servicedesk",
+        "current": false,
+        "secondary": true,
+        "icon": "icons/dbc821eddd.svg"
+      }
+    ]
+  },
+  "service_desk": {
+    "label": "Health-RI Servicedesk",
+    "url": "/en/health-ri-servicedesk",
+    "icon": "icons/dbc821eddd.svg"
+  },
+  "languages": [
+    {
+      "code": "nl",
+      "label": "Nederlands"
+    },
+    {
+      "code": "en",
+      "label": "English"
+    }
+  ],
+  "language_current": {
+    "code": "en",
+    "label": "EN",
+    "icon": "icons/98ee495c81.svg",
+    "aria_label": "English, Select your language"
+  },
+  "login": {
+    "label": "Login",
+    "logout_label": "Log out",
+    "icon": "icons/b09593e4c4.svg"
+  },
+  "nav": [
+    {
+      "label": "Services",
+      "url": "/en/services",
+      "children": []
+    },
+    {
+      "label": "About the Portal",
+      "url": null,
+      "children": [
+        {
+          "label": "About the Portal",
+          "url": "/en/about-portal"
+        },
+        {
+          "label": "Figures",
+          "url": "/en/about-portal/figures"
+        },
+        {
+          "label": "About the Log-in",
+          "url": "/en/about-portal/about-log"
+        },
+        {
+          "label": "Health-RI Academy",
+          "url": "/en/about-portal/health-ri-academy"
+        }
+      ]
+    },
+    {
+      "label": "Data Catalogue",
+      "url": null,
+      "children": [
+        {
+          "label": "Data Catalogue",
+          "url": "https://catalogus.healthdata.nl"
+        },
+        {
+          "label": "About the Catalogue",
+          "url": "/en/data-catalogue/about-catalogue"
+        },
+        {
+          "label": "Release Information Catalogue",
+          "url": "/en/data-catalogue/release-information-catalogue"
+        },
+        {
+          "label": "Frequently Asked Questions",
+          "url": "/en/nationale-gezondheidsdata-catalogus-faqs"
+        }
+      ]
+    }
+  ],
+  "search": {
+    "action": "/en/zoeken",
+    "label": "Search",
+    "placeholder": "Search",
+    "submit": "Apply"
+  },
+  "footer": {
+    "info_html": "<p><span><strong>National Health Data Portal&nbsp;</strong></span></p><p><span>Health-RI ensures better health for citizens and patients. By reusing health data with an integrated health data infrastructure. We do this to promote data-driven research, policy and innovation. This contributes to a learning healthcare system and enabling personalised health faster.&nbsp;</span></p><p><span>The National Health Data Portal is funded by the European Union's NextGenerationEU project and the National Growth Fund.</span></p>",
+    "logos": [
+      {
+        "src": "icons/2b1ace7baa.svg",
+        "alt": ""
+      },
+      {
+        "src": "files/styles/large/public/2026-08/Vierkante versie Gesteund door het Nationaal Groeifonds (2)_0.png",
+        "alt": "Gesteund door het nationaal groeifonds"
+      },
+      {
+        "src": "files/styles/large/public/2026-09/finalDigitrust1@3x.png",
+        "alt": "logo ISO 27001"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Home",
+        "url": "/en"
+      },
+      {
+        "label": "About the portal",
+        "url": "/en/about-portal"
+      },
+      {
+        "label": "Services",
+        "url": "/en/services"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Health-RI Servicedesk",
+        "url": "/en/health-ri-servicedesk"
+      }
+    ],
+    "social": [
+      {
+        "label": "Newsletter",
+        "url": "https://www.health-ri.nl/nieuwsbrief",
+        "icon": "icons/e5c47367c0.svg"
+      },
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/company/health-ri",
+        "icon": "icons/6256e7364b.svg"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UCOnAoZWtUjuDZE8ZjnYeBtA",
+        "icon": "icons/5272d570a2.svg"
+      }
+    ],
+    "legal": [
+      {
+        "label": "Terms and Conditions",
+        "url": "https://www.health-ri.nl/en/terms-and-conditions"
+      },
+      {
+        "label": "Privacy policy",
+        "url": "https://www.health-ri.nl/en/privacy-policy"
+      },
+      {
+        "label": "Cookies Policy",
+        "url": "https://www.health-ri.nl/en/cookies-policy"
+      },
+      {
+        "label": "Data breach",
+        "url": "https://www.health-ri.nl/en/data-breach"
+      },
+      {
+        "label": "Coordinated Vulnerability Disclosure",
+        "url": "https://www.health-ri.nl/en/coordinated-vulnerability-disclosure"
+      }
+    ]
+  },
+  "labels": {
+    "skip_link": "Skip to main content",
+    "menu": "Menu",
+    "menu_close": "Close",
+    "menu_heading": "Mobile menu",
+    "main_navigation": "Main navigation",
+    "filter_toggle": "Filters",
+    "breadcrumb": "Breadcrumb",
+    "results_unit": "services"
+  }
+}

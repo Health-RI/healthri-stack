@@ -1,0 +1,21 @@
+{
+  "lang": "en",
+  "path": "/en/page-does-not-exist",
+  "kind": "page",
+  "title": "404: Page not found",
+  "description": "We are sorry. The page you were looking for no longer exists.",
+  "alternates": [],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "404: Page Not Found",
+      "url": null
+    }
+  ],
+  "introduction_html": "We are sorry. The page you were looking for no longer exists.",
+  "body": [],
+  "document_title": "404: Page not found | National Health Data Portal"
+}

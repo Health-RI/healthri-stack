@@ -1,0 +1,8 @@
+<header class="head">
+  <h1 class="head__title">{{ title() }}</h1>
+  <pt-breadcrumbs [trail]="trail()" [label]="breadcrumbLabel()" />
+  <span class="head__dots" aria-hidden="true"></span>
+  @if (introductionHtml(); as html) {
+    <div class="head__introduction"><pt-rich-text [html]="html" /></div>
+  }
+</header>

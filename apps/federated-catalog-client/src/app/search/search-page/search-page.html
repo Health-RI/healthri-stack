@@ -1,7 +1,7 @@
 <h1>Search</h1>
 
 @if (fields.error()) {
-  <fc-error-banner message="Unable to load what can be searched." />
+  <ui-banner>Unable to load what can be searched.</ui-banner>
 } @else if (fields.isLoading()) {
   <p>Loading…</p>
 } @else if (fields.value(); as available) {
@@ -18,7 +18,7 @@
 
     <div class="search-page__results">
       @if (results.error()) {
-        <fc-error-banner [message]="searchError()" />
+        <ui-banner>{{ searchError() }}</ui-banner>
         @if (isFiltered()) {
           <button type="button" class="search-page__reset" (click)="clearAll()">
             Clear all filters
@@ -35,9 +35,7 @@
         />
 
         @if (unanswered().length > 0) {
-          <p class="banner banner--danger" role="alert">
-            Some sources did not answer, so these results may be incomplete.
-          </p>
+          <ui-banner>Some sources did not answer, so these results may be incomplete.</ui-banner>
         }
 
         @if (origins().length > 1) {

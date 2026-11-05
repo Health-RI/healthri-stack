@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+.breadcrumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-body);
+  list-style: none;
+}
+
+.breadcrumbs__item {
+  color: var(--color-link-soft);
+
+  & + &::before {
+    content: '›';
+    padding: 0 0.4rem;
+    color: var(--color-text-muted);
+  }
+
+  a {
+    color: var(--color-link-soft);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

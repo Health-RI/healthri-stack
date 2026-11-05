@@ -1,0 +1,42 @@
+<section>
+  <h2>Conversation</h2>
+
+  @if (comments.error()) {
+    <ui-banner>{{ loadError() }}</ui-banner>
+  } @else if (comments.isLoading() && !comments.hasValue()) {
+    <p>Loading…</p>
+  } @else if (comments.value(); as thread) {
+    @if (thread.length === 0) {
+      <p>No messages yet.</p>
+    } @else {
+      <ol class="comments__thread">
+        @for (comment of thread; track comment.id) {
+          <li class="comments__message">
+            <p class="comments__meta">
+              <strong>{{ comment.author ?? unknownAuthor }}</strong>
+              @if (comment.created_on) {
+                <time [attr.datetime]="comment.created_on">{{
+                  comment.created_on | date: 'medium'
+                }}</time>
+              }
+            </p>
+            <p class="comments__text">{{ comment.text }}</p>
+          </li>
+        }
+      </ol>
+    }
+  }
+
+  @if (error(); as message) {
+    <ui-banner>{{ message }}</ui-banner>
+  }
+  <dr-text-question
+    label="Write a message"
+    [multiline]="true"
+    [value]="draft()"
+    (valueChange)="draft.set($event)"
+  />
+  <p>
+    <button uiButton type="button" [disabled]="!canSend()" (click)="send()">Send</button>
+  </p>
+</section>

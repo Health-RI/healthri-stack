@@ -1,0 +1,80 @@
+{
+  "lang": "nl",
+  "path": "/services/surf-filesender",
+  "kind": "service",
+  "title": "SURF filesender",
+  "description": "Veilig verzenden en ontvangen van kleine tot zeer grote gegevensbestanden.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-filesender"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surffilesender"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "SURF Filesender",
+      "url": null
+    }
+  ],
+  "introduction_html": "Veilig verzenden en ontvangen van kleine tot zeer grote gegevensbestanden.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><h2>Over</h2><p>SURFfilesender is een webapplicatie waarmee geauthenticeerde gebruikers veilig en eenvoudig grote bestanden naar andere gebruikers kunnen sturen. Gebruikers zonder account kunnen door een geverifieerde gebruiker een voucher voor een gastupload toegestuurd krijgen.</p><ul><li>Verstuur bestanden met onderzoeksgegevens tot 500 GB of kleinere bestanden, zoals rapporten.</li><li>Geüploade bestanden worden niet langer dan 21 dagen veilig opgeslagen in Nederland.</li><li>Optionele end-to-end versleuteling, voor bestanden tot 2 GB, voor extra beveiliging.</li><li>Verstuur bestanden naar iedereen, ook naar mensen en organisaties zonder SURFfilesender licentie.</li></ul><p><a class=\"btn btn-primary\" href=\"https://filesender.surf.nl/?s=about\">SURFfilesender</a></p></div></div></div></div></div>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Om SURFfilesender te kunnen gebruiken heeft uw instelling een licentie nodig. Als u inlogt op SURFfilesender krijgt u een scherm waarin u uw instelling moet selecteren. Staat uw instelling er niet bij, dan heeft uw instelling geen licentie voor SURFfilesender. Neem contact op met de helpdesk van uw instelling.</p><p>SURFfilesender is gekoppeld aan <a href=\"https://www.surf.nl/en/surfconext-global-access-with-1-set-of-credentials\">SURFconext</a>, dus u kunt eenvoudig inloggen met uw eigen instellingsaccount.</p><p>Om veilig bestanden uit te wisselen met mensen die geen licentie hebben voor SURFfilesender, gebruikt u gasttoegang.</p><h3>Voor gasten...</h3><p>Als u een gastvoucher van Filesender heeft ontvangen, bent u uitgenodigd om één of meerdere bestanden te uploaden. De eenvoudigste manier om dat te doen is met behulp van de informatie in de uitnodigingsmail. Zorg er bij het uploaden als gast voor dat u controleert of de koppelingen in de uitnodigingsmail naar een SURFfilesender gaan die draait op een onderzoeksfaciliteit die u vertrouwt. Als u geen gastlink verwacht van een instelling die u kent, dan is de e-mail mogelijk niet legitiem.</p><p>De gebruiker die je heeft uitgenodigd voor dit systeem heeft dat misschien gedaan zodat je bestanden kunt uploaden en een link kunt krijgen waarmee andere mensen die bestanden kunnen downloaden. Als je geen link kunt krijgen, moet je de e-mailadressen opgeven van de mensen die je wilt uitnodigen om de geüploade bestanden te downloaden.</p><h3>Voor geauthenticeerde gebruikers...</h3><p>Als deze installatie van FileSender op uw onderzoeksfaciliteit staat, zou de inlogknop rechtsboven op de pagina u moeten laten inloggen met uw standaard institutionele account. Als u niet zeker weet welke inloggegevens u moet gebruiken om toegang te krijgen tot deze SURFfilesender, neem dan contact op met uw lokale IT-ondersteuning.</p><p>Als een geverifieerde gebruiker moet u in staat zijn om bestanden te uploaden een of meer keren en ofwel hebben SURFfilesender e-mail de ontvangers nadat uw upload is voltooid of u te voorzien van een link naar het bestand te downloaden toe te staan. U zou ook andere onderzoekers moeten kunnen uitnodigen om als gast één of meerdere bestanden te uploaden.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>Disclaimer: deze dienst verwerkt persoonsgegevens. Uw onderwijs- of onderzoeksinstelling is wettelijk verantwoordelijk voor de verwerking van deze persoonsgegevens en SURF heeft namens de instelling de rol van verwerker.</p><p>Voor meer informatie en specifieke vragen kunt u contact opnemen met uw eigen instelling.</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "SURF filesender",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF filesender | Nationaal Gezondheidsdataportaal"
+}

@@ -1,0 +1,81 @@
+{
+  "lang": "en",
+  "path": "/en/services/libreclinica",
+  "kind": "service",
+  "title": "LibreClinica",
+  "description": "LibreClinica is an open-source electronic data capture application for clinical trial, enabling researchers to securely and systematically record, manage and monitor study data.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/libreclinica"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/libreclinica"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "LibreClinica",
+      "url": null
+    }
+  ],
+  "introduction_html": "LibreClinica is an open-source electronic data capture application for clinical trial, enabling researchers to securely and systematically record, manage and monitor study data.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>LibreClinica is open source, which gives organisations the freedom to manage and develop the system themselves, or to engage the support of an IT partner of their choice.&nbsp;</p><p>LibreClinica is developed as an <a href=\"https://github.com/reliatec-gmbh/LibreClinica\">open source project on GitHub</a>, where both the codebase and <a href=\"https://github.com/reliatec-gmbh/LibreClinica/releases\">releases and changelogs</a> are published.&nbsp;</p><p>More information about LibreClinica can be found here:</p><ul><li><a href=\"https://libreclinica.org/documentation\">Documentation</a></li><li><a href=\"https://libreclinica.org/\">Community website</a></li><li><a href=\"https://libreclinica.org/support.html\">Support for LibreClinica</a></li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2026-03/logo_LibreClinica.png",
+          "alt": "LibreClinica Logo",
+          "width": 385,
+          "height": 83
+        },
+        "url": "https://www.libreclinica.org/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "LibreClinica",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "OpenClinica",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "LibreClinica | National Health Data Portal"
+}

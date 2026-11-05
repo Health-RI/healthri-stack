@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  margin-bottom: 3rem;
+}
+
+.references__title {
+  margin: 0 0 0.75rem;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+}
+
+.references__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.references__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.references__icon {
+  color: var(--color-link-soft);
+}

@@ -1,0 +1,193 @@
+@let s = site();
+<header class="header">
+  <div class="header__top">
+    <div class="header__bar">
+      <button type="button" class="header__menu-button" (click)="menuOpen.set(true)">
+        <pt-icon src="/icons/menu.svg" />
+        <span>{{ s.labels.menu }}</span>
+      </button>
+
+      <nav class="header__entries" [attr.aria-label]="s.entries.current_label">
+        <ul class="header__entry-list">
+          @for (entry of s.entries.items; track entry.url) {
+            @if (!entry.secondary) {
+              <li>
+                <pt-link [url]="entry.url" [externalIcon]="false">
+                  <span class="header__entry" [class.header__entry--current]="entry.current">
+                    @if (entry.icon; as icon) {
+                      <pt-icon [src]="icon | assetUrl" />
+                    }
+                    {{ entry.label }}
+                  </span>
+                </pt-link>
+              </li>
+            }
+          }
+        </ul>
+        <pt-dropdown class="header__entries-dropdown">
+          <span ptDropdownFace class="header__entry header__entry--current">
+            {{ s.entries.current_label }}
+            <pt-icon src="/icons/chevron-down.svg" />
+          </span>
+          <ul class="header__menu">
+            @for (entry of s.entries.items; track entry.url) {
+              <li>
+                <pt-link [url]="entry.url" [externalIcon]="false">
+                  <span class="header__menu-item">
+                    @if (entry.icon; as icon) {
+                      <pt-icon [src]="icon | assetUrl" />
+                    }
+                    {{ entry.label }}
+                  </span>
+                </pt-link>
+              </li>
+            }
+          </ul>
+        </pt-dropdown>
+      </nav>
+
+      <div class="header__tools">
+        <span class="header__service-desk">
+          <pt-link [url]="s.service_desk.url" [externalIcon]="false">
+            <span class="header__entry header__entry--muted">
+              @if (s.service_desk.icon; as icon) {
+                <pt-icon [src]="icon | assetUrl" />
+              }
+              {{ s.service_desk.label }}
+            </span>
+          </pt-link>
+        </span>
+        <pt-dropdown align="end" [label]="s.language_current.aria_label">
+          <span ptDropdownFace class="header__entry header__entry--muted">
+            @if (s.language_current.icon; as icon) {
+              <pt-icon [src]="icon | assetUrl" />
+            }
+            {{ s.language_current.label }}
+            <pt-icon src="/icons/chevron-down.svg" />
+          </span>
+          <ul class="header__menu">
+            @for (target of languageTargets(); track target.code) {
+              <li>
+                <pt-link [url]="target.url">
+                  <span
+                    class="header__menu-item"
+                    [class.header__menu-item--current]="target.current"
+                    [attr.lang]="target.code"
+                  >
+                    {{ target.label }}
+                  </span>
+                </pt-link>
+              </li>
+            }
+          </ul>
+        </pt-dropdown>
+      </div>
+    </div>
+  </div>
+
+  <div class="header__main">
+    <a class="header__brand" routerLink="/">
+      <img
+        class="header__logo"
+        [src]="s.brand.logo | assetUrl"
+        [alt]="s.brand.alt"
+        width="158"
+        height="70"
+      />
+      <span class="header__site-name">{{ s.site_name }}</span>
+    </a>
+
+    <nav class="header__nav" [attr.aria-label]="s.labels.main_navigation">
+      <ul class="header__nav-list">
+        @for (item of s.nav; track item.label) {
+          <li>
+            @if (item.url; as url) {
+              <pt-link [url]="url"
+                ><span class="header__nav-link">{{ item.label }}</span></pt-link
+              >
+            } @else {
+              <pt-dropdown>
+                <span ptDropdownFace class="header__nav-link">
+                  {{ item.label }}
+                  <pt-icon class="header__nav-chevron" src="/icons/chevron-down.svg" />
+                </span>
+                <ul class="header__menu">
+                  @for (child of item.children; track child.url) {
+                    <li>
+                      <pt-link [url]="child.url"
+                        ><span class="header__menu-item">{{ child.label }}</span></pt-link
+                      >
+                    </li>
+                  }
+                </ul>
+              </pt-dropdown>
+            }
+          </li>
+        }
+      </ul>
+      <button type="button" class="header__login" (click)="toggleAuthentication()">
+        @if (s.login.icon; as icon) {
+          <pt-icon [src]="icon | assetUrl" />
+        }
+        {{ authenticated ? username() || s.login.logout_label : s.login.label }}
+      </button>
+    </nav>
+  </div>
+
+  @if (menuOpen()) {
+    <div
+      class="header__backdrop"
+      (click)="menuOpen.set(false)"
+      (keydown.escape)="menuOpen.set(false)"
+      role="presentation"
+    ></div>
+    <div
+      class="header__drawer"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="s.labels.menu_heading"
+      (keydown.escape)="menuOpen.set(false)"
+    >
+      <button type="button" class="header__drawer-close" (click)="menuOpen.set(false)">
+        <pt-icon src="/icons/close.svg" />
+        <span>{{ s.labels.menu_close }}</span>
+      </button>
+      <h2 class="visually-hidden">{{ s.labels.menu_heading }}</h2>
+      <nav [attr.aria-label]="s.labels.main_navigation">
+        <ul
+          class="header__drawer-list"
+          (click)="menuOpen.set(false)"
+          (keydown.enter)="menuOpen.set(false)"
+          role="presentation"
+        >
+          @for (item of s.nav; track item.label) {
+            <li>
+              @if (item.url; as url) {
+                <pt-link [url]="url"
+                  ><span class="header__drawer-link">{{ item.label }}</span></pt-link
+                >
+              } @else {
+                <span class="header__drawer-link header__drawer-link--group">{{ item.label }}</span>
+                <ul class="header__drawer-sublist">
+                  @for (child of item.children; track child.url) {
+                    <li>
+                      <pt-link [url]="child.url"
+                        ><span class="header__drawer-sublink">{{ child.label }}</span></pt-link
+                      >
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      </nav>
+      <button type="button" class="header__login" (click)="toggleAuthentication()">
+        @if (s.login.icon; as icon) {
+          <pt-icon [src]="icon | assetUrl" />
+        }
+        {{ authenticated ? username() || s.login.logout_label : s.login.label }}
+      </button>
+    </div>
+  }
+</header>

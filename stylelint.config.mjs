@@ -67,8 +67,11 @@ export default {
       },
     },
     {
-      // The one place literal values legitimately live: the token definitions themselves.
-      files: ['packages/health-ri-theme/src/_tokens.scss'],
+      // The one place literal values legitimately live: the token definitions themselves — the
+      // shared theme's, and an app's own `_app-tokens.scss` for the values only that app needs
+      // (a type scale or brand color the shared theme doesn't have). The glob is a convention any
+      // app can follow, not a list that grows per app.
+      files: ['packages/health-ri-theme/src/_tokens.scss', 'apps/*/src/_app-tokens.scss'],
       rules: {
         'color-no-hex': null,
         'color-named': null,

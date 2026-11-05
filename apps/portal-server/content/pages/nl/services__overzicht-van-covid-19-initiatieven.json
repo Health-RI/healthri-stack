@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/overzicht-van-covid-19-initiatieven",
+  "kind": "service",
+  "title": "Overzicht van COVID-19 initiatieven",
+  "description": "Werkgroepen, bronnen, gegevenshulpmiddelen en -diensten, financiering, richtlijnen en verzoeken om samenwerking.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/overzicht-van-covid-19-initiatieven"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/overview-covid-19-initiatives"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Overzicht van COVID-19 Initiatieven",
+      "url": null
+    }
+  ],
+  "introduction_html": "Werkgroepen, bronnen, gegevenshulpmiddelen en -diensten, financiering, richtlijnen en verzoeken om samenwerking.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div>In afstemming met ZonMw, RIVM, VWS, SURF, NFU (tegenwoordig UMCNL) en alle UMC's verzamelde Health-RI in de COVID-19 periode actief COVID-19 gerelateerde data-initiatieven om samenwerking te bevorderen en versnippering van onderzoeksinspanningen te voorkomen.</div><div>&nbsp;</div><div>De beschrijvingen van initiatieven zonder bijbehorende dataset passen niet meer bij het doel van de Nationale Gezondheidsdata Catalogus. Die beschrijvingen worden mogelijk in de toekomst ontsloten op een andere manier. Hier loopt in 2026 nog overleg over.&nbsp;</div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Overzicht van COVID-19 initiatieven",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Overzicht van COVID-19 initiatieven | Nationaal Gezondheidsdataportaal"
+}

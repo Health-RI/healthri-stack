@@ -1,5 +1,5 @@
 @if (resource.error()) {
-  <fdp-error-banner message="Unable to load this resource." />
+  <ui-banner>Unable to load this resource.</ui-banner>
 } @else if (resource.isLoading()) {
   <p>Loading…</p>
 } @else if (resource.value(); as data) {
@@ -67,7 +67,7 @@
       </button>
     </p>
     @if (linkError(); as message) {
-      <fdp-error-banner [message]="message" />
+      <ui-banner>{{ message }}</ui-banner>
     }
   }
 

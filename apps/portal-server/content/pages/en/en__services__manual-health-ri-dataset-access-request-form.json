@@ -1,0 +1,82 @@
+{
+  "lang": "en",
+  "path": "/en/services/manual-health-ri-dataset-access-request-form",
+  "kind": "service",
+  "title": "Manual for the Health-RI Dataset Access Request Form",
+  "description": "A guide to support data users in a correct and efficient data request.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/handleiding-voor-het-health-ri-aanvraagformulier-voor-toegang-tot-datasets"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/manual-health-ri-dataset-access-request-form"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Manual For The Health-RI Dataset Access Request Form",
+      "url": null
+    }
+  ],
+  "introduction_html": "A guide to support data users in a correct and efficient data request.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>This manual guides you step by step in completing the request form for datasets from the <a href=\"https://catalogus.healthdata.nl/datasets\">National Health Data Catalogue</a>. The aim of this guide is to support data users in making a correct and efficient request.</p>"
+    },
+    {
+      "type": "reference_list",
+      "title": "Manual Request Form",
+      "items": [
+        {
+          "label": "Manual data request form English V2.pdf",
+          "url": "asset:files/2025-10/Manual%20data%20request%20form%20English%20V2.pdf"
+        }
+      ]
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Manual for the Health-RI Dataset Access Request Form",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Manual for the Health-RI Dataset Access Request Form | National Health Data Portal"
+}

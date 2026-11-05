@@ -1,0 +1,45 @@
+@let p = page();
+<article>
+  <section class="hero">
+    <div class="hero__inner">
+      <h1 class="visually-hidden">{{ p.title }}</h1>
+      @if (p.introduction_html; as html) {
+        <div class="hero__introduction"><pt-rich-text [html]="html" /></div>
+      }
+      <div class="hero__actions">
+        @for (cta of p.calls_to_action ?? []; track cta.url) {
+          <pt-link variant="cta" [url]="cta.url">
+            <span class="hero__cta">
+              @if (cta.icon; as icon) {
+                <pt-icon class="hero__cta-icon" [src]="icon | assetUrl" />
+              }
+              <span class="hero__cta-label">{{ cta.label }}</span>
+              <pt-icon
+                class="hero__cta-arrow"
+                [src]="isExternal(cta.url) ? '/icons/external.svg' : '/icons/arrow-right.svg'"
+              />
+            </span>
+          </pt-link>
+        }
+      </div>
+    </div>
+    @if (p.hero; as hero) {
+      <img class="hero__image" [src]="hero.src | assetUrl" [alt]="hero.alt" />
+    }
+  </section>
+
+  @for (block of p.body; track $index) {
+    <div [class]="block.type === 'features' ? 'landing__full' : 'landing__block'">
+      <pt-block [block]="block" />
+    </div>
+  }
+
+  <ul class="counters">
+    @for (counter of p.counters ?? []; track counter.link.url) {
+      <li class="counter" [class.counter--highlight]="isExternal(counter.link.url)">
+        <p class="counter__value">{{ counter.value }}</p>
+        <pt-link [url]="counter.link.url">{{ counter.link.label }}</pt-link>
+      </li>
+    }
+  </ul>
+</article>

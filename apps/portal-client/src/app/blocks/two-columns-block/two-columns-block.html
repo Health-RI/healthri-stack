@@ -1,0 +1,13 @@
+@let b = block();
+<div class="columns">
+  <div class="columns__column">
+    @for (item of b.left; track $index) {
+      <pt-block [block]="item" />
+    }
+  </div>
+  <div class="columns__column">
+    @for (item of b.right; track $index) {
+      <pt-block [block]="item" />
+    }
+  </div>
+</div>

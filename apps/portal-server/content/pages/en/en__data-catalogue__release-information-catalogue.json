@@ -1,0 +1,35 @@
+{
+  "lang": "en",
+  "path": "/en/data-catalogue/release-information-catalogue",
+  "kind": "page",
+  "title": "Release Information Catalogue",
+  "description": "The latest updates regarding the release information of the National Health Data Catalogue.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datacatalogus/release-informatie-catalogus"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-catalogue/release-information-catalogue"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Release Information Catalogue",
+      "url": null
+    }
+  ],
+  "introduction_html": "The latest updates regarding the release information of the National Health Data Catalogue.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h3>Latest updates</h3><h4><span>July 2026&nbsp;</span></h4><p><span>Update: New Filters &amp; Upcoming Releases&nbsp;</span></p><p><span>The catalogue has been updated with several new filtering and search capabilities:&nbsp;</span></p><ul><li><span>Filter on </span><em><span>Number of Unique Individuals</span></em><span> has been added to the </span><em><span>More Filters</span></em><span> section.&nbsp;</span></li><li><span>Support for filtering and free-text search on the </span><em><span>Role</span></em><span> and </span><em><span>Name</span></em><span> of an </span><em><span>Other Responsible Organisation</span></em><span> has been introduced.&nbsp;</span></li></ul><p><span>Further enhancements are currently in development and will be available in upcoming releases:&nbsp;</span></p><ul type=\"disc\"><li><span>Information boxes on filters and in the detail view to provide additional guidance and context&nbsp;</span></li><li><span>A new filter for </span><em><span>Temporal Coverage</span></em><span>&nbsp;</span></li><li><span>Updated display of </span><em><span>Distribution</span></em><span> and </span><em><span>Analytics</span></em><span> information&nbsp;</span></li><li><span>Improved layout and presentation of </span><em><span>Keywords</span></em><span>&nbsp;</span></li><li><span>An expandable tab for </span><em><span>Dataset Series</span></em><span> in the detailview&nbsp;</span><br>&nbsp;</li></ul><h4><span>June 2026&nbsp;</span></h4><p><span>Update: New Features &amp; Improved Search&nbsp;</span></p><p><span>The catalogue has been updated with several new features and adjustments:&nbsp;</span></p><ul type=\"disc\"><li><em><span>Dataset Series</span></em><span> has been introduced and is now available as a (more) filter option, allowing users to filter datasets that belong to a dataset series (figure 1).&nbsp;</span></li><li><span>Support for </span><em><span>Samples</span></em><span> and </span><em><span>Analytics</span></em><span> has also been extended.&nbsp;</span></li></ul><p><span>Changes have been made to improve usability and search functionality:&nbsp;</span></p><ul type=\"disc\"><li><span>Addition of age-based filtering with a slider (figure 2).&nbsp;</span></li><li><span>Ability to search using labels from </span><em><span>Coding</span></em><span></span><em><span>systems</span></em><span> and </span><em><span>Conforms To</span></em><span>, allowing free-text searches on code value labels.&nbsp;</span></li><li><span>Removal of some filters (</span><em><span>Distribution</span></em><span>, </span><em><span>Identifier</span></em><span>, and </span><em><span>Documentation</span></em><span>) to simplify the interface.&nbsp;</span></li></ul><p><span>Further development is ongoing, including further integration with EU systems.&nbsp;</span></p><article class=\"media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"494\" height=\"712\" src=\"asset:files/styles/inline_image_500/public/2026-06/Release%20information%20Figure%201.png\" alt=\"More filters in the catalogue\"></div></div></article><article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"768\" height=\"334\" src=\"asset:files/styles/inline_image_768/public/2026-06/Release%20information%20Figure%202.png\" alt=\"Age slider for filtering results by age\"></div></div></article><h5><br>November <span>2025&nbsp;</span></h5><p><span><strong>Health-RI Metadata Model v2 fields added to catalogue&nbsp;</strong></span></p><p><span>Per 3 November 2025 the catalogue was updated with a number of extra fields and filters from the Health-RI metadata model v2, which is based on the HealthDCAT-AP standard that will be required for the EHDS. Smaller further additions can be expected throughout the coming year, as the European standard is still in development.&nbsp;</span></p>"
+    }
+  ],
+  "document_title": "Release Information Catalogue | National Health Data Portal"
+}

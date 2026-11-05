@@ -1,0 +1,35 @@
+{
+  "lang": "en",
+  "path": "/en/data-user",
+  "kind": "page",
+  "title": "Data user",
+  "description": "The importance of health data reuse A national health data portal provides users with a central source of information, services, support and training related to the use of health data for scientific research, policy-making and innovation. It also provides training and tools to increase knowledge on topics such as making data FAIR (Findable, Accessible, Interoperable, Reusable) and addressing ethical and legal issues when conducting research.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datagebruiker"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-user"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Data User",
+      "url": null
+    }
+  ],
+  "introduction_html": "<h4>The importance of health data reuse</h4><p>A national health data portal provides users with a central source of information, services, support and training related to the use of health data for scientific research, policy-making and innovation. It also provides training and tools to increase knowledge on topics such as making data FAIR (Findable, Accessible, Interoperable, Reusable) and addressing ethical and legal issues when conducting research.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h4>Support for data users</h4><ul><li><a href=\"https://catalogus.healthdata.nl/\">National Health Data Catalogue</a> for searching and finding data.</li><li><a href=\"https://elsi.health-ri.nl/\">ELSI Service Desk</a>, Service Desk for Ethical, Legal and Social Issues on use of data and body material in health research.</li><li><a href=\"/over-het-portaal/health-ri-academy\">Health-RI Academy</a> provides training and guidance for data users.</li><li><a href=\"/health-ri-servicedesk-detail\" title=\"Health-RI Servicedesk\">Health-RI Servicedesk</a> for an overview of frequently asked questions and direct contact with the Health-RI servicedesk.<br>&nbsp;</li></ul><p><a class=\"btn btn-primary\" href=\"/services?f%5B0%5D=roles%3A58\">See all available tools and training courses&nbsp;</a></p><p>&nbsp;</p><article class=\"align-center media media--type-image media--view-mode-inline-image-small content-image image-style-inline-image-small\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"311\" height=\"500\" src=\"asset:files/styles/inline_image_500/public/2024-12/HealthRI_datagebruikers_0.png\" alt=\"datagebruikers\"></div></div></article>"
+    }
+  ],
+  "document_title": "Data user | National Health Data Portal"
+}

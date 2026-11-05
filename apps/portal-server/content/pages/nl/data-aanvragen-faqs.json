@@ -1,0 +1,57 @@
+{
+  "lang": "nl",
+  "path": "/data-aanvragen-faqs",
+  "kind": "page",
+  "title": "Data Aanvragen FAQs",
+  "description": "We werken momenteel aan deze pagina. De informatie wordt binnenkort bijgewerkt.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/data-aanvragen-faqs"
+    },
+    {
+      "lang": "en",
+      "url": "/en/request-data-faqs"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Data Aanvragen FAQs",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>We werken momenteel aan deze pagina. De informatie wordt binnenkort bijgewerkt.</span>",
+  "body": [
+    {
+      "type": "expander",
+      "title": "De data-aanvraag service en de EHDS FAQs",
+      "items": [
+        {
+          "title": "Wat voor aanvragen mag een data-aanvrager doen?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Momenteel kan een data-aanvrager een toegangsaanvraag, ook wel een data access application genoemd, indienen via de data-aanvraagservice. Dit is een verzoek van de data-aanvrager om toegang te krijgen tot de dataset(s) in een beveiligde verwerkingsomgeving.&nbsp;&nbsp;</span></p><p><span>In de toekomst is het ook mogelijk om een statistische aanvraag, ook wel bekend als een data request application, in te dienen bij de HDAB. Via een statistische aanvraag kan een data-aanvrager een statistische vraag stellen over een dataset.</span></p></div>"
+        },
+        {
+          "title": "Hoe vult de data-aanvrager het aanvraagformulier in?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Een aanvraag doen bij de data-aanvraagservice van Health-RI kan via het aanvraagformulier. Hier is een handleiding voor beschikbaar: </span><a href=\"/services/handleiding-voor-het-health-ri-aanvraagformulier-voor-toegang-tot-datasets\"><span>Handleiding voor het Health-RI aanvraagformulier voor toegang tot datasets | Nationaal Gezondheidsdataportaal</span></a><span>.</span></p></div>"
+        },
+        {
+          "title": "Wie beoordeelt de aanvraag?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Data-aanvragen die bij Health-RI binnenkomen worden eerst beoordeeld op compleetheid door de Health-RI case owner. De inhoudelijk beoordeling wordt gedaan door de datahouder. Met de komst van de HDAB in 2029 zal de HDAB verantwoordelijk zijn voor het beoordelen van data-aanvragen. De HDAB kan dit ook uitbesteden aan Trusted Data Holders.</span></p></div>"
+        },
+        {
+          "title": "Hoe wordt de data-aanvrager op de hoogte gehouden van de doorlooptijd?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>De doorlooptijd van een aanvraag gebeurt nu nog in overleg tussen de verschillende partijen.&nbsp; Voor de HDAB wordt er gewerkt aan een Data User space met persoonlijke login, waar de aanvrager de voortgang van zijn aanvraag online kan inzien. Daarnaast zullen datahouders gebonden zijn aan de doorlooptijden zoals vermeld in de EHDS (doorgaans 3 maanden).</span></p></div>"
+        },
+        {
+          "title": "Voor welke doeleinden kan data worden aangevraagd onder de EHDS?",
+          "html": "<div class=\"clearfix text-formatted field field--name-field-text field--type-text-long field--label-hidden field__item\"><p><span>Data kan worden aangevraagd voor doeleinden die toegestaan zijn onder de EHDS, zoals wetenschappelijk onderzoek en onderwijs. Activiteiten van algemeen belang op het gebied van volksgezondheid en arbeidsgezondheid zijn toegestaan. Net zoals het ondersteunen van overheidsinstanties en het produceren van officiële statistieken. Meer informatie staat in artikel 53 van de EHDS.</span></p><p><span>Het is verboden om data aan te vragen voor doeleinden zoals: besluitvorming dat nadelig is voor een natuurlijk persoon, of personen of groepen uitsluit van voordelen van verzekeringsovereenkomsten en -premies. Reclame- en marketingactiviteiten zijn niet toegestaan. Net zoals het ontwikkelen van producten of diensten die schadelijk kunnen zijn voor individuen of de samenleving als geheel. Voor meer informatie over de verboden doeleinden, zie artikel 54 van de EHDS.</span></p></div>"
+        }
+      ]
+    }
+  ],
+  "document_title": "Data Aanvragen FAQs | Nationaal Gezondheidsdataportaal"
+}

@@ -54,7 +54,7 @@
   </label>
 
   @if (error(); as message) {
-    <fc-error-banner [message]="message" />
+    <ui-banner>{{ message }}</ui-banner>
   }
 
   <div class="source-form__actions">

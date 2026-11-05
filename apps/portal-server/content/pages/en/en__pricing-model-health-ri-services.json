@@ -1,0 +1,35 @@
+{
+  "lang": "en",
+  "path": "/en/pricing-model-health-ri-services",
+  "kind": "page",
+  "title": "Pricing model of Health-RI services",
+  "description": "Health-RI Services are offered within the support of the Health-RI Service Desk.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/prijsmodel-van-health-ri-diensten"
+    },
+    {
+      "lang": "en",
+      "url": "/en/pricing-model-health-ri-services"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Pricing Model of Health-RI Services",
+      "url": null
+    }
+  ],
+  "introduction_html": "<span>Health-RI Services are offered within the support of the Health-RI Service Desk.</span>",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>The pricing model is valid from September 2026, initially for all users of cBioPortal, XNAT and Healht-RI myDRE. &nbsp;We will evaluate this model regularly and therefore prices are subject to change. This model excludes VAT.</p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1100\" height=\"770\" src=\"asset:files/styles/inline_image_1500/public/2026-09/Pricingmodel%202026%20Sept26_I.png\" alt=\"Pricingmodel dl1\"></div></div></article><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"1094\" height=\"746\" src=\"asset:files/styles/inline_image_1500/public/2026-09/Pricingmodel%202026%20Sept26_II.png\" alt=\"Pricingmodel dl2\"></div></div></article><p><a href=\"asset:files/2026-09/Pricingmodel%202026%20-%20Sept26.pdf\" title=\"Health-RI Pricingmodel 2026 - Sept26\">Download het Service Pricing model 2026 in PDF</a></p><p><strong>Important notice</strong>: Health-RI will permanently end support of <strong>LibreClinica</strong> as of 31 December 2025. No new studies can be started in LibreClinica.&nbsp;<br>All studies must be migrated or archived by 1 December 2025 at the latest.</p><p><em>Health-RI evaluates solutions for long-term archiving of (completed) projects. Please contact us if you have any questions.</em></p><p>Using these tools largely implies a self-service approach, but Health-RI will support you at many stages of the process. Consult the specific tool pages for more information on Health-RI's services. Or contact us directly.</p><p>Health-RI operates on a not-for-profit pricing strategy, so services are provided at an operating cost.</p>"
+    }
+  ],
+  "document_title": "Pricing model of Health-RI services | National Health Data Portal"
+}

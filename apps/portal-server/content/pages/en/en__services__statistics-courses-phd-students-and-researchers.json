@@ -1,0 +1,76 @@
+{
+  "lang": "en",
+  "path": "/en/services/statistics-courses-phd-students-and-researchers",
+  "kind": "service",
+  "title": "Statistics courses for PhD students and researchers",
+  "description": "Een aanbod van verschillende statistiek cursussen voor PhD studenten en onderzoekers.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/statistiek-cursussen-voor-phd-studenten-en-onderzoekers"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/statistics-courses-phd-students-and-researchers"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Statistics Courses For PhD Students and Researchers",
+      "url": null
+    }
+  ],
+  "introduction_html": "Een aanbod van verschillende statistiek cursussen voor PhD studenten en onderzoekers.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>In close collaboration with the departments of &nbsp;<a href=\"https://www.lumc.nl/afdelingen/biomedical-data-sciences/\">Biomedical Data Sciences</a> and <a href=\"https://www.lumc.nl/afdelingen/klinische-epidemiologie/\">Clinical Epidemiology</a>, Boerhaave has a varied range of statistics courses for PhD students and researchers:</p><ul><li>Basic Methods and Reasoning in Biostatics (accredited)</li><li>Using R for data analysis</li><li>Regression analysis</li><li>Meta analysis</li><li>Survival analysis</li><li>Statistical aspects of clinical trials</li><li>Analysis of repeated measurements</li></ul><p>All statistics courses are taught in English. The courses use different teaching methods (online, blended, e-learning). Some courses are completed with an exam. Apart from the Basic Methods and reasoning in Biostatistics course, the statistics courses are not accredited. Participants receive a certificate of participation.<br>&nbsp;</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Getting started</h2><p>Do you want more information about the different courses?</p><p><a class=\"btn btn-primary\" href=\"https://www.boerhaavenascholing.nl/werkzaam-als/phd-onderzoeker/\">Visit Boerhaave Nascholing</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/Boerhaave_nascholing_logo.png",
+          "alt": "Logo Boerhave Nascholing LUMC",
+          "width": 270,
+          "height": 78
+        },
+        "url": "https://www.boerhaavenascholing.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Statistics courses for PhD students and researchers",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Statistics courses for PhD students and researchers | National Health Data Portal"
+}

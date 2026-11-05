@@ -1,0 +1,89 @@
+{
+  "lang": "nl",
+  "path": "/services/surf-trainingen-voor-onderzoek",
+  "kind": "service",
+  "title": "SURF Trainingen voor onderzoek",
+  "description": "Wil je aan de slag met onze systemen maar ontbreekt het je aan de nodige kennis? We organiseren regelmatig hands-on systeemtrainingen op onze kantoren in Utrecht en Amsterdam of bij jouw onderwijs- of onderzoeksinstelling. Je kunt de trainingen ook opnemen in het onderwijsprogramma van jouw instelling.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/surf-trainingen-voor-onderzoek"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/surf-training-courses-research"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "SURF Trainingen Voor Onderzoek",
+      "url": null
+    }
+  ],
+  "introduction_html": "Wil je aan de slag met onze systemen maar ontbreekt het je aan de nodige kennis? We organiseren regelmatig hands-on systeemtrainingen op onze kantoren in Utrecht en Amsterdam of bij jouw onderwijs- of onderzoeksinstelling. Je kunt de trainingen ook opnemen in het onderwijsprogramma van jouw instelling.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>Over</h2><p>Wil je aan de slag met onze systemen maar ontbreekt het je aan de nodige kennis? We organiseren regelmatig hands-on systeemtrainingen op onze kantoren in Utrecht en Amsterdam of bij jouw onderwijs- of onderzoeksinstelling. Je kunt de trainingen ook opnemen in het onderwijsprogramma van jouw instelling.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Aan de slag</h2><p>Inschrijven voor een training, zie onze <a href=\"https://www.surf.nl/diensten/surfacademy\">website voor cursussen en data</a>.</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2>Verdere informatie</h2><p>Zie <a href=\"https://www.surf.nl\">www.surf.nl</a> voor meer informatie over SURF in het algemeen.&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/surflogo.png",
+          "alt": "Surf",
+          "width": 240,
+          "height": 118
+        },
+        "url": "https://www.surf.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "SURF Trainingen voor onderzoek",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      },
+      {
+        "label": "Oorsprong",
+        "values": [
+          {
+            "label": "SURF",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "SURF Trainingen voor onderzoek | Nationaal Gezondheidsdataportaal"
+}

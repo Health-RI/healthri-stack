@@ -1,0 +1,68 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.service-card {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 1.5rem 1.5rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+
+  &:hover {
+    box-shadow: var(--shadow-popover);
+  }
+}
+
+.service-card__category {
+  margin: 0;
+  color: var(--color-link-soft);
+  font-size: var(--font-size-md);
+  line-height: 1.9;
+}
+
+.service-card__title {
+  margin: 0 0 1.5rem;
+  font-size: var(--font-size-lead);
+  line-height: 1.36;
+}
+
+// The whole card is the link target: the anchor's own box is stretched over it.
+.service-card__link {
+  color: var(--color-heading);
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.service-card__description {
+  flex: 1;
+  margin: 0 0 1.5rem;
+}
+
+.service-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.service-card__logo {
+  display: block;
+  max-height: 2.5rem;
+  width: auto;
+  max-width: 10rem;
+  object-fit: contain;
+}
+
+.service-card__arrow {
+  color: var(--color-accent);
+}

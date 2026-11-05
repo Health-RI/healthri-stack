@@ -1,13 +1,17 @@
 [workspace]
 resolver = "3"
 members = [
+    "apps/data-request-server",
     "apps/fair-data-point-server",
     "apps/federated-catalog-server",
+    "apps/portal-server",
     "crates/auth-core",
+    "crates/dataverse",
     "crates/keycloak-auth",
     "crates/rdf-negotiation",
     "crates/shacl-validation",
     "crates/triple-store",
+    "tools/dataverse-mock",
     "tools/seed-data",
 ]
 

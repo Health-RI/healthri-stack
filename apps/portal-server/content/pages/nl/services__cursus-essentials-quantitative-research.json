@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/cursus-essentials-quantitative-research",
+  "kind": "service",
+  "title": "Cursus Essentials of Quantitative Research",
+  "description": "Cursus Essentials of Quantitative Research: een stevige basis voor senior onderzoekers",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/cursus-essentials-quantitative-research"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/course-essentials-quantitative-research"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Cursus Essentials of Quantitative Research",
+      "url": null
+    }
+  ],
+  "introduction_html": "Cursus Essentials of Quantitative Research: een stevige basis voor senior onderzoekers",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h3>Over</h3><p><span>Na twee succesvolle edities keert de Essentials of Quantitative Research Course dit voorjaar terug! Van 22-26 maart 2027 krijgt een selecte groep postdocs, universitair (hoofd) docenten, en jonge specialisten de kans om een diepgaande en versnelde training in geavanceerde methodologie en epidemiologie te volgen.</span></p><p><span>Voor meer informatie: </span><a href=\"https://www.erasmusmc.nl/nl-nl/graduate-school/nieuws/essentials-course\"><span>Cursus Essentials of Quantitative Research: een stevige basis voor senior onderzoekers - Nieuws - Erasmus MC</span></a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-12/erasmus_logo.jpg",
+          "alt": "Erasmus MC logo",
+          "width": 400,
+          "height": 172
+        },
+        "url": "https://libguides.eur.nl/bose"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Cursus Essentials of Quantitative Research",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Cursus Essentials of Quantitative Research | Nationaal Gezondheidsdataportaal"
+}

@@ -1,0 +1,93 @@
+{
+  "lang": "en",
+  "path": "/en/services/erasmus-mc-imaging-office-medical-image-analysis",
+  "kind": "service",
+  "title": "Erasmus MC Imaging Office medical image analysis",
+  "description": "Application of in-house developed and open-source (automatic) image analysis methods for medical images (e.g. CT, MRI, etc.)",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/erasmus-mc-imaging-office-medical-image-analysis"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/erasmus-mc-imaging-office-medical-image-analysis"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Erasmus MC Imaging Office Medical Image Analysis",
+      "url": null
+    }
+  ],
+  "introduction_html": "Application of in-house developed and open-source (automatic) image analysis methods for medical images (e.g. CT, MRI, etc.)",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><strong>About</strong></h2><p>In the dynamic landscape of medical imaging, access to the latest imaging technologies and expertise is crucial. The Imaging Office of the Radiology &amp; Nuclear Medicine department of the Erasmus MC offers a comprehensive range of services aimed at supporting all aspects related to medical imaging. From data storage to (software for) (automatic) image analysis to implementation in the clinic, the Imaging Office acts as a gateway to the combined knowledge and skills of the department. Even in an early stage of preparing a grant proposal in which imaging plays a role or for any imaging-related project, the Imaging Office is happy to advise on how to proceed.</p><p>We have access to a wide range of fantastic (AI) tools, developed by our own researchers. With the help of our experienced research software engineers, we can reuse these and other state-of-the-art open-source tools, to perform high quality image analysis.</p><h4>Examples</h4><p>In this section we provide you with some examples of digital image processing that can be performed, organized per body part. This list is not extensive and is growing every day, so don’t hesitate to contact us if your specific tool is not listed below!</p><h5>Non-specific body part imaging</h5><ul><li><a href=\"https://pubs.rsna.org/doi/abs/10.1148/ryai.230024?journalCode=ai\">Automatic organ segmentation on CT </a>(see figure below)</li><li><a href=\"https://arxiv.org/pdf/2405.19492\">Automatic organ segmentation on MRI</a> (see figure below)</li><li>Automatic organ segmentation on a variety of modalities</li><li><a href=\"https://arxiv.org/abs/2402.07746\">Minimally interactive soft-tissue tumor segmentation on MRI or CT</a></li><li>Automatic tumor segmentation (and morphology measures, e.g. RECIST) on a variety of modalities</li><li><a href=\"https://worc.readthedocs.io/en/latest/\">Automatic radiomics analysis to develop prediction models on different modalities</a></li><li>Automatic tumor quantification (e.g. diagnosis) using previously developed radiomics model (e.g. liver, soft tissue, rectal tumors) on MRI or CT</li><li><a href=\"https://pure.eur.nl/en/publications/general-and-efficient-super-resolution-method-for-multi-slice-mri\">Super-resolution method for multi-slice MRI</a></li><li>Automatic registration for a variety of applications</li></ul><figure class=\"caption caption-drupal-media media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"633\" height=\"354\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_Organs_onACT.png\" alt=\"Organs on a CT\"></div></div></article><figcaption>Organs that can be automatically segmented on a CT scan using <a href=\"https://pubs.rsna.org/doi/abs/10.1148/ryai.230024?journalCode=ai\">TotalSegmentator</a></figcaption></figure><figure class=\"caption caption-drupal-media media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"633\" height=\"361\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_Organs_onAMRI_0.png\" alt=\"Organs on a MRI\"></div></div></article><figcaption>Organs that can be automatically segmented on an MRI scan using <a href=\"https://pubs.rsna.org/doi/abs/10.1148/ryai.230024?journalCode=ai\">TotalSegmentator</a></figcaption></figure><h5><br>Brain imaging</h5><ul><li><a href=\"https://surfer.nmr.mgh.harvard.edu/\">Automatic brain (region) segmentation/volume on MRI</a></li><li>Analysis of white matter tracts on brain diffusion MRI</li><li>Arterial spin labelling (ASL) quantification on brain MRI</li><li><a href=\"https://www.sciencedirect.com/science/article/pii/S1053811921004171\">White matter hyper intensities segmentation on brain MRI</a></li><li><a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC7782469/\">Automatic labelling of MRI scans to T1, T1C, T2, PD and derived maps</a></li><li>Automatic glioma segmentation on MRI</li><li>Multi-parametric analysis of the brain on (advanced) (PET-)MRI sequences</li><li><a href=\"https://www.frontiersin.org/articles/10.3389/fnimg.2023.1239703/full\">Collateral scoring for stroke patients on CTA</a></li><li>Brain vessel segmentation on CTA</li><li><a href=\"https://ieeexplore.ieee.org/document/9420702\">Automatic TICI scoring for stroke patients on DSA</a></li><li><a href=\"https://ieeexplore.ieee.org/document/7950718\">Brain atlas probability maps</a></li></ul><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"574\" height=\"292\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_brainImaging.png\" alt=\"Brain Imaging\"></div></div></article><h5><br>Thoracic imaging</h5><p>•&nbsp;&nbsp;&nbsp; <a href=\"https://aapm.onlinelibrary.wiley.com/doi/10.1118/1.4817577\">Quantification of epicardial fat on CT</a>&nbsp;</p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"633\" height=\"322\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_thoracicImaging.png\" alt=\"Thoracic Imaging\"></div></div></article><h5><br>Musculoskeletal imaging</h5><ul><li><a href=\"https://repository.tudelft.nl/islandora/object/uuid:9009e4af-1d2e-446c-a083-6ad07c809e06\">Automatic bone age assessment on hand DXA scans</a></li><li><a href=\"https://www.sciencedirect.com/science/article/pii/S2772654123000491?via%3Dihub\">Comprehensive knee (structures) segmentation on MRI</a></li><li><a href=\"https://www.sciencedirect.com/science/article/pii/S2772654124000217?via%3Dihub\">Comprehensive hip (structures) segmentation on MRI</a></li><li>Different biomarkers for a variety of hip disorders on MRI</li></ul><article class=\"media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"483\" height=\"421\" src=\"asset:files/styles/inline_image_768/public/2025-03/EMC_IO_musculoskeletalImaging.png\" alt=\"Musculoskeletal Imaging\"></div></div></article><h5><br>(Collaborations with) other departments</h5><p>The field of medical imaging is not restricted to the department of Radiology &amp; Nuclear Medicine alone. Think of <a href=\"https://journals.lww.com/plasreconsurg/fulltext/2023/10000/sagittal_craniosynostosis__comparing_surgical.32.aspx\">automatic 3D photocephalometric measurements of the skull</a> for <em><strong>neurosurgery </strong></em>and <a href=\"https://www.medrxiv.org/content/10.1101/2023.10.04.23296549v1\">skin cancer risk assessment</a> on regular photography for <em><strong>dermatology</strong></em>. In <em><strong>ophthalmology </strong></em>there is for example automatic segmentation of cone photoreceptors in AO-FIO images, <a href=\"https://www.oogziekenhuis.nl/celda-improved-endothelial-cell-counting-with-ai\">automatic endothelial cell counting</a>, and a variety of manual and AI-assisted grading options for retinal imaging for quantification of disease burden (e.g. AMD) and morphology (e.g. vasculature, retinal layers) provided by <a href=\"https://www.eyened.nl/\">the EyeNED Reading Center</a>. In <em><strong>pulmonology</strong></em>, a variety of (semi-)automatic airway measurements and quantification of several structural lung diseases (e.g. CF, BPD) can be performed on lung CT scans by our colleagues from <a href=\"https://lunganalysis.erasmusmc.nl/\">LungAnalysis</a>. In the field of <em><strong>gynecology</strong></em>, automatic measurements can be performed on 3D ultrasound to assess fetus growth during pregnancy. From an <em><strong>epidemiology </strong></em>perspective, it is beneficial to use software to harmonize measurements for a very large number of study subjects, for example when <a href=\"https://alz-journals.onlinelibrary.wiley.com/doi/10.1002/alz.13496\">measuring carotid and vertebrobasilar artery calcifications on CT scans</a>. Finally, you could integrate for example <em><strong>pathology </strong></em>images in automatic diagnosis pipelines originally based on radiological images only.</p><p>Does one of these examples spark your interest? Don’t hesitate to <a href=\"https://imagingoffice.erasmusmc.nl/contact/\">contact the Imaging Office</a> and we would be very happy to bring you in contact with the people involved!</p>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Getting Started</strong></h2><p><span>The Imaging Office works with a standardized service request form, on which can be indicated which services are requested with regard to imaging data, image analysis and image processing. The form can be submitted </span><a href=\"https://imagingoffice.erasmusmc.nl/contact/\"><span>here</span></a><span>. After reception of the fully completed request form, a confirmation of receipt will be sent within three working days and an intake interview will be scheduled within ten working days. On the basis of the intake interview it will be decided whether it is possible to accept the request.</span></p><article class=\"media media--type-image media--view-mode-inline-image-full content-image image-style-inline-image-full\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"576\" height=\"173\" src=\"asset:files/styles/inline_image_1500/public/2025-03/EMC_IO_AanDeSlag.png\" alt=\"Aan de slag\"></div></div></article>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Conditions of use</strong></h2><ol><li>The outcomes of any image analysis related request are very much dependent on the quality of the image data and the used algorithm. The Imaging Office cannot make any guarantees on final quality of the deliverables.</li><li>If an image analysis pipeline is requested that has a low <a href=\"https://www.rvo.nl/onderwerpen/trl\">technology readiness level</a> (TRE) the costs/timelines/outcomes are difficult to predict. The requester should be aware of this.</li><li>If the project results in written deliverables (e.g. a master thesis or a publication), the work performed by the Imaging Office should be correctly referenced. If the work meets the criteria for <a href=\"https://www.icmje.org/recommendations/browse/roles-and-responsibilities/defining-the-role-of-authors-and-contributors.html\">co-authorship</a>, the Imaging Office employee should be included as co-author. If it does not meet the criteria, the Imaging Office should be mentioned under acknowledgements. If the work consists of applying an imaging analysis pipeline, the publication on this pipeline should be referenced. If no publication exists, the pipeline developer should be mentioned under acknowledgements.</li><li>A quality check on the delivered results is the responsibility of the requester (unless agreed upon differently) within three months.&nbsp;</li></ol>"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Further information</strong>&nbsp;</h2><h3><br><strong>Fair use and pricing</strong></h3><p><span>There will be costs associated with the service provided. These costs could be included in a grant application. An indication for the price can be requested via&nbsp;</span><a href=\"mailto:imagingoffice.radiology@erasmusmc.nl?subject=Health-RI%20service%20request%20Medical%20Image%20Analysis\">email</a><span>.</span></p><h3><strong>Security controls</strong></h3><p>The following security controls are applicable:</p><ul><li>When data is being shared, a data transfer agreement (DTA) will be drafted</li><li>When data is being processed, a&nbsp;<a href=\"https://www.brancheorganisatieszorg.nl/nieuws_list/boz-modelverwerkersovereenkomst-vernieuwd/\" title=\"(opens in a new window)\">data processing agreement</a> (DPA) will be drafted</li><li>Imaging data is only shared and processed after (pseudo-)anonymization</li></ul>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/ErasmusMS logo_0.jpg",
+          "alt": "Logo Erasmus MC",
+          "width": 360,
+          "height": 142
+        },
+        "url": "https://imagingoffice.erasmusmc.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Erasmus MC Imaging Office medical image analysis",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Tools",
+            "url": "/en/services?f%5B0%5D=service_category%3A3"
+          }
+        ]
+      },
+      {
+        "label": "Origin",
+        "values": [
+          {
+            "label": "Erasmus MC",
+            "url": null
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Erasmus MC Imaging Office medical image analysis | National Health Data Portal"
+}

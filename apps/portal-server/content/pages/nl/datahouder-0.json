@@ -1,0 +1,56 @@
+{
+  "lang": "nl",
+  "path": "/datahouder-0",
+  "kind": "page",
+  "title": "Datahouder",
+  "description": "Het nationale Gezondheidsdataportaal biedt centraal toegang tot tools, trainingsmateriaal en richtlijnen voor het voorbereiden van data voor hergebruik in wetenschappelijk onderzoek, beleidsontwikkeling en innovatie. Hieronder vind je stapsgewijze ondersteuning bij het beschikbaar maken van data in de nationale Gezondheidsdatacatalogus voor hergebruik.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/datahouder-0"
+    },
+    {
+      "lang": "en",
+      "url": "/en/data-holder-0"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Datahouder",
+      "url": null
+    }
+  ],
+  "introduction_html": "Het nationale Gezondheidsdataportaal biedt centraal toegang tot tools, trainingsmateriaal en richtlijnen voor het voorbereiden van data voor hergebruik in wetenschappelijk onderzoek, beleidsontwikkeling en innovatie.</p><p>Hieronder vind je stapsgewijze ondersteuning bij het beschikbaar maken van data in de nationale Gezondheidsdatacatalogus voor hergebruik.",
+  "body": [
+    {
+      "type": "cards",
+      "cards": [
+        {
+          "title": "Onboarden van datasets in de catalogus",
+          "image": null,
+          "html": "<p><span><strong>Stappen in het onboarden van data</strong></span></p>",
+          "link": {
+            "label": "Naar de processtappen",
+            "url": "/onboarden-van-data"
+          }
+        }
+      ]
+    },
+    {
+      "type": "highlight",
+      "title": "Verken de tools voor elke stap van de datalevenscyclus",
+      "html": "<h2><a class=\"btn btn-primary\" href=\"/en/tools-each-step-data-lifecycle\">Tools</a></h2>",
+      "image": null,
+      "image_align": "left"
+    },
+    {
+      "type": "text",
+      "html": "<h2><strong>Hulp nodig? Wij staan ​​voor u klaar!</strong></h2><h2 class=\"text-align-center\">&nbsp;</h2><h2><a class=\"btn btn-primary\" href=\"/health-ri-servicedesk\">Stel jouw vragen via de servicedesk</a> &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;<br>&nbsp;</h2>"
+    }
+  ],
+  "document_title": "Datahouder | Nationaal Gezondheidsdataportaal"
+}

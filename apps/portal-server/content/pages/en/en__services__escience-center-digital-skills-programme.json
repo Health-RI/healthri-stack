@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/escience-center-digital-skills-programme",
+  "kind": "service",
+  "title": "eScience Center Digital Skills Programme",
+  "description": "The eScience Center offers a range of courses for researchers and support staff at all career levels.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/escience-center-digital-skills-programme"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/escience-center-digital-skills-programme"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "EScience Center Digital Skills Programme",
+      "url": null
+    }
+  ],
+  "introduction_html": "The eScience Center offers a range of courses for researchers and support staff at all career levels.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<div><div><div><div><div><p>The eScience Center offers a range of trainings, accessible to all researchers affiliated with Dutch research organizations and from industry. We organize workshops on digital skills needed to put reproducible research into practice. These include online collaboration, reproducible code and good programming practices. We also offer more advanced workshops such as GPU Programming, Parallel Programming and Deep Learning.</p><p><a class=\"btn btn-primary\" href=\"https://About  The eScience Center offers a range of trainings, accessible to all researchers affiliated with Dutch research organizations and from industry. We organize workshops on digital skills needed to put reproducible research into practice. These include online collaboration, reproducible code and good programming practices. We also offer more advanced workshops such as GPU Programming, Parallel Programming and Deep Learning.\">Visit the eScience Center website</a></p></div></div></div></div></div>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-09/netherlands-escience-center-logo-RGB.jpg",
+          "alt": "eScience center",
+          "width": 240,
+          "height": 66
+        },
+        "url": "https://www.esciencecenter.nl"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "eScience Center Digital Skills Programme",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "eScience Center Digital Skills Programme | National Health Data Portal"
+}

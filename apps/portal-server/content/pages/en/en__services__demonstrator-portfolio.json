@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "path": "/en/services/demonstrator-portfolio",
+  "kind": "service",
+  "title": "Demonstrator portfolio",
+  "description": "Demonstrators are projects that show how the FAIR principles are put into practice.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/demonstrator-portfolio"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/demonstrator-portfolio"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/en"
+    },
+    {
+      "label": "Services",
+      "url": "/en/services"
+    },
+    {
+      "label": "Demonstrator Portfolio",
+      "url": null
+    }
+  ],
+  "introduction_html": "Demonstrators are projects that show how the FAIR principles are put into practice.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2>About</h2><p>A Demonstrator is a project in which the FAIR principles have been successfully put into practice.&nbsp;<br>FAIR stands for Findable, Accessible, Interoperable and Reusable. These projects demonstrate the added value of FAIR data and serve as an inspiration and example for putting FAIR into practice.</p><p><a class=\"btn btn-primary\" href=\"https://www.health-ri.nl/demonstrator-portfolio\">&nbsp;View here</a></p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Name",
+        "values": [
+          {
+            "label": "Demonstrator portfolio",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "values": [
+          {
+            "label": "Training & guidance",
+            "url": "/en/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Demonstrator portfolio | National Health Data Portal"
+}

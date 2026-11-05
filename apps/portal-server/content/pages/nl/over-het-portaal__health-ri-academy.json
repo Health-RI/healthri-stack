@@ -1,0 +1,43 @@
+{
+  "lang": "nl",
+  "path": "/over-het-portaal/health-ri-academy",
+  "kind": "page",
+  "title": "Health-RI Academy",
+  "description": "De Health-RI Academy geeft een overzicht van beschikbare trainingen en begeleiding samen om deze kennis en expertise te verkrijgen voor datagebruikers, datahouders en burgers.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/over-het-portaal/health-ri-academy"
+    },
+    {
+      "lang": "en",
+      "url": "/en/about-portal/health-ri-academy"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Over het portaal",
+      "url": "/over-het-portaal"
+    },
+    {
+      "label": "Health-RI Academy",
+      "url": null
+    }
+  ],
+  "introduction_html": "De Health-RI Academy geeft een overzicht van beschikbare trainingen en begeleiding samen om deze kennis en expertise te verkrijgen voor datagebruikers, datahouders en burgers.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<h2><strong>Health-RI Academy: een overzicht van het huidige aanbod</strong></h2><ul><li><a href=\"/services/metadata-onboarding-voor-de-nationale-gezondsheidsdata-catalogus\" title=\"Metadata onboarding voor de Nationale Gezondsheidsdata Catalogus\">Onboarding</a> van data op de Nationale Gezondheidsdata Catalogus.</li><li><a href=\"/services/fair-training-en-begeleiding\" title=\"FAIR training en begeleiding\">De FAIR Metrolijn</a> biedt praktische richtlijnen om je te helpen je FAIR doelen te bereiken en je gegevens meer FAIR te maken.</li><li><a href=\"/services/fair-data-stewards-basics-course\" title=\"FAIR Data Stewards Basics Course\">Health-RI FAIR Data &nbsp;stewards basis cursus</a> voor het verkrijgen van &nbsp;de meest recente inzichten in het FAIR maken van data in het gezondheidsdomein. &nbsp;</li><li><a href=\"/services/demonstrator-portfolio\" title=\"Demonstrator portfolio\">FAIR Demonstrator portfolio</a> laat &nbsp;projecten zien &nbsp;waarin de FAIR principes succesvol in de praktijk zijn gebracht. &nbsp;</li><li>Kennis over de <a href=\"https://www.health-ri.nl/ehds\">European Health Data Space</a> .</li></ul><p><a class=\"btn btn-primary\" href=\"/services?f%5B0%5D=providers%3A47\">Bezoek Health-RI Academy voor alle trainingen en begeleiding</a></p>"
+    },
+    {
+      "type": "text",
+      "html": "<p>De Health-RI Academy is in ontwikkelingen en wij werken hard aan een uitbreiding in de aangeboden trainingen en begeleiding.&nbsp;Denk met ons mee om ons aanbod uit te breiden.</p><h3>Contact</h3><p>Wil je meer informatie over de Health-RI Academy? Neem dan contact op via de <a href=\"mailto:servicedesk@health-ri.nl\">Health-RI Servicedesk</a>.&nbsp;</p>"
+    }
+  ],
+  "document_title": "Health-RI Academy | Nationaal Gezondheidsdataportaal"
+}

@@ -1,0 +1,15 @@
+@let s = site();
+@if (s) {
+  <a class="skip-link" href="#main-content" (click)="skipToContent($event)">{{
+    s.labels.skip_link
+  }}</a>
+  <pt-header [site]="s" [alternates]="alternates()" />
+}
+
+<main #main id="main-content" class="app-content" tabindex="-1">
+  <router-outlet />
+</main>
+
+@if (s) {
+  <pt-footer [site]="s" />
+}

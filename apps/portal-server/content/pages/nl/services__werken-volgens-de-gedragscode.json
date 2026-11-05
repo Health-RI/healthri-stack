@@ -1,0 +1,72 @@
+{
+  "lang": "nl",
+  "path": "/services/werken-volgens-de-gedragscode",
+  "kind": "service",
+  "title": "Werken volgens de Gedragscode",
+  "description": "De website ‘Werken volgens de Gedragscode Gezondheidsonderzoek’ biedt onderzoekers duidelijke handvatten hoe wet- en regelgeving in de praktijk toe te passen.",
+  "alternates": [
+    {
+      "lang": "nl",
+      "url": "/services/werken-volgens-de-gedragscode"
+    },
+    {
+      "lang": "en",
+      "url": "/en/services/working-according-code-conduct"
+    }
+  ],
+  "breadcrumbs": [
+    {
+      "label": "Home",
+      "url": "/"
+    },
+    {
+      "label": "Services",
+      "url": "/services"
+    },
+    {
+      "label": "Werken Volgens de Gedragscode",
+      "url": null
+    }
+  ],
+  "introduction_html": "De website ‘Werken volgens de Gedragscode Gezondheidsonderzoek’ biedt onderzoekers duidelijke handvatten hoe wet- en regelgeving in de praktijk toe te passen.",
+  "body": [
+    {
+      "type": "text",
+      "html": "<p>Op de website <a href=\"https://elsi.health-ri.nl/gedragscode\"><span>Werken volgens de Gedragscode</span></a><span></span>staat een praktische uitwerking van de Gedragscode Gezondheidsonderzoek. Deze Gedragscode, gemaakt door COREON en gepubliceerd in 2022, biedt onderzoekers handvatten hoe het huidige juridisch kader van wet- en regelgeving voor gegevensbescherming bij gezondheidsonderzoek in de praktijk toe te passen. &nbsp;<br>Deze gedragscode heeft nu een verdere praktische uitwerking gekregen zodat de inhoud nog gemakkelijker toepasbaar is voor onderzoekers.&nbsp;</p><a href=\"https://elsi.health-ri.nl/\"><article class=\"align-right media media--type-image media--view-mode-inline-image-medium content-image image-style-inline-image-medium\"><div class=\"field field--name-field-media-image field--type-image field--label-hidden field__item\"><div class=\"object-position-wrapper has-object-position image-container\"><img width=\"438\" height=\"199\" src=\"asset:files/styles/inline_image_768/public/2024-09/logoELSI2.jpg\" alt=\"ELSI servicedesk\"></div></div></article></a><p>&nbsp;</p>"
+    }
+  ],
+  "service": {
+    "providers": [
+      {
+        "logo": {
+          "src": "files/styles/service_logo/public/2024-11/LOGO_RGB-300.png",
+          "alt": "Health-RI logo",
+          "width": 300,
+          "height": 78
+        },
+        "url": "https://www.health-ri.nl/"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Naam",
+        "values": [
+          {
+            "label": "Werken volgens de Gedragscode",
+            "url": null
+          }
+        ]
+      },
+      {
+        "label": "Categorie",
+        "values": [
+          {
+            "label": "Training & begeleiding",
+            "url": "/services?f%5B0%5D=service_category%3A14"
+          }
+        ]
+      }
+    ]
+  },
+  "document_title": "Werken volgens de Gedragscode | Nationaal Gezondheidsdataportaal"
+}
