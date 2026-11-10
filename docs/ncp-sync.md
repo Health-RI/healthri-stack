@@ -293,24 +293,53 @@ the runbook), which also gives `SYNC_PENDING_TIMEOUT_SECS` and `SYNC_INTERVAL_SE
 
 The service needs its own Postgres database (`ncp_sync`, created by
 `tools/docker/postgres-init`; an existing local volume needs `docker compose down -v` once to
-pick it up) and outbound HTTPS to CKAN and the Dispatcher. It needs no inbound traffic but
-`/health`.
+pick it up), a CKAN and a National Dispatcher. It needs no inbound traffic but `/health`.
+
+**Locally, against the mocks** (the default `.env.example`): `tools/ckan-mock` (port 8087) serves
+the synthetic datasets in `tools/ckan-mock/fixtures/`, one of them deliberately invalid;
+`tools/ncp-dispatcher-mock` (port 8088) follows the Dispatcher's asynchronous flow and keeps
+what "the NCP" holds in memory. The service's tests run against the same two mocks.
 
 ```bash
 docker compose up -d postgres
-cp apps/ncp-sync-server/.env.example apps/ncp-sync-server/.env   # then add DISPATCHER_API_KEY
-cargo run -p ncp-sync-server -- --once    # one run, then exit
-pnpm nx serve ncp-sync-server             # /health on :8086, a run every SYNC_INTERVAL_SECS
+for p in apps/ncp-sync-server tools/ckan-mock tools/ncp-dispatcher-mock; do cp $p/.env.example $p/.env; done
+pnpm nx run-many -t serve -p ckan-mock ncp-dispatcher-mock ncp-sync-server
 ```
+
+Within a minute the two valid fixtures are created at the mock NCP. Then try the lifecycle:
+
+```bash
+# What the mock NCP holds, by objectId.
+curl -s localhost:8088/__mock/datasets
+# Edit a dataset in "CKAN" (any Turtle body), or delete it; the next runs update or delete it.
+curl -X PUT --data-binary @my-dataset.ttl localhost:8087/__mock/datasets/11111111-1111-4111-8111-111111111111
+curl -X DELETE localhost:8087/__mock/datasets/22222222-2222-4222-8222-222222222222
+# Make the NCP refuse later submissions with an error code, never finish them, or succeed again.
+curl -X PUT -H 'content-type: application/json' -d '{"fail":"ERR_HD_0101"}' localhost:8088/__mock/outcome
+curl -X PUT -H 'content-type: application/json' -d '"never"' localhost:8088/__mock/outcome
+curl -X PUT -H 'content-type: application/json' -d '"succeed"' localhost:8088/__mock/outcome
+```
+
+`cargo run -p ncp-sync-server -- --once` does a single run and exits instead.
+
+**Against real services**, change the variables in `apps/ncp-sync-server/.env` (or the
+environment); either side can be real while the other is a mock:
+
+- CKAN: `CKAN_BASE_URL=https://ckan-test.healthdata.nl` (readable without credentials; mind the
+  known content problem above).
+- The real National Dispatcher, locally: Health-RI's `healthdata-eu-catalogue-poc` runs it, with
+  eDelivery and the EU catalogue behind it, in its `exchange` profile (Docker with 12 to 16 GB of
+  memory, a first build of 15 to 30 minutes; see that repository's README). Then
+  `DISPATCHER_BASE_URL=http://localhost:6100` and `DISPATCHER_API_KEY` set to the PoC's national
+  dispatcher key from its README.
+- The HDAB-NL acceptance Dispatcher, `https://ap.hdab-nl.eu`, only answers from Health-RI's
+  whitelisted network, with the key ICTU issued. Put that key in your own `.env` or the
+  environment, never in a committed file.
 
 Each run ends with one log line, `sync run finished`, counting what it listed, sent, settled,
 skipped and held back. A failed run (store or CKAN listing down) logs `sync run failed` and is
 tried again on the next tick. Only one instance runs at a time; a second one logs `another
 instance is syncing` and waits for its next tick.
-
-The acceptance Dispatcher (`https://ap.hdab-nl.eu`) only answers from Health-RI's whitelisted
-network, so a run against it has to happen from there. The tests never need it: they run
-against in-process fakes of both services.
 
 ### The first run against an NCP
 

@@ -1,0 +1,21 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcatap: <http://data.europa.eu/r5r/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix healthdcatap: <http://healthdataportal.eu/ns/health#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Synthetic example data for the CKAN mock; no real dataset, person or organisation.
+<https://example.org/dataset/cohort-a> a dcat:Dataset ;
+    dct:identifier "https://example.org/dataset/cohort-a" ;
+    dct:title "Example cohort A"@en ;
+    dct:description "A synthetic cohort description used to try out the NCP sync."@en ;
+    dcatap:applicableLegislation <http://data.europa.eu/eli/reg/2025/327/oj> ;
+    dct:accessRights <http://publications.europa.eu/resource/authority/access-right/RESTRICTED> ;
+    dct:issued "2026-01-15T09:00:00"^^xsd:dateTime ;
+    dct:publisher [ a foaf:Agent ; foaf:name "Example Research Institute" ] ;
+    dcat:contactPoint [ a vcard:Kind ; vcard:fn "Data desk" ;
+        vcard:hasEmail <mailto:data-desk@example.org> ] ;
+    dcat:theme <http://publications.europa.eu/resource/authority/data-theme/HEAL> ;
+    healthdcatap:numberOfRecords 1200 .

@@ -12,7 +12,9 @@ members = [
     "crates/rdf-negotiation",
     "crates/shacl-validation",
     "crates/triple-store",
+    "tools/ckan-mock",
     "tools/dataverse-mock",
+    "tools/ncp-dispatcher-mock",
     "tools/seed-data",
 ]
 
