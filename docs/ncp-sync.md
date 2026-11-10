@@ -193,15 +193,15 @@ The earlier proposal's analysis of the problem was right and is used here: the a
 important as create, and payload-free telemetry. What it built on top of that is not needed for
 an MVP:
 
-| Proposal                                        | Here                                     | Why                                                                                                       |
-| ----------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Kafka/Redpanda, 9 topics                        | A status column                          | The only state that has to survive a restart is a dataset's pending operation, and one row holds it.      |
-| Camel stage per step                            | One loop in one binary                   | At this volume nothing runs at different rates.                                                            |
-| Separate transform stage + replay               | ckanext-dcat renders; hashes detect change | No mapping code of our own means nothing to replay.                                                       |
-| Self-hosted ITB SHACL validator                 | Dispatcher validates                     | Its result is authoritative. Local validation only gives faster feedback, not needed at first.             |
-| Novu + notification service                     | Status rows + logs                       | Who to notify (the proposal's §5.4) is still undecided, so nothing to build yet.                           |
-| Kafka Connect audit sinks                       | `sync_event` table                       | One table, written in the same transaction as the state change, so it can't drift out of sync.            |
-| Reusable blueprint for every source             | One CKAN source module                   | Built for the source we actually have. Extract the general version when a second source exists.           |
+| Proposal                            | Here                                       | Why                                                                                                  |
+| ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Kafka/Redpanda, 9 topics            | A status column                            | The only state that has to survive a restart is a dataset's pending operation, and one row holds it. |
+| Camel stage per step                | One loop in one binary                     | At this volume nothing runs at different rates.                                                      |
+| Separate transform stage + replay   | ckanext-dcat renders; hashes detect change | No mapping code of our own means nothing to replay.                                                  |
+| Self-hosted ITB SHACL validator     | Dispatcher validates                       | Its result is authoritative. Local validation only gives faster feedback, not needed at first.       |
+| Novu + notification service         | Status rows + logs                         | Who to notify (the proposal's §5.4) is still undecided, so nothing to build yet.                     |
+| Kafka Connect audit sinks           | `sync_event` table                         | One table, written in the same transaction as the state change, so it can't drift out of sync.       |
+| Reusable blueprint for every source | One CKAN source module                     | Built for the source we actually have. Extract the general version when a second source exists.      |
 
 Two claims in that proposal's §3.8 don't match CAT-412 and shouldn't be relied on. PUT does not
 return the `objectId` synchronously. And `ERR_HD_0105` ("contents are identical") never triggered
