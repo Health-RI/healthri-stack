@@ -96,6 +96,8 @@ re-deciding them. `portal-client`/`portal-server` is the national health data po
 rewrite of healthdata.nl: its server has no database and serves static content files (a committed
 crawl of the old site, regenerated with `node scripts/crawl-healthdata.mjs`) as a typed API; what it
 is, how the content is modelled and what is still missing is in `docs/portal.md`.
+`ncp-sync-server` (planned, no client) pushes an organisation's CKAN datasets to the National
+Contact Point and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/ncp-sync.md`.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
