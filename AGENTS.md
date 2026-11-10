@@ -96,7 +96,7 @@ re-deciding them. `portal-client`/`portal-server` is the national health data po
 rewrite of healthdata.nl: its server has no database and serves static content files (a committed
 crawl of the old site, regenerated with `node scripts/crawl-healthdata.mjs`) as a typed API; what it
 is, how the content is modelled and what is still missing is in `docs/portal.md`.
-`ncp-sync-server` (planned, no client) pushes an organisation's CKAN datasets to the National
+`ncp-sync-server` (no client) pushes an organisation's CKAN datasets to the National
 Contact Point and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/ncp-sync.md`.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
@@ -382,5 +382,5 @@ checks — not a bigger `Principal`.
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
 `fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
 `data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`, `portal-client` `4203`,
-`portal-server` `8085`. The federated catalog's e2e
+`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`). The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).
