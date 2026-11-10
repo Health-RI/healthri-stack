@@ -54,6 +54,13 @@ impl Error {
     pub fn is_rejection(&self) -> bool {
         matches!(self, Self::Status(status) if status.is_client_error())
     }
+
+    /// Whether the request certainly never reached the Dispatcher (no connection could be
+    /// made), so sending it again can't duplicate anything.
+    #[must_use]
+    pub fn was_not_sent(&self) -> bool {
+        matches!(self, Self::Transport(error) if error.is_connect())
+    }
 }
 
 /// A submission the Dispatcher accepted, to be followed up with [`Dispatcher::poll`].
@@ -389,5 +396,6 @@ mod tests {
         assert!(Error::Status(StatusCode::BAD_REQUEST).is_rejection());
         assert!(!Error::Status(StatusCode::BAD_GATEWAY).is_rejection());
         assert!(!Error::MissingDatabaseId.is_rejection());
+        assert!(!Error::MissingDatabaseId.was_not_sent());
     }
 }
