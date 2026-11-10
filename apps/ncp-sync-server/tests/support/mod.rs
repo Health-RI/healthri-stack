@@ -7,4 +7,5 @@
 // step of the faked service, and the handlers are tiny.
 #![allow(clippy::significant_drop_tightening)]
 
+pub mod fake_ckan;
 pub mod fake_dispatcher;

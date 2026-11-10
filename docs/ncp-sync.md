@@ -61,6 +61,14 @@ instance:
 - `GET /dataset/{id}.ttl?profiles=euro_health_dcat_ap` returns `text/turtle`, and `404` for an
   unknown id.
 
+**Known content problem (2026-11-10).** On the test instance, 195 of 269 datasets render as Turtle
+that doesn't parse: a list value ends up stringified inside an IRI, as in
+`vcard:hasURL <['https://…']>`. One more dataset answers `500`. Both are CKAN-side (its schema
+or the DCAT profile), not this service's to work around: the service records such a dataset as
+`failed` with the reason and sends nothing until its output is fixed. The contract test
+(`CKAN_CONTRACT_BASE_URL=https://ckan-test.healthdata.nl cargo test -p ncp-sync-server --test
+ckan_contract -- --nocapture`) lists the affected ids.
+
 ### National Dispatcher
 
 From the Dispatcher's own OpenAPI document (`openapi-national-dispatcher.yaml` in
