@@ -408,9 +408,9 @@ From inside a container, `localhost` is the container itself: point `DATABASE_UR
 runs, so more replicas add nothing.
 
 **Publishing.** Every push to `develop` runs `.github/workflows/images.yml`. It runs
-`nx affected -t docker-push`. `docker-push` depends on `docker-build`, so Nx builds the image first;
-`docker-push` then only tags it as `ghcr.io/health-ri/ncp-sync-server:<commit sha>` and pushes
-it. This happens only when the push affects this project. That covers its own files, `Cargo.lock` or
+`nx affected -t docker-push`. Nx runs three targets in a chain: `docker-build` builds the image,
+`docker-tag` tags it as `ghcr.io/health-ri/ncp-sync-server:<commit sha>`, and `docker-push`
+pushes that tag. This happens only when the push affects this project. That covers its own files, `Cargo.lock` or
 `Cargo.toml`; a docs-only push publishes nothing. The comparison base is the last successful
 run on `develop`, so changes from a failed run are published by the next one. Environments pin
 an image by that commit SHA, like the other Health-RI images. The target needs `IMAGE_REGISTRY`

@@ -192,10 +192,14 @@ next one rather than starting over:
   - It runs as uid 65532. `ENTRYPOINT` is the binary.
   - No configuration goes into the image: no `ENV` for settings, and no `EXPOSE` tied to a
     port that comes from `PORT`.
-- **Nx targets:** `docker-build` builds the image as `<name>-server`. `docker-push` has
-  `"dependsOn": ["docker-build"]` and only tags that image as
-  `${IMAGE_REGISTRY}/<name>-server:${IMAGE_TAG}` and pushes it, failing if either variable is
-  unset. Keep the build out of `docker-push`'s own command: Nx runs it as the dependency.
+- **Nx targets:** three, each one Docker command, chained with `dependsOn`:
+  - `docker-build` builds the image as `<name>-server`;
+  - `docker-tag` (`"dependsOn": ["docker-build"]`) tags it as
+    `${IMAGE_REGISTRY}/<name>-server:${IMAGE_TAG}`;
+  - `docker-push` (`"dependsOn": ["docker-tag"]`) pushes that tag.
+
+  `docker-tag` and `docker-push` fail if either variable is unset.
+
 - **Publishing:** `.github/workflows/images.yml` runs `nx affected -t docker-push` on every push
   to `develop`, with the registry `ghcr.io/health-ri` and the commit SHA as tag. A new service
   image only needs a `docker-push` target to be picked up. The image isn't run in CI. Add

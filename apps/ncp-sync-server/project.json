@@ -60,11 +60,19 @@
         "cwd": "{workspaceRoot}"
       }
     },
-    "docker-push": {
+    "docker-tag": {
       "executor": "nx:run-commands",
       "dependsOn": ["docker-build"],
       "options": {
-        "command": "docker tag ncp-sync-server \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/ncp-sync-server:${IMAGE_TAG:?IMAGE_TAG must be set}\" && docker push \"$IMAGE_REGISTRY/ncp-sync-server:$IMAGE_TAG\"",
+        "command": "docker tag ncp-sync-server \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/ncp-sync-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-tag"],
+      "options": {
+        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/ncp-sync-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
     }
