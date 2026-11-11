@@ -73,6 +73,37 @@ jobs:
       - uses: taiki-e/install-action@cargo-deny
       - run: cargo deny check
 
+  # Builds ncp-sync-server's container image and starts it against docker-compose's Postgres, so a
+  # broken Dockerfile, a missing runtime library or a migration that fails in the image shows up
+  # here rather than at deployment. Piveau and the Dispatcher point at a closed port: the first run
+  # fails and is logged, the service keeps serving /health. Nothing is pushed.
+  ncp-sync-image:
+    name: ncp-sync-server image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f apps/ncp-sync-server/Dockerfile -t ncp-sync-server:ci .
+      - run: docker compose up -d --wait postgres
+      - name: Start the image and wait for /health
+        run: |
+          docker run -d --name ncp-sync --network host \
+            -e DATABASE_URL=postgres://ncp_sync:ncp_sync@localhost:5432/ncp_sync \
+            -e PORT=8086 -e RUST_LOG=info \
+            -e PIVEAU_BASE_URL=http://localhost:9 -e PIVEAU_CATALOGUE_IDS=ci \
+            -e DISPATCHER_BASE_URL=http://localhost:9 -e DISPATCHER_API_KEY=ci \
+            -e HTTP_TIMEOUT_SECS=5 -e SYNC_INTERVAL_SECS=3600 \
+            -e SYNC_PENDING_TIMEOUT_SECS=3600 -e SYNC_MAX_DELETES_PER_RUN=1 \
+            ncp-sync-server:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://localhost:8086/health; then
+              docker logs ncp-sync
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ncp-sync
+          exit 1
+
   # Playwright e2e for every client app against the real stack: docker-compose.yml's Postgres and
   # Keycloak (realm auto-imported), with each app's playwright.config.mts starting its own Rust API
   # and Angular dev server itself.

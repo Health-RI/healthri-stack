@@ -167,6 +167,37 @@ validates everything at startup (`store.rs`) and fails to start on any mismatch.
   the stack when the document is built, in the real server as well as the export binary. Name the type
   (not `Self`) and mark the field `#[schema(no_recursion)]` so utoipa emits a `$ref`.
 
+## Container images
+
+`apps/ncp-sync-server/Dockerfile` is the first service image in this repo. Copy its shape for the
+next one rather than starting over:
+
+- **Build from the repository root.** Build with `docker build -f apps/<name>-server/Dockerfile .`,
+  because Cargo needs every workspace member's manifest. The build context is filtered by a
+  `Dockerfile.dockerignore` next to that Dockerfile, not by a root `.dockerignore`, so each image
+  scopes its own context (see AGENTS.md on configuration scoping). It's an allow-list (`*`, then
+  `!Cargo.toml`, `!Cargo.lock`, `!rust-toolchain.toml`, `!apps/*-server/`, `!crates/`, `!tools/`)
+  that always excludes `**/.env*` and `**/target/`.
+- **Build stage:** `rust:<toolchain>-slim-<debian>`, pinned by tag and digest.
+  - Set `ENV RUSTUP_TOOLCHAIN=<toolchain>`. Without it, `rust-toolchain.toml` makes rustup
+    download clippy and rustfmt.
+  - Build with `cargo build --release --locked -p <crate>`.
+  - Use BuildKit cache mounts for `/usr/local/cargo/registry` and the target directory, and copy
+    the binary out of the cached target directory.
+- **Runtime stage:** `gcr.io/distroless/cc-<same debian>:nonroot`, pinned by digest. The matching
+  Debian release keeps glibc in step.
+  - It has glibc, libgcc and CA certificates and nothing else. Check `ldd` on the release binary
+    before assuming it's enough; a crate that links OpenSSL or another system library needs a
+    different base.
+  - It runs as uid 65532. `ENTRYPOINT` is the binary.
+  - No configuration goes into the image: no `ENV` for settings, and no `EXPOSE` tied to a
+    port that comes from `PORT`.
+- **Verification:** a Nx `docker-build` target, and a CI job that builds the image and starts it
+  against docker-compose's Postgres (see `ncp-sync-image` in `.github/workflows/ci.yml`).
+  - Pinning digests needs no Docker: ask the registry for the multi-arch index digest, e.g.
+    `curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json' https://gcr.io/v2/distroless/cc-debian13/manifests/nonroot`
+    (Docker Hub needs a token from `auth.docker.io` first).
+
 ## Local dev loop
 
 ```

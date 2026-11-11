@@ -378,6 +378,36 @@ skipped and held back. A failed run (store or source listing down) logs `sync ru
 tried again on the next tick. Only one instance runs at a time; a second one logs `another
 instance is syncing` and waits for its next tick.
 
+### The container image
+
+`apps/ncp-sync-server/Dockerfile` builds the service from the repository root (the Cargo
+workspace):
+
+```bash
+docker build -f apps/ncp-sync-server/Dockerfile -t ncp-sync-server .   # or: pnpm nx docker-build ncp-sync-server
+```
+
+- **Build stage:** `rust:1.98.0-slim-trixie`, the same compiler as `rust-toolchain.toml`.
+- **Runtime image:** `gcr.io/distroless/cc-debian13:nonroot`, which has glibc, libgcc and CA
+  certificates but no shell. It runs as user 65532.
+- **Pinning:** both images are pinned by tag and digest. Bump the build image together with
+  `rust-toolchain.toml`.
+- **Build context:** `Dockerfile.dockerignore` allow-lists the Rust packages, and keeps out
+  `.env` files and build output.
+
+Nothing environment-specific is baked in; configuration is the same variables as `.env.example`:
+
+```bash
+docker run --rm -p 8086:8086 --env-file apps/ncp-sync-server/.env ncp-sync-server            # service
+docker run --rm --env-file apps/ncp-sync-server/.env ncp-sync-server --once                  # one run, e.g. a scheduled job
+```
+
+From inside a container, `localhost` is the container itself: point `DATABASE_URL`,
+`PIVEAU_BASE_URL` and `DISPATCHER_BASE_URL` at addresses the container can reach (or use
+`--network host` on Linux). Run one replica: the advisory lock makes a second one skip its
+runs, so more replicas add nothing. CI builds the image and starts it against docker-compose's
+Postgres on every push (`ncp-sync-image` job). Nothing is pushed to a registry yet.
+
 ### The first run against an NCP
 
 1. **Datasets the NCP already has** (published some other way) would be created a second time.
