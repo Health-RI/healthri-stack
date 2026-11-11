@@ -1,17 +1,16 @@
-//! One sync run: settle what is in flight, list CKAN, and send the NCP whatever changed.
+//! One sync run: settle what is in flight, list the source, and send the NCP whatever changed.
 //!
 //! The decisions and state transitions are described in `docs/ncp-sync.md`; this is them in
-//! code. HTTP is [`Ckan`] and [`Dispatcher`]'s business, persistence the [`Store`]'s.
+//! code. HTTP is the [`Source`]'s and [`Dispatcher`]'s business, persistence the [`Store`]'s.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use chrono::Utc;
-use uuid::Uuid;
 
-use crate::ckan::{self, Ckan};
 use crate::dispatcher::{Dispatcher, Verification};
 use crate::hash::canonical_hash;
+use crate::source::{Source, SourceError};
 use crate::store::{Event, Op, Outcome, Pending, Record, Status, Store, StoreError};
 
 /// The Dispatcher's "contents are identical" error: the NCP already has this version.
@@ -35,9 +34,9 @@ pub struct Summary {
     pub succeeded: usize,
     pub failed: usize,
     pub needs_attention: usize,
-    /// Datasets CKAN couldn't serve this run; tried again next run.
+    /// Datasets the source couldn't serve this run; tried again next run.
     pub unreadable: usize,
-    /// Datasets CKAN rendered as Turtle that doesn't parse.
+    /// Datasets the source served as Turtle that doesn't parse.
     pub invalid: usize,
     /// Deletes not sent because there were more than `max_deletes_per_run`.
     pub deletes_held: usize,
@@ -47,23 +46,23 @@ pub struct Summary {
 pub enum RunError {
     #[error(transparent)]
     Store(#[from] StoreError),
-    #[error("could not list CKAN's datasets; nothing was compared or deleted")]
-    Listing(#[source] ckan::Error),
+    #[error("could not list the source's datasets; nothing was compared or deleted")]
+    Listing(#[source] SourceError),
 }
 
 /// Runs syncs. Holds no state between runs: everything is in the store.
 #[derive(Debug)]
-pub struct Engine<S> {
-    ckan: Ckan,
+pub struct Engine<Src, S> {
+    source: Src,
     dispatcher: Dispatcher,
     store: S,
     settings: Settings,
 }
 
-impl<S: Store + Sync> Engine<S> {
-    pub const fn new(ckan: Ckan, dispatcher: Dispatcher, store: S, settings: Settings) -> Self {
+impl<Src: Source + Sync, S: Store + Sync> Engine<Src, S> {
+    pub const fn new(source: Src, dispatcher: Dispatcher, store: S, settings: Settings) -> Self {
         Self {
-            ckan,
+            source,
             dispatcher,
             store,
             settings,
@@ -74,16 +73,16 @@ impl<S: Store + Sync> Engine<S> {
     ///
     /// # Errors
     ///
-    /// Fails if the store fails, or if CKAN can't be listed (after in-flight submissions have
+    /// Fails if the store fails, or if the source can't be listed (after in-flight submissions have
     /// been followed up, but before anything is compared or deleted).
     pub async fn run(&self) -> Result<Summary, RunError> {
         let mut summary = Summary::default();
-        let mut records: BTreeMap<Uuid, Record> = self
+        let mut records: BTreeMap<String, Record> = self
             .store
             .records()
             .await?
             .into_iter()
-            .map(|record| (record.ckan_id, record))
+            .map(|record| (record.source_id.clone(), record))
             .collect();
 
         for record in records.values_mut() {
@@ -92,8 +91,8 @@ impl<S: Store + Sync> Engine<S> {
             }
         }
 
-        let listed: BTreeSet<Uuid> = self
-            .ckan
+        let listed: BTreeSet<String> = self
+            .source
             .dataset_ids()
             .await
             .map_err(RunError::Listing)?
@@ -101,10 +100,10 @@ impl<S: Store + Sync> Engine<S> {
             .collect();
         summary.listed = listed.len();
 
-        for &ckan_id in &listed {
+        for source_id in &listed {
             let record = records
-                .entry(ckan_id)
-                .or_insert_with(|| Record::new(ckan_id, Utc::now()));
+                .entry(source_id.clone())
+                .or_insert_with(|| Record::new(source_id.clone(), Utc::now()));
             self.compare(record, &mut summary).await?;
         }
 
@@ -147,7 +146,7 @@ impl<S: Store + Sync> Engine<S> {
                 error_code,
                 error_description: _,
             }) if error_code.as_deref() == Some(ERR_IDENTICAL) => {
-                tracing::info!(ckan_id = %record.ckan_id, op = %pending.op, %correlation_id,
+                tracing::info!(source_id = %record.source_id, op = %pending.op, %correlation_id,
                     "the NCP already had this version (ERR_HD_0105); counted as succeeded");
                 let object_id = record.ncp_object_id.clone();
                 self.succeeded(record, &pending, object_id, Some(correlation_id), summary)
@@ -163,12 +162,12 @@ impl<S: Store + Sync> Engine<S> {
                     .await
             }
             Ok(Verification::Pending) => {
-                tracing::debug!(ckan_id = %record.ckan_id, op = %pending.op, %database_id,
+                tracing::debug!(source_id = %record.source_id, op = %pending.op, %database_id,
                     since = %pending.since, "submission still waiting for its final report");
                 self.check_timeout(record, &pending, summary).await
             }
             Err(error) => {
-                tracing::warn!(ckan_id = %record.ckan_id, op = %pending.op, %database_id, %error,
+                tracing::warn!(source_id = %record.source_id, op = %pending.op, %database_id, %error,
                     "could not follow up a submission; trying again next run");
                 self.check_timeout(record, &pending, summary).await
             }
@@ -201,13 +200,13 @@ impl<S: Store + Sync> Engine<S> {
         if record.pending.is_some() || record.status == Status::NeedsAttention {
             return Ok(());
         }
-        let turtle = match self.ckan.dataset_turtle(record.ckan_id).await {
+        let turtle = match self.source.dataset_turtle(&record.source_id).await {
             Ok(Some(turtle)) => turtle,
             // Gone since the listing: the next run's listing will say so.
             Ok(None) => return Ok(()),
             Err(error) => {
-                tracing::warn!(ckan_id = %record.ckan_id, %error,
-                    "could not read the dataset from CKAN; trying again next run");
+                tracing::warn!(source_id = %record.source_id, %error,
+                    "could not read the dataset from the source; trying again next run");
                 summary.unreadable += 1;
                 return Ok(());
             }
@@ -221,7 +220,7 @@ impl<S: Store + Sync> Engine<S> {
         };
 
         if record.ncp_object_id.is_some() && record.synced_hash.as_deref() == Some(&hash) {
-            tracing::debug!(ckan_id = %record.ckan_id, "unchanged");
+            tracing::debug!(source_id = %record.source_id, "unchanged");
             summary.unchanged += 1;
             if record.status != Status::Synced {
                 // A refused or unreadable version was reverted to what the NCP has.
@@ -235,7 +234,7 @@ impl<S: Store + Sync> Engine<S> {
         }
         if record.status == Status::Failed && record.attempted_hash.as_deref() == Some(&hash) {
             // The NCP refused exactly this version already.
-            tracing::debug!(ckan_id = %record.ckan_id, "unchanged since the NCP refused it");
+            tracing::debug!(source_id = %record.source_id, "unchanged since the NCP refused it");
             summary.unchanged += 1;
             return Ok(());
         }
@@ -248,14 +247,14 @@ impl<S: Store + Sync> Engine<S> {
             .await
     }
 
-    /// Records that CKAN rendered the dataset as Turtle that doesn't parse. Nothing is sent.
+    /// Records that the source served the dataset as Turtle that doesn't parse. Nothing is sent.
     async fn source_invalid(&self, record: &mut Record, reason: &str) -> Result<(), StoreError> {
-        let error = format!("CKAN's Turtle for this dataset is invalid: {reason}");
+        let error = format!("the source's Turtle for this dataset is invalid: {reason}");
         if record.status == Status::Failed && record.last_error.as_deref() == Some(&error) {
             return Ok(());
         }
-        tracing::warn!(ckan_id = %record.ckan_id, %error,
-            "not sent: CKAN's Turtle for this dataset is invalid (logged once, until it changes)");
+        tracing::warn!(source_id = %record.source_id, %error,
+            "not sent: the source's Turtle for this dataset is invalid (logged once, until it changes)");
         record.status = Status::Failed;
         record.attempted_hash = None;
         record.last_error = Some(error);
@@ -263,16 +262,16 @@ impl<S: Store + Sync> Engine<S> {
         self.store.save(record, None).await
     }
 
-    /// Deletes, from the NCP, every dataset it has that CKAN no longer lists, unless there are
+    /// Deletes, from the NCP, every dataset it has that the source no longer lists, unless there are
     /// suspiciously many.
     async fn remove_unlisted(
         &self,
-        records: &mut BTreeMap<Uuid, Record>,
-        listed: &BTreeSet<Uuid>,
+        records: &mut BTreeMap<String, Record>,
+        listed: &BTreeSet<String>,
         summary: &mut Summary,
     ) -> Result<(), StoreError> {
         let unlisted = records.values_mut().filter(|record| {
-            !listed.contains(&record.ckan_id)
+            !listed.contains(&record.source_id)
                 && record.pending.is_none()
                 && record.status != Status::NeedsAttention
         });
@@ -294,7 +293,7 @@ impl<S: Store + Sync> Engine<S> {
             tracing::error!(
                 count = to_delete.len(),
                 max = self.settings.max_deletes_per_run,
-                "more datasets disappeared from CKAN than SYNC_MAX_DELETES_PER_RUN allows; \
+                "more datasets disappeared from the source than SYNC_MAX_DELETES_PER_RUN allows; \
                  no deletes sent this run"
             );
             summary.deletes_held = to_delete.len();
@@ -336,7 +335,7 @@ impl<S: Store + Sync> Engine<S> {
         };
         match answer {
             Ok(Some(submitted)) => {
-                tracing::info!(ckan_id = %record.ckan_id, %op,
+                tracing::info!(source_id = %record.source_id, %op,
                     ncp_object_id = record.ncp_object_id.as_deref().unwrap_or_default(),
                     database_id = %submitted.database_id, "submitted to the Dispatcher");
                 pending.database_id = Some(submitted.database_id);
@@ -364,7 +363,7 @@ impl<S: Store + Sync> Engine<S> {
 
     /// The submission never reached the Dispatcher: forget it and try again next run.
     async fn not_sent(&self, record: &mut Record, error: &str) -> Result<(), StoreError> {
-        tracing::warn!(ckan_id = %record.ckan_id, op = %record.pending.as_ref().map_or("", |p| p.op.as_str()),
+        tracing::warn!(source_id = %record.source_id, op = %record.pending.as_ref().map_or("", |p| p.op.as_str()),
             %error, "could not reach the Dispatcher; trying again next run");
         record.pending = None;
         record.last_error = Some(error.to_owned());
@@ -401,7 +400,7 @@ impl<S: Store + Sync> Engine<S> {
                     .as_ref()
                     .is_some_and(|ours| *ours != object_id)
                 {
-                    tracing::warn!(ckan_id = %record.ckan_id, "the NCP reported a different objectId for an update; keeping the new one");
+                    tracing::warn!(source_id = %record.source_id, "the NCP reported a different objectId for an update; keeping the new one");
                 }
                 record.status = Status::Synced;
                 record.ncp_object_id = Some(object_id);
@@ -470,7 +469,7 @@ impl<S: Store + Sync> Engine<S> {
                 .settle(record, pending, Outcome::NeedsAttention, None, summary)
                 .await;
         }
-        tracing::warn!(ckan_id = %record.ckan_id, op = %pending.op,
+        tracing::warn!(source_id = %record.source_id, op = %pending.op,
             database_id = pending.database_id.as_deref().unwrap_or_default(), %error,
             "submission outcome unknown; trying again next run");
         record.pending = None;
@@ -517,7 +516,7 @@ impl<S: Store + Sync> Engine<S> {
             deleted_object_id.as_deref(),
         );
         let event = Event {
-            ckan_id: record.ckan_id,
+            source_id: record.source_id.clone(),
             op: pending.op,
             outcome,
             ncp_object_id: record.ncp_object_id.clone().or(deleted_object_id),
@@ -545,7 +544,7 @@ fn log_outcome(
     macro_rules! log_at {
         ($level:ident, $message:literal) => {
             tracing::$level!(
-                ckan_id = %record.ckan_id,
+                source_id = %record.source_id,
                 op = %pending.op,
                 %outcome,
                 status = ?record.status,

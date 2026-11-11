@@ -1,9 +1,13 @@
 # NCP sync: design decisions
 
 `ncp-sync-server` keeps the National Contact Point (NCP) catalogue in step with an organisation's
-CKAN catalogue. It reads every public dataset from CKAN, sends creates, updates and deletes to
-the NCP's National Dispatcher, and stores the identifier the NCP assigns to each one. Neither
-catalogue is changed.
+catalogue. It reads every dataset of the configured catalogues from a Piveau instance (the
+HealthData@EU variant, hub-repo), sends creates, updates and deletes to the NCP's National
+Dispatcher, and stores the identifier the NCP assigns to each one. Neither catalogue is changed.
+
+The first source was CKAN. Its client is kept (`ckan.rs`, `tools/ckan-mock`, its contract test)
+but not wired in: the service reads from Piveau only. Switching back is a change in `main.rs`
+and the configuration, and needs a database of its own (see "Running it").
 
 This document records the decisions and the plan for the MVP, so later work builds on them
 instead of deciding them again. It deliberately does much less than the earlier "event-driven
@@ -25,9 +29,9 @@ These come from the CAT-412 identifier test against the HDAB-NL acceptance Dispa
    `incomingVerifications/{correlationId}`. That call eventually reports `SUCCESS` (with the
    `objectId`), `FAILED` or `DISPATCHER_ERROR`.
 
-So someone has to remember, for each CKAN dataset, which `objectId` it has at the NCP and what was
+So someone has to remember, for each source dataset, which `objectId` it has at the NCP and what was
 last sent, and has to keep an operation open until its result arrives. Neither catalogue does this,
-and we won't add it to CKAN. That is the whole job of this service.
+and we won't add it to the source catalogue. That is the whole job of this service.
 
 ## No off-the-shelf tool fits
 
@@ -46,7 +50,26 @@ and two tables, on this repo's existing stack (axum, sqlx, Postgres). No fronten
 
 ## External contracts
 
-### CKAN (Health-RI test environment)
+### Piveau hub-repo (HealthData@EU Release 8)
+
+Checked against `hdeu-hub-repo` at the Release 8 commit `healthdata-eu-catalogue-poc` pins
+(`7476386`), its OpenAPI document, and Health-RI's test instance
+(`https://hdeu-test.healthdata.nl/hub/api/repo`, which has no catalogues yet). Both calls need
+no API key:
+
+- `GET /catalogues/{id}/datasets?valueType=identifiers&limit=…&offset=…` answers a JSON array of
+  dataset ids, ordered by dataset URI (the query in `piveau-utils` sorts), `limit` at most 5000
+  (`400` above), `404` for an unknown catalogue. There is no total count to check the pages
+  against, so the client reads 5000 per page (a catalogue below that is one request), and an
+  unknown catalogue or any failed page fails the whole listing.
+- `GET /datasets/{id}` with `Accept: text/turtle` answers the dataset's graph, `404` for an
+  unknown id. hub-repo strips its own catalogue record from it, so the content hash only
+  changes with the dataset. An answer in another format is an error, not a dataset.
+
+Dataset ids are Piveau's normalised ids (not UUIDs), unique within the instance, so the service
+keys its rows on them.
+
+### CKAN (Health-RI test environment; not wired in)
 
 Taken from `healthri-infra-as-code`'s `main` branch, `environments/test/main.tf`:
 `ckan-test.healthdata.nl`, image `ghcr.io/genomicdatainfrastructure/gdi-userportal-ckan-docker:1.5.3`
@@ -90,16 +113,15 @@ eventually catches.
 
 ## Decisions
 
-### CKAN generates the HealthDCAT-AP, not us
+### The source serves the HealthDCAT-AP, not us
 
-The service fetches each dataset already serialised by ckanext-dcat's HealthDCAT-AP profile and
-sends that body to the Dispatcher unchanged.
+The service fetches each dataset already serialised as RDF by the source (Piveau's hub-repo;
+for CKAN, ckanext-dcat's HealthDCAT-AP profile) and sends that body to the Dispatcher unchanged.
 
 That removes the mapping, normally the biggest and least stable part of such a pipeline, from
-our code. When the profile's output changes, the content hashes change and the next run pushes
+our code. When the source's output changes, the content hashes change and the next run pushes
 the updates on its own, so no separate replay feature is needed. What ends up in the Turtle
-(today the test instance's output carries DCAT-AP but few HealthDCAT-AP-specific properties) is a
-matter for the CKAN schema and profile; the Dispatcher's validation tells us when it isn't enough.
+is a matter for the source catalogue; the Dispatcher's validation tells us when it isn't enough.
 
 ### Crawl and diff on a timer; no change feed, no message bus
 
@@ -107,9 +129,9 @@ Each run (every `SYNC_INTERVAL_SECS`, or once with `--once`):
 
 1. **Advance in-flight operations.** For every row with a pending operation, make the tracking
    calls. Only rows that reach a final result change.
-2. **List CKAN.** Page through `package_search`. Datasets are keyed by CKAN's package `id` (a UUID
-   that stays the same when the slug `name` changes). If the listing fails, the run stops here:
-   a partial listing must never be read as "everything else was deleted".
+2. **List the source.** Page through each configured Piveau catalogue. Datasets are keyed by
+   their id in the source. If the listing fails, the run stops here: a partial listing must
+   never be read as "everything else was deleted".
 3. **Diff.** For each listed dataset with no pending operation, fetch its Turtle and hash it (an
    RDFC-1.0 canonical hash, so blank-node labels and triple order can't create false changes):
    - not at the NCP (no row, deleted, or never successfully created) → **create** (POST)
@@ -119,18 +141,18 @@ Each run (every `SYNC_INTERVAL_SECS`, or once with `--once`):
    A dataset whose Turtle can't be fetched is skipped this run, not treated as removed.
 
 4. **Deletes.** A dataset the NCP has but the listing no longer contains → **delete**
-   (DELETE `/datasets/{objectId}`). Absence from the listing is the only deletion signal CKAN
-   gives, and it covers deleted, private and draft alike.
+   (DELETE `/datasets/{objectId}`). Absence from the listing is the only deletion signal the source
+   gives.
 5. **Restore.** A dataset that comes back after a delete is treated as a create. Its old
    `objectId` was deleted at the NCP, so it gets a new one, and the row stores it. The old one
    stays in the event log.
 
-Hashing on every run is a deliberate choice over trusting CKAN's `metadata_modified`: it also picks
-up changes in how ckanext-dcat renders a dataset, which `metadata_modified` would miss. At
+Hashing on every run is a deliberate choice over trusting a modification date: it also picks up
+changes in how the source renders a dataset, which a date would miss. At
 catalogue scale (hundreds of datasets, an hourly run) the cost is a few hundred small GETs.
 
 A safety brake (`SYNC_MAX_DELETES_PER_RUN`) skips the whole delete step if a run would delete more
-than that many datasets. A CKAN that answers with an empty or short listing would otherwise
+than that many datasets. A source that answers with an empty or short listing would otherwise
 delete the whole national entry.
 
 ### One Postgres row per dataset tracks its state
@@ -140,7 +162,7 @@ database alone, so a restart loses nothing.
 
 ```sql
 create table sync_record (
-    ckan_id             uuid primary key,  -- CKAN package id
+    source_id           text primary key,  -- the dataset's id in the source
     status              text not null,     -- settled state: synced | deleted | failed | needs_attention
     ncp_object_id       text,              -- set while the NCP has the dataset
     synced_hash         text,              -- canonical hash of what the NCP has
@@ -155,7 +177,7 @@ create table sync_record (
 
 create table sync_event (                  -- append-only: what did we send, and what became of it
     id             bigint generated always as identity primary key,
-    ckan_id        uuid not null,
+    source_id      text not null,
     op             text not null,          -- create | update | delete
     outcome        text not null,          -- succeeded | failed | needs_attention
     ncp_object_id  text,
@@ -184,7 +206,7 @@ later runs      ──► trackOutgoingMessage → domibusMessageIds → incomin
 ```
 
 - **One operation in flight per dataset.** The diff skips rows with a pending operation, so
-  "deleted in CKAN before its create finished" is handled on the run after the create
+  "deleted in the source before its create finished" is handled on the run after the create
   completes, once the row has an `objectId` to delete.
 - **A rejected create or update isn't retried until the dataset changes.** The row keeps the
   rejected body's hash in `attempted_hash`; the next run only sends again when the hash differs.
@@ -202,20 +224,21 @@ later runs      ──► trackOutgoingMessage → domibusMessageIds → incomin
   instance holds it, so two replicas can never both POST the same dataset.
 
 No payloads are stored: not in the tables, not in the logs. A HealthDCAT-AP record names contact
-people, and we can re-fetch the body from CKAN at any time. A `BusinessError`'s `errorDetails` (the
+people, and we can re-fetch the body from the source at any time. A `BusinessError`'s `errorDetails` (the
 ITB validation report) quotes field values too, so only its `errorCode` and `errorDescription`
 are kept. The event log is the audit trail and keeps identifiers and outcomes only.
 
 ### Failures are rows to query, not notifications
 
 Failures appear in `sync_record` (`status in ('failed', 'needs_attention')`, with `last_error`),
-in `sync_event`, and in structured `tracing` logs (CKAN id, operation, identifiers, error code).
+in `sync_event`, and in structured `tracing` logs (source id, operation, identifiers, error code).
 There is no local SHACL validation (the Dispatcher validates anyway and its result is
 authoritative), no notification service and no HTTP API beyond `/health`.
 
 ### Code layout
 
-One module per concern: `ckan.rs` (the source's two calls), `dispatcher.rs` (the Dispatcher's
+One module per concern: `source.rs` (the two things the sync needs of a source), `piveau.rs` (the
+source in use) and `ckan.rs` (kept, not wired in), `dispatcher.rs` (the Dispatcher's
 calls, the two-step tracking and the `@domibus.eu` stripping), `hash.rs`, `store.rs` (the two
 tables; plus an in-memory version so the sync logic is tested without Postgres in CI), and
 `sync.rs` (the decisions and state transitions above, knowing nothing about HTTP or SQL).
@@ -227,7 +250,8 @@ other servers have. Both come with the first protected endpoint, if one is ever 
 ### Configuration
 
 All from env, none of it defaulted in code (see CLAUDE.md): `DATABASE_URL`, `PORT` (for
-`/health`; local dev `8086`), `CKAN_BASE_URL`, `DISPATCHER_BASE_URL`, `DISPATCHER_API_KEY`,
+`/health`; local dev `8086`), `PIVEAU_BASE_URL`, `PIVEAU_CATALOGUE_IDS` (comma-separated),
+`DISPATCHER_BASE_URL`, `DISPATCHER_API_KEY`,
 `HTTP_TIMEOUT_SECS`, `SYNC_INTERVAL_SECS`, `SYNC_PENDING_TIMEOUT_SECS`,
 `SYNC_MAX_DELETES_PER_RUN`. The API key is a secret: env only, never logged, never in
 `.env.example`. There is one key; changing it is a restart, during which pending operations just
@@ -240,15 +264,15 @@ The earlier proposal's analysis of the problem was right and is used here: the a
 important as create, and payload-free telemetry. What it built on top of that is not needed for
 an MVP:
 
-| Proposal                            | Here                                       | Why                                                                                                  |
-| ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Kafka/Redpanda, 9 topics            | A pending operation on the row             | The only state that has to survive a restart is a dataset's pending operation, and one row holds it. |
-| Camel stage per step                | One loop in one binary                     | At this volume nothing runs at different rates.                                                      |
-| Separate transform stage + replay   | ckanext-dcat renders; hashes detect change | No mapping code of our own means nothing to replay.                                                  |
-| Self-hosted ITB SHACL validator     | Dispatcher validates                       | Its result is authoritative. Local validation only gives faster feedback, not needed at first.       |
-| Novu + notification service         | Status rows + logs                         | Who to notify (the proposal's §5.4) is still undecided, so nothing to build yet.                     |
-| Kafka Connect audit sinks           | `sync_event` table                         | Written in the same transaction as the state change, so it can't drift out of sync.                  |
-| Reusable blueprint for every source | One CKAN source module                     | Built for the source we actually have.                                                               |
+| Proposal                            | Here                                     | Why                                                                                                  |
+| ----------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Kafka/Redpanda, 9 topics            | A pending operation on the row           | The only state that has to survive a restart is a dataset's pending operation, and one row holds it. |
+| Camel stage per step                | One loop in one binary                   | At this volume nothing runs at different rates.                                                      |
+| Separate transform stage + replay   | the source renders; hashes detect change | No mapping code of our own means nothing to replay.                                                  |
+| Self-hosted ITB SHACL validator     | Dispatcher validates                     | Its result is authoritative. Local validation only gives faster feedback, not needed at first.       |
+| Novu + notification service         | Status rows + logs                       | Who to notify (the proposal's §5.4) is still undecided, so nothing to build yet.                     |
+| Kafka Connect audit sinks           | `sync_event` table                       | Written in the same transaction as the state change, so it can't drift out of sync.                  |
+| Reusable blueprint for every source | A small `Source` interface               | Built for the sources we actually have: Piveau, and CKAN before it.                                  |
 
 Two claims in that proposal's §3.8 don't match CAT-412 and shouldn't be relied on. The `objectId`
 a PUT may return is not used: CAT-412 found it only in the final report. And `ERR_HD_0105`
@@ -259,7 +283,8 @@ is not a second line of defence. Our content hash is the only one.
 
 One PR each, stacked, in this order:
 
-All six are done.
+All done, plus later additions: one log line per outcome (7), mocks for a runnable local set-up
+(8), and Piveau as the source (9).
 
 1. This document.
 2. **Scaffold `apps/ncp-sync-server`** per the `rust-axum-sqlx-service` skill: database + user in
@@ -281,8 +306,12 @@ the runbook), which also gives `SYNC_PENDING_TIMEOUT_SECS` and `SYNC_INTERVAL_SE
 
 ## Decided questions
 
-- **Which CKAN:** the Health-RI test environment's, versions as above.
-- **Scope:** every public dataset.
+- **Which source:** a Piveau instance (HealthData@EU Release 8), the catalogues listed in
+  `PIVEAU_CATALOGUE_IDS`. Before that, Health-RI's test CKAN (versions as above), still in the
+  code but not wired in.
+- **Scope:** every dataset of the configured catalogues. Listing them explicitly, rather than
+  every catalogue of the instance, keeps a catalogue added to Piveau from going to the NCP
+  unannounced.
 - **Datasets already at the NCP:** either deleted first or entered by hand; see the runbook.
 - **Future NCP API changes:** not planned for. If they come, `dispatcher.rs` is where they land.
 - **API key:** one key, no overlap during a change.
@@ -293,17 +322,18 @@ the runbook), which also gives `SYNC_PENDING_TIMEOUT_SECS` and `SYNC_INTERVAL_SE
 
 The service needs its own Postgres database (`ncp_sync`, created by
 `tools/docker/postgres-init`; an existing local volume needs `docker compose down -v` once to
-pick it up), a CKAN and a National Dispatcher. It needs no inbound traffic but `/health`.
+pick it up), a Piveau instance and a National Dispatcher. It needs no inbound traffic but `/health`.
 
-**Locally, against the mocks** (the default `.env.example`): `tools/ckan-mock` (port 8087) serves
-the synthetic datasets in `tools/ckan-mock/fixtures/`, one of them deliberately invalid;
+**Locally, against the mocks** (the default `.env.example`): `tools/piveau-mock` (port 8089) serves
+the synthetic datasets in `tools/piveau-mock/fixtures/` (one directory per catalogue), one of them
+deliberately invalid;
 `tools/ncp-dispatcher-mock` (port 8088) follows the Dispatcher's asynchronous flow and keeps
 what "the NCP" holds in memory. The service's tests run against the same two mocks.
 
 ```bash
 docker compose up -d postgres
-for p in apps/ncp-sync-server tools/ckan-mock tools/ncp-dispatcher-mock; do cp $p/.env.example $p/.env; done
-pnpm nx run-many -t serve -p ckan-mock ncp-dispatcher-mock ncp-sync-server
+for p in apps/ncp-sync-server tools/piveau-mock tools/ncp-dispatcher-mock; do cp $p/.env.example $p/.env; done
+pnpm nx run-many -t serve -p piveau-mock ncp-dispatcher-mock ncp-sync-server
 ```
 
 Within a minute the two valid fixtures are created at the mock NCP. Then try the lifecycle:
@@ -311,9 +341,9 @@ Within a minute the two valid fixtures are created at the mock NCP. Then try the
 ```bash
 # What the mock NCP holds, by objectId.
 curl -s localhost:8088/__mock/datasets
-# Edit a dataset in "CKAN" (any Turtle body), or delete it; the next runs update or delete it.
-curl -X PUT --data-binary @my-dataset.ttl localhost:8087/__mock/datasets/11111111-1111-4111-8111-111111111111
-curl -X DELETE localhost:8087/__mock/datasets/22222222-2222-4222-8222-222222222222
+# Edit a dataset in "Piveau" (any Turtle body), or delete it; the next runs update or delete it.
+curl -X PUT --data-binary @my-dataset.ttl localhost:8089/__mock/catalogues/example-catalogue/datasets/example-cohort-a
+curl -X DELETE localhost:8089/__mock/catalogues/example-catalogue/datasets/example-registry-b
 # Make the NCP refuse later submissions with an error code, never finish them, or succeed again.
 curl -X PUT -H 'content-type: application/json' -d '{"fail":"ERR_HD_0101"}' localhost:8088/__mock/outcome
 curl -X PUT -H 'content-type: application/json' -d '"never"' localhost:8088/__mock/outcome
@@ -325,8 +355,15 @@ curl -X PUT -H 'content-type: application/json' -d '"succeed"' localhost:8088/__
 **Against real services**, change the variables in `apps/ncp-sync-server/.env` (or the
 environment); either side can be real while the other is a mock:
 
-- CKAN: `CKAN_BASE_URL=https://ckan-test.healthdata.nl` (readable without credentials; mind the
-  known content problem above).
+- Piveau: `PIVEAU_BASE_URL=https://hdeu-test.healthdata.nl/hub/api/repo` (Health-RI's test
+  instance, readable without credentials) and `PIVEAU_CATALOGUE_IDS` set to its catalogue ids.
+  The opt-in contract test checks an instance first:
+  `PIVEAU_CONTRACT_BASE_URL=… PIVEAU_CONTRACT_CATALOGUE_IDS=… cargo test -p ncp-sync-server --test piveau_contract -- --nocapture`.
+
+One database per source: the rows are keyed by the source's dataset ids, so pointed at another
+source the service would read every dataset it synced as deleted (the delete cap would hold
+that back, but the database belongs to one source).
+
 - The real National Dispatcher, locally: Health-RI's `healthdata-eu-catalogue-poc` runs it, with
   eDelivery and the EU catalogue behind it, in its `exchange` profile (Docker with 12 to 16 GB of
   memory, a first build of 15 to 30 minutes; see that repository's README). Then
@@ -337,7 +374,7 @@ environment); either side can be real while the other is a mock:
   environment, never in a committed file.
 
 Each run ends with one log line, `sync run finished`, counting what it listed, sent, settled,
-skipped and held back. A failed run (store or CKAN listing down) logs `sync run failed` and is
+skipped and held back. A failed run (store or source listing down) logs `sync run failed` and is
 tried again on the next tick. Only one instance runs at a time; a second one logs `another
 instance is syncing` and waits for its next tick.
 
@@ -347,10 +384,10 @@ instance is syncing` and waits for its next tick.
    Either delete them at the NCP first, or tell the service about them before the first run:
 
    ```sql
-   -- One row per dataset: its CKAN id and the objectId the NCP gave it. A synced_hash that
+   -- One row per dataset: its id in the source and the objectId the NCP gave it. A synced_hash that
    -- can't match makes the first run send the current version as an update, not a create.
-   INSERT INTO sync_record (ckan_id, status, ncp_object_id, synced_hash, updated_at)
-   VALUES ('<ckan id>', 'synced', '<objectId>', 'seeded', now());
+   INSERT INTO sync_record (source_id, status, ncp_object_id, synced_hash, updated_at)
+   VALUES ('<source id>', 'synced', '<objectId>', 'seeded', now());
    ```
 
 2. Start with a small `SYNC_MAX_DELETES_PER_RUN` (the example's 10). The first run creates
@@ -362,44 +399,44 @@ instance is syncing` and waits for its next tick.
 
 ### Reading the logs
 
-Every log line carries its facts as fields (`ckan_id`, `op`, `outcome`, `ncp_object_id`,
+Every log line carries its facts as fields (`source_id`, `op`, `outcome`, `ncp_object_id`,
 `database_id`, `correlation_id`, `error`), never a dataset's content. The lines that matter:
 
-| Level   | Message                                      | When                                                                            |
-| ------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
-| `info`  | `sync run started` / `sync run finished`     | Each run; the second has the run's totals and `duration_ms`.                    |
-| `info`  | `submitted to the Dispatcher`                | A create, update or delete was accepted for processing, with its `database_id`. |
-| `info`  | `NCP sync succeeded`                         | The NCP applied it, with its `ncp_object_id` and `correlation_id`.              |
-| `warn`  | `NCP sync refused; …`                        | The Dispatcher or the NCP refused it; `error` has the code.                     |
-| `error` | `NCP sync needs attention; …`                | The service can't tell what the NCP has (see below); `error` says why.          |
-| `warn`  | `not sent: CKAN's Turtle … is invalid`       | Once per dataset, until CKAN's output for it changes.                           |
-| `warn`  | `… trying again next run`                    | A transient problem (CKAN or the Dispatcher unreachable, an unclear update).    |
-| `error` | `more datasets disappeared from CKAN than …` | The delete cap held back every delete this run.                                 |
-| `error` | `sync run failed; …`                         | The run stopped (database or CKAN listing down).                                |
+| Level   | Message                                            | When                                                                            |
+| ------- | -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `info`  | `sync run started` / `sync run finished`           | Each run; the second has the run's totals and `duration_ms`.                    |
+| `info`  | `submitted to the Dispatcher`                      | A create, update or delete was accepted for processing, with its `database_id`. |
+| `info`  | `NCP sync succeeded`                               | The NCP applied it, with its `ncp_object_id` and `correlation_id`.              |
+| `warn`  | `NCP sync refused; …`                              | The Dispatcher or the NCP refused it; `error` has the code.                     |
+| `error` | `NCP sync needs attention; …`                      | The service can't tell what the NCP has (see below); `error` says why.          |
+| `warn`  | `not sent: the source's Turtle … is invalid`       | Once per dataset, until the source's output for it changes.                     |
+| `warn`  | `… trying again next run`                          | A transient problem (source or Dispatcher unreachable, an unclear update).      |
+| `error` | `more datasets disappeared from the source than …` | The delete cap held back every delete this run.                                 |
+| `error` | `sync run failed; …`                               | The run stopped (database or source listing down).                              |
 
 Each `NCP sync …` line is written together with a `sync_event` row, so the two always agree.
 `RUST_LOG=ncp_sync_server=debug` adds a line per unchanged dataset and per submission still
-waiting for its report. To follow one dataset, filter on its `ckan_id`; to follow it into
+waiting for its report. To follow one dataset, filter on its `source_id`; to follow it into
 ICTU's logs, use the `correlation_id`.
 
 ### What to look at
 
 ```sql
 -- Everything that needs a person, with the reason.
-SELECT ckan_id, status, ncp_object_id, last_error, updated_at
+SELECT source_id, status, ncp_object_id, last_error, updated_at
 FROM sync_record WHERE status IN ('failed', 'needs_attention') ORDER BY updated_at;
 
 -- What is in flight, and since when.
-SELECT ckan_id, pending_op, pending_database_id, pending_since
+SELECT source_id, pending_op, pending_database_id, pending_since
 FROM sync_record WHERE pending_op IS NOT NULL ORDER BY pending_since;
 
 -- One dataset's history. correlation_id finds the same message in ICTU's logs.
 SELECT op, outcome, ncp_object_id, database_id, correlation_id, error, at
-FROM sync_event WHERE ckan_id = '<ckan id>' ORDER BY id;
+FROM sync_event WHERE source_id = '<source id>' ORDER BY id;
 ```
 
-`failed` rows fix themselves: they are sent again as soon as the dataset changes in CKAN (for
-invalid Turtle, as soon as CKAN renders it validly). The fix belongs in the dataset or in CKAN.
+`failed` rows fix themselves: they are sent again as soon as the dataset changes in the source (for
+invalid Turtle, as soon as the source serves it validly). The fix belongs in the dataset or the source.
 
 ### Resolving `needs_attention`
 
@@ -413,13 +450,13 @@ set the row to what is true, and the next run carries on from there:
 UPDATE sync_record SET status = 'synced', ncp_object_id = '<objectId>', synced_hash = 'resolved',
     attempted_hash = NULL, pending_op = NULL, pending_hash = NULL, pending_database_id = NULL,
     pending_since = NULL, last_error = NULL, updated_at = now()
-WHERE ckan_id = '<ckan id>';
+WHERE source_id = '<source id>';
 
--- The NCP doesn't have it: the next run creates it (or does nothing, if CKAN no longer lists it).
+-- The NCP doesn't have it: the next run creates it (or does nothing, if the source no longer lists it).
 UPDATE sync_record SET status = 'deleted', ncp_object_id = NULL, synced_hash = NULL,
     attempted_hash = NULL, pending_op = NULL, pending_hash = NULL, pending_database_id = NULL,
     pending_since = NULL, last_error = NULL, updated_at = now()
-WHERE ckan_id = '<ckan id>';
+WHERE source_id = '<source id>';
 ```
 
 A duplicate the NCP got from an unclear create is deleted at the NCP by hand
@@ -428,6 +465,6 @@ A duplicate the NCP got from an unclear create is deleted at the NCP by hand
 ### Retention
 
 `sync_record` holds one row per dataset ever seen, `sync_event` a few rows per change. Neither
-holds a payload, a name or an address: only CKAN ids, NCP identifiers, hashes and error codes.
+holds a payload, a name or an address: only source dataset ids, NCP identifiers, hashes and error codes.
 Nothing is pruned for now; if the event log ever needs it, deleting rows older than the audit
 period is safe, since no decision reads `sync_event`.

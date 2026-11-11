@@ -10,15 +10,14 @@ mod support;
 use std::time::Duration;
 
 use chrono::Utc;
-use ncp_sync_server::ckan::Ckan;
 use ncp_sync_server::dispatcher::Dispatcher;
+use ncp_sync_server::piveau::Piveau;
 use ncp_sync_server::store::{Event, Op, Outcome, Pending, PgStore, Record, Status, Store};
 use ncp_sync_server::sync::{Engine, Settings};
 use sqlx::PgPool;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
-use support::fake_ckan::FakeCkan;
 use support::fake_dispatcher::{self, FakeDispatcher};
-use uuid::Uuid;
+use support::fake_piveau::{CATALOGUE, FakePiveau, new_id};
 
 const DATABASE_URL_VAR: &str = "NCP_SYNC_TEST_DATABASE_URL";
 
@@ -29,7 +28,7 @@ async fn database() -> Option<(PgPool, PgPool, String)> {
         return None;
     };
     let admin = PgPool::connect(&url).await.unwrap();
-    let schema = format!("test_{}", Uuid::new_v4().simple());
+    let schema = format!("test_{}", uuid::Uuid::new_v4().simple());
     // The schema name is built here from a UUID, never from input.
     sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {schema}")))
         .execute(&admin)
@@ -59,8 +58,8 @@ async fn a_record_with_a_pending_submission_round_trips() {
         return;
     };
     let store = PgStore::new(pool.clone());
-    let id = Uuid::new_v4();
-    let mut record = Record::new(id, Utc::now());
+    let id = new_id();
+    let mut record = Record::new(id.clone(), Utc::now());
     record.status = Status::Synced;
     record.ncp_object_id = Some("object-1".to_owned());
     record.synced_hash = Some("sha256:a".to_owned());
@@ -72,7 +71,7 @@ async fn a_record_with_a_pending_submission_round_trips() {
     });
     record.updated_at = record.pending.as_ref().unwrap().since;
     let event = Event {
-        ckan_id: id,
+        source_id: id.clone(),
         op: Op::Create,
         outcome: Outcome::Succeeded,
         ncp_object_id: Some("object-1".to_owned()),
@@ -109,7 +108,7 @@ async fn the_schema_refuses_an_object_id_without_its_hash() {
         return;
     };
     let store = PgStore::new(pool.clone());
-    let mut record = Record::new(Uuid::new_v4(), Utc::now());
+    let mut record = Record::new(new_id(), Utc::now());
     record.ncp_object_id = Some("object-1".to_owned());
 
     assert!(store.save(&record, None).await.is_err());
@@ -138,12 +137,12 @@ async fn a_dataset_lifecycle_runs_on_postgres() {
     let Some((admin, pool, schema)) = database().await else {
         return;
     };
-    let ckan = FakeCkan::start().await;
+    let source = FakePiveau::start().await;
     let ncp = FakeDispatcher::start().await;
     let timeout = Duration::from_secs(5);
     let store = PgStore::new(pool.clone());
     let engine = Engine::new(
-        Ckan::new(ckan.base_url(), timeout).unwrap(),
+        Piveau::new(source.base_url(), vec![CATALOGUE.to_owned()], timeout).unwrap(),
         Dispatcher::new(ncp.base_url(), fake_dispatcher::API_KEY, timeout).unwrap(),
         store.clone(),
         Settings {
@@ -151,25 +150,25 @@ async fn a_dataset_lifecycle_runs_on_postgres() {
             max_deletes_per_run: 10,
         },
     );
-    let id = Uuid::new_v4();
+    let id = new_id();
     let settle = async || {
         for _ in 0..10 {
             engine.run().await.unwrap();
         }
     };
 
-    ckan.put(
-        id,
+    source.put(
+        &id,
         r#"<https://example.org/d> <http://purl.org/dc/terms/title> "1" ."#,
     );
     settle().await;
     assert_eq!(ncp.datasets().len(), 1);
-    ckan.put(
-        id,
+    source.put(
+        &id,
         r#"<https://example.org/d> <http://purl.org/dc/terms/title> "2" ."#,
     );
     settle().await;
-    ckan.remove(id);
+    source.remove(&id);
     settle().await;
 
     assert!(ncp.datasets().is_empty());

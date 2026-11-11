@@ -1751,6 +1751,7 @@ dependencies = [
  "ncp-dispatcher-mock",
  "oxigraph",
  "oxrdf",
+ "piveau-mock",
  "reqwest 0.13.4",
  "serde",
  "serde_json",
@@ -2093,6 +2094,20 @@ name = "pin-project-lite"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+
+[[package]]
+name = "piveau-mock"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "dotenvy",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
 
 [[package]]
 name = "pkg-config"
