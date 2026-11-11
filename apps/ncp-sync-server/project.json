@@ -59,6 +59,13 @@
         "command": "docker build -f apps/ncp-sync-server/Dockerfile -t ncp-sync-server .",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build -f apps/ncp-sync-server/Dockerfile -t \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/ncp-sync-server:${IMAGE_TAG:?IMAGE_TAG must be set}\" . && docker push \"$IMAGE_REGISTRY/ncp-sync-server:$IMAGE_TAG\"",
+        "cwd": "{workspaceRoot}"
+      }
     }
   }
 }

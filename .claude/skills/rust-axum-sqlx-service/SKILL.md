@@ -192,8 +192,13 @@ next one rather than starting over:
   - It runs as uid 65532. `ENTRYPOINT` is the binary.
   - No configuration goes into the image: no `ENV` for settings, and no `EXPOSE` tied to a
     port that comes from `PORT`.
-- **Verification:** a Nx `docker-build` target, and a CI job that builds the image and starts it
-  against docker-compose's Postgres (see `ncp-sync-image` in `.github/workflows/ci.yml`).
+- **Nx targets:** `docker-build` (local, tag `<name>-server`) and `docker-push`, which builds and
+  pushes `${IMAGE_REGISTRY}/<name>-server:${IMAGE_TAG}`, failing if either variable is unset.
+- **Publishing:** `.github/workflows/images.yml` runs `nx affected -t docker-push` on every push
+  to `develop`, with the registry `ghcr.io/health-ri` and the commit SHA as tag. A new service
+  image only needs a `docker-push` target to be picked up. The image isn't run in CI. Add
+  `LABEL org.opencontainers.image.source` pointing at this repository: it links the ghcr.io
+  package to the repo, which is how the workflow's `GITHUB_TOKEN` gets write access to it.
   - Pinning digests needs no Docker: ask the registry for the multi-arch index digest, e.g.
     `curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json' https://gcr.io/v2/distroless/cc-debian13/manifests/nonroot`
     (Docker Hub needs a token from `auth.docker.io` first).

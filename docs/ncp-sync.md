@@ -405,8 +405,19 @@ docker run --rm --env-file apps/ncp-sync-server/.env ncp-sync-server --once     
 From inside a container, `localhost` is the container itself: point `DATABASE_URL`,
 `PIVEAU_BASE_URL` and `DISPATCHER_BASE_URL` at addresses the container can reach (or use
 `--network host` on Linux). Run one replica: the advisory lock makes a second one skip its
-runs, so more replicas add nothing. CI builds the image and starts it against docker-compose's
-Postgres on every push (`ncp-sync-image` job). Nothing is pushed to a registry yet.
+runs, so more replicas add nothing.
+
+**Publishing.** Every push to `develop` runs `.github/workflows/images.yml`. It runs
+`nx affected -t docker-push`, which builds and pushes `ghcr.io/health-ri/ncp-sync-server:<commit
+sha>`, but only when the push affects this project. That covers its own files, `Cargo.lock` or
+`Cargo.toml`; a docs-only push publishes nothing. The comparison base is the last successful
+run on `develop`, so changes from a failed run are published by the next one. Environments pin
+an image by that commit SHA, like the other Health-RI images. The target needs `IMAGE_REGISTRY`
+and `IMAGE_TAG`, and fails without them:
+
+```bash
+IMAGE_REGISTRY=ghcr.io/health-ri IMAGE_TAG=$(git rev-parse HEAD) pnpm nx docker-push ncp-sync-server   # by hand, after docker login
+```
 
 ### The first run against an NCP
 

@@ -29,5 +29,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 # unprivileged user 65532.
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cc66d222f0a7ec996b78a99fe76a969bc80b539a5016ad866c14d1949bc6d0ab
 
+# Links the image to its repository on GitHub (ghcr.io shows it there, and a workflow pushing with
+# its GITHUB_TOKEN gets write access to the package through it).
+LABEL org.opencontainers.image.source="https://github.com/Health-RI/healthri-stack"
+
 COPY --from=build /usr/local/bin/ncp-sync-server /usr/local/bin/ncp-sync-server
 ENTRYPOINT ["/usr/local/bin/ncp-sync-server"]
