@@ -155,6 +155,18 @@ apps/<name>-server/openapi.json`. Keep `"cache": true` on this one (its inputs a
 - **`openapi.json` is committed to git**, like `Cargo.lock` — a diff to it is a reviewable part
   of whatever change produced it, not a build artifact to gitignore.
 
+## Derived read-model columns
+
+When a list needs something that lives inside a stored document (a resource's title, types,
+description, searchable text), derive it when the document is saved and store it in columns beside
+it, rather than parsing every document on every request. `fair-data-point-server`'s
+`resource_summary.rs` is the example: pure functions from the document to the columns, written on
+create and update, with a one-time startup backfill (`resources::backfill_summaries`, driven by a
+`summary_derived` flag) for rows that predate the migration. The document stays the source of
+truth; the columns are rebuilt, never edited. Build a filtered list with `sqlx::QueryBuilder` and
+`push_bind` (never string-built values), and escape `LIKE` wildcards in user text
+(`resource_summary::like_pattern`).
+
 ## A server with no database
 
 `portal-server` serves static content files and has no Postgres, so none of the database steps above
