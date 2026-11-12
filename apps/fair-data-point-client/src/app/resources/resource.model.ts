@@ -14,3 +14,6 @@ export type SchemaValidationResult = components['schemas']['SchemaValidationResu
 
 /** The `201 Created` response of `ResourceService.submit`/`createDraft` (see `resource.service.ts`). */
 export type ResourceWriteResult = components['schemas']['ResourceWriteResult'];
+
+/** One `rdf:type` in use and how many resources have it - see `ResourceService.listTypes`. */
+export type ResourceTypeCount = components['schemas']['ResourceTypeCount'];

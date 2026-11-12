@@ -35,8 +35,25 @@ import { SearchService } from '../search.service';
 /** The URL query parameter holding each selected schema's id, next to the search's own. */
 export const SCHEMA_QUERY_PARAM = 'schema';
 
+/** The URL query parameter holding the resource type (an `rdf:type` IRI) a search is narrowed to. */
+export const TYPE_QUERY_PARAM = 'type';
+
+/** The URL query parameter that, when `true`, narrows a search to the signed-in user's own resources. */
+export const MINE_QUERY_PARAM = 'mine';
+
+/** The value of [`MINE_QUERY_PARAM`] that turns it on. */
+const MINE_ON = 'true';
+
 /** How many values a facet is offered at once; narrowing by text finds the rest. */
 export const FACET_VALUES_LIMIT = 50;
+
+/** Everything the catalogue is narrowed by, all of it kept in the URL. */
+export interface CatalogueFilters {
+  readonly search: FacetSearch;
+  readonly schemaIds: readonly string[];
+  readonly type: string | null;
+  readonly mine: boolean;
+}
 
 interface SearchResult {
   summaries: ResourceSummary[];
@@ -82,6 +99,18 @@ export class SearchBuilderService implements FacetValueSource {
   readonly facetSearch = computed(() => facetSearchFromQueryParams(this.query()), {
     equal: sameValue,
   });
+  readonly resourceType = computed(() => this.query().get(TYPE_QUERY_PARAM));
+  readonly mineOnly = computed(() => this.query().get(MINE_QUERY_PARAM) === MINE_ON);
+
+  readonly filters = computed((): CatalogueFilters => ({
+    search: this.facetSearch(),
+    schemaIds: this.selectedSchemaIds(),
+    type: this.resourceType(),
+    mine: this.mineOnly(),
+  }));
+
+  /** Every resource type in use, for the type filter to offer - independent of the other filters. */
+  readonly resourceTypes = rxResource({ stream: () => this.resourceService.listTypes() });
 
   private readonly schemaShapes = rxResource({
     params: () => ({ schemaIds: this.selectedSchemaIds() }),
@@ -133,14 +162,24 @@ export class SearchBuilderService implements FacetValueSource {
   });
 
   /**
-   * The schema-scoped resource list - refetched only when the selected schemas change, not on
-   * every change to the search (that's `results`' job, below, kept as a separate resource
-   * precisely so picking a value doesn't needlessly re-hit `/api/resources`).
+   * The resources the server narrows by schema, text, type and ownership - everything except the
+   * field facets, which need the generated SPARQL query (`results`, below, intersects the two).
+   * Picking a facet value therefore doesn't re-hit `/api/resources`.
    */
   private readonly scopedResources = rxResource({
-    params: () => ({ schemaIds: this.selectedSchemaIds() }),
+    params: () => ({
+      schemaIds: this.selectedSchemaIds(),
+      text: this.facetSearch().text,
+      type: this.resourceType(),
+      mine: this.mineOnly(),
+    }),
     stream: ({ params }): Observable<ResourceSummary[]> =>
-      this.resourceService.list(params.schemaIds.length === 0 ? undefined : params.schemaIds),
+      this.resourceService.list({
+        schemaIds: params.schemaIds,
+        text: params.text,
+        type: params.type ?? undefined,
+        mine: params.mine,
+      }),
   });
 
   /** The graphs of the schema-scoped resources: what a search and a facet's values range over. */
@@ -171,7 +210,12 @@ export class SearchBuilderService implements FacetValueSource {
         return of({ summaries: [], executedQuery: null });
       }
       const graphIris = params.summaries.map((summary) => resourceGraphIri(summary.id));
-      const query = buildFacetExecutableQuery(graphIris, params.fields, params.search);
+      // The text was already applied by the server (`scopedResources`), which also reports where
+      // it matched; only the field selections are left for SPARQL.
+      const query = buildFacetExecutableQuery(graphIris, params.fields, {
+        ...params.search,
+        text: '',
+      });
       if (query === null) {
         return of({ summaries: params.summaries, executedQuery: null });
       }
@@ -189,11 +233,13 @@ export class SearchBuilderService implements FacetValueSource {
 
   readonly lastExecutedQuery = computed(() => this.results.value()?.executedQuery ?? null);
 
-  /** The URL query a search scoped to `schemaIds` is kept in. */
-  queryParams(search: FacetSearch, schemaIds: readonly string[]): FacetQueryParams {
+  /** The URL query `filters` are kept in; a filter that is off is left out entirely. */
+  queryParams(filters: CatalogueFilters): FacetQueryParams {
     return {
-      ...facetSearchToQueryParams(search),
-      [SCHEMA_QUERY_PARAM]: schemaIds.length === 0 ? undefined : [...schemaIds],
+      ...facetSearchToQueryParams(filters.search),
+      [SCHEMA_QUERY_PARAM]: filters.schemaIds.length === 0 ? undefined : [...filters.schemaIds],
+      [TYPE_QUERY_PARAM]: filters.type ?? undefined,
+      [MINE_QUERY_PARAM]: filters.mine ? MINE_ON : undefined,
     };
   }
 

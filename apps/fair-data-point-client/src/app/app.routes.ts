@@ -1,8 +1,9 @@
-import type { Route } from '@angular/router';
+import { inject } from '@angular/core';
+import { type Route, Router } from '@angular/router';
+import { Catalogue } from './catalogue/catalogue';
 import { authGuard } from './core/auth.guard';
 import { ResourceDetail } from './resources/resource-detail/resource-detail';
 import { ResourceEditor } from './resources/resource-editor/resource-editor';
-import { ResourceList } from './resources/resource-list/resource-list';
 import { SchemaDetail } from './schemas/schema-detail/schema-detail';
 import { SchemaDraftEditor } from './schemas/schema-draft-editor/schema-draft-editor';
 import { SchemaEditor } from './schemas/schema-editor/schema-editor';
@@ -10,7 +11,8 @@ import { SchemaList } from './schemas/schema-list/schema-list';
 import { SchemaVersionCompare } from './schemas/schema-version-compare/schema-version-compare';
 import { SchemaVersionDetail } from './schemas/schema-version-detail/schema-version-detail';
 import { SchemaVersions } from './schemas/schema-versions/schema-versions';
-import { SearchPage } from './search/search-page/search-page';
+import { SparqlPage } from './search/sparql-page/sparql-page';
+import { SCHEMA_QUERY_PARAM } from './search/search-builder/search-builder.service';
 
 export const appRoutes: Route[] = [
   { path: '', redirectTo: 'schemas', pathMatch: 'full' },
@@ -34,7 +36,16 @@ export const appRoutes: Route[] = [
     component: SchemaVersionDetail,
     canActivate: [authGuard],
   },
-  { path: 'schemas/:schemaId/resources', component: ResourceList, canActivate: [authGuard] },
+  // A schema's resources are the catalogue narrowed to that schema; there is no separate list.
+  {
+    path: 'schemas/:schemaId/resources',
+    // 'full', or the redirect would also take 'schemas/:id/resources/create' and '.../:id'.
+    pathMatch: 'full',
+    redirectTo: ({ params }) =>
+      inject(Router).createUrlTree(['/resources'], {
+        queryParams: { [SCHEMA_QUERY_PARAM]: params['schemaId'] },
+      }),
+  },
   // 'create' and ':id/edit' must be registered before ':id' below - Angular matches routes in
   // array order, and ':id' (a param) would otherwise capture the literal segment 'create' too.
   {
@@ -50,9 +61,12 @@ export const appRoutes: Route[] = [
   // Resources are a top-level concept (a resource may conform to zero, one, or several schemas,
   // not just the one it happens to be browsed under) - these routes are the primary way to
   // reach one directly; the schema-scoped routes above are a filtered view over the same data.
-  { path: 'resources', component: ResourceList, canActivate: [authGuard] },
+  { path: 'resources', component: Catalogue, canActivate: [authGuard] },
+  // Registered before 'resources/:id' below, which would otherwise take 'sparql' for an id.
+  { path: 'resources/sparql', component: SparqlPage, canActivate: [authGuard] },
   { path: 'resources/create', component: ResourceEditor, canActivate: [authGuard] },
   { path: 'resources/:id/edit', component: ResourceEditor, canActivate: [authGuard] },
   { path: 'resources/:id', component: ResourceDetail, canActivate: [authGuard] },
-  { path: 'search', component: SearchPage, canActivate: [authGuard] },
+  // The old search page: its text and facet parameters are the catalogue's, so they carry over.
+  { path: 'search', pathMatch: 'full', redirectTo: 'resources' },
 ];

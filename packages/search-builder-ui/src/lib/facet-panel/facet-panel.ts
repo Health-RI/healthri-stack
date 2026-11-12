@@ -46,6 +46,12 @@ export class FacetPanel {
     'There is no field to filter on yet; the text search still works.',
   );
 
+  /**
+   * Whether the panel shows its own text search. A page that puts the search elsewhere (a larger
+   * box above the results) turns it off rather than offering two boxes for the same text.
+   */
+  readonly showSearch = input(true);
+
   readonly searchChange = output<FacetSearch>();
 
   protected readonly id = `sb-facet-panel-${crypto.randomUUID()}`;

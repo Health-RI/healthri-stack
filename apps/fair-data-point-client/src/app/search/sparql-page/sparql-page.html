@@ -1,0 +1,68 @@
+<p>
+  <a routerLink="/resources" queryParamsHandling="preserve">&laquo; Catalogue</a>
+</p>
+
+<h1>Advanced search (SPARQL)</h1>
+
+<div class="sparql-page__form">
+  <label for="sparql-page-query" class="visually-hidden">SPARQL query</label>
+  <textarea
+    uiTextField
+    id="sparql-page-query"
+    class="sparql-page__query"
+    rows="10"
+    [value]="queryText()"
+    (input)="onQueryInput($event)"
+  ></textarea>
+  <p class="sparql-page__actions">
+    <button uiButton type="button" [disabled]="rawResult.isLoading()" (click)="runQuery()">
+      Run query
+    </button>
+    <button uiButton variant="outline" type="button" (click)="copyFromCatalogue()">
+      Copy from catalogue
+    </button>
+  </p>
+  <details class="sparql-page__preview">
+    <summary>Catalogue-generated query preview</summary>
+    <pre class="code-block">{{ searchBuilderService.previewQuery() }}</pre>
+  </details>
+</div>
+
+@if (rawResult.error()) {
+  <ui-banner>Unable to run this SPARQL query.</ui-banner>
+} @else if (rawResult.isLoading()) {
+  <p>Running query…</p>
+} @else if (parsed(); as result) {
+  @switch (result.kind) {
+    @case ('bindings') {
+      @if (result.bindings.length === 0) {
+        <p>No results.</p>
+      } @else {
+        <table class="data-table sparql-page__results">
+          <thead>
+            <tr>
+              @for (variable of result.vars; track variable) {
+                <th>{{ variable }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of result.bindings; track $index) {
+              <tr>
+                @for (variable of result.vars; track variable) {
+                  <td>{{ row[variable]?.value }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+    @case ('boolean') {
+      <p>Result: {{ result.value }}</p>
+    }
+    @case ('raw') {
+      <pre class="code-block sparql-page__raw">{{ result.text }}</pre>
+    }
+  }
+}

@@ -241,11 +241,7 @@ test('blocks a non-URL value in a uri field client-side, via native browser vali
     sh:targetClass ex:UriThing ;
     sh:property [ sh:path ex:homepage ; sh:name "Homepage" ; sh:nodeKind sh:IRI ] .
 `;
-  const schema = await createReleasedSchema(
-    request,
-    `E2E URI Schema ${suffix}`,
-    homepageShacl,
-  );
+  const schema = await createReleasedSchema(request, `E2E URI Schema ${suffix}`, homepageShacl);
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
   await page.getByLabel('Homepage').fill('not-a-url');

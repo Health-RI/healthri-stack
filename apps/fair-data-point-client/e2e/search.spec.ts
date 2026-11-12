@@ -20,8 +20,6 @@ const shaclFor = (subject: string): string => `
 `;
 
 async function fillQuery(page: Page, sparql: string): Promise<void> {
-  // The plaintext editor lives under the "Advanced" tab - "Builder" is the default view.
-  await page.getByRole('button', { name: 'Advanced' }).click();
   await page.getByRole('textbox').fill(sparql);
   await page.getByRole('button', { name: 'Run query' }).click();
 }
@@ -30,7 +28,7 @@ test('runs a SELECT query and renders results as a table', async ({ page, reques
   const subject = `urn:e2e:search:${Date.now()}`;
   await createReleasedSchema(request, `E2E Search Schema ${Date.now()}`, shaclFor(subject));
 
-  await page.goto('/search');
+  await page.goto('/resources/sparql');
   await fillQuery(page, `SELECT * WHERE { <${subject}> ?p ?o }`);
 
   await expect(page.getByRole('cell', { name: 'urn:e2e:SearchThing' })).toBeVisible();
@@ -40,7 +38,7 @@ test('runs a SELECT query and renders results as a table', async ({ page, reques
 });
 
 test('shows "No results." for a SELECT query that matches nothing', async ({ page }) => {
-  await page.goto('/search');
+  await page.goto('/resources/sparql');
   await fillQuery(page, 'SELECT * WHERE { <urn:e2e:search:does-not-exist> ?p ?o }');
 
   await expect(page.getByText('No results.')).toBeVisible();
@@ -50,7 +48,7 @@ test('runs an ASK query and renders its boolean result', async ({ page, request 
   const subject = `urn:e2e:search:${Date.now()}`;
   await createReleasedSchema(request, `E2E Search Schema ${Date.now()}`, shaclFor(subject));
 
-  await page.goto('/search');
+  await page.goto('/resources/sparql');
   await fillQuery(page, `ASK { <${subject}> a <http://www.w3.org/ns/shacl#NodeShape> }`);
 
   await expect(page.getByText('Result: true')).toBeVisible();
@@ -60,10 +58,10 @@ test('falls back to raw text for a CONSTRUCT query', async ({ page, request }) =
   const subject = `urn:e2e:search:${Date.now()}`;
   await createReleasedSchema(request, `E2E Search Schema ${Date.now()}`, shaclFor(subject));
 
-  await page.goto('/search');
+  await page.goto('/resources/sparql');
   await fillQuery(page, `CONSTRUCT { <${subject}> ?p ?o } WHERE { <${subject}> ?p ?o }`);
 
-  // Scoped to the raw-results `<pre>` specifically - the Advanced tab also has a collapsible
-  // "builder-generated query preview" `<pre>` alongside it (see `search-page.html`).
-  await expect(page.locator('pre.search-page__raw')).toContainText(subject);
+  // Scoped to the raw-results `<pre>` specifically - the page also has a collapsible
+  // generated-query preview `<pre>` alongside it (see `sparql-page.html`).
+  await expect(page.locator('pre.sparql-page__raw')).toContainText(subject);
 });

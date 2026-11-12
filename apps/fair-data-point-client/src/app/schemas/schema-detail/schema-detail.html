@@ -24,7 +24,9 @@
   </dl>
 
   <p>
-    <a [routerLink]="['/schemas', data.id, 'resources']">View resources for this schema</a>
+    <a routerLink="/resources" [queryParams]="{ schema: data.id }"
+      >View resources for this schema</a
+    >
   </p>
   <p>
     <a [routerLink]="['/schemas', data.id, 'draft']">Manage draft</a>

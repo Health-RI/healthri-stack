@@ -44,7 +44,7 @@
                 <fdp-target-class-pills [targetClasses]="schema.target_classes" />
               </td>
               <td>
-                <a [routerLink]="['/schemas', schema.id, 'resources']">{{
+                <a routerLink="/resources" [queryParams]="{ schema: schema.id }">{{
                   schema.resource_count
                 }}</a>
               </td>

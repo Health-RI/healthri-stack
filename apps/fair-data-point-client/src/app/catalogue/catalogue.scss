@@ -1,0 +1,55 @@
+.catalogue__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.catalogue__search {
+  display: flex;
+  gap: 0.5rem;
+  margin-block: 1rem;
+  max-width: 40rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.catalogue__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.catalogue__filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.catalogue__filter--stacked {
+  flex-direction: column;
+  align-items: stretch;
+
+  // A listbox is as wide as its longest option; without this a long schema name pushes it over
+  // the results beside it.
+  select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.catalogue__sidebar {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.catalogue__results {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
