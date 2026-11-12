@@ -1,0 +1,109 @@
+<h1>Catalogue</h1>
+
+<p class="catalogue__actions">
+  <a uiButton routerLink="/resources/create">New resource</a>
+  <a uiButton variant="outline" routerLink="/resources/sparql" queryParamsHandling="preserve">
+    Advanced (SPARQL)
+  </a>
+</p>
+
+<form class="catalogue__search" role="search" (submit)="submitText($event)">
+  <label class="visually-hidden" for="catalogue-search">Search resources</label>
+  <input
+    uiTextField
+    id="catalogue-search"
+    type="search"
+    placeholder="Search titles, descriptions and values…"
+    [value]="textDraft()"
+    (input)="onTextInput($event)"
+  />
+  <button uiButton type="submit">Search</button>
+</form>
+
+<div class="catalogue__filters">
+  <label class="catalogue__filter">
+    Type
+    <select uiSelect (change)="onTypeChange($event)">
+      <option value="" [selected]="service.resourceType() === null">All types</option>
+      @for (type of service.resourceTypes.value() ?? []; track type.iri) {
+        <option [value]="type.iri" [selected]="type.iri === service.resourceType()">
+          {{ display.typeLabel(type.iri) }} ({{ type.count }})
+        </option>
+      }
+    </select>
+  </label>
+  <label class="catalogue__filter">
+    <input
+      uiCheckbox
+      type="checkbox"
+      [checked]="service.mineOnly()"
+      (change)="onMineChange($event)"
+    />
+    My resources
+  </label>
+</div>
+
+@if (schemas.error()) {
+  <ui-banner>Unable to load schemas.</ui-banner>
+} @else if (schemas.isLoading()) {
+  <p>Loading…</p>
+} @else if (schemas.value(); as availableSchemas) {
+  <div class="sidebar-layout">
+    <aside class="catalogue__sidebar">
+      <label class="catalogue__filter catalogue__filter--stacked">
+        Schema(s)
+        <select uiSelect multiple (change)="onSelectedSchemaIdsChange($event)">
+          @for (schema of availableSchemas; track schema.id) {
+            <option
+              [value]="schema.id"
+              [selected]="service.selectedSchemaIds().includes(schema.id)"
+            >
+              {{ schema.label }} ({{ schema.version }})
+            </option>
+          }
+        </select>
+      </label>
+
+      <sb-facet-panel
+        [fields]="service.fields()"
+        [search]="service.facetSearch()"
+        [source]="service"
+        [showSearch]="false"
+        noFieldsMessage="Select a schema to filter by its fields."
+        (searchChange)="onSearchChange($event)"
+      />
+    </aside>
+
+    <div class="catalogue__results">
+      @if (service.results.error()) {
+        <ui-banner>Unable to load resources.</ui-banner>
+      } @else if (service.results.isLoading()) {
+        <p>Searching…</p>
+      } @else if (service.results.value(); as result) {
+        @let active = hasActiveFilters(service.filters());
+        <sb-search-summary
+          [count]="result.summaries.length"
+          [noun]="resources"
+          [canClear]="active"
+          (cleared)="clearAll()"
+        />
+        @if (result.summaries.length === 0) {
+          @if (active) {
+            <p>No resources match these filters.</p>
+          } @else {
+            <p>
+              No resources have been submitted yet.
+              <a routerLink="/resources/create">Submit the first one.</a>
+            </p>
+          }
+        } @else {
+          <fdp-resource-card-list
+            [resources]="result.summaries"
+            [searchTerm]="service.facetSearch().text"
+            [me]="me.value()"
+          />
+        }
+      }
+    </div>
+  </div>
+}

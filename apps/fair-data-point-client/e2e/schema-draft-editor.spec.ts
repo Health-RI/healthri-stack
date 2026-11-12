@@ -32,9 +32,7 @@ test('edits an open draft and persists the change', async ({ page }) => {
   // it doesn't wait for the async save this triggers, and reloading before that save actually
   // reaches the server would just refetch the old, pre-save draft.
   const [response] = await Promise.all([
-    page.waitForResponse(
-      (res) => res.request().method() === 'PUT' && res.url().includes('/draft'),
-    ),
+    page.waitForResponse((res) => res.request().method() === 'PUT' && res.url().includes('/draft')),
     page.getByRole('button', { name: 'Save changes' }).click(),
   ]);
   expect(response.ok()).toBe(true);

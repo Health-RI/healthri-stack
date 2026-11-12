@@ -41,8 +41,8 @@ test('links from a schema to its (empty) resources list', async ({ page, request
   await page.goto(`/schemas/${schema.id}`);
   await page.getByRole('link', { name: 'View resources for this schema' }).click();
 
-  await expect(page).toHaveURL(`/schemas/${schema.id}/resources`);
-  await expect(page.getByText('No resources have been submitted yet.')).toBeVisible();
+  await expect(page).toHaveURL(`/resources?schema=${schema.id}`);
+  await expect(page.getByText('No resources match these filters.')).toBeVisible();
 });
 
 test('filters the schemas list by label, client-side', async ({ page, request }) => {

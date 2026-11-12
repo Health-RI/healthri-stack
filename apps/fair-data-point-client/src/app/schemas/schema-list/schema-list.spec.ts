@@ -46,7 +46,7 @@ describe('SchemaList', () => {
     ).toBeTruthy();
 
     const resourcesLink = compiled.querySelector(
-      'a[href="/schemas/11111111-1111-1111-1111-111111111111/resources"]',
+      'a[href="/resources?schema=11111111-1111-1111-1111-111111111111"]',
     );
     expect(resourcesLink?.textContent?.trim()).toBe('3');
   });

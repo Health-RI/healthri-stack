@@ -51,7 +51,9 @@ test('overrides a non-conforming submission and saves it anyway, unlinked from t
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.getByText('This resource does not conform to the schema.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Save anyway (without marking it as conforming)' }).click();
+  await page
+    .getByRole('button', { name: 'Save anyway (without marking it as conforming)' })
+    .click();
 
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
   await expect(page.getByText("isn't linked to any metadata schema")).toBeVisible();

@@ -5,6 +5,7 @@ import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
 import type {
   ResourceSummary,
+  ResourceTypeCount,
   ResourceWriteResult,
   SchemaValidationResult,
 } from './resource.model';
@@ -25,19 +26,52 @@ function schemaLinkParams(schemaIds: string[] | undefined, force = false): HttpP
   return params;
 }
 
+/** What `ResourceService.list` can narrow by; every part is optional. */
+export interface ResourceListFilter {
+  readonly schemaIds?: readonly string[];
+  readonly text?: string;
+  readonly type?: string;
+  readonly mine?: boolean;
+}
+
+/** Only parts that narrow the list are sent: an empty one is "no restriction", not "match none". */
+function listParams(filter: ResourceListFilter): HttpParams {
+  let params = new HttpParams();
+  if (filter.schemaIds !== undefined && filter.schemaIds.length > 0) {
+    params = params.set('schema_ids', filter.schemaIds.join(','));
+  }
+  const text = filter.text?.trim();
+  if (text) {
+    params = params.set('q', text);
+  }
+  if (filter.type) {
+    params = params.set('type', filter.type);
+  }
+  if (filter.mine === true) {
+    params = params.set('mine', 'true');
+  }
+  return params;
+}
+
 @Service()
 export class ResourceService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ConfigService);
 
   /**
-   * Lists every published resource, optionally filtered to those linked to any of `schemaIds`
-   * (an "any of" match, not "all of").
+   * Lists published resources, narrowed by whichever of `filter`'s parts are given: linked to any
+   * of `schemaIds` (an "any of" match, not "all of"), containing `text` in any literal, having
+   * `type` as the type of their own node, or owned by the caller (`mine`).
    */
-  list(schemaIds?: string[]): Observable<ResourceSummary[]> {
-    const params =
-      schemaIds === undefined ? undefined : new HttpParams().set('schema_ids', schemaIds.join(','));
-    return this.http.get<ResourceSummary[]>(`${this.config.apiBaseUrl}/api/resources`, { params });
+  list(filter: ResourceListFilter = {}): Observable<ResourceSummary[]> {
+    return this.http.get<ResourceSummary[]>(`${this.config.apiBaseUrl}/api/resources`, {
+      params: listParams(filter),
+    });
+  }
+
+  /** The resource types in use and how many resources each has, most common first. */
+  listTypes(): Observable<ResourceTypeCount[]> {
+    return this.http.get<ResourceTypeCount[]>(`${this.config.apiBaseUrl}/api/resources/types`);
   }
 
   get(id: string): Observable<ResourceSummary> {

@@ -13,9 +13,15 @@ import {
   withText,
 } from '@health-ri/search-builder';
 import { environment } from '../../../environments/environment';
-import { SCHEMA_QUERY_PARAM, SearchBuilderService } from './search-builder.service';
+import {
+  MINE_QUERY_PARAM,
+  SCHEMA_QUERY_PARAM,
+  SearchBuilderService,
+  TYPE_QUERY_PARAM,
+} from './search-builder.service';
 
 const resourcesUrl = `${environment.apiBaseUrl}/api/resources`;
+const typesUrl = `${resourcesUrl}/types`;
 const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
 const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
 
@@ -130,6 +136,8 @@ describe('SearchBuilderService', () => {
     service = fixture.componentInstance.service;
     httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+    // The type filter's options are loaded as soon as the service exists, whatever the URL says.
+    httpMock.expectOne(typesUrl).flush([]);
   }
 
   /** Moves to `url` and lets the service react to it. */
@@ -268,41 +276,72 @@ describe('SearchBuilderService', () => {
     expect(service.lastExecutedQuery()).toContain('Annual report');
   });
 
-  it('searches text across every resource, with no schema needed', async () => {
+  it('asks the server to search the text, so no SPARQL is needed for it', async () => {
     await start(url([FacetQueryParam.text, 'cohort']));
-    await flushUnscopedResources([resourceFixture]);
 
-    httpMock.expectOne(sparql(SEARCH, 'cohort')).flush(sparqlAnswer('g', []));
+    httpMock
+      .expectOne((request) => request.url === resourcesUrl && request.params.get('q') === 'cohort')
+      .flush([resourceFixture]);
     await settle();
+    await flushUsage();
 
-    expect(service.results.value()?.summaries).toEqual([]);
+    httpMock.expectNone(sparql(SEARCH));
+    expect(service.results.value()?.summaries).toEqual([resourceFixture]);
+    expect(service.results.value()?.executedQuery).toBeNull();
   });
 
-  it('runs only the search again when the search in the URL changes, not the scoped list', async () => {
+  it('asks the server for the resource type and own resources the URL names', async () => {
+    await start(url([TYPE_QUERY_PARAM, 'http://example.org/Thing'], [MINE_QUERY_PARAM, 'true']));
+
+    const request = httpMock.expectOne((candidate) => candidate.url === resourcesUrl);
+    expect(request.request.params.get('type')).toBe('http://example.org/Thing');
+    expect(request.request.params.get('mine')).toBe('true');
+    request.flush([]);
+    expect(service.resourceType()).toBe('http://example.org/Thing');
+    expect(service.mineOnly()).toBe(true);
+  });
+
+  it('fetches the list again when the text in the URL changes', async () => {
     await start();
     await flushUnscopedResources([resourceFixture]);
 
     await navigate(url([FacetQueryParam.text, 'cohort']));
 
-    httpMock.expectNone((request) => request.url === resourcesUrl);
-    httpMock.expectNone(sparql(USAGE));
-    httpMock.expectOne(sparql(SEARCH)).flush(sparqlAnswer('g', []));
+    httpMock
+      .expectOne((request) => request.url === resourcesUrl && request.params.get('q') === 'cohort')
+      .flush([]);
     await settle();
     expect(service.facetSearch()).toEqual(withText(EMPTY_FACET_SEARCH, 'cohort'));
   });
 
-  it('keeps the schemas and the search together in the URL', () => {
+  it('keeps every filter together in the URL, leaving out the ones that are off', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const params = TestBed.inject(SearchBuilderService).queryParams(
-      toggleValue(EMPTY_FACET_SEARCH, TITLE, 'x'),
-      [schemaAId],
-    );
+    const service = TestBed.inject(SearchBuilderService);
 
-    expect(params).toEqual({
+    expect(
+      service.queryParams({
+        search: toggleValue(EMPTY_FACET_SEARCH, TITLE, 'x'),
+        schemaIds: [schemaAId],
+        type: 'http://example.org/Thing',
+        mine: true,
+      }),
+    ).toEqual({
       [FacetQueryParam.text]: undefined,
       [FacetQueryParam.value]: [`${TITLE}|x`],
       [FacetQueryParam.range]: undefined,
       [SCHEMA_QUERY_PARAM]: [schemaAId],
+      [TYPE_QUERY_PARAM]: 'http://example.org/Thing',
+      [MINE_QUERY_PARAM]: 'true',
+    });
+    expect(
+      service.queryParams({ search: EMPTY_FACET_SEARCH, schemaIds: [], type: null, mine: false }),
+    ).toEqual({
+      [FacetQueryParam.text]: undefined,
+      [FacetQueryParam.value]: undefined,
+      [FacetQueryParam.range]: undefined,
+      [SCHEMA_QUERY_PARAM]: undefined,
+      [TYPE_QUERY_PARAM]: undefined,
+      [MINE_QUERY_PARAM]: undefined,
     });
   });
 
