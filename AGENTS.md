@@ -34,6 +34,26 @@ source instead of accumulating stale, superseded, or contradictory guidance over
 "Angular conventions" section below and the `angular-keycloak-app` skill for the level of
 detail expected (a one-line pointer here, full detail and rationale in the skill).
 
+## Pull requests
+
+A pull request that changes what a person sees or does (a page, a component's appearance, a flow,
+an error message, a layout at phone width) includes screenshots in its description, so a reviewer
+can judge the change without checking the branch out.
+
+- Show the screens that changed, before and after where something was replaced, and the states
+  that matter (empty, error, a narrow window) when the change affects them.
+- Take them from the running app, for instance with the Playwright MCP server (see the
+  `e2e-playwright-testing` skill), logged in as the seeded user against seeded data. This is
+  health-data infrastructure: never put real personal or health data, a token, or a URL carrying
+  one in a screenshot.
+- A change with nothing visible to show (a refactor, a test, a docs change, a server change with no
+  screen) needs none; say in a line that it has no visual effect rather than leaving a reviewer
+  wondering.
+- `gh` cannot upload images into a description, and committing screenshots to the repository just
+  to host them is not wanted. Save them outside the source tree, list their paths when you hand the
+  PR over, and ask the person to drag them into the description on GitHub. Say so plainly if a PR
+  is still missing them.
+
 ## Separation of concerns
 
 Maintain strict separation of concerns in all circumstances. Each module, component, function,
