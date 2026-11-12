@@ -341,6 +341,28 @@ current path (see `docs/portal.md`). Two gotchas from building it:
 - An `<iframe src>` needs `bypassSecurityTrustResourceUrl`; only do that for a URL a service built
   from a validated host and id (`VideoEmbedService`), never for a URL taken from content as is.
 
+## Page structure in `fair-data-point-client`
+
+Every page is built from the same few shared pieces, so a new one should reuse them instead of
+adding another way to do the same thing:
+
+- `shared/breadcrumbs` (`fdp-breadcrumbs`) says where the page sits; the last item is the page
+  itself and is not a link. Build the items from the route (and, when reached through a schema,
+  that schema), not from browser history.
+- `shared/tabs` (`fdp-tabs`) owns only choosing a tab (ARIA tab pattern, arrow keys); the page
+  shows the matching `role="tabpanel"` and loads a tab's data lazily (an `rxResource` whose
+  `params` is `null` until its tab is open).
+- `resources/resource-display.service.ts` is the one place that decides how a resource is named
+  (`title`, never the id), typed, owned (`You`) and highlighted for a search term. Highlight with
+  `fdp-highlighted-text` (text segments, never bound HTML).
+- The catalogue (`/resources`) is the single place resources are browsed and searched. Its filters
+  all live in the URL and are read by `SearchBuilderService`; `/search` redirects to it and a
+  schema's resources are `/resources?schema=<id>`. Free-form SPARQL is `/resources/sparql`.
+- Reading a resource's RDF as labelled rows and splitting a form's fields into required and
+  optional are `@health-ri/shacl-form` functions (`buildResourceView`, `groupShapes`), not
+  component code. A class's own node is found root-first (`rdf-document.ts`), because a document
+  that merely mentions a licence node must not be mistaken for a licence.
+
 ## Auth model
 
 - `keycloak-angular`'s functional API is used throughout (`provideKeycloak`,

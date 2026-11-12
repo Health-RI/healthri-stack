@@ -272,6 +272,12 @@ equally to Rust code, not just TypeScript.
   instead of duplicating markup — this one is a code-review convention, not lint-enforceable.
 - Never use `window.alert()`/`confirm()`/`prompt()` (`no-alert`, core ESLint, denies all three)
   — surface errors via a toast, inline message, or error banner component instead.
+- Label a `<select>` with a `<label for>` beside it, never a `<label>` wrapping it: a wrapping
+  label's accessible name includes the text of every `<option>`, so a long option list (every
+  schema's name) becomes part of the control's name and collides with other labels and test
+  locators. Show a resource, schema or class by what it is called (see `fair-data-point-client`'s
+  `ResourceDisplayService`), never by its UUID, and give each page `fdp-breadcrumbs` rather than a
+  hand-written back link.
 
 ## Commands
 

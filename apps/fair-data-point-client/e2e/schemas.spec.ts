@@ -31,6 +31,9 @@ test('lists a schema and shows its SHACL shape on the detail page', async ({ pag
   await expect(page).toHaveURL(`/schemas/${schema.id}`);
   await expect(page.getByRole('heading', { name: label })).toBeVisible();
   await expect(page.getByText('Thing', { exact: true })).toBeVisible();
+  // The raw SHACL is on its own tab, not the first thing on the page.
+  await expect(page.locator('pre')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'SHACL' }).click();
   await expect(page.locator('pre')).toContainText('sh:NodeShape');
 });
 
@@ -39,7 +42,7 @@ test('links from a schema to its (empty) resources list', async ({ page, request
   const schema = await createReleasedSchema(request, label, shaclFor('Empty'));
 
   await page.goto(`/schemas/${schema.id}`);
-  await page.getByRole('link', { name: 'View resources for this schema' }).click();
+  await page.getByRole('link', { name: 'View 0 resources' }).click();
 
   await expect(page).toHaveURL(`/resources?schema=${schema.id}`);
   await expect(page.getByText('No resources match these filters.')).toBeVisible();
