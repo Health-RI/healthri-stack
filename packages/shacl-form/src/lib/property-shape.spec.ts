@@ -1,4 +1,4 @@
-import { parsePropertyShapes } from './property-shape';
+import { parsePropertyShapes, rankTargetClasses } from './property-shape';
 
 const TARGET_CLASS = 'http://www.w3.org/ns/dcat#Dataset';
 
@@ -128,6 +128,51 @@ describe('parsePropertyShapes', () => {
       'http://purl.org/dc/terms/title',
       'http://purl.org/dc/terms/description',
       'http://purl.org/dc/terms/identifier',
+    ]);
+  });
+});
+
+describe('parsePropertyShapes with several node shapes for one class', () => {
+  const TURTLE = `
+    @prefix sh: <http://www.w3.org/ns/shacl#> .
+    @prefix dct: <http://purl.org/dc/terms/> .
+    @prefix dcat: <http://www.w3.org/ns/dcat#> .
+    @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+    <urn:test:base> a sh:NodeShape ; sh:targetClass dcat:Dataset ;
+      sh:property [ sh:path dct:title ; sh:datatype xsd:string ; sh:minCount 0 ; sh:maxCount 5 ] .
+    <urn:test:profile> a sh:NodeShape ; sh:targetClass dcat:Dataset ;
+      sh:property [ sh:path dct:title ; sh:name "Title" ; sh:minCount 1 ; sh:maxCount 2 ] ,
+                  [ sh:path dct:description ] .
+  `;
+
+  it('merges restatements of one path into a single, strictest shape', () => {
+    const shapes = shapeFor(TURTLE);
+    expect(shapes.map((shape) => shape.path)).toEqual([
+      'http://purl.org/dc/terms/title',
+      'http://purl.org/dc/terms/description',
+    ]);
+    expect(shapes[0]).toMatchObject({
+      name: 'Title',
+      datatype: 'http://www.w3.org/2001/XMLSchema#string',
+      minCount: 1,
+      maxCount: 2,
+    });
+  });
+});
+
+describe('rankTargetClasses', () => {
+  it('drops classes without shapes and puts the richest class first', () => {
+    const turtle = `
+      @prefix sh: <http://www.w3.org/ns/shacl#> .
+      @prefix ex: <urn:ex:> .
+      <urn:s:small> a sh:NodeShape ; sh:targetClass ex:Small ; sh:property [ sh:path ex:a ] .
+      <urn:s:big> a sh:NodeShape ; sh:targetClass ex:Big ;
+        sh:property [ sh:path ex:a ] , [ sh:path ex:b ] , [ sh:path ex:c ] .
+    `;
+    expect(rankTargetClasses(turtle, ['urn:ex:Small', 'urn:ex:Empty', 'urn:ex:Big'])).toEqual([
+      'urn:ex:Big',
+      'urn:ex:Small',
     ]);
   });
 });

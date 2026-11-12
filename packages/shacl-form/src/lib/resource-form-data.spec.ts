@@ -147,3 +147,73 @@ describe('detectResourceType', () => {
     expect(result).toBeNull();
   });
 });
+
+const LICENSE_CLASS = 'http://purl.org/dc/terms/LicenseDocument';
+
+// Mirrors the seeded COVID dataset: the dataset mentions a licence node, a publisher node and a
+// blank-node contact point, and the licence class is listed *before* Dataset by the schema.
+const DATASET_WITH_NEIGHBOURS = `
+  @prefix dct: <http://purl.org/dc/terms/> .
+  @prefix dcat: <http://www.w3.org/ns/dcat#> .
+  @prefix foaf: <http://xmlns.com/foaf/0.1/> .
+  @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+  <urn:test:dataset> a dcat:Dataset ;
+    dct:title "Cohort"@en ;
+    dct:license <urn:test:licence> ;
+    dcat:contactPoint [ a vcard:Kind ; vcard:fn "Data Office" ] ;
+    dct:publisher <urn:test:publisher> .
+  <urn:test:publisher> a foaf:Agent ; foaf:name "Health-RI" .
+  <urn:test:licence> a dct:LicenseDocument .
+`;
+
+describe('root-aware resource detection', () => {
+  it('detects the root subject class, not a class of a node it merely mentions', () => {
+    expect(detectResourceType(DATASET_WITH_NEIGHBOURS, [LICENSE_CLASS, TARGET_CLASS])).toBe(
+      TARGET_CLASS,
+    );
+  });
+
+  it('still finds a class that only appears on a referenced node when no root matches', () => {
+    expect(detectResourceType(DATASET_WITH_NEIGHBOURS, [LICENSE_CLASS, CATALOG_CLASS])).toBe(
+      LICENSE_CLASS,
+    );
+  });
+
+  it('prefills from the root subject of the class', () => {
+    const result = valuesFromRdf(DATASET_WITH_NEIGHBOURS, TARGET_CLASS, [titleShape]);
+    expect(result).toEqual({
+      subject: 'urn:test:dataset',
+      values: { [DCT_TITLE]: ['Cohort'] },
+    });
+  });
+});
+
+describe('valuesToRdf when editing an existing document', () => {
+  const edit = (title: string): string =>
+    valuesToRdf(
+      'urn:test:dataset',
+      TARGET_CLASS,
+      [titleShape, publisherShape],
+      { [DCT_TITLE]: [title], [DCT_PUBLISHER]: ['urn:test:publisher'] },
+      DATASET_WITH_NEIGHBOURS,
+    );
+
+  it('keeps every triple the form does not own', () => {
+    const output = edit('Cohort');
+    expect(output).toContain('Data Office');
+    expect(output).toContain('urn:test:licence');
+    expect(output).toContain('Health-RI');
+    expect(output).toContain('vcard:fn');
+  });
+
+  it('keeps the language tag on an unchanged value, and replaces a changed one', () => {
+    expect(edit('Cohort')).toContain('"Cohort"@en');
+    const changed = edit('Renamed');
+    expect(changed).toContain('"Renamed"');
+    expect(changed).not.toContain('Cohort');
+  });
+
+  it('does not duplicate the rdf:type triple', () => {
+    expect(edit('Cohort').match(/dcat:Dataset/g)).toHaveLength(1);
+  });
+});

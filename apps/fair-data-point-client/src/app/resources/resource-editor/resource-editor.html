@@ -30,6 +30,24 @@
     }
   }
 
+  @if (!isEditMode() && schemaId() === undefined) {
+    <p>
+      <label>
+        Schema
+        <select uiSelect (change)="onSchemaSelectChange($event)">
+          <option value="" [selected]="selectedSchemaId() === undefined">
+            No schema (write Turtle directly)
+          </option>
+          @for (schema of allSchemas.value() ?? []; track schema.id) {
+            <option [value]="schema.id" [selected]="schema.id === selectedSchemaId()">
+              {{ schema.label }} v{{ schema.version }}
+            </option>
+          }
+        </select>
+      </label>
+    </p>
+  }
+
   @if (candidateTargetClasses().length > 1) {
     <p>
       <label>
