@@ -107,7 +107,65 @@ export function parsePropertyShapes(
     }
   }
 
-  return shapes.sort(
+  return mergeByPath(shapes).sort(
     (a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER),
   );
+}
+
+/**
+ * One shape per property path. A vocabulary schema like DCAT-AP gives one class several node
+ * shapes (the base shape plus each profile's), each restating the same path with its own
+ * constraints; the form keeps a single value list per path, so listing every restatement only
+ * renders the same field several times over. SHACL treats all of a path's shapes as a
+ * conjunction, so the merged constraint is the strictest: the larger `minCount`, the smaller
+ * `maxCount`, and for everything else the first shape that states it.
+ */
+function mergeByPath(shapes: readonly PropertyShape[]): PropertyShape[] {
+  const merged = new Map<string, PropertyShape>();
+  for (const shape of shapes) {
+    const existing = merged.get(shape.path);
+    if (existing === undefined) {
+      merged.set(shape.path, shape);
+      continue;
+    }
+    merged.set(shape.path, {
+      path: existing.path,
+      name: existing.name ?? shape.name,
+      datatype: existing.datatype ?? shape.datatype,
+      nodeKind: existing.nodeKind ?? shape.nodeKind,
+      in: existing.in ?? shape.in,
+      minCount: maxOfPresent(existing.minCount, shape.minCount),
+      maxCount: minOfPresent(existing.maxCount, shape.maxCount),
+      order: existing.order ?? shape.order,
+      editor: existing.editor ?? shape.editor,
+    });
+  }
+  return [...merged.values()];
+}
+
+function maxOfPresent(a: number | null, b: number | null): number | null {
+  return a === null || b === null ? (a ?? b) : Math.max(a, b);
+}
+
+function minOfPresent(a: number | null, b: number | null): number | null {
+  return a === null || b === null ? (a ?? b) : Math.min(a, b);
+}
+
+/**
+ * The target classes that have a form to build (at least one property shape of their own),
+ * richest first and otherwise in schema order. A vendored vocabulary like DCAT-AP declares dozens
+ * of classes, most of them small helpers (a period of time has two fields); ordering by how much
+ * each one describes puts the main resource types (Dataset, Catalog, ...) ahead of those helpers
+ * wherever a default has to be picked, instead of whichever class the document lists first.
+ */
+export function rankTargetClasses(shaclTurtle: string, targetClasses: readonly string[]): string[] {
+  return targetClasses
+    .map((targetClass, index) => ({
+      targetClass,
+      index,
+      shapeCount: parsePropertyShapes(shaclTurtle, [targetClass]).length,
+    }))
+    .filter(({ shapeCount }) => shapeCount > 0)
+    .sort((a, b) => b.shapeCount - a.shapeCount || a.index - b.index)
+    .map(({ targetClass }) => targetClass);
 }

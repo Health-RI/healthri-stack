@@ -16,6 +16,7 @@ import type { PropertyValues } from '@health-ri/shacl-form';
 import {
   detectResourceType,
   parsePropertyShapes,
+  rankTargetClasses,
   valuesFromRdf,
   valuesToRdf,
 } from '@health-ri/shacl-form';
@@ -72,6 +73,15 @@ export class ResourceEditor {
     () => this.schemaId() ?? this.existingResourceSummary.value()?.schema_links[0]?.schema_id,
   );
 
+  /**
+   * Every schema, for the create-mode picker: reaching create from the top-level Resources page
+   * carries no schema, and without a choice here the only thing on offer is a bare Turtle box.
+   */
+  protected readonly allSchemas = rxResource({
+    params: () => (this.isEditMode() || this.schemaId() !== undefined ? null : {}),
+    stream: ({ params }) => (params === null ? of([]) : this.schemaService.list()),
+  });
+
   protected readonly schemaSummary = rxResource({
     params: () => {
       const schemaId = this.selectedSchemaId();
@@ -110,7 +120,7 @@ export class ResourceEditor {
     if (shacl === undefined || shacl === null || targetClasses === undefined) {
       return [];
     }
-    return targetClasses.filter((candidate) => parsePropertyShapes(shacl, [candidate]).length > 0);
+    return rankTargetClasses(shacl, targetClasses);
   });
 
   /**
@@ -160,9 +170,10 @@ export class ResourceEditor {
     if (turtle === undefined || turtle === null) {
       return undefined;
     }
-    return (
-      valuesFromRdf(turtle, targetClass, shapes) ?? { subject: this.newSubjectIri, values: {} }
-    );
+    // `undefined` (no form) rather than a freshly minted subject when the resource has no node of
+    // this class: saving that would replace the stored document with a different identity
+    // holding only what the form knows about.
+    return valuesFromRdf(turtle, targetClass, shapes) ?? undefined;
   });
 
   // Prefills once from the loaded resource (or starts empty in create mode), then stays writable
@@ -170,7 +181,12 @@ export class ResourceEditor {
   protected readonly values = linkedSignal<PropertyValues>(() => this.prefill()?.values ?? {});
 
   protected readonly useRawTurtle = signal(false);
-  protected readonly rawTurtleText = signal('');
+  // Starts from the stored document when editing, so a resource that has no usable form (no
+  // linked schema, or no node of the chosen type) opens showing its content rather than an
+  // empty box that saving would replace it with.
+  protected readonly rawTurtleText = linkedSignal<string>(
+    () => this.existingResourceTurtle.value() ?? '',
+  );
 
   /**
    * No schema selected, or a schema whose shapes have no usable target class at all (no
@@ -178,7 +194,10 @@ export class ResourceEditor {
    * there is.
    */
   protected readonly formAvailable = computed(
-    () => this.selectedSchemaId() !== undefined && this.candidateTargetClasses().length > 0,
+    () =>
+      this.selectedSchemaId() !== undefined &&
+      this.candidateTargetClasses().length > 0 &&
+      (!this.isEditMode() || this.prefill() !== undefined),
   );
 
   // The `<form>` wrapping every field - see its own template comment for why this exists
@@ -277,7 +296,8 @@ export class ResourceEditor {
   }
 
   protected onSchemaSelectChange(event: Event): void {
-    this.selectedSchemaId.set((event.target as HTMLSelectElement).value);
+    const value = (event.target as HTMLSelectElement).value;
+    this.selectedSchemaId.set(value === '' ? undefined : value);
   }
 
   protected onTargetClassSelectChange(event: Event): void {
@@ -304,7 +324,13 @@ export class ResourceEditor {
     if (shapes === undefined || targetClass === null || prefill === undefined) {
       return null;
     }
-    return valuesToRdf(prefill.subject, targetClass, shapes, this.values());
+    return valuesToRdf(
+      prefill.subject,
+      targetClass,
+      shapes,
+      this.values(),
+      this.isEditMode() ? (this.existingResourceTurtle.value() ?? undefined) : undefined,
+    );
   }
 
   /**
