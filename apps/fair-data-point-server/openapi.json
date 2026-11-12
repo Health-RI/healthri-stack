@@ -235,7 +235,7 @@
     },
     "/api/resources": {
       "get": {
-        "summary": "Lists every published resource, optionally filtered to only those currently linked to any of\n`schema_ids` (any of those families' released versions, not just their current-latest ones).",
+        "summary": "Lists published resources, narrowed by any combination of schema, text, type and ownership.\nA resource matching `schema_ids` is linked to any released version of one of those families.",
         "operationId": "list_resources",
         "parameters": [
           {
@@ -245,6 +245,33 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive text matched against every literal in the resource's document.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Only resources whose own node has this `rdf:type` IRI.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the caller's own resources.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -375,6 +402,27 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/types": {
+      "get": {
+        "summary": "The resource types in use, most common first: what the catalogue's type filter offers.",
+        "operationId": "list_resource_types",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResourceTypeCount"
                   }
                 }
               }
@@ -940,7 +988,9 @@
           "id",
           "owner_subject",
           "state",
+          "types",
           "created_at",
+          "updated_at",
           "schema_links"
         ],
         "properties": {
@@ -948,9 +998,29 @@
             "type": "string",
             "format": "date-time"
           },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "match_snippet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set only on a text search: an excerpt of where the term matched, when that was somewhere\nother than the title or description."
+          },
+          "owner_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The owner's `preferred_username` when the resource was submitted; absent for resources that\npredate it being stored."
           },
           "owner_subject": {
             "type": "string"
@@ -962,6 +1032,41 @@
             }
           },
           "state": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the resource is called, read from its own node (see `resource_summary`); absent when\nthe document has no label-like property."
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The `rdf:type` IRIs of the resource's own node."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResourceTypeCount": {
+        "type": "object",
+        "description": "One `rdf:type` and how many published resources have it as the type of their own node.",
+        "required": [
+          "iri",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "iri": {
             "type": "string"
           }
         }
