@@ -1,0 +1,30 @@
+.resource-overview__rows {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+
+  dt {
+    color: var(--color-text-muted);
+    text-transform: capitalize;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // Properties of a nested node sit under its heading, set in from the parent's column.
+  .resource-overview__rows {
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+    margin-top: 0.25rem;
+    padding-left: 1rem;
+    border-left: 2px solid var(--color-border);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+}
+
+.resource-overview__value + .resource-overview__value {
+  margin-top: 0.25rem;
+}

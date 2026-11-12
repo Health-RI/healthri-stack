@@ -3,9 +3,16 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Banner, Button, TextField } from '@health-ri/ui';
+import { Banner, Button, Select } from '@health-ri/ui';
+import { forkJoin, map, of } from 'rxjs';
 import { MeService } from '../../core/me.service';
+import { SchemaService } from '../../schemas/schema.service';
+import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
+import { type Tab, Tabs } from '../../shared/tabs/tabs';
+import { ResourceDisplayService } from '../resource-display.service';
+import { ResourceOverview } from '../resource-overview/resource-overview';
 import { ResourceSchemaLink } from '../resource-schema-link/resource-schema-link';
+import { ResourceViewService, type ViewSchema } from '../resource-view.service';
 import { ResourceService } from '../resource.service';
 
 // This client's own name for the privileged role — see AGENTS.md's "Authorization is generic
@@ -14,20 +21,47 @@ import { ResourceService } from '../resource.service';
 // rule for real via resources::authorize_edit regardless of what the client displays.
 const ROLE_ADMIN = 'admin';
 
+const ResourceTab = { overview: 'overview', rdf: 'rdf', schemas: 'schemas' } as const;
+type ResourceTab = (typeof ResourceTab)[keyof typeof ResourceTab];
+
+const isResourceTab = (value: string): value is ResourceTab =>
+  Object.values<string>(ResourceTab).includes(value);
+
+/** Prefix of each tab's element id, so each panel can name the tab that labels it. */
+const TAB_ID_PREFIX = 'resource-tab';
+
 @Component({
   selector: 'fdp-resource-detail',
-  imports: [RouterLink, DatePipe, Banner, ResourceSchemaLink, Button, TextField],
+  imports: [
+    RouterLink,
+    DatePipe,
+    Banner,
+    Breadcrumbs,
+    Button,
+    ResourceOverview,
+    ResourceSchemaLink,
+    Select,
+    Tabs,
+  ],
   templateUrl: './resource-detail.html',
+  styleUrl: './resource-detail.scss',
 })
 export class ResourceDetail {
   // `schemaId` bound from the `:schemaId` route param when reached via a schema-scoped route,
-  // only used for the "back to resources" link (a resource is addressed by its own id, not
-  // scoped by which schema it belongs to — it may belong to several, or none).
+  // only used to say where the page sits (a resource is addressed by its own id, not scoped by
+  // which schema it belongs to — it may belong to several, or none).
   readonly schemaId = input<string>();
   readonly id = input.required<string>();
 
   private readonly resourceService = inject(ResourceService);
   private readonly meService = inject(MeService);
+  private readonly schemaService = inject(SchemaService);
+  private readonly viewService = inject(ResourceViewService);
+  protected readonly display = inject(ResourceDisplayService);
+
+  protected readonly tabIdPrefix = TAB_ID_PREFIX;
+  protected readonly ResourceTab = ResourceTab;
+  protected readonly activeTab = signal<ResourceTab>(ResourceTab.overview);
 
   protected readonly resource = rxResource({
     params: () => ({ id: this.id() }),
@@ -39,7 +73,7 @@ export class ResourceDetail {
     stream: ({ params }) => this.resourceService.getRdfDocument(params.id),
   });
 
-  private readonly me = rxResource({ stream: () => this.meService.get() });
+  protected readonly me = rxResource({ stream: () => this.meService.get() });
 
   /** UX only, not a security boundary — see the `ROLE_ADMIN` comment above. */
   protected readonly canEdit = computed(() => {
@@ -53,18 +87,115 @@ export class ResourceDetail {
     );
   });
 
+  /** The schema the page was reached through, for its breadcrumb's name. */
+  private readonly scopeSchema = rxResource({
+    params: () => {
+      const schemaId = this.schemaId();
+      return schemaId === undefined ? null : { schemaId };
+    },
+    stream: ({ params }) => (params === null ? of(null) : this.schemaService.get(params.schemaId)),
+  });
+
+  protected readonly breadcrumbs = computed((): Breadcrumb[] => {
+    const resource = this.resource.value();
+    if (resource === undefined) {
+      return [];
+    }
+    const title = this.display.title(resource);
+    const schemaId = this.schemaId();
+    if (schemaId !== undefined) {
+      const label = this.scopeSchema.hasValue() ? this.scopeSchema.value()?.label : undefined;
+      return [
+        { label: 'Schemas', link: ['/schemas'] },
+        { label: label ?? 'Schema', link: ['/schemas', schemaId] },
+        { label: title },
+      ];
+    }
+    const type = resource.types[0];
+    return [
+      { label: 'Catalogue', link: ['/resources'] },
+      ...(type === undefined
+        ? []
+        : [{ label: this.display.typeLabel(type), link: ['/resources'], queryParams: { type } }]),
+      { label: title },
+    ];
+  });
+
+  /** The schema whose names and order the overview follows: the first one the resource conforms to. */
+  private readonly viewSchema = rxResource({
+    params: () => {
+      const link = this.resource.value()?.schema_links[0];
+      return link === undefined ? null : { schemaId: link.schema_id };
+    },
+    stream: ({ params }) =>
+      params === null
+        ? of(null)
+        : forkJoin({
+            summary: this.schemaService.get(params.schemaId),
+            shacl: this.schemaService.getEffectiveShaclDocument(params.schemaId),
+          }).pipe(
+            map(({ summary, shacl }): ViewSchema => ({
+              shacl,
+              targetClasses: summary.target_classes,
+            })),
+          ),
+  });
+
+  /**
+   * The overview's rows: `undefined` while the document (and the schema it is read against) is
+   * still loading, `null` when it cannot be summarised. A schema that fails to load only costs
+   * the schema's names, not the overview.
+   */
+  protected readonly view = computed(() => {
+    const turtle = this.rdfDocument.hasValue() ? this.rdfDocument.value() : undefined;
+    if (turtle === undefined || this.viewSchema.isLoading()) {
+      return undefined;
+    }
+    const schema = this.viewSchema.hasValue() ? (this.viewSchema.value() ?? null) : null;
+    return this.viewService.build(turtle, schema);
+  });
+
+  protected readonly tabs = computed((): Tab[] => [
+    { id: ResourceTab.overview, label: 'Overview' },
+    { id: ResourceTab.rdf, label: 'RDF' },
+    {
+      id: ResourceTab.schemas,
+      label: `Schemas (${this.resource.value()?.schema_links.length ?? 0})`,
+    },
+  ]);
+
+  protected onTabChange(id: string): void {
+    if (isResourceTab(id)) {
+      this.activeTab.set(id);
+    }
+  }
+
+  /** Only fetched when someone who could link a schema opens the Schemas tab. */
+  private readonly allSchemas = rxResource({
+    params: () => (this.activeTab() === ResourceTab.schemas && this.canEdit() ? {} : null),
+    stream: ({ params }) => (params === null ? of([]) : this.schemaService.list()),
+  });
+
+  /** Schemas this resource is not yet linked to: what "Add schema" offers. */
+  protected readonly linkableSchemas = computed(() => {
+    const linked = new Set(this.resource.value()?.schema_links.map((link) => link.schema_id));
+    return (this.allSchemas.hasValue() ? this.allSchemas.value() : []).filter(
+      (schema) => !linked.has(schema.id),
+    );
+  });
+
   protected readonly linkSchemaId = signal('');
   protected readonly linkError = signal<string | null>(null);
   protected readonly isLinking = signal(false);
 
-  protected onLinkSchemaIdInput(event: Event): void {
-    this.linkSchemaId.set((event.target as HTMLInputElement).value);
+  protected onLinkSchemaChange(event: Event): void {
+    this.linkSchemaId.set((event.target as HTMLSelectElement).value);
     this.linkError.set(null);
   }
 
-  /** Attempts to link this resource to the schema id currently typed into the link form. */
+  /** Attempts to link this resource to the schema currently chosen in the "Add schema" list. */
   protected linkSchema(): void {
-    const schemaId = this.linkSchemaId().trim();
+    const schemaId = this.linkSchemaId();
     if (!schemaId) {
       return;
     }
@@ -81,7 +212,7 @@ export class ResourceDetail {
         this.linkError.set(
           error.status === 422
             ? 'This resource does not conform to that schema.'
-            : 'Unable to link that schema — check the id is correct.',
+            : 'Unable to link that schema.',
         );
       },
     });

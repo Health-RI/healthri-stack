@@ -1,0 +1,17 @@
+<div class="tabs" role="tablist">
+  @for (tab of tabs(); track tab.id) {
+    <button
+      type="button"
+      role="tab"
+      class="tabs__tab"
+      [id]="idPrefix() + '-' + tab.id"
+      [class.tabs__tab--active]="tab.id === active()"
+      [attr.aria-selected]="tab.id === active()"
+      [attr.tabindex]="tab.id === active() ? 0 : -1"
+      (click)="activeChange.emit(tab.id)"
+      (keydown)="onKeydown($event)"
+    >
+      {{ tab.label }}
+    </button>
+  }
+</div>

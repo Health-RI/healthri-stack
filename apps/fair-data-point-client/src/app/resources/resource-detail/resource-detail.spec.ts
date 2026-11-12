@@ -1,16 +1,63 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { RdfMediaType } from '../../core/rdf-media-type';
+import type { ResourceSummary } from '../resource.model';
 import { ResourceDetail } from './resource-detail';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
+const otherSchemaId = '33333333-3333-3333-3333-333333333333';
 const resourceId = '22222222-2222-2222-2222-222222222222';
-const resourceUrl = `${environment.apiBaseUrl}/api/resources/${resourceId}`;
-const meUrl = `${environment.apiBaseUrl}/api/me`;
-const schemaUrl = `${environment.apiBaseUrl}/api/metadata-schemas/${schemaId}`;
+const apiUrl = environment.apiBaseUrl;
+const resourceUrl = `${apiUrl}/api/resources/${resourceId}`;
+const meUrl = `${apiUrl}/api/me`;
+const schemaUrl = `${apiUrl}/api/metadata-schemas/${schemaId}`;
+
+const SHACL = `
+  @prefix sh: <http://www.w3.org/ns/shacl#> .
+  @prefix dct: <http://purl.org/dc/terms/> .
+  <urn:shape> a sh:NodeShape ; sh:targetClass <http://www.w3.org/ns/dcat#Dataset> ;
+    sh:property [ sh:path dct:identifier ; sh:name "Identifier" ] .
+`;
+
+const TURTLE = `
+  @prefix dct: <http://purl.org/dc/terms/> .
+  <https://example.org/dataset> a <http://www.w3.org/ns/dcat#Dataset> ;
+    dct:title "COVID cohort" ; dct:identifier "HRI-1" .
+`;
+
+function summary(overrides: Partial<ResourceSummary> = {}): ResourceSummary {
+  return {
+    id: resourceId,
+    owner_subject: 'alice',
+    owner_name: 'alice',
+    state: 'published',
+    title: 'COVID cohort',
+    description: null,
+    types: ['http://www.w3.org/ns/dcat#Dataset'],
+    match_snippet: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-02T00:00:00Z',
+    schema_links: [
+      { schema_id: schemaId, metadata_schema_version_id: 'v1', version: '1.0.0', label: 'Thing' },
+    ],
+    ...overrides,
+  };
+}
+
+function schemaSummary(version = '1.0.0') {
+  return {
+    id: schemaId,
+    label: 'Thing',
+    version,
+    target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
+    abstract_schema: false,
+    created_at: '2026-01-01T00:00:00Z',
+    resource_count: 1,
+  };
+}
 
 describe('ResourceDetail', () => {
   let httpMock: HttpTestingController;
@@ -27,223 +74,303 @@ describe('ResourceDetail', () => {
     httpMock.verify();
   });
 
-  function flushSummary(owner = 'alice'): void {
-    httpMock
-      .expectOne((request) => request.url === resourceUrl && !request.headers.has('Accept'))
-      .flush({
-        id: resourceId,
-        owner_subject: owner,
-        state: 'published',
-        created_at: '2026-01-01T00:00:00Z',
-        schema_links: [
-          {
-            schema_id: schemaId,
-            metadata_schema_version_id: 'v1',
-            version: '1.0.0',
-            label: 'Thing',
-          },
-        ],
-      });
+  /** Lets effects run and renders, the way a real change-detection tick would. */
+  async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
+    await Promise.resolve();
+    fixture.detectChanges();
   }
 
-  function flushRdfDocument(): void {
+  function flushSummary(overrides: Partial<ResourceSummary> = {}): void {
+    httpMock
+      .expectOne((request) => request.url === resourceUrl && !request.headers.has('Accept'))
+      .flush(summary(overrides));
+  }
+
+  function flushRdfDocument(turtle = TURTLE): void {
     httpMock
       .expectOne(
         (request) =>
           request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
       )
-      .flush('<https://example.org/dataset> a <http://www.w3.org/ns/dcat#Dataset> .');
+      .flush(turtle);
   }
 
   function flushMe(sub: string, roles: string[] = []): void {
     httpMock.expectOne(meUrl).flush({ sub, preferred_username: sub, email: null, roles });
   }
 
-  /**
-   * `fdp-resource-schema-link` (rendered once per `schema_links` entry) fires its own
-   * "does a newer version exist" request as soon as it mounts. Flushing it with the same version
-   * as the link itself keeps these tests focused on `ResourceDetail`'s own behaviour — no newer
-   * version means no further dependent conformance request either.
-   */
-  async function flushSchemaLinkLookup(fixture: { detectChanges(): void }): Promise<void> {
-    // Mounting the child (and its own `rxResource`) only happens through Angular's real
-    // microtask-scheduled effect queue once `resource`'s value settles, not synchronously within
-    // `flushSummary` - same note as `schema-versions.spec.ts`'s dependent-resource case.
-    await Promise.resolve();
-    fixture.detectChanges();
-    httpMock.expectOne(schemaUrl).flush({
-      id: schemaId,
-      label: 'Thing',
-      version: '1.0.0',
-      target_classes: [],
-      abstract_schema: false,
-      created_at: '2026-01-01T00:00:00Z',
-      resource_count: 1,
-    });
+  /** What the overview reads against the first linked schema: its summary and its SHACL. */
+  async function flushOverviewSchema(fixture: ComponentFixture<unknown>): Promise<void> {
+    await settle(fixture);
+    httpMock.expectOne(schemaUrl).flush(schemaSummary());
+    httpMock.expectOne(`${schemaUrl}/effective-shacl`).flush(SHACL);
+    await settle(fixture);
   }
 
-  it('renders the resource summary and its negotiated RDF document', async () => {
+  /**
+   * Answers every request for the linked schema at once: after a reload both the overview and the
+   * schema link on the Schemas tab ask for it again, and which asks first is not the point.
+   */
+  function flushSchemaLookups(): void {
+    for (const request of httpMock.match(schemaUrl)) {
+      request.flush(schemaSummary());
+    }
+    for (const request of httpMock.match(`${schemaUrl}/effective-shacl`)) {
+      request.flush(SHACL);
+    }
+  }
+
+  /** Creates the page and answers everything it asks for on opening. */
+  async function open(
+    owner = 'alice',
+    me: { sub: string; roles?: string[] } = { sub: 'alice' },
+    overrides: Partial<ResourceSummary> = {},
+  ): Promise<ComponentFixture<ResourceDetail>> {
     const fixture = TestBed.createComponent(ResourceDetail);
-    fixture.componentRef.setInput('schemaId', schemaId);
     fixture.componentRef.setInput('id', resourceId);
     fixture.detectChanges();
 
-    flushSummary();
+    flushSummary({ owner_subject: owner, ...overrides });
     flushRdfDocument();
-    flushMe('someone-else');
-    await flushSchemaLinkLookup(fixture);
-
+    flushMe(me.sub, me.roles);
+    if ((overrides.schema_links ?? summary().schema_links).length > 0) {
+      await flushOverviewSchema(fixture);
+    } else {
+      await settle(fixture);
+    }
     await fixture.whenStable();
     fixture.detectChanges();
+    return fixture;
+  }
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('alice');
-    expect(compiled.textContent).toContain('dcat#Dataset');
+  function text(fixture: ComponentFixture<unknown>): string {
+    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  function openTab(fixture: ComponentFixture<unknown>, label: RegExp): void {
+    const tab = (
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('[role="tab"]'),
+      ) as HTMLElement[]
+    ).find((candidate) => label.test(candidate.textContent?.trim() ?? ''));
+    tab?.click();
+    fixture.detectChanges();
+  }
+
+  it('is headed by the title, with its type and the schema it conforms to', async () => {
+    const fixture = await open();
+
+    expect(fixture.nativeElement.querySelector('h1').textContent).toBe('COVID cohort');
+    expect(text(fixture)).toContain('dcat#Dataset');
+    expect(text(fixture)).toContain('Conforms to Thing v1.0.0');
+  });
+
+  it("shows the overview by the schema's names, not the raw document", async () => {
+    const fixture = await open();
+
+    const labels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('dt'),
+      (term) => term.textContent,
+    );
+    expect(labels).toEqual(['Identifier', 'title']);
+    expect(text(fixture)).toContain('HRI-1');
+    expect(fixture.nativeElement.querySelector('pre')).toBeNull();
+  });
+
+  it('summarises the overview without a schema when the resource has none', async () => {
+    const fixture = await open('alice', { sub: 'alice' }, { schema_links: [] });
+
+    expect(text(fixture)).toContain('Not linked to a schema');
+    expect(text(fixture)).toContain('HRI-1');
+  });
+
+  it('names a resource with no title "Untitled resource", never by its id in the heading', async () => {
+    const fixture = await open('alice', { sub: 'alice' }, { title: null });
+
+    expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Untitled resource');
+  });
+
+  it('shows the negotiated RDF document on the RDF tab', async () => {
+    const fixture = await open();
+
+    openTab(fixture, /^RDF$/);
+
+    expect(fixture.nativeElement.querySelector('pre').textContent).toContain('dcat#Dataset');
   });
 
   it('renders an empty RDF document instead of hanging on "Loading RDF document…"', async () => {
     const fixture = TestBed.createComponent(ResourceDetail);
-    fixture.componentRef.setInput('schemaId', schemaId);
     fixture.componentRef.setInput('id', resourceId);
     fixture.detectChanges();
-
-    flushSummary();
-    httpMock
-      .expectOne(
-        (request) =>
-          request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
-      )
-      .flush('');
-    flushMe('someone-else');
-    await flushSchemaLinkLookup(fixture);
-
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).not.toContain('Loading RDF document');
-    expect(compiled.querySelector('pre')).toBeTruthy();
-  });
-
-  it('shows an Edit link for the resource owner', async () => {
-    const fixture = TestBed.createComponent(ResourceDetail);
-    fixture.componentRef.setInput('schemaId', schemaId);
-    fixture.componentRef.setInput('id', resourceId);
-    fixture.detectChanges();
-
-    flushSummary('the-owner');
-    flushRdfDocument();
-    flushMe('the-owner');
-    await flushSchemaLinkLookup(fixture);
-
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(
-      fixture.nativeElement.querySelector(`a[href="/resources/${resourceId}/edit"]`),
-    ).toBeTruthy();
-  });
-
-  it('shows an Edit link for an admin who does not own the resource', async () => {
-    const fixture = TestBed.createComponent(ResourceDetail);
-    fixture.componentRef.setInput('schemaId', schemaId);
-    fixture.componentRef.setInput('id', resourceId);
-    fixture.detectChanges();
-
-    flushSummary('someone-else');
-    flushRdfDocument();
-    flushMe('an-admin', ['admin']);
-    await flushSchemaLinkLookup(fixture);
-
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(
-      fixture.nativeElement.querySelector(`a[href="/resources/${resourceId}/edit"]`),
-    ).toBeTruthy();
-  });
-
-  it('hides the Edit link for a non-owner, non-admin', async () => {
-    const fixture = TestBed.createComponent(ResourceDetail);
-    fixture.componentRef.setInput('schemaId', schemaId);
-    fixture.componentRef.setInput('id', resourceId);
-    fixture.detectChanges();
-
-    flushSummary('someone-else');
-    flushRdfDocument();
-    flushMe('a-regular-user');
-    await flushSchemaLinkLookup(fixture);
-
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(
-      fixture.nativeElement.querySelector(`a[href="/resources/${resourceId}/edit"]`),
-    ).toBeFalsy();
-  });
-
-  it("reloads the resource once a schema link's upgrade lands", async () => {
-    const fixture = TestBed.createComponent(ResourceDetail);
-    fixture.componentRef.setInput('schemaId', schemaId);
-    fixture.componentRef.setInput('id', resourceId);
-    fixture.detectChanges();
-
-    flushSummary();
-    flushRdfDocument();
+    flushSummary({ schema_links: [] });
+    flushRdfDocument('');
     flushMe('alice');
-    // A newer version, unlike `flushSchemaLinkLookup`'s default - so the child renders an
-    // "Upgrade" button to click.
-    await Promise.resolve();
+    await settle(fixture);
+    await fixture.whenStable();
     fixture.detectChanges();
-    httpMock.expectOne(schemaUrl).flush({
-      id: schemaId,
-      label: 'Thing',
-      version: '2.0.0',
-      target_classes: [],
-      abstract_schema: false,
-      created_at: '2026-01-01T00:00:00Z',
-      resource_count: 1,
+
+    openTab(fixture, /^RDF$/);
+
+    expect(text(fixture)).not.toContain('Loading RDF document');
+    expect(fixture.nativeElement.querySelector('pre')).toBeTruthy();
+  });
+
+  it('says so, and points at the RDF tab, when the content cannot be summarised', async () => {
+    const fixture = TestBed.createComponent(ResourceDetail);
+    fixture.componentRef.setInput('id', resourceId);
+    fixture.detectChanges();
+    flushSummary({ schema_links: [] });
+    flushRdfDocument('');
+    flushMe('alice');
+    await settle(fixture);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('could not be summarised');
+  });
+
+  describe('the Edit link', () => {
+    const editLink = (fixture: ComponentFixture<unknown>) =>
+      (fixture.nativeElement as HTMLElement).querySelector(
+        `a[href="/resources/${resourceId}/edit"]`,
+      );
+
+    it('is shown to the resource owner', async () => {
+      expect(editLink(await open('the-owner', { sub: 'the-owner' }))).toBeTruthy();
     });
-    await Promise.resolve();
-    fixture.detectChanges();
-    httpMock
-      .expectOne(
-        (request) =>
-          request.url === `${environment.apiBaseUrl}/api/resources/validate` &&
-          request.params.get('schema_ids') === schemaId,
+
+    it('is shown to an admin who does not own the resource', async () => {
+      expect(
+        editLink(await open('someone-else', { sub: 'an-admin', roles: ['admin'] })),
+      ).toBeTruthy();
+    });
+
+    it('is hidden from a non-owner, non-admin', async () => {
+      expect(editLink(await open('someone-else', { sub: 'a-regular-user' }))).toBeFalsy();
+    });
+  });
+
+  describe('the Schemas tab', () => {
+    it('counts the linked schemas in its label', async () => {
+      const fixture = await open();
+
+      expect(text(fixture)).toContain('Schemas (1)');
+    });
+
+    it('offers only the schemas the resource is not yet linked to, and links the chosen one', async () => {
+      const fixture = await open();
+      openTab(fixture, /Schemas/);
+      await settle(fixture);
+
+      // The linked schema's own "is there a newer version" lookup, and the schema list.
+      httpMock.expectOne(schemaUrl).flush(schemaSummary());
+      httpMock
+        .expectOne(`${apiUrl}/api/metadata-schemas`)
+        .flush([schemaSummary(), { ...schemaSummary('2.0.0'), id: otherSchemaId, label: 'Other' }]);
+      await settle(fixture);
+
+      const options = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('select option'),
+        (option) => option.textContent?.trim(),
+      );
+      expect(options).toEqual(['Choose a schema…', 'Other v2.0.0']);
+
+      const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+      select.value = otherSchemaId;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      (
+        Array.from(
+          (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+        ) as HTMLButtonElement[]
       )
-      .flush([{ schema_id: schemaId, conforms: true, report: { conforms: true, violations: [] } }]);
+        .find((button) => button.textContent?.trim() === 'Link')
+        ?.click();
 
-    await fixture.whenStable();
-    fixture.detectChanges();
+      httpMock
+        .expectOne(`${apiUrl}/api/resources/${resourceId}/schema-links/${otherSchemaId}`)
+        .flush(null, { status: 201, statusText: 'Created' });
+      await settle(fixture);
+      // The resource reloads to show the new link.
+      flushSummary();
+      await settle(fixture);
+      flushSchemaLookups();
+      await settle(fixture);
+    });
 
-    const upgradeButton = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-    ).find((button) => button.textContent?.includes('Upgrade'));
-    upgradeButton?.click();
+    it('says why when the resource does not conform to the chosen schema', async () => {
+      const fixture = await open();
+      openTab(fixture, /Schemas/);
+      await settle(fixture);
+      httpMock.expectOne(schemaUrl).flush(schemaSummary());
+      httpMock
+        .expectOne(`${apiUrl}/api/metadata-schemas`)
+        .flush([{ ...schemaSummary(), id: otherSchemaId, label: 'Other' }]);
+      await settle(fixture);
 
-    httpMock
-      .expectOne(`${environment.apiBaseUrl}/api/resources/${resourceId}/schema-links/${schemaId}`)
-      .flush(null, { status: 201, statusText: 'Created' });
+      const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+      select.value = otherSchemaId;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      (
+        Array.from(
+          (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+        ) as HTMLButtonElement[]
+      )
+        .find((button) => button.textContent?.trim() === 'Link')
+        ?.click();
+      httpMock
+        .expectOne(`${apiUrl}/api/resources/${resourceId}/schema-links/${otherSchemaId}`)
+        .flush(null, { status: 422, statusText: 'Unprocessable Entity' });
+      await settle(fixture);
 
-    await Promise.resolve();
-    fixture.detectChanges();
+      expect(text(fixture)).toContain('does not conform to that schema');
+    });
 
-    // `resource.reload()` (called from the child's `(upgraded)` handler) re-fires the summary
-    // request - same microtask-tick requirement as every other resource reload in this app. The
-    // reloaded summary carries a *new* `schema_links` array (even though `flushSummary`'s fixture
-    // data is unchanged), so the child re-mounts against a new `link` input and re-fires its own
-    // latest-version lookup too - flushed back at the same (now current) v1.0.0 so the cascade
-    // stops there instead of finding yet another "newer version" to chase.
-    flushSummary();
-    await flushSchemaLinkLookup(fixture);
+    it("reloads the resource once a schema link's upgrade lands", async () => {
+      const fixture = await open();
+      openTab(fixture, /Schemas/);
+      await settle(fixture);
 
-    await fixture.whenStable();
+      // A newer version than the link's, so the link offers an "Upgrade" button.
+      httpMock.expectOne(schemaUrl).flush(schemaSummary('2.0.0'));
+      httpMock.expectOne(`${apiUrl}/api/metadata-schemas`).flush([]);
+      await settle(fixture);
+      httpMock
+        .expectOne(
+          (request) =>
+            request.url === `${apiUrl}/api/resources/validate` &&
+            request.params.get('schema_ids') === schemaId,
+        )
+        .flush([
+          { schema_id: schemaId, conforms: true, report: { conforms: true, violations: [] } },
+        ]);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      (
+        Array.from(
+          (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+        ) as HTMLButtonElement[]
+      )
+        .find((button) => button.textContent?.includes('Upgrade'))
+        ?.click();
+      httpMock
+        .expectOne(`${apiUrl}/api/resources/${resourceId}/schema-links/${schemaId}`)
+        .flush(null, { status: 201, statusText: 'Created' });
+      await settle(fixture);
+
+      // The reloaded summary carries a new `schema_links` array, so everything reading the link
+      // asks again: the overview's schema, and the link's own latest-version lookup.
+      flushSummary();
+      await settle(fixture);
+      flushSchemaLookups();
+      await fixture.whenStable();
+    });
   });
 
   it('shows an error banner when the summary request fails', async () => {
     const fixture = TestBed.createComponent(ResourceDetail);
-    fixture.componentRef.setInput('schemaId', schemaId);
     fixture.componentRef.setInput('id', resourceId);
     fixture.detectChanges();
 
@@ -261,7 +388,6 @@ describe('ResourceDetail', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Unable to load this resource.');
+    expect(text(fixture)).toContain('Unable to load this resource.');
   });
 });

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createReleasedSchema } from './support/api-client';
+import { openRdfTab, openSchemasTab } from './support/resource-page';
 
 const SHACL = `
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -35,8 +36,9 @@ test('submits a resource with no schema via the top-level create route', async (
   await page.getByRole('button', { name: 'Submit' }).click();
 
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
+  await openRdfTab(page);
   await expect(page.locator('pre')).toContainText(title);
-  await expect(page.getByText("isn't linked to any metadata schema")).toBeVisible();
+  await expect(page.getByText('Not linked to a schema')).toBeVisible();
 });
 
 test('overrides a non-conforming submission and saves it anyway, unlinked from the schema', async ({
@@ -56,7 +58,7 @@ test('overrides a non-conforming submission and saves it anyway, unlinked from t
     .click();
 
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
-  await expect(page.getByText("isn't linked to any metadata schema")).toBeVisible();
+  await expect(page.getByText('Not linked to a schema')).toBeVisible();
 });
 
 test('links and unlinks an existing resource to a schema from its detail page', async ({
@@ -78,11 +80,13 @@ test('links and unlinks an existing resource to a schema from its detail page', 
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
 
-  await page.getByLabel('Link to another schema (id)').fill(schema.id);
-  await page.getByRole('button', { name: 'Link' }).click();
+  await openSchemasTab(page);
+  await page.getByLabel('Add schema').selectOption({ label: `${schema.label} v1.0.0` });
+  await page.getByRole('button', { name: 'Link', exact: true }).click();
 
   await expect(page.getByRole('link', { name: `E2E Manage Links Schema ${suffix}` })).toBeVisible();
+  await expect(page.getByText(`Conforms to E2E Manage Links Schema ${suffix}`)).toBeVisible();
 
   await page.getByRole('button', { name: 'Unlink' }).click();
-  await expect(page.getByText("isn't linked to any metadata schema")).toBeVisible();
+  await expect(page.getByText('Not linked to a schema')).toBeVisible();
 });

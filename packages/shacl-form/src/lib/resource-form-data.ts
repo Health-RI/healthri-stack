@@ -1,10 +1,9 @@
-import { DataFactory, Parser, Store, Writer } from 'n3';
-import type { Literal, NamedNode, Quad_Subject } from 'n3';
+import { DataFactory, Store, Writer } from 'n3';
+import type { Literal, NamedNode } from 'n3';
 import type { PropertyShape } from './property-shape';
+import { RDF_TYPE, isReferenced, parseDocument, subjectsOfClass } from './rdf-document';
 
 const { namedNode, literal, quad } = DataFactory;
-
-const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 
 /**
  * One property path's current value(s), keyed by `PropertyShape.path`. `Partial` because a path
@@ -13,37 +12,6 @@ const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
  * rather than merely defensive.
  */
 export type PropertyValues = Partial<Record<string, string[]>>;
-
-interface ParsedDocument {
-  readonly store: Store;
-  readonly prefixes: Record<string, string>;
-}
-
-function parseDocument(turtle: string): ParsedDocument {
-  const prefixEntries: [string, string][] = [];
-  // No quad callback: n3 then parses synchronously and returns the quads (a callback makes it
-  // deliver them asynchronously), while the prefix callback still fires as prefixes are read.
-  const quads = new Parser().parse(turtle, null, (prefix, iri) => {
-    prefixEntries.push([prefix, iri.value]);
-  });
-  return { store: new Store(quads), prefixes: Object.fromEntries(prefixEntries) };
-}
-
-/**
- * Every subject typed `targetClass`, root-first: a subject nothing else in the document points
- * at is the resource itself, while one that is another node's object (a dataset's licence or
- * publisher, say) is only a description of something the resource refers to. Without this
- * ordering a document that mentions a `dct:LicenseDocument` is indistinguishable from one that
- * *is* a licence document, and the edit form opens for the wrong node.
- */
-function subjectsOfClass(store: Store, targetClass: string): Quad_Subject[] {
-  const subjects = store
-    .getQuads(null, namedNode(RDF_TYPE), namedNode(targetClass), null)
-    .map((typeQuad) => typeQuad.subject);
-  const isReferenced = (subject: Quad_Subject): boolean =>
-    store.getQuads(null, null, subject, null).length > 0;
-  return [...subjects.filter((s) => !isReferenced(s)), ...subjects.filter(isReferenced)];
-}
 
 /**
  * Parses an existing resource's Turtle document and reads one value array per property path —
@@ -93,10 +61,8 @@ export function detectResourceType(
   candidateTargetClasses: readonly string[],
 ): string | null {
   const { store } = parseDocument(turtle);
-  const isReferenced = (subject: Quad_Subject): boolean =>
-    store.getQuads(null, null, subject, null).length > 0;
   const rootMatch = candidateTargetClasses.find((candidate) =>
-    subjectsOfClass(store, candidate).some((subject) => !isReferenced(subject)),
+    subjectsOfClass(store, candidate).some((subject) => !isReferenced(store, subject)),
   );
   return (
     rootMatch ??

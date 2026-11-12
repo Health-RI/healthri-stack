@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createReleasedSchema, createResource } from './support/api-client';
+import { openRdfTab } from './support/resource-page';
 
 // A small helper class is listed *before* the main one, and the main one has more fields: the
 // editor must default to (and, for an existing resource, detect) the main class.
@@ -48,6 +49,7 @@ test('editing a resource keeps the triples the form does not own', async ({ page
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(`/resources/${resourceId}`);
 
+  await openRdfTab(page);
   const document = page.locator('pre');
   await expect(document).toContainText(`Renamed ${suffix}`);
   await expect(document).not.toContainText(`Original title ${suffix}`);
