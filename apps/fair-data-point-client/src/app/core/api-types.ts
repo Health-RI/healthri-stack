@@ -144,8 +144,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lists every published resource, optionally filtered to only those currently linked to any of
-         *     `schema_ids` (any of those families' released versions, not just their current-latest ones).
+         * Lists published resources, narrowed by any combination of schema, text, type and ownership.
+         *     A resource matching `schema_ids` is linked to any released version of one of those families.
          */
         get: operations["list_resources"];
         put?: never;
@@ -177,6 +177,23 @@ export interface paths {
          *     list results yet. Same validate/link semantics as [`create`] otherwise.
          */
         post: operations["create_resource_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resources/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The resource types in use, most common first: what the catalogue's type filter offers. */
+        get: operations["list_resource_types"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -415,11 +432,37 @@ export interface components {
         ResourceSummary: {
             /** Format: date-time */
             created_at: string;
+            description?: string | null;
             /** Format: uuid */
             id: string;
+            /**
+             * @description Set only on a text search: an excerpt of where the term matched, when that was somewhere
+             *     other than the title or description.
+             */
+            match_snippet?: string | null;
+            /**
+             * @description The owner's `preferred_username` when the resource was submitted; absent for resources that
+             *     predate it being stored.
+             */
+            owner_name?: string | null;
             owner_subject: string;
             schema_links: components["schemas"]["SchemaLink"][];
             state: string;
+            /**
+             * @description What the resource is called, read from its own node (see `resource_summary`); absent when
+             *     the document has no label-like property.
+             */
+            title?: string | null;
+            /** @description The `rdf:type` IRIs of the resource's own node. */
+            types: string[];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description One `rdf:type` and how many published resources have it as the type of their own node. */
+        ResourceTypeCount: {
+            /** Format: int64 */
+            count: number;
+            iri: string;
         };
         ResourceWriteResult: {
             /** Format: uuid */
@@ -728,6 +771,12 @@ export interface operations {
                  *     Absent or empty means unrestricted.
                  */
                 schema_ids?: string;
+                /** @description Case-insensitive text matched against every literal in the resource's document. */
+                q?: string;
+                /** @description Only resources whose own node has this `rdf:type` IRI. */
+                type?: string;
+                /** @description Only the caller's own resources. */
+                mine?: boolean;
             };
             header?: never;
             path?: never;
@@ -819,6 +868,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
+    };
+    list_resource_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceTypeCount"][];
                 };
             };
         };

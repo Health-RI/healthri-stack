@@ -9,24 +9,33 @@ use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use shacl_validation::{ShaclValidator, ValidationReport};
+use sqlx::{Postgres, QueryBuilder};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
 use crate::rdf_index;
+use crate::resource_summary::{self, DerivedSummary};
 use crate::schema_composition;
 
 #[derive(sqlx::FromRow, Clone)]
 struct ResourceRow {
     id: Uuid,
     owner_subject: String,
+    owner_name: Option<String>,
     rdf_document: String,
     state: String,
+    title: Option<String>,
+    description: Option<String>,
+    types: Vec<String>,
+    search_text: String,
     created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
 }
 
-const RESOURCE_COLUMNS: &str = "id, owner_subject, rdf_document, state, created_at";
+const RESOURCE_COLUMNS: &str = "id, owner_subject, owner_name, rdf_document, state, title, \
+     description, types, search_text, created_at, updated_at";
 
 /// One schema family a resource is currently linked to — only ever present here because the
 /// resource's document conformed to `metadata_schema_version_id` the moment the link was made
@@ -52,8 +61,21 @@ struct SchemaLinkRow {
 pub struct ResourceSummary {
     id: Uuid,
     owner_subject: String,
+    /// The owner's `preferred_username` when the resource was submitted; absent for resources that
+    /// predate it being stored.
+    owner_name: Option<String>,
     state: String,
+    /// What the resource is called, read from its own node (see `resource_summary`); absent when
+    /// the document has no label-like property.
+    title: Option<String>,
+    description: Option<String>,
+    /// The `rdf:type` IRIs of the resource's own node.
+    types: Vec<String>,
+    /// Set only on a text search: an excerpt of where the term matched, when that was somewhere
+    /// other than the title or description.
+    match_snippet: Option<String>,
     created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
     schema_links: Vec<SchemaLink>,
 }
 
@@ -61,8 +83,14 @@ fn to_summary(row: &ResourceRow, schema_links: Vec<SchemaLink>) -> ResourceSumma
     ResourceSummary {
         id: row.id,
         owner_subject: row.owner_subject.clone(),
+        owner_name: row.owner_name.clone(),
         state: row.state.clone(),
+        title: row.title.clone(),
+        description: row.description.clone(),
+        types: row.types.clone(),
+        match_snippet: None,
         created_at: row.created_at,
+        updated_at: row.updated_at,
         schema_links,
     }
 }
@@ -289,13 +317,20 @@ async fn create_with_state(
     }
 
     let mut tx = state.db.begin().await?;
+    let summary = resource_summary::derive(&rdf_document);
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO resources (rdf_document, owner_subject, state) \
-         VALUES ($1, $2, $3) RETURNING id",
+        "INSERT INTO resources (rdf_document, owner_subject, owner_name, state, title, \
+         description, types, search_text, summary_derived) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true) RETURNING id",
     )
     .bind(&rdf_document)
     .bind(&principal.subject)
+    .bind(&principal.display_name)
     .bind(resource_state)
+    .bind(&summary.title)
+    .bind(&summary.description)
+    .bind(&summary.types)
+    .bind(&summary.search_text)
     .fetch_one(&mut *tx)
     .await?;
 
@@ -488,11 +523,19 @@ pub async fn update(
         return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(reports)).into_response());
     }
 
-    sqlx::query("UPDATE resources SET rdf_document = $1 WHERE id = $2")
-        .bind(&rdf_document)
-        .bind(id)
-        .execute(&mut *tx)
-        .await?;
+    let summary = resource_summary::derive(&rdf_document);
+    sqlx::query(
+        "UPDATE resources SET rdf_document = $1, title = $2, description = $3, types = $4, \
+         search_text = $5, summary_derived = true, updated_at = now() WHERE id = $6",
+    )
+    .bind(&rdf_document)
+    .bind(&summary.title)
+    .bind(&summary.description)
+    .bind(&summary.types)
+    .bind(&summary.search_text)
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
 
     sqlx::query("DELETE FROM resource_metadata_schemas WHERE resource_id = $1")
         .bind(id)
@@ -617,10 +660,28 @@ pub struct ListQuery {
     /// Comma-separated metadata schema family ids; a resource matching *any* of them is included.
     /// Absent or empty means unrestricted.
     schema_ids: Option<String>,
+    /// Case-insensitive text matched against every literal in the resource's document.
+    q: Option<String>,
+    /// Only resources whose own node has this `rdf:type` IRI.
+    #[serde(rename = "type")]
+    #[param(rename = "type")]
+    resource_type: Option<String>,
+    /// Only the caller's own resources.
+    #[serde(default)]
+    mine: bool,
 }
 
-/// Lists every published resource, optionally filtered to only those currently linked to any of
-/// `schema_ids` (any of those families' released versions, not just their current-latest ones).
+/// Everything a list can be narrowed by; each present field further restricts the result.
+#[derive(Default)]
+struct ListFilter {
+    schema_ids: Vec<Uuid>,
+    text: Option<String>,
+    resource_type: Option<String>,
+    owner_subject: Option<String>,
+}
+
+/// Lists published resources, narrowed by any combination of schema, text, type and ownership.
+/// A resource matching `schema_ids` is linked to any released version of one of those families.
 #[utoipa::path(
     get,
     path = "/resources",
@@ -631,9 +692,21 @@ pub struct ListQuery {
 pub async fn list(
     State(state): State<AppState>,
     Query(query): Query<ListQuery>,
+    principal: Principal,
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    let schema_ids = requested_schema_ids(query.schema_ids.as_deref())?;
-    list_resources(&state, &schema_ids).await
+    let text = query
+        .q
+        .as_deref()
+        .map(str::trim)
+        .filter(|term| !term.is_empty())
+        .map(str::to_owned);
+    let filter = ListFilter {
+        schema_ids: requested_schema_ids(query.schema_ids.as_deref())?,
+        text,
+        resource_type: query.resource_type.filter(|iri| !iri.is_empty()),
+        owner_subject: query.mine.then(|| principal.subject.clone()),
+    };
+    list_resources(&state, &filter).await
 }
 
 /// Lists every published resource currently linked to `schema_id` (any released version of that
@@ -649,41 +722,125 @@ pub async fn list_for_schema(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    list_resources(&state, &[schema_id]).await
+    let filter = ListFilter {
+        schema_ids: vec![schema_id],
+        ..ListFilter::default()
+    };
+    list_resources(&state, &filter).await
 }
 
 async fn list_resources(
     state: &AppState,
-    schema_ids: &[Uuid],
+    filter: &ListFilter,
 ) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    let rows: Vec<ResourceRow> = if schema_ids.is_empty() {
-        sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT {RESOURCE_COLUMNS} FROM resources WHERE state = 'published' \
-             ORDER BY created_at"
-        )))
-        .fetch_all(&state.db)
-        .await?
-    } else {
-        sqlx::query_as(sqlx::AssertSqlSafe(
-            "SELECT DISTINCT r.id, r.owner_subject, r.rdf_document, r.state, r.created_at \
-             FROM resources r \
-             JOIN resource_metadata_schemas rms ON rms.resource_id = r.id \
+    let mut query: QueryBuilder<Postgres> = QueryBuilder::new(format!(
+        "SELECT {RESOURCE_COLUMNS} FROM resources r WHERE r.state = 'published'"
+    ));
+    if !filter.schema_ids.is_empty() {
+        query.push(
+            " AND EXISTS (SELECT 1 FROM resource_metadata_schemas rms \
              JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
-             WHERE msv.schema_id = ANY($1) AND r.state = 'published' \
-             ORDER BY r.created_at",
-        ))
-        .bind(schema_ids)
-        .fetch_all(&state.db)
-        .await?
-    };
+             WHERE rms.resource_id = r.id AND msv.schema_id = ANY(",
+        );
+        query.push_bind(filter.schema_ids.clone());
+        query.push("))");
+    }
+    if let Some(term) = &filter.text {
+        query.push(" AND r.search_text ILIKE ");
+        query.push_bind(resource_summary::like_pattern(term));
+    }
+    if let Some(resource_type) = &filter.resource_type {
+        query.push(" AND ");
+        query.push_bind(resource_type.clone());
+        query.push(" = ANY(r.types)");
+    }
+    if let Some(owner) = &filter.owner_subject {
+        query.push(" AND r.owner_subject = ");
+        query.push_bind(owner.clone());
+    }
+    query.push(" ORDER BY r.updated_at DESC, r.id");
+
+    let rows: Vec<ResourceRow> = query.build_query_as().fetch_all(&state.db).await?;
 
     let resource_ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
     let mut links = fetch_links(state, &resource_ids).await?;
     let summaries = rows
         .iter()
-        .map(|row| to_summary(row, links.remove(&row.id).unwrap_or_default()))
+        .map(|row| {
+            let mut summary = to_summary(row, links.remove(&row.id).unwrap_or_default());
+            summary.match_snippet = filter.text.as_deref().and_then(|term| {
+                resource_summary::snippet(
+                    &row.search_text,
+                    term,
+                    row.title.as_deref(),
+                    row.description.as_deref(),
+                )
+            });
+            summary
+        })
         .collect();
     Ok(Json(summaries))
+}
+
+/// One `rdf:type` and how many published resources have it as the type of their own node.
+#[derive(Debug, Serialize, ToSchema, sqlx::FromRow)]
+pub struct ResourceTypeCount {
+    iri: String,
+    count: i64,
+}
+
+/// The resource types in use, most common first: what the catalogue's type filter offers.
+#[utoipa::path(
+    get,
+    path = "/resources/types",
+    operation_id = "list_resource_types",
+    responses((status = StatusCode::OK, body = Vec<ResourceTypeCount>))
+)]
+pub async fn list_types(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<ResourceTypeCount>>, AppError> {
+    let types = sqlx::query_as(
+        "SELECT resource_type AS iri, COUNT(*) AS count \
+         FROM resources, unnest(types) AS resource_type \
+         WHERE state = 'published' GROUP BY resource_type ORDER BY count DESC, resource_type",
+    )
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(types))
+}
+
+/// Derives the summary columns of every resource that predates them.
+///
+/// See the `0008_resource_summary_fields` migration. Run once at startup; a no-op once every row
+/// is derived, since saving always derives.
+///
+/// # Errors
+/// Returns an error if reading or updating the rows fails.
+pub async fn backfill_summaries(db: &sqlx::PgPool) -> Result<usize, sqlx::Error> {
+    let pending: Vec<(Uuid, String)> =
+        sqlx::query_as("SELECT id, rdf_document FROM resources WHERE NOT summary_derived")
+            .fetch_all(db)
+            .await?;
+    for (id, rdf_document) in &pending {
+        let DerivedSummary {
+            title,
+            description,
+            types,
+            search_text,
+        } = resource_summary::derive(rdf_document);
+        sqlx::query(
+            "UPDATE resources SET title = $1, description = $2, types = $3, search_text = $4, \
+             summary_derived = true WHERE id = $5",
+        )
+        .bind(title)
+        .bind(description)
+        .bind(types)
+        .bind(search_text)
+        .bind(id)
+        .execute(db)
+        .await?;
+    }
+    Ok(pending.len())
 }
 
 #[utoipa::path(
@@ -736,9 +893,15 @@ mod tests {
         ResourceRow {
             id: uuid::Uuid::nil(),
             owner_subject: owner_subject.to_owned(),
+            owner_name: None,
             rdf_document: String::new(),
             state: "published".to_owned(),
+            title: None,
+            description: None,
+            types: Vec::new(),
+            search_text: String::new(),
             created_at: DateTime::<Utc>::MIN_UTC,
+            updated_at: DateTime::<Utc>::MIN_UTC,
         }
     }
 

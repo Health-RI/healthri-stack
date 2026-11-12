@@ -2,7 +2,9 @@ use std::{env, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 
 use anyhow::Context;
 use axum::middleware;
-use fair_data_point_server::{AppState, health_router, protected_router, public_router, rdf_index};
+use fair_data_point_server::{
+    AppState, backfill_summaries, health_router, protected_router, public_router, rdf_index,
+};
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
@@ -23,6 +25,10 @@ async fn main() -> anyhow::Result<()> {
     sqlx::migrate!("./migrations").run(&db).await?;
     rdf_index::backfill_target_classes(&db).await?;
     rdf_index::backfill_content_hash(&db).await?;
+    let derived = backfill_summaries(&db).await?;
+    if derived > 0 {
+        tracing::info!(count = derived, "derived summaries for existing resources");
+    }
 
     let triple_store_dir = env::var("TRIPLE_STORE_DIR").context("TRIPLE_STORE_DIR must be set")?;
     // RocksDB's own "create if missing" only creates the final path component, not its

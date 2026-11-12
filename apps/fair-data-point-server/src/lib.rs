@@ -9,6 +9,7 @@ mod health;
 mod me;
 mod metadata_schemas;
 pub mod rdf_index;
+mod resource_summary;
 mod resources;
 mod schema_composition;
 mod schema_drafts;
@@ -22,6 +23,8 @@ use triple_store::TripleStore;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
+
+pub use resources::backfill_summaries;
 
 use error::ApiErrorBody;
 
@@ -71,6 +74,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(resources::create_draft))
         .routes(routes!(resources::validate))
         .routes(routes!(resources::list))
+        .routes(routes!(resources::list_types))
         .route(
             "/metadata-schemas/{schema_id}/resources",
             get(resources::list_for_schema),
