@@ -1,7 +1,7 @@
 # Persona reviews of the FAIR Data Point
 
-Five subagents each review the FAIR Data Point (`fair-data-point-client` and `-server`) as one kind
-of person who would actually use it. They exist to find what a single developer's eye misses:
+Six subagents each review the FAIR Data Point (`fair-data-point-client` and `-server`) as one kind
+of person who would actually use it, or, for the designer, who judges how it is made to be used. They exist to find what a single developer's eye misses:
 confusing words, dead ends, missing capabilities and wrong assumptions about who knows what.
 
 | Agent                    | Who they are                                                                | Drives the app through                   |
@@ -56,7 +56,8 @@ as findings rather than work around them:
 
 ## Report format
 
-End with one message in this shape, and nothing after it:
+End with one message in this shape, and nothing after it. A persona's own file may name extra
+sections to add after "Missing" (the designer adds journey maps and measurements):
 
 ```
 ## <Persona> review
@@ -86,12 +87,12 @@ Things this kind of person needs that the application does not do at all.
 
 ## Running them
 
-In Claude Code, ask for one by name ("use the `persona-rdm` agent to review the FDP") or for all five
+In Claude Code, ask for one by name ("use the `persona-rdm` agent to review the FDP") or for all six
 at once, which run independently. They share the same development database, so they can see each
 other's `[persona-review]` records; that is realistic for the RDM and the data user and does no
 harm.
 
-To turn five reports into a plan, have the main session merge them: group findings about the same
+To turn six reports into a plan, have the main session merge them: group findings about the same
 screen, rank by how many personas hit them and how badly, and separate "the interface is
 confusing" from "the capability is missing" from "the data is wrong".
 
