@@ -122,7 +122,7 @@ ex:Shape a sh:NodeShape ;
   // server-side JSON serialization), but the raw SHACL panel below is the stored Turtle
   // returned verbatim - see `shacl_validation::negotiate_rdf`'s Turtle-to-Turtle short-circuit -
   // so it keeps this test's own `ex:` prefix.
-  await expect(page.getByText('urn:e2e:InspectedThing')).toBeVisible();
+  await expect(page.getByText('InspectedThing', { exact: true })).toBeVisible();
 
   // Computed server-side at release time via RDF Dataset Canonicalization - see
   // shacl_validation::canonical_hash.

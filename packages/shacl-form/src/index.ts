@@ -1,5 +1,12 @@
 export type { PropertyShape } from './lib/property-shape';
-export { parsePropertyShapes, rankTargetClasses } from './lib/property-shape';
+export type { TargetClassSummary } from './lib/property-shape';
+export {
+  describeTargetClasses,
+  parsePropertyShapes,
+  rankTargetClasses,
+} from './lib/property-shape';
+export type { ShapeGroups, ShapeValues } from './lib/shape-groups';
+export { countMissingRequired, groupShapes, isRequired } from './lib/shape-groups';
 export type { WidgetKind } from './lib/widget';
 export { deriveWidget, isMultiple } from './lib/widget';
 export type { PropertyValues } from './lib/resource-form-data';

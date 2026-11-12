@@ -151,6 +151,15 @@ function minOfPresent(a: number | null, b: number | null): number | null {
   return a === null || b === null ? (a ?? b) : Math.min(a, b);
 }
 
+/** A class a schema can build a form for, with how much that form would ask for. */
+export interface TargetClassSummary {
+  readonly targetClass: string;
+  /** How many properties (one per path) the class's form has. */
+  readonly fieldCount: number;
+  /** How many of those must have a value (`sh:minCount` of at least 1). */
+  readonly requiredCount: number;
+}
+
 /**
  * The target classes that have a form to build (at least one property shape of their own),
  * richest first and otherwise in schema order. A vendored vocabulary like DCAT-AP declares dozens
@@ -158,14 +167,30 @@ function minOfPresent(a: number | null, b: number | null): number | null {
  * each one describes puts the main resource types (Dataset, Catalog, ...) ahead of those helpers
  * wherever a default has to be picked, instead of whichever class the document lists first.
  */
-export function rankTargetClasses(shaclTurtle: string, targetClasses: readonly string[]): string[] {
+export function describeTargetClasses(
+  shaclTurtle: string,
+  targetClasses: readonly string[],
+): TargetClassSummary[] {
   return targetClasses
-    .map((targetClass, index) => ({
+    .map((targetClass, index) => {
+      const shapes = parsePropertyShapes(shaclTurtle, [targetClass]);
+      return {
+        targetClass,
+        index,
+        fieldCount: shapes.length,
+        requiredCount: shapes.filter((shape) => (shape.minCount ?? 0) >= 1).length,
+      };
+    })
+    .filter(({ fieldCount }) => fieldCount > 0)
+    .sort((a, b) => b.fieldCount - a.fieldCount || a.index - b.index)
+    .map(({ targetClass, fieldCount, requiredCount }) => ({
       targetClass,
-      index,
-      shapeCount: parsePropertyShapes(shaclTurtle, [targetClass]).length,
-    }))
-    .filter(({ shapeCount }) => shapeCount > 0)
-    .sort((a, b) => b.shapeCount - a.shapeCount || a.index - b.index)
-    .map(({ targetClass }) => targetClass);
+      fieldCount,
+      requiredCount,
+    }));
+}
+
+/** [`describeTargetClasses`]'s order, as just the class IRIs. */
+export function rankTargetClasses(shaclTurtle: string, targetClasses: readonly string[]): string[] {
+  return describeTargetClasses(shaclTurtle, targetClasses).map(({ targetClass }) => targetClass);
 }

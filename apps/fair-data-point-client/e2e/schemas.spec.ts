@@ -30,7 +30,7 @@ test('lists a schema and shows its SHACL shape on the detail page', async ({ pag
   await row.click();
   await expect(page).toHaveURL(`/schemas/${schema.id}`);
   await expect(page.getByRole('heading', { name: label })).toBeVisible();
-  await expect(page.getByText('urn:e2e:Thing')).toBeVisible();
+  await expect(page.getByText('Thing', { exact: true })).toBeVisible();
   await expect(page.locator('pre')).toContainText('sh:NodeShape');
 });
 

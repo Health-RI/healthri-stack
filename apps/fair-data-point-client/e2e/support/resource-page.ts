@@ -9,3 +9,14 @@ export async function openRdfTab(page: Page): Promise<void> {
 export async function openSchemasTab(page: Page): Promise<void> {
   await page.getByRole('tab', { name: /^Schemas/ }).click();
 }
+
+/**
+ * Unfolds a resource form's optional fields, which stay folded away while the form has required
+ * ones to fill in first; a no-op when they are already open.
+ */
+export async function openOptionalFields(page: Page): Promise<void> {
+  const optional = page.locator('details.resource-editor__optional');
+  if ((await optional.getAttribute('open')) === null) {
+    await optional.locator('summary').click();
+  }
+}

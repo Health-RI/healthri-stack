@@ -6,12 +6,13 @@ const DEFAULT_VISIBLE_COUNT = 6;
  * Shortens a class IRI for display: the last path segment plus the fragment, e.g.
  * `http://data.europa.eu/eli/ontology#LegalResource` -> `ontology#LegalResource`, or
  * `http://www.w3.org/ns/dcat#Dataset` -> `dcat#Dataset`. Falls back to the bare local name
- * (segment after the last `/`) when the IRI has no fragment at all.
+ * (segment after the last `/`, or `:` for a `urn:`) when the IRI has no fragment at all.
  */
 export function shortTargetClassLabel(iri: string): string {
   const hashIndex = iri.lastIndexOf('#');
   if (hashIndex === -1) {
-    return iri.slice(iri.lastIndexOf('/') + 1);
+    // `urn:ns:Thing` has no `/` to split on, so its last `:`-separated part is the name.
+    return iri.slice(Math.max(iri.lastIndexOf('/'), iri.lastIndexOf(':')) + 1);
   }
   const fragment = iri.slice(hashIndex + 1);
   const pathBeforeFragment = iri.slice(0, hashIndex);

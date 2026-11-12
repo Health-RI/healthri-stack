@@ -83,13 +83,7 @@ function multiTargetClassSchemaSummaryFixture(
 }
 
 function resourceTypeSelect(fixture: ComponentFixture<ResourceEditor>): HTMLSelectElement | null {
-  const labels = Array.from(
-    (fixture.nativeElement as HTMLElement).querySelectorAll('label'),
-  ) as HTMLLabelElement[];
-  const label = labels.find((candidate) =>
-    candidate.textContent?.trim().startsWith('Resource type'),
-  );
-  return label?.querySelector('select') ?? null;
+  return (fixture.nativeElement as HTMLElement).querySelector('#resource-editor-type');
 }
 
 function titleInput(fixture: ComponentFixture<ResourceEditor>): HTMLInputElement {
@@ -152,7 +146,18 @@ describe('ResourceEditor', () => {
     httpMock.verify();
   });
 
-  async function flushSchemaAndShacl(fixture: ComponentFixture<ResourceEditor>): Promise<void> {
+  /** Create mode lists every schema for its picker, whichever schema the route names. */
+  function flushSchemaList(): void {
+    httpMock.expectOne(schemasUrl).flush([schemaSummaryFixture]);
+  }
+
+  async function flushSchemaAndShacl(
+    fixture: ComponentFixture<ResourceEditor>,
+    { creating = true }: { creating?: boolean } = {},
+  ): Promise<void> {
+    if (creating) {
+      flushSchemaList();
+    }
     httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
     httpMock
       .expectOne(effectiveShaclUrl)
@@ -166,6 +171,8 @@ describe('ResourceEditor', () => {
   async function createComponentForCreate(): Promise<ComponentFixture<ResourceEditor>> {
     const fixture = TestBed.createComponent(ResourceEditor);
     fixture.componentRef.setInput('schemaId', schemaId);
+    // Arrived with a type already chosen, so the form is there to fill in straight away.
+    fixture.componentRef.setInput('type', TARGET_CLASS);
     fixture.detectChanges();
 
     await flushSchemaAndShacl(fixture);
@@ -175,8 +182,10 @@ describe('ResourceEditor', () => {
   async function createComponentWithTwoFields(): Promise<ComponentFixture<ResourceEditor>> {
     const fixture = TestBed.createComponent(ResourceEditor);
     fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.componentRef.setInput('type', TARGET_CLASS);
     fixture.detectChanges();
 
+    flushSchemaList();
     httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
     httpMock
       .expectOne(effectiveShaclUrl)
@@ -264,7 +273,7 @@ describe('ResourceEditor', () => {
     fixture.componentRef.setInput('id', resourceId);
     fixture.detectChanges();
 
-    await flushSchemaAndShacl(fixture);
+    await flushSchemaAndShacl(fixture, { creating: false });
     httpMock
       .expectOne(
         (request) =>
@@ -466,7 +475,9 @@ describe('ResourceEditor', () => {
 `;
     const fixture = TestBed.createComponent(ResourceEditor);
     fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.componentRef.setInput('type', TARGET_CLASS);
     fixture.detectChanges();
+    flushSchemaList();
     httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
     httpMock
       .expectOne(effectiveShaclUrl)
@@ -519,11 +530,17 @@ describe('ResourceEditor', () => {
     );
   });
 
-  it('defaults to the first target class with property shapes, skipping ones with none', async () => {
+  async function createComponentWithSeveralTypes(
+    inputs: { type?: string } = {},
+  ): Promise<ComponentFixture<ResourceEditor>> {
     const fixture = TestBed.createComponent(ResourceEditor);
     fixture.componentRef.setInput('schemaId', schemaId);
+    if (inputs.type !== undefined) {
+      fixture.componentRef.setInput('type', inputs.type);
+    }
     fixture.detectChanges();
 
+    flushSchemaList();
     httpMock
       .expectOne(schemaUrl)
       .flush(multiTargetClassSchemaSummaryFixture(['urn:e2e:Empty', OTHER_CLASS, TARGET_CLASS]));
@@ -532,38 +549,159 @@ describe('ResourceEditor', () => {
       .flush(multiTargetClassShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
     await Promise.resolve();
     fixture.detectChanges();
+    return fixture;
+  }
 
-    // "Empty" has no sh:property at all, so it's never offered - only "Other" and "Thing" are.
-    const select = resourceTypeSelect(fixture);
-    const optionLabels = Array.from(select?.querySelectorAll('option') ?? []).map((option) =>
-      option.textContent?.trim(),
+  function typeCardLabels(fixture: ComponentFixture<ResourceEditor>): string[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.resource-editor__type-card'),
+      (card) =>
+        Array.from(card.children, (part) => part.textContent?.replace(/\s+/g, ' ').trim()).join(
+          ' ',
+        ),
     );
-    expect(optionLabels).toEqual(['urn:e2e:Other', 'urn:e2e:Thing']);
+  }
 
-    expect(propertyFieldByLabel(fixture, 'Description')).not.toBeNull();
+  it('asks what to describe first, offering only the classes that have a form', async () => {
+    const fixture = await createComponentWithSeveralTypes();
+
+    // "Empty" has no sh:property at all, so it is never offered. The other two have one field
+    // each, so they stay in the schema's order.
+    expect(typeCardLabels(fixture)).toEqual([
+      'Other 1 field · 0 required',
+      'Thing 1 field · 0 required',
+    ]);
+    expect(titleInput(fixture)).toBeNull();
   });
 
-  it('switches the rendered fields when a different resource type is picked', async () => {
-    const fixture = TestBed.createComponent(ResourceEditor);
-    fixture.componentRef.setInput('schemaId', schemaId);
-    fixture.detectChanges();
+  it('shows the form for the chosen type, and "Change type" goes back to choosing', async () => {
+    const fixture = await createComponentWithSeveralTypes();
 
-    httpMock
-      .expectOne(schemaUrl)
-      .flush(multiTargetClassSchemaSummaryFixture([OTHER_CLASS, TARGET_CLASS]));
-    httpMock
-      .expectOne(effectiveShaclUrl)
-      .flush(multiTargetClassShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    const select = resourceTypeSelect(fixture) as HTMLSelectElement;
-    select.value = TARGET_CLASS;
-    select.dispatchEvent(new Event('change'));
+    (
+      (fixture.nativeElement as HTMLElement).querySelectorAll(
+        '.resource-editor__type-card',
+      )[1] as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(titleInput(fixture)).not.toBeNull();
     expect(() => propertyFieldByLabel(fixture, 'Description')).toThrow();
+
+    clickButton(fixture, 'Change type');
+    fixture.detectChanges();
+    expect(typeCardLabels(fixture)).toHaveLength(2);
+  });
+
+  it('skips choosing when a ?type= link already names a class with a form', async () => {
+    const fixture = await createComponentWithSeveralTypes({ type: OTHER_CLASS });
+
+    expect(typeCardLabels(fixture)).toEqual([]);
+    expect(propertyFieldByLabel(fixture, 'Description')).not.toBeNull();
+  });
+
+  it('goes straight to the form when the schema has only one class to describe', async () => {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+    await flushSchemaAndShacl(fixture);
+
+    expect(typeCardLabels(fixture)).toEqual([]);
+    expect(titleInput(fixture)).not.toBeNull();
+    // Nothing else to switch to.
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Change type');
+  });
+
+  it('still asks when the ?type= link names a class the schema has no form for', async () => {
+    const fixture = await createComponentWithSeveralTypes({ type: 'urn:e2e:Unknown' });
+
+    expect(typeCardLabels(fixture)).toHaveLength(2);
+  });
+
+  it('lets a person write Turtle directly instead of choosing a type', async () => {
+    const fixture = await createComponentWithSeveralTypes();
+
+    clickButton(fixture, 'Write Turtle directly');
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('textarea')).not.toBeNull();
+    expect(typeCardLabels(fixture)).toEqual([]);
+  });
+
+  describe('required and optional fields', () => {
+    const groupedShacl = `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:test:shape> a sh:NodeShape ;
+  sh:targetClass ex:Thing ;
+  sh:property [ sh:path dct:description ; sh:name "Description" ; sh:datatype xsd:string ; sh:order 0 ] ;
+  sh:property [ sh:path dct:title ; sh:name "Title" ; sh:datatype xsd:string ; sh:minCount 1 ; sh:order 1 ] .
+`;
+
+    async function open(): Promise<ComponentFixture<ResourceEditor>> {
+      const fixture = TestBed.createComponent(ResourceEditor);
+      fixture.componentRef.setInput('schemaId', schemaId);
+      fixture.componentRef.setInput('type', TARGET_CLASS);
+      fixture.detectChanges();
+      flushSchemaList();
+      httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
+      httpMock
+        .expectOne(effectiveShaclUrl)
+        .flush(groupedShacl, { headers: { 'Content-Type': RdfMediaType.turtle } });
+      await Promise.resolve();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('shows the required fields first and folds the optional ones away', async () => {
+      const fixture = await open();
+      const element = fixture.nativeElement as HTMLElement;
+
+      expect(element.querySelector('#resource-editor-required')?.textContent).toContain(
+        'Required (1)',
+      );
+      const optional = element.querySelector(
+        'details.resource-editor__optional',
+      ) as HTMLDetailsElement;
+      expect(optional.textContent).toContain('Optional fields (1)');
+      expect(optional.open).toBe(false);
+    });
+
+    it('opens the optional fields at once when a class has no required ones', async () => {
+      const fixture = TestBed.createComponent(ResourceEditor);
+      fixture.componentRef.setInput('schemaId', schemaId);
+      fixture.componentRef.setInput('type', TARGET_CLASS);
+      fixture.detectChanges();
+      flushSchemaList();
+      httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
+      httpMock
+        .expectOne(effectiveShaclUrl)
+        .flush(shaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      const optional = (fixture.nativeElement as HTMLElement).querySelector(
+        'details.resource-editor__optional',
+      ) as HTMLDetailsElement;
+      expect(optional.open).toBe(true);
+    });
+
+    it('counts the required fields still empty, live', async () => {
+      const fixture = await open();
+      const status = () =>
+        (fixture.nativeElement as HTMLElement)
+          .querySelector('[role="status"]')
+          ?.textContent?.trim();
+
+      expect(status()).toContain('1 required field empty');
+
+      setInputValue(titleInput(fixture), 'A title');
+      fixture.detectChanges();
+
+      expect(status()).toContain('All required fields are filled in');
+    });
   });
 
   it('editing an existing resource defaults the picker to the type it actually is, not the first candidate', async () => {

@@ -1,4 +1,4 @@
-import { parsePropertyShapes, rankTargetClasses } from './property-shape';
+import { describeTargetClasses, parsePropertyShapes, rankTargetClasses } from './property-shape';
 
 const TARGET_CLASS = 'http://www.w3.org/ns/dcat#Dataset';
 
@@ -173,6 +173,23 @@ describe('rankTargetClasses', () => {
     expect(rankTargetClasses(turtle, ['urn:ex:Small', 'urn:ex:Empty', 'urn:ex:Big'])).toEqual([
       'urn:ex:Big',
       'urn:ex:Small',
+    ]);
+  });
+});
+
+describe('describeTargetClasses', () => {
+  const turtle = `
+    @prefix sh: <http://www.w3.org/ns/shacl#> .
+    @prefix ex: <urn:ex:> .
+    <urn:s:small> a sh:NodeShape ; sh:targetClass ex:Small ; sh:property [ sh:path ex:a ] .
+    <urn:s:big> a sh:NodeShape ; sh:targetClass ex:Big ;
+      sh:property [ sh:path ex:a ; sh:minCount 1 ] , [ sh:path ex:b ; sh:minCount 2 ] , [ sh:path ex:c ] .
+  `;
+
+  it('counts the fields and the required fields of each class, richest first', () => {
+    expect(describeTargetClasses(turtle, ['urn:ex:Small', 'urn:ex:Big'])).toEqual([
+      { targetClass: 'urn:ex:Big', fieldCount: 3, requiredCount: 2 },
+      { targetClass: 'urn:ex:Small', fieldCount: 1, requiredCount: 0 },
     ]);
   });
 });

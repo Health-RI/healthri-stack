@@ -7,168 +7,257 @@
 } @else if (isEditMode() && existingResourceTurtle.isLoading()) {
   <p>Loading…</p>
 } @else {
-  @if (schemaId(); as currentSchemaId) {
-    <p><a [routerLink]="['/schemas', currentSchemaId, 'resources']">&laquo; All resources</a></p>
-  } @else {
-    <p><a routerLink="/resources">&laquo; All resources</a></p>
-  }
+  <fdp-breadcrumbs [items]="breadcrumbs()" />
 
-  <h1>{{ isEditMode() ? 'Edit resource' : 'Submit new resource' }}</h1>
+  <h1>{{ isEditMode() ? 'Edit resource' : 'New resource' }}</h1>
 
   @if (isEditMode() && existingResourceSummary.value(); as existing) {
     @if (existing.schema_links.length > 0) {
-      <p>
-        <label>
-          Form based on
-          <select uiSelect [value]="selectedSchemaId()" (change)="onSchemaSelectChange($event)">
-            @for (link of existing.schema_links; track link.schema_id) {
-              <option [value]="link.schema_id">{{ link.label }} v{{ link.version }}</option>
-            }
-          </select>
-        </label>
+      <p class="resource-editor__picker">
+        <label for="resource-editor-based-on">Form based on</label>
+        <select
+          uiSelect
+          id="resource-editor-based-on"
+          [value]="selectedSchemaId()"
+          (change)="onSchemaSelectChange($event)"
+        >
+          @for (link of existing.schema_links; track link.schema_id) {
+            <option [value]="link.schema_id">{{ link.label }} v{{ link.version }}</option>
+          }
+        </select>
       </p>
     }
   }
 
-  @if (!isEditMode() && schemaId() === undefined) {
-    <p>
-      <label>
-        Schema
-        <select uiSelect (change)="onSchemaSelectChange($event)">
-          <option value="" [selected]="selectedSchemaId() === undefined">
-            No schema (write Turtle directly)
+  <!-- Each picker's caption is a `<label for>` beside its select rather than a label wrapping it:
+       a wrapping label's accessible name includes the text of every option inside it. -->
+  @if (!isEditMode()) {
+    <p class="resource-editor__picker">
+      <label for="resource-editor-schema">Schema</label>
+      <select uiSelect id="resource-editor-schema" (change)="onSchemaSelectChange($event)">
+        <option value="" [selected]="selectedSchemaId() === undefined">
+          No schema (write Turtle directly)
+        </option>
+        @for (schema of allSchemas.value() ?? []; track schema.id) {
+          <option [value]="schema.id" [selected]="schema.id === selectedSchemaId()">
+            {{ schema.label }} v{{ schema.version }}
           </option>
-          @for (schema of allSchemas.value() ?? []; track schema.id) {
-            <option [value]="schema.id" [selected]="schema.id === selectedSchemaId()">
-              {{ schema.label }} v{{ schema.version }}
-            </option>
-          }
-        </select>
-      </label>
-    </p>
-  }
-
-  @if (candidateTargetClasses().length > 1) {
-    <p>
-      <label>
-        Resource type
-        <!-- Selection is set per-option (`[selected]`), not via `[value]` on the `<select>`
-             itself - see property-field.html's identical note on why. -->
-        <select uiSelect (change)="onTargetClassSelectChange($event)">
-          @for (candidate of candidateTargetClasses(); track candidate) {
-            <option [value]="candidate" [selected]="candidate === targetClass()">
-              {{ shortTargetClassLabel(candidate) }}
-            </option>
-          }
-        </select>
-      </label>
-    </p>
-  }
-
-  @if (submitError(); as message) {
-    <ui-banner>{{ message }}</ui-banner>
-  }
-
-  <div class="resource-editor__layout">
-    <div class="resource-editor__main">
-      @if (validationReport(); as report) {
-        @if (report.conforms) {
-          <ui-banner variant="success">
-            <p>This resource conforms to the schema.</p>
-          </ui-banner>
-        } @else {
-          <ui-banner>
-            <p>This resource does not conform to the schema. See the issue list for details.</p>
-            @if (canOverride()) {
-              <p>
-                <button uiButton variant="outline" type="button" (click)="submit(true)">
-                  Save anyway (without marking it as conforming)
-                </button>
-              </p>
-            }
-          </ui-banner>
         }
-      }
+      </select>
+    </p>
+  }
 
-      <!-- Native constraint validation (e.g. the "uri" widget's `type="url"`) only ever *runs*
-           via a `<form>`'s `reportValidity()` - `submit`/`checkValidity` call it on this via
-           `resourceForm` before doing anything else, so a value like "Health-RI" typed into a
-           URI field is caught right here (with the browser's own accessible inline error)
-           instead of only surfacing as a confusing, unhelpful 400 once the server fails to parse
-           the resulting malformed IRI. `(submit)` still needs its own `preventDefault()` - an
-           Angular `(click)` handler on a plain `type="button"` never triggers the form's native
-           submit event, but pressing Enter inside a lone text input inside a real `<form>` does,
-           and with no `action` that would otherwise reload the page. -->
-      <form #resourceForm (submit)="$event.preventDefault()">
-        @if (useRawTurtle() || !formAvailable()) {
-          <textarea
-            uiTextField
-            class="resource-editor__turtle"
-            rows="20"
-            aria-label="Raw Turtle"
-            [value]="rawTurtleText()"
-            (input)="onRawTurtleInput($event)"
-          ></textarea>
-        } @else {
-          @for (shape of propertyShapes() ?? []; track shape.path) {
-            <fdp-property-field
-              [shape]="shape"
-              [values]="values()[shape.path] ?? ['']"
-              [violations]="violationsByPath().get(shape.path) ?? []"
-              (valuesChange)="onFieldValuesChange(shape.path, $event)"
+  @if (isEditMode() && candidateTargetClasses().length > 1) {
+    <p class="resource-editor__picker">
+      <label for="resource-editor-type">Resource type</label>
+      <!-- Selection is set per-option (`[selected]`), not via `[value]` on the `<select>`
+           itself - see property-field.html's identical note on why. -->
+      <select uiSelect id="resource-editor-type" (change)="onTargetClassSelectChange($event)">
+        @for (candidate of candidateTargetClasses(); track candidate) {
+          <option [value]="candidate" [selected]="candidate === targetClass()">
+            {{ display.typeLabel(candidate) }}
+          </option>
+        }
+      </select>
+    </p>
+  }
+
+  <ng-template #typeCard let-option>
+    <button
+      type="button"
+      class="resource-editor__type-card"
+      (click)="chooseTargetClass(option.targetClass)"
+    >
+      <strong>{{ display.typeLabel(option.targetClass) }}</strong>
+      <span>
+        {{ option.fieldCount }} {{ option.fieldCount === 1 ? 'field' : 'fields' }} ·
+        {{ option.requiredCount }} required
+      </span>
+    </button>
+  </ng-template>
+
+  <ng-template #fieldList let-shapes>
+    @for (shape of shapes; track shape.path) {
+      <fdp-property-field
+        [shape]="shape"
+        [values]="values()[shape.path] ?? ['']"
+        [violations]="violationsByPath().get(shape.path) ?? []"
+        (valuesChange)="onFieldValuesChange(shape.path, $event)"
+      />
+    }
+  </ng-template>
+
+  @if (step() === EditorStep.chooseType) {
+    <h2>What do you want to describe?</h2>
+    <div class="resource-editor__type-cards">
+      @for (option of mainTypeOptions(); track option.targetClass) {
+        <ng-container
+          [ngTemplateOutlet]="typeCard"
+          [ngTemplateOutletContext]="{ $implicit: option }"
+        />
+      }
+    </div>
+    @if (supportingTypeOptions().length > 0) {
+      <details class="resource-editor__supporting">
+        <summary>Show {{ supportingTypeOptions().length }} supporting types</summary>
+        <div class="resource-editor__type-cards">
+          @for (option of supportingTypeOptions(); track option.targetClass) {
+            <ng-container
+              [ngTemplateOutlet]="typeCard"
+              [ngTemplateOutletContext]="{ $implicit: option }"
             />
           }
+        </div>
+      </details>
+    }
+    <p>
+      <button uiButton variant="outline" type="button" (click)="writeTurtleDirectly()">
+        Write Turtle directly
+      </button>
+    </p>
+  } @else {
+    @if (!isEditMode() && targetClass(); as chosen) {
+      <p class="resource-editor__chosen">
+        <span class="resource-editor__type-pill">{{ display.typeLabel(chosen) }}</span>
+        @if (candidateTargetClasses().length > 1) {
+          <button uiButton variant="outline" type="button" (click)="changeType()">
+            Change type
+          </button>
+        }
+      </p>
+    }
 
-          <p>
-            <button uiButton variant="outline" type="button" (click)="switchToRawTurtle()">
-              Edit raw Turtle instead
-            </button>
-          </p>
+    @if (submitError(); as message) {
+      <ui-banner>{{ message }}</ui-banner>
+    }
+
+    <div class="resource-editor__layout">
+      <div class="resource-editor__main">
+        @if (validationReport(); as report) {
+          @if (report.conforms) {
+            <ui-banner variant="success">
+              <p>This resource conforms to the schema.</p>
+            </ui-banner>
+          } @else {
+            <ui-banner>
+              <p>This resource does not conform to the schema. See the issue list for details.</p>
+              @if (canOverride()) {
+                <p>
+                  <button uiButton variant="outline" type="button" (click)="submit(true)">
+                    Save anyway (without marking it as conforming)
+                  </button>
+                </p>
+              }
+            </ui-banner>
+          }
         }
 
-        <button
-          uiButton
-          variant="outline"
-          type="button"
-          [disabled]="isSubmitting() || isValidating() || !formAvailable()"
-          (click)="checkValidity()"
-        >
-          {{ isValidating() ? 'Checking…' : 'Check' }}
-        </button>
-        <button
-          uiButton
-          type="button"
-          [disabled]="isSubmitting() || isValidating()"
-          (click)="submit()"
-        >
-          {{ isEditMode() ? 'Save changes' : 'Submit' }}
-        </button>
-      </form>
-    </div>
+        <!-- Native constraint validation (e.g. the "uri" widget's `type="url"`) only ever *runs*
+             via a `<form>`'s `reportValidity()` - `submit`/`checkValidity` call it on this via
+             `resourceForm` before doing anything else, so a value like "Health-RI" typed into a
+             URI field is caught right here (with the browser's own accessible inline error)
+             instead of only surfacing as a confusing, unhelpful 400 once the server fails to
+             parse the resulting malformed IRI. `(submit)` still needs its own `preventDefault()` -
+             an Angular `(click)` handler on a plain `type="button"` never triggers the form's
+             native submit event, but pressing Enter inside a lone text input inside a real
+             `<form>` does, and with no `action` that would otherwise reload the page. -->
+        <form #resourceForm (submit)="$event.preventDefault()">
+          @if (useRawTurtle() || !formAvailable()) {
+            <textarea
+              uiTextField
+              class="resource-editor__turtle"
+              rows="20"
+              aria-label="Raw Turtle"
+              [value]="rawTurtleText()"
+              (input)="onRawTurtleInput($event)"
+            ></textarea>
+          } @else {
+            <p class="resource-editor__progress" role="status">
+              @if (missingRequiredCount() > 0) {
+                <span class="resource-editor__missing">
+                  {{ missingRequiredCount() }} required
+                  {{ missingRequiredCount() === 1 ? 'field' : 'fields' }} empty
+                </span>
+              } @else {
+                <span class="resource-editor__complete">All required fields are filled in</span>
+              }
+            </p>
 
-    @if (validationReport(); as report) {
-      @if (!report.conforms) {
-        <aside class="resource-editor__error-sidebar" aria-label="Validation issues">
-          <h2>Issues ({{ report.violations.length }})</h2>
-          <ul>
-            @for (violation of report.violations; track $index) {
-              <li>
-                @if (canJumpTo(violation)) {
-                  <button type="button" (click)="jumpToViolation(violation)">
-                    <strong>{{ shapeNameFor(violation) }}</strong>
-                    <span>{{ violation.message ?? 'Constraint violated' }}</span>
-                  </button>
-                } @else {
-                  <div class="resource-editor__error-sidebar-item">
-                    <strong>{{ shapeNameFor(violation) }}</strong>
-                    <span>{{ violation.message ?? 'Constraint violated' }}</span>
-                  </div>
-                }
-              </li>
+            @if (groups().required.length > 0) {
+              <section aria-labelledby="resource-editor-required">
+                <h2 id="resource-editor-required">Required ({{ groups().required.length }})</h2>
+                <ng-container
+                  [ngTemplateOutlet]="fieldList"
+                  [ngTemplateOutletContext]="{ $implicit: groups().required }"
+                />
+              </section>
             }
-          </ul>
-        </aside>
+
+            @if (groups().optional.length > 0) {
+              <details
+                class="resource-editor__optional"
+                [open]="optionalOpen()"
+                (toggle)="onOptionalToggle($event)"
+              >
+                <summary>Optional fields ({{ groups().optional.length }})</summary>
+                <ng-container
+                  [ngTemplateOutlet]="fieldList"
+                  [ngTemplateOutletContext]="{ $implicit: groups().optional }"
+                />
+              </details>
+            }
+
+            <p>
+              <button uiButton variant="outline" type="button" (click)="switchToRawTurtle()">
+                Edit raw Turtle instead
+              </button>
+            </p>
+          }
+
+          <button
+            uiButton
+            variant="outline"
+            type="button"
+            [disabled]="isSubmitting() || isValidating() || !formAvailable()"
+            (click)="checkValidity()"
+          >
+            {{ isValidating() ? 'Checking…' : 'Check' }}
+          </button>
+          <button
+            uiButton
+            type="button"
+            [disabled]="isSubmitting() || isValidating()"
+            (click)="submit()"
+          >
+            {{ isEditMode() ? 'Save changes' : 'Submit' }}
+          </button>
+        </form>
+      </div>
+
+      @if (validationReport(); as report) {
+        @if (!report.conforms) {
+          <aside class="resource-editor__error-sidebar" aria-label="Validation issues">
+            <h2>Issues ({{ report.violations.length }})</h2>
+            <ul>
+              @for (violation of report.violations; track $index) {
+                <li>
+                  @if (canJumpTo(violation)) {
+                    <button type="button" (click)="jumpToViolation(violation)">
+                      <strong>{{ shapeNameFor(violation) }}</strong>
+                      <span>{{ violation.message ?? 'Constraint violated' }}</span>
+                    </button>
+                  } @else {
+                    <div class="resource-editor__error-sidebar-item">
+                      <strong>{{ shapeNameFor(violation) }}</strong>
+                      <span>{{ violation.message ?? 'Constraint violated' }}</span>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          </aside>
+        }
       }
-    }
-  </div>
+    </div>
+  }
 }
