@@ -59,7 +59,7 @@ test('editing a resource keeps the triples the form does not own', async ({ page
   await expect(document).toContainText(`urn:e2e:licence:${suffix}`);
 });
 
-test('creating from the top-level page offers a schema, defaulting to its main class', async ({
+test('creating from the top-level page asks for a schema, then what to describe, richest type first', async ({
   page,
   request,
 }) => {
@@ -67,13 +67,58 @@ test('creating from the top-level page offers a schema, defaulting to its main c
   const schema = await createReleasedSchema(request, `E2E Create Picker ${suffix}`, SHACL);
 
   await page.goto('/resources/create');
-  await expect(page.getByRole('heading', { name: 'Submit new resource' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New resource' })).toBeVisible();
   // No schema chosen yet: only raw Turtle is on offer.
   await expect(page.getByRole('textbox', { name: 'Raw Turtle' })).toBeVisible();
 
-  await page.getByLabel('Schema').selectOption({ label: `${schema.label} v1.0.0` });
+  await page
+    .getByLabel('Schema', { exact: true })
+    .selectOption({ label: `${schema.label} v1.0.0` });
 
-  // Thing has three fields to Licence's one, so it's the default rather than the first-listed.
-  await expect(page.getByLabel('Resource type')).toHaveValue('urn:e2e:Thing');
+  // Thing has three fields to Licence's one, so it comes first rather than first-listed.
+  const cards = page.getByRole('button', { name: /\d+ fields?/ });
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText('Thing');
+  await expect(cards.first()).toContainText('3 fields · 1 required');
+  await expect(cards.last()).toContainText('Licence');
+
+  await cards.first().click();
   await expect(page.getByLabel('Title').first()).toBeVisible();
+  await expect(page.getByText('1 required field empty')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Change type' }).click();
+  await expect(cards).toHaveCount(2);
+});
+
+test('a ?type= link skips choosing and opens the form for that class', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(request, `E2E Create Type Link ${suffix}`, SHACL);
+
+  await page.goto(
+    `/schemas/${schema.id}/resources/create?type=${encodeURIComponent('urn:e2e:Licence')}`,
+  );
+
+  await expect(page.getByLabel('Licence note')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What do you want to describe?' })).toHaveCount(0);
+});
+
+test('keeps the optional fields folded away until they are needed', async ({ page, request }) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(request, `E2E Create Groups ${suffix}`, SHACL);
+
+  await page.goto(
+    `/schemas/${schema.id}/resources/create?type=${encodeURIComponent('urn:e2e:Thing')}`,
+  );
+
+  await expect(page.getByRole('heading', { name: 'Required (1)' })).toBeVisible();
+  const optional = page.locator('details.resource-editor__optional');
+  await expect(optional).toContainText('Optional fields (2)');
+  await expect(optional).not.toHaveAttribute('open', '');
+  await expect(page.getByLabel('Description')).toBeHidden();
+
+  await optional.locator('summary').click();
+  await expect(page.getByLabel('Description')).toBeVisible();
 });

@@ -11,19 +11,23 @@ import {
   viewChildren,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { Router } from '@angular/router';
 import type { PropertyValues } from '@health-ri/shacl-form';
 import {
+  countMissingRequired,
+  describeTargetClasses,
   detectResourceType,
+  groupShapes,
   parsePropertyShapes,
-  rankTargetClasses,
   valuesFromRdf,
   valuesToRdf,
 } from '@health-ri/shacl-form';
 import { Banner, Button, Select, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { SchemaService } from '../../schemas/schema.service';
-import { shortTargetClassLabel } from '../../shared/target-class-pills/target-class-pills';
+import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
+import { ResourceDisplayService } from '../resource-display.service';
 import { PropertyField } from '../property-field/property-field';
 import { ResourceService } from '../resource.service';
 import {
@@ -32,9 +36,16 @@ import {
   isSchemaValidationResults,
 } from '../validation-report.model';
 
+/** How many resource types are offered up front; the rest sit behind "supporting types". */
+const MAIN_TYPE_COUNT = 6;
+
+/** The two steps of making a resource: choosing what it is, then describing it. */
+const EditorStep = { chooseType: 'choose-type', fill: 'fill' } as const;
+type EditorStep = (typeof EditorStep)[keyof typeof EditorStep];
+
 @Component({
   selector: 'fdp-resource-editor',
-  imports: [RouterLink, Banner, PropertyField, Button, Select, TextField],
+  imports: [Banner, Breadcrumbs, Button, NgTemplateOutlet, PropertyField, Select, TextField],
   templateUrl: './resource-editor.html',
   styleUrl: './resource-editor.scss',
 })
@@ -47,6 +58,12 @@ export class ResourceEditor {
   // sets an input when the matched route actually has that param) - this is what tells the two
   // modes apart, not a separate flag.
   readonly id = input<string>();
+  // From a `?type=<class IRI>` link (a schema's own "Create" for one of its classes): skips the
+  // step of choosing what to describe, as that has already been chosen.
+  readonly type = input<string>();
+
+  protected readonly display = inject(ResourceDisplayService);
+  protected readonly EditorStep = EditorStep;
 
   private readonly resourceService = inject(ResourceService);
   private readonly schemaService = inject(SchemaService);
@@ -74,11 +91,11 @@ export class ResourceEditor {
   );
 
   /**
-   * Every schema, for the create-mode picker: reaching create from the top-level Resources page
-   * carries no schema, and without a choice here the only thing on offer is a bare Turtle box.
+   * Every schema, for the create-mode picker: reached from the top-level catalogue there is no
+   * schema yet, and reached through one the picker still shows it (and lets another be chosen).
    */
   protected readonly allSchemas = rxResource({
-    params: () => (this.isEditMode() || this.schemaId() !== undefined ? null : {}),
+    params: () => (this.isEditMode() ? null : {}),
     stream: ({ params }) => (params === null ? of([]) : this.schemaService.list()),
   });
 
@@ -114,14 +131,28 @@ export class ResourceEditor {
    * Agent, ...), several of which are pure taxonomy placeholders with no `sh:property` at all,
    * so those aren't offered as a resource type to build a form for.
    */
-  protected readonly candidateTargetClasses = computed(() => {
+  protected readonly targetClassOptions = computed(() => {
     const shacl = this.shaclDocument.value();
     const targetClasses = this.schemaSummary.value()?.target_classes;
     if (shacl === undefined || shacl === null || targetClasses === undefined) {
       return [];
     }
-    return rankTargetClasses(shacl, targetClasses);
+    return describeTargetClasses(shacl, targetClasses);
   });
+
+  protected readonly candidateTargetClasses = computed(() =>
+    this.targetClassOptions().map((option) => option.targetClass),
+  );
+
+  /** The few richest classes, offered up front. */
+  protected readonly mainTypeOptions = computed(() =>
+    this.targetClassOptions().slice(0, MAIN_TYPE_COUNT),
+  );
+
+  /** The classes beyond those, for the schema's small helper types. */
+  protected readonly supportingTypeOptions = computed(() =>
+    this.targetClassOptions().slice(MAIN_TYPE_COUNT),
+  );
 
   /**
    * Which candidate to default the "Resource type" picker to: in edit mode, whichever candidate
@@ -138,12 +169,34 @@ export class ResourceEditor {
     return detected ?? candidates[0];
   });
 
-  // Only currently-released schemas have a target class this generated form can key on. A
-  // `linkedSignal`, not a plain `computed`, so the "Resource type" picker (for a schema with
-  // more than one candidate) can override the default.
-  protected readonly targetClass = linkedSignal<string | null>(() => this.defaultTargetClass());
+  /**
+   * The class creating starts from without being asked: the one a `?type=` link named, if this
+   * schema has a form for it, or the only class there is (nothing to choose between).
+   */
+  private readonly startingTargetClass = computed(() => {
+    const candidates = this.candidateTargetClasses();
+    const requested = this.type();
+    if (requested !== undefined && candidates.includes(requested)) {
+      return requested;
+    }
+    return candidates.length === 1 ? (candidates[0] ?? null) : null;
+  });
 
-  protected readonly shortTargetClassLabel = shortTargetClassLabel;
+  // Editing starts from the class the resource already is; creating starts from the one above,
+  // or none (the user chooses). A `linkedSignal`, not a plain `computed`, so a choice made on the
+  // page can replace the starting point.
+  protected readonly targetClass = linkedSignal<string | null>(() =>
+    this.isEditMode() ? this.defaultTargetClass() : this.startingTargetClass(),
+  );
+
+  protected readonly step = computed((): EditorStep => {
+    const choosing =
+      !this.isEditMode() &&
+      this.candidateTargetClasses().length > 0 &&
+      this.targetClass() === null &&
+      !this.useRawTurtle();
+    return choosing ? EditorStep.chooseType : EditorStep.fill;
+  });
 
   protected readonly propertyShapes = computed(() => {
     const shacl = this.shaclDocument.value();
@@ -153,6 +206,9 @@ export class ResourceEditor {
       : parsePropertyShapes(shacl, [targetClass]);
   });
 
+  protected readonly groups = computed(() => groupShapes(this.propertyShapes() ?? []));
+
+  // Prefilled below, once `values` exists.
   // Minted once per component instance, not inside a computed - a new resource's identity must
   // stay stable across re-renders, not get re-minted every time a dependency happens to change.
   private readonly newSubjectIri = `urn:uuid:${crypto.randomUUID()}`;
@@ -179,6 +235,32 @@ export class ResourceEditor {
   // Prefills once from the loaded resource (or starts empty in create mode), then stays writable
   // for the user's own edits - same `linkedSignal` pattern as the previous plain-textarea version.
   protected readonly values = linkedSignal<PropertyValues>(() => this.prefill()?.values ?? {});
+
+  /** How many required fields are still empty, live as the form is filled in. */
+  protected readonly missingRequiredCount = computed(() =>
+    countMissingRequired(this.propertyShapes() ?? [], this.values()),
+  );
+
+  protected readonly breadcrumbs = computed((): Breadcrumb[] => {
+    const existing = this.existingResourceSummary.value();
+    if (this.isEditMode()) {
+      return [
+        { label: 'Catalogue', link: ['/resources'] },
+        {
+          label: existing ? this.display.title(existing) : 'Resource',
+          link: ['/resources', this.id() ?? ''],
+        },
+        { label: 'Edit' },
+      ];
+    }
+    const targetClass = this.targetClass();
+    return [
+      { label: 'Catalogue', link: ['/resources'] },
+      ...(targetClass === null
+        ? [{ label: 'New resource' }]
+        : [{ label: 'New resource' }, { label: this.display.typeLabel(targetClass) }]),
+    ];
+  });
 
   protected readonly useRawTurtle = signal(false);
   // Starts from the stored document when editing, so a resource that has no usable form (no
@@ -241,6 +323,28 @@ export class ResourceEditor {
     return byPath;
   });
 
+  /**
+   * Whether anything in the optional fields needs to be seen: a value already in one (editing an
+   * existing resource) or a validation issue about one. They stay folded away otherwise.
+   */
+  private readonly optionalNeedsAttention = computed(() =>
+    this.groups().optional.some(
+      (shape) =>
+        (this.values()[shape.path] ?? []).some((value) => value.trim().length > 0) ||
+        this.violationsByPath().has(shape.path),
+    ),
+  );
+
+  // Folded away unless something in them needs seeing - or they are all there is: a class with no
+  // required field would otherwise open as a form with nothing visible on it.
+  protected readonly optionalOpen = linkedSignal(
+    () => this.optionalNeedsAttention() || this.groups().required.length === 0,
+  );
+
+  protected onOptionalToggle(event: Event): void {
+    this.optionalOpen.set((event.target as HTMLDetailsElement).open);
+  }
+
   private readonly knownPaths = computed(
     () => new Set((this.propertyShapes() ?? []).map((shape) => shape.path)),
   );
@@ -302,6 +406,23 @@ export class ResourceEditor {
 
   protected onTargetClassSelectChange(event: Event): void {
     this.targetClass.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected chooseTargetClass(targetClass: string): void {
+    this.targetClass.set(targetClass);
+  }
+
+  /** Back to choosing what to describe; what was typed for the old type is not carried over. */
+  protected changeType(): void {
+    this.values.set({});
+    this.useRawTurtle.set(false);
+    this.validationReport.set(null);
+    this.targetClass.set(null);
+  }
+
+  /** Skips the generated form for a schema-less document written by hand. */
+  protected writeTurtleDirectly(): void {
+    this.useRawTurtle.set(true);
   }
 
   /**

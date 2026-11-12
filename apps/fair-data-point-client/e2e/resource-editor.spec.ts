@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createReleasedSchema } from './support/api-client';
-import { openRdfTab } from './support/resource-page';
+import { openOptionalFields, openRdfTab } from './support/resource-page';
 
 // A subject unique to this test file's runs - see search.spec.ts's identical reasoning: the
 // triple store's default graph is the union of every named graph, so queries/assertions need
@@ -134,6 +134,7 @@ test('renders and round-trips the sh:in/boolean/date widget fallback chain', asy
   const title = `E2E Rich Resource ${suffix}`;
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
+  await openOptionalFields(page);
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Status').selectOption('published');
   await page.getByLabel('Active').selectOption('true');
@@ -166,6 +167,7 @@ test('labels the offending field inline and jumps to it from the error sidebar',
   );
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
+  await openOptionalFields(page);
   // Leave Title (the only required field) blank, but fill the others - only Title should be
   // flagged, both inline and in the sidebar, and only Title should be focused on click.
   await page.getByLabel('Status').selectOption('published');
@@ -220,6 +222,7 @@ test('includes fields inherited from an extended base schema, not just its own',
   const title = `E2E Composed Resource ${suffix}`;
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
+  await openOptionalFields(page);
   // Title only exists on the base schema this one extends - if the generated form fetched only
   // this schema's own SHACL (not the merged, effective one a submission is actually validated
   // against), this field wouldn't be here at all and the required-title failure below would

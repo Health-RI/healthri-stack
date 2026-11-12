@@ -7,6 +7,7 @@ describe('shortTargetClassLabel', () => {
       'ontology#LegalResource',
     );
     expect(shortTargetClassLabel('http://www.w3.org/ns/dcat#Dataset')).toBe('dcat#Dataset');
+    expect(shortTargetClassLabel('urn:e2e:Thing')).toBe('Thing');
   });
 
   it('falls back to the bare local name when there is no fragment', () => {
