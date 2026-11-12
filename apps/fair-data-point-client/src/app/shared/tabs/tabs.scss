@@ -1,0 +1,28 @@
+.tabs {
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.tabs__tab {
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabs__tab--active {
+  border-bottom-color: var(--color-highlight);
+  color: var(--color-heading);
+}
+
+.tabs__tab:focus-visible {
+  box-shadow: var(--shadow-focus);
+}

@@ -1,0 +1,33 @@
+<ng-template #rowList let-rows>
+  <dl class="resource-overview__rows">
+    @for (row of rows; track row.path) {
+      <dt>{{ row.label }}</dt>
+      <dd>
+        @for (value of row.values; track $index) {
+          <div class="resource-overview__value">
+            @if (isLink(value.iri)) {
+              <a [href]="value.iri" target="_blank" rel="noopener noreferrer">{{ value.text }}</a>
+            } @else {
+              {{ value.text }}
+            }
+            @if (value.details.length > 0) {
+              <ng-container
+                [ngTemplateOutlet]="rowList"
+                [ngTemplateOutletContext]="{ $implicit: value.details }"
+              />
+            }
+          </div>
+        }
+      </dd>
+    }
+  </dl>
+</ng-template>
+
+@if (view().rows.length === 0) {
+  <p>This resource has no properties to show.</p>
+} @else {
+  <ng-container
+    [ngTemplateOutlet]="rowList"
+    [ngTemplateOutletContext]="{ $implicit: view().rows }"
+  />
+}

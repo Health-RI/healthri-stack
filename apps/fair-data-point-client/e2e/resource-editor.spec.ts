@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createReleasedSchema } from './support/api-client';
+import { openRdfTab } from './support/resource-page';
 
 // A subject unique to this test file's runs - see search.spec.ts's identical reasoning: the
 // triple store's default graph is the union of every named graph, so queries/assertions need
@@ -69,6 +70,7 @@ test('submits a new resource through the generated form and shows it on the reso
   await page.getByRole('button', { name: 'Submit' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
+  await openRdfTab(page);
   await expect(page.locator('pre')).toContainText(title);
   // Created through the browser's own authenticated session, so testuser is genuinely the
   // owner - not the API-helper's separate token, unlike schemas.spec.ts/resources.spec.ts.
@@ -115,6 +117,7 @@ test('edits an existing resource as its owner', async ({ page, request }) => {
   await page.getByLabel('Title').fill(updatedTitle);
   await page.getByRole('button', { name: 'Save changes' }).click();
 
+  await openRdfTab(page);
   await expect(page.locator('pre')).toContainText(updatedTitle);
 });
 
@@ -138,6 +141,7 @@ test('renders and round-trips the sh:in/boolean/date widget fallback chain', asy
   await page.getByRole('button', { name: 'Submit' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
+  await openRdfTab(page);
   const body = page.locator('pre');
   await expect(body).toContainText(title);
   await expect(body).toContainText('published');
@@ -225,6 +229,7 @@ test('includes fields inherited from an extended base schema, not just its own',
   await page.getByRole('button', { name: 'Submit' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
+  await openRdfTab(page);
   await expect(page.locator('pre')).toContainText(title);
 });
 
@@ -256,6 +261,7 @@ test('blocks a non-URL value in a uri field client-side, via native browser vali
   await page.getByRole('button', { name: 'Submit' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
+  await openRdfTab(page);
   await expect(page.locator('pre')).toContainText('https://example.org/');
 });
 
@@ -306,5 +312,6 @@ test('falls back to raw Turtle for whatever the generated form cannot yet expres
   await page.getByRole('button', { name: 'Submit' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
+  await openRdfTab(page);
   await expect(page.locator('pre')).toContainText(title);
 });

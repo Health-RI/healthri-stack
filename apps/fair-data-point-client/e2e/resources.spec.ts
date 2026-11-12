@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createReleasedSchema, createResource } from './support/api-client';
+import { openRdfTab } from './support/resource-page';
 
 const SHACL = `
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -40,6 +41,7 @@ test('lists a submitted resource and shows its RDF document', async ({ page, req
 
   await card.click();
   await expect(page).toHaveURL(`/resources/${resourceId}`);
+  await openRdfTab(page);
   await expect(page.locator('pre')).toContainText(title);
 });
 
