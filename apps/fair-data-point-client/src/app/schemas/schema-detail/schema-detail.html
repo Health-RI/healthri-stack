@@ -3,45 +3,143 @@
 } @else if (schema.isLoading()) {
   <p>Loading…</p>
 } @else if (schema.value(); as data) {
-  <p><a routerLink="/schemas">&laquo; All schemas</a></p>
+  <fdp-breadcrumbs [items]="breadcrumbs()" />
 
-  <h1>
-    {{ data.label }}
-    @if (data.abstract_schema) {
-      <span class="badge">abstract</span>
+  <header class="schema-detail__header">
+    <h1>
+      {{ data.label }}
+      @if (data.abstract_schema) {
+        <span class="badge">abstract</span>
+      }
+      <span class="badge">v{{ data.version }}</span>
+    </h1>
+    @if (!data.abstract_schema) {
+      <a uiButton [routerLink]="['/schemas', data.id, 'resources', 'create']">Create resource</a>
     }
-  </h1>
+  </header>
 
-  <dl class="meta-list">
-    <dt>Version</dt>
-    <dd>{{ data.version }}</dd>
-    <dt>Target classes</dt>
-    <dd>
-      <fdp-target-class-pills [targetClasses]="data.target_classes" />
-    </dd>
-    <dt>Created</dt>
-    <dd>{{ data.created_at | date: 'medium' }}</dd>
-  </dl>
-
-  <p>
-    <a routerLink="/resources" [queryParams]="{ schema: data.id }"
-      >View resources for this schema</a
-    >
-  </p>
-  <p>
-    <a [routerLink]="['/schemas', data.id, 'draft']">Manage draft</a>
+  <p class="schema-detail__links">
+    <a routerLink="/resources" [queryParams]="{ schema: data.id }">
+      View {{ data.resource_count }} {{ data.resource_count === 1 ? 'resource' : 'resources' }}
+    </a>
     &middot;
     <a [routerLink]="['/schemas', data.id, 'versions']">Versions</a>
+    &middot;
+    <a [routerLink]="['/schemas', data.id, 'draft']">Manage draft</a>
+    &middot; Created {{ data.created_at | date: 'mediumDate' }}
   </p>
 
-  <h2>SHACL shape</h2>
-  @if (shaclDocument.error()) {
-    <p>Unable to load the SHACL shape.</p>
-  } @else if (shaclDocument.isLoading()) {
-    <p>Loading SHACL shape…</p>
-  } @else {
-    <!-- Not "value(); as document" - see resource-detail.html's identical fix for why an
-         empty-but-loaded string must not be read as "still loading". -->
-    <pre class="code-block">{{ shaclDocument.value() }}</pre>
+  <fdp-tabs
+    [tabs]="tabs"
+    [active]="activeTab()"
+    [idPrefix]="tabIdPrefix"
+    (activeChange)="onTabChange($event)"
+  />
+
+  @switch (activeTab()) {
+    @case (SchemaTab.classes) {
+      <section role="tabpanel" [attr.aria-labelledby]="tabIdPrefix + '-' + SchemaTab.classes">
+        @if (classesFailed()) {
+          <p>Unable to load this schema's classes.</p>
+        } @else if (classes(); as described) {
+          @if (described.classes.length === 0) {
+            <p>This schema describes no class with fields of its own.</p>
+          } @else {
+            <table class="data-table schema-detail__classes">
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Fields</th>
+                  <th>Required</th>
+                  <th><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of described.classes; track row.iri) {
+                  <tr>
+                    <td>
+                      <strong>{{ shortTargetClassLabel(row.iri) }}</strong>
+                      <span class="schema-detail__iri">{{ row.iri }}</span>
+                    </td>
+                    <td>{{ row.fieldCount }}</td>
+                    <td>{{ row.requiredCount }}</td>
+                    <td class="schema-detail__actions">
+                      <button
+                        uiButton
+                        variant="outline"
+                        type="button"
+                        [attr.aria-expanded]="isExpanded(row.iri)"
+                        (click)="toggleFields(row.iri)"
+                      >
+                        {{ isExpanded(row.iri) ? 'Hide fields' : 'Fields' }}
+                      </button>
+                      @if (!data.abstract_schema) {
+                        <a
+                          uiButton
+                          [routerLink]="['/schemas', data.id, 'resources', 'create']"
+                          [queryParams]="{ type: row.iri }"
+                          >Create</a
+                        >
+                      }
+                    </td>
+                  </tr>
+                  @if (isExpanded(row.iri)) {
+                    <tr class="schema-detail__fields-row">
+                      <td colspan="4">
+                        <table class="data-table schema-detail__fields">
+                          <thead>
+                            <tr>
+                              <th>Field</th>
+                              <th>Type</th>
+                              <th>Values</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (field of row.fields; track field.path) {
+                              <tr>
+                                <td>
+                                  {{ field.name }}
+                                  @if (field.required) {
+                                    <span class="badge">required</span>
+                                  }
+                                </td>
+                                <td>{{ field.type }}</td>
+                                <td>{{ field.cardinality }}</td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+            @if (described.withoutFields > 0) {
+              <p class="schema-detail__note">
+                {{ described.withoutFields }}
+                {{ described.withoutFields === 1 ? 'more class has' : 'more classes have' }} no
+                fields of their own.
+              </p>
+            }
+          }
+        } @else {
+          <p>Loading…</p>
+        }
+      </section>
+    }
+    @case (SchemaTab.shacl) {
+      <section role="tabpanel" [attr.aria-labelledby]="tabIdPrefix + '-' + SchemaTab.shacl">
+        @if (shaclDocument.error()) {
+          <p>Unable to load the SHACL shape.</p>
+        } @else if (shaclDocument.isLoading()) {
+          <p>Loading SHACL shape…</p>
+        } @else {
+          <!-- Not "value(); as document" - see resource-detail.html's identical fix for why an
+               empty-but-loaded string must not be read as "still loading". -->
+          <pre class="code-block">{{ shaclDocument.value() }}</pre>
+        }
+      </section>
+    }
   }
 }
