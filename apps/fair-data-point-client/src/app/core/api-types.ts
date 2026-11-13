@@ -403,6 +403,8 @@ export interface components {
             abstract_schema: boolean;
             /** Format: date-time */
             created_at: string;
+            /** @description The schemas this one extends, so a new draft can start from the same composition. */
+            extend_schema_ids: string[];
             /** Format: uuid */
             id: string;
             label: string;
@@ -418,6 +420,8 @@ export interface components {
         Regression: {
             /** Format: uuid */
             resource_id: string;
+            /** @description The record's own title, so a person can recognise it without opening it. */
+            resource_title?: string | null;
             violations: components["schemas"]["Violation"][];
         };
         ReleaseRequest: {

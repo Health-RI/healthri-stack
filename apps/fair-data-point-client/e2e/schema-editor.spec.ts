@@ -43,3 +43,13 @@ test('shows the server error inline for an invalid SHACL document, without navig
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL('/schemas/create');
 });
+
+test('refuses valid Turtle that declares no shape with a target class', async ({ page }) => {
+  await page.goto('/schemas/create');
+  await page.getByLabel('Label').fill(`E2E Empty Schema ${Date.now()}`);
+  await page.getByLabel('SHACL document').fill('<urn:e2e:x> <urn:e2e:p> "hello" .');
+  await page.getByRole('button', { name: 'Create' }).click();
+
+  await expect(page.getByText('declares no shape with an sh:targetClass')).toBeVisible();
+  await expect(page).toHaveURL(/\/schemas\/create$/);
+});

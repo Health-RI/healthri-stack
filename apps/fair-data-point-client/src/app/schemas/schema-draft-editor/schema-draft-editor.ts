@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Banner, Button, Checkbox, Select, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
-import type { DraftRequest } from '../schema-draft.model';
+import { DRAFT_OPENED_QUERY_PARAM, type DraftRequest } from '../schema-draft.model';
 import { SchemaService } from '../schema.service';
 
 @Component({
@@ -26,6 +26,16 @@ export class SchemaDraftEditor {
     stream: ({ params }) => this.schemaService.getDraft(params.schemaId),
   });
 
+  // With no draft open, a new one starts from the family's current released version rather than
+  // from nothing. Idle (no request) while a draft exists or is still loading.
+  protected readonly startingPoint = rxResource({
+    params: () =>
+      this.existingDraft.hasValue() && this.existingDraft.value() === null
+        ? { schemaId: this.schemaId() }
+        : undefined,
+    stream: ({ params }) => this.schemaService.getCurrentAsDraft(params.schemaId),
+  });
+
   // Only currently-released schemas are valid `extend_schema_ids` targets server-side (see
   // `schema_composition::resolve_current_extends`) — same list `schema-editor` uses.
   protected readonly existingSchemas = rxResource({
@@ -43,15 +53,16 @@ export class SchemaDraftEditor {
 
   // Prefills once from the loaded draft (or stays at its create-mode default), then stays
   // writable for the user's own edits — same `linkedSignal` pattern as `ResourceEditor.turtleText`.
-  protected readonly label = linkedSignal(() => this.existingDraft.value()?.summary.label ?? '');
-  protected readonly shaclDocument = linkedSignal(
-    () => this.existingDraft.value()?.shaclDocument ?? '',
+  private readonly prefill = computed(
+    () => this.existingDraft.value() ?? this.startingPoint.value() ?? undefined,
   );
+  protected readonly label = linkedSignal(() => this.prefill()?.summary.label ?? '');
+  protected readonly shaclDocument = linkedSignal(() => this.prefill()?.shaclDocument ?? '');
   protected readonly abstractSchema = linkedSignal(
-    () => this.existingDraft.value()?.summary.abstract_schema ?? false,
+    () => this.prefill()?.summary.abstract_schema ?? false,
   );
   protected readonly extendSchemaIds = linkedSignal(
-    () => this.existingDraft.value()?.summary.extend_schema_ids ?? [],
+    () => this.prefill()?.summary.extend_schema_ids ?? [],
   );
 
   protected readonly isSubmitting = signal(false);
@@ -103,7 +114,9 @@ export class SchemaDraftEditor {
         if (wasEditMode) {
           this.existingDraft.reload();
         } else {
-          void this.router.navigate(['/schemas', this.schemaId()]);
+          void this.router.navigate(['/schemas', this.schemaId()], {
+            queryParams: { [DRAFT_OPENED_QUERY_PARAM]: true },
+          });
         }
       },
       error: (error: HttpErrorResponse) => {

@@ -3,11 +3,15 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { RdfMediaType } from '../../core/rdf-media-type';
 import { SchemaDraftEditor } from './schema-draft-editor';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
 const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
-const draftUrl = `${schemasUrl}/${schemaId}/draft`;
+const schemaUrl = `${schemasUrl}/${schemaId}`;
+const draftUrl = `${schemaUrl}/draft`;
+const baseSchemaId = '22222222-2222-2222-2222-222222222222';
+const TURTLE = RdfMediaType.turtle;
 
 function setLabel(fixture: { nativeElement: HTMLElement }, value: string): void {
   const input = fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement;
@@ -44,13 +48,40 @@ describe('SchemaDraftEditor', () => {
     httpMock.verify();
   });
 
-  async function createComponentWithNoDraft(): Promise<{ nativeElement: HTMLElement }> {
+  /** With no draft open, the editor loads the current released version to start from. */
+  async function flushStartingPoint(fixture: { detectChanges: () => void }): Promise<void> {
+    await Promise.resolve();
+    fixture.detectChanges();
+    httpMock
+      .expectOne((request) => request.url === schemaUrl && request.headers.get('Accept') !== TURTLE)
+      .flush({
+        id: schemaId,
+        label: 'Current Label',
+        version: '1.0.0',
+        target_classes: ['urn:Thing'],
+        abstract_schema: true,
+        extend_schema_ids: [baseSchemaId],
+        created_at: '2026-01-01T00:00:00Z',
+        resource_count: 0,
+      });
+    httpMock
+      .expectOne((request) => request.url === schemaUrl && request.headers.get('Accept') === TURTLE)
+      .flush('<urn:current> a <urn:Thing> .');
+    await Promise.resolve();
+    fixture.detectChanges();
+  }
+
+  async function createComponentWithNoDraft(): Promise<{
+    nativeElement: HTMLElement;
+    detectChanges: () => void;
+  }> {
     const fixture = TestBed.createComponent(SchemaDraftEditor);
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
     httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
     httpMock.expectOne(schemasUrl).flush([]);
+    await flushStartingPoint(fixture);
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -94,12 +125,15 @@ describe('SchemaDraftEditor', () => {
     expect(request.request.body).toEqual({
       label: 'My Draft',
       shacl_document: '@prefix sh: <http://www.w3.org/ns/shacl#> . [] a sh:NodeShape .',
-      abstract_schema: false,
-      extend_schema_ids: [],
+      // What the current released version had, since the draft starts from it.
+      abstract_schema: true,
+      extend_schema_ids: [baseSchemaId],
     });
     request.flush(null, { status: 201, statusText: 'Created' });
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId]);
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId], {
+      queryParams: { draftOpened: true },
+    });
   });
 
   it('prefills the form from an existing draft, PUTs changes on save, and reloads it in place', async () => {
@@ -162,6 +196,7 @@ describe('SchemaDraftEditor', () => {
 
     // Reloads the draft, which is now gone.
     httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
+    await flushStartingPoint(fixture);
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -191,8 +226,34 @@ describe('SchemaDraftEditor', () => {
     );
   });
 
+  it('starts a new draft from the current released version, with its composition', async () => {
+    const fixture = await createComponentWithNoDraft();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'starts from the current released version',
+    );
+    clickButton(fixture, 'Open draft');
+
+    const request = httpMock.expectOne(draftUrl);
+    expect(request.request.body).toEqual({
+      label: 'Current Label',
+      shacl_document: '<urn:current> a <urn:Thing> .',
+      abstract_schema: true,
+      extend_schema_ids: [baseSchemaId],
+    });
+    request.flush(null, { status: 201, statusText: 'Created' });
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId], {
+      queryParams: { draftOpened: true },
+    });
+  });
+
   it('rejects an empty submission client-side, without any request', async () => {
     const fixture = await createComponentWithNoDraft();
+    setLabel(fixture, '');
+    setShaclDocument(fixture, '');
+    fixture.detectChanges();
 
     clickButton(fixture, 'Open draft');
     fixture.detectChanges();

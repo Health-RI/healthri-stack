@@ -34,6 +34,8 @@ export class SchemaDetail {
   // Bound from the `:id` route param via `withComponentInputBinding()` (see app.config.ts) —
   // no ActivatedRoute injection needed.
   readonly id = input.required<string>();
+  // Bound from the `?draftOpened` query param the draft editor sets after opening a draft.
+  readonly draftOpened = input<string | boolean>();
 
   private readonly schemaService = inject(SchemaService);
   private readonly classesService = inject(SchemaClassesService);

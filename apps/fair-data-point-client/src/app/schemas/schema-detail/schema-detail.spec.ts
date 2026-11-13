@@ -25,6 +25,7 @@ function summary(overrides: Record<string, unknown> = {}) {
     version: '1.0.0',
     target_classes: ['http://www.w3.org/ns/dcat#Dataset', 'http://www.w3.org/ns/dcat#Empty'],
     abstract_schema: false,
+    extend_schema_ids: [],
     created_at: '2026-01-01T00:00:00Z',
     resource_count: 3,
     ...overrides,
@@ -49,9 +50,13 @@ describe('SchemaDetail', () => {
   /** Opens the page and answers the summary and the effective SHACL it asks for at once. */
   async function open(
     overrides: Record<string, unknown> = {},
+    inputs: Record<string, unknown> = {},
   ): Promise<ComponentFixture<SchemaDetail>> {
     const fixture = TestBed.createComponent(SchemaDetail);
     fixture.componentRef.setInput('id', schemaId);
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
     fixture.detectChanges();
 
     httpMock
@@ -190,5 +195,18 @@ describe('SchemaDetail', () => {
     fixture.detectChanges();
 
     expect(root(fixture).textContent).toContain('Unable to load this metadata schema.');
+  });
+
+  it('says so when a draft has just been opened, and points to releasing it', async () => {
+    const fixture = await open({}, { draftOpened: 'true' });
+
+    expect(root(fixture).textContent).toContain('Draft opened');
+    expect(root(fixture).querySelector(`a[href="/schemas/${schemaId}/versions"]`)).not.toBeNull();
+  });
+
+  it('shows no draft notice on an ordinary visit', async () => {
+    const fixture = await open();
+
+    expect(root(fixture).textContent).not.toContain('Draft opened');
   });
 });
