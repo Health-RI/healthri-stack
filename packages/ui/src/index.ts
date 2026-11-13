@@ -15,3 +15,8 @@ export { RadioGroup } from './lib/radio-group/radio-group';
 export type { RadioOption } from './lib/radio-group/radio-group';
 export { Stepper } from './lib/stepper/stepper';
 export type { StepState, StepperStep } from './lib/stepper/stepper';
+export { PageSize } from './lib/page-size/page-size';
+export { Pagination } from './lib/pagination/pagination';
+export type { PaginationLabels } from './lib/pagination/pagination';
+export { clampPage, pageCount, pageRange, pageSlice, visiblePages } from './lib/pagination/paging';
+export type { PageItem, PageRange } from './lib/pagination/paging';

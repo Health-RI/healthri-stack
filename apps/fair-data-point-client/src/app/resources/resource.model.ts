@@ -1,4 +1,4 @@
-import type { components } from '../core/api-types';
+import type { components, operations } from '../core/api-types';
 
 /**
  * Mirrors `ResourceSummary`'s wire shape (see `fair-data-point-server`'s `resources.rs`),
@@ -17,3 +17,18 @@ export type ResourceWriteResult = components['schemas']['ResourceWriteResult'];
 
 /** One `rdf:type` in use and how many resources have it - see `ResourceService.listTypes`. */
 export type ResourceTypeCount = components['schemas']['ResourceTypeCount'];
+
+/** One page of resources and how many there are in all - see `ResourcePage` server-side. */
+export type ResourcePage = components['schemas']['ResourcePage'];
+
+/** What a resource list can be ordered by - see `ResourceSort` server-side. */
+export type ResourceSortField = NonNullable<
+  operations['list_resources']['parameters']['query']
+>['sort'] &
+  string;
+
+/** Which way an ordering runs. */
+export type ResourceSortDirection = NonNullable<
+  operations['list_resources']['parameters']['query']
+>['direction'] &
+  string;

@@ -1,14 +1,94 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import type { Observable } from 'rxjs';
+import {
+  type FacetSearch,
+  type FacetValues,
+  type NumberBounds,
+  FacetQueryParam,
+  facetSearchToQueryParams,
+} from '@health-ri/search-builder';
+import { type Observable, map } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
 import type {
+  ResourcePage,
+  ResourceSortDirection,
+  ResourceSortField,
   ResourceSummary,
   ResourceTypeCount,
   ResourceWriteResult,
   SchemaValidationResult,
 } from './resource.model';
+
+/**
+ * What narrows the resources a list, or the values a facet offers, draw on; every part is
+ * optional. The same narrowing serves both, so a facet offers values from exactly the resources
+ * the list is cut from.
+ */
+export interface ResourceScope {
+  readonly schemaIds?: readonly string[];
+  readonly text?: string;
+  readonly type?: string;
+  readonly mine?: boolean;
+  /** Only resources linked to no schema; not to be combined with `schemaIds`. */
+  readonly noSchema?: boolean;
+  /** Only resources last updated before this day, as `YYYY-MM-DD`. */
+  readonly updatedBefore?: string;
+}
+
+/** The slice of a list to fetch and the order it is in. */
+export interface ResourcePaging {
+  /** Counting from 1. */
+  readonly page: number;
+  readonly pageSize: number;
+  readonly sort?: ResourceSortField;
+  readonly direction?: ResourceSortDirection;
+}
+
+/** The server's parameters for the field filters, which repeat once per value or range. */
+const FACET_VALUE_PARAM = 'facet_value';
+const FACET_RANGE_PARAM = 'facet_range';
+
+/** Only parts that narrow are sent: an empty one is "no restriction", not "match none". */
+function scopeParams(scope: ResourceScope): HttpParams {
+  let params = new HttpParams();
+  if (scope.schemaIds !== undefined && scope.schemaIds.length > 0) {
+    params = params.set('schema_ids', scope.schemaIds.join(','));
+  }
+  const text = scope.text?.trim();
+  if (text) {
+    params = params.set('q', text);
+  }
+  if (scope.type) {
+    params = params.set('type', scope.type);
+  }
+  if (scope.mine === true) {
+    params = params.set('mine', 'true');
+  }
+  if (scope.noSchema === true) {
+    params = params.set('no_schema', 'true');
+  }
+  if (scope.updatedBefore) {
+    params = params.set('updated_before', scope.updatedBefore);
+  }
+  return params;
+}
+
+/**
+ * The picks and ranges of a faceted search, in the form the server reads: each value as
+ * `<field>|<value>`, each range as `<field>|<from>|<to>` - the same encoding the URL keeps them in.
+ */
+function facetParams(params: HttpParams, search: FacetSearch): HttpParams {
+  const encoded = facetSearchToQueryParams(search);
+  let result = params;
+  for (const value of [encoded[FacetQueryParam.value] ?? []].flat()) {
+    result = result.append(FACET_VALUE_PARAM, value);
+  }
+  for (const range of [encoded[FacetQueryParam.range] ?? []].flat()) {
+    result = result.append(FACET_RANGE_PARAM, range);
+  }
+  return result;
+}
 
 /**
  * `undefined` schema ids means "don't send `schema_ids` at all" (the server treats an absent
@@ -26,46 +106,64 @@ function schemaLinkParams(schemaIds: string[] | undefined, force = false): HttpP
   return params;
 }
 
-/** What `ResourceService.list` can narrow by; every part is optional. */
-export interface ResourceListFilter {
-  readonly schemaIds?: readonly string[];
-  readonly text?: string;
-  readonly type?: string;
-  readonly mine?: boolean;
-}
-
-/** Only parts that narrow the list are sent: an empty one is "no restriction", not "match none". */
-function listParams(filter: ResourceListFilter): HttpParams {
-  let params = new HttpParams();
-  if (filter.schemaIds !== undefined && filter.schemaIds.length > 0) {
-    params = params.set('schema_ids', filter.schemaIds.join(','));
-  }
-  const text = filter.text?.trim();
-  if (text) {
-    params = params.set('q', text);
-  }
-  if (filter.type) {
-    params = params.set('type', filter.type);
-  }
-  if (filter.mine === true) {
-    params = params.set('mine', 'true');
-  }
-  return params;
-}
-
 @Service()
 export class ResourceService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ConfigService);
 
   /**
-   * Lists published resources, narrowed by whichever of `filter`'s parts are given: linked to any
-   * of `schemaIds` (an "any of" match, not "all of"), containing `text` in any literal, having
-   * `type` as the type of their own node, or owned by the caller (`mine`).
+   * One page of the published resources `scope` and `search` narrow the catalogue to, in the order
+   * `paging` asks for, with how many there are in all. The server applies every filter (including
+   * the field filters, which it runs against the triple store) and cuts the page, so the browser
+   * never holds more than one.
+   *
+   * Only `search`'s picks and ranges are used, as the field filters; its text is `scope.text`'s.
    */
-  list(filter: ResourceListFilter = {}): Observable<ResourceSummary[]> {
-    return this.http.get<ResourceSummary[]>(`${this.config.apiBaseUrl}/api/resources`, {
-      params: listParams(filter),
+  list(
+    scope: ResourceScope,
+    search: FacetSearch,
+    paging: ResourcePaging,
+  ): Observable<ResourcePage> {
+    let params = facetParams(scopeParams(scope), search)
+      .set('page', String(paging.page))
+      .set('page_size', String(paging.pageSize));
+    if (paging.sort) {
+      params = params.set('sort', paging.sort);
+    }
+    if (paging.direction) {
+      params = params.set('direction', paging.direction);
+    }
+    return this.http.get<ResourcePage>(`${this.config.apiBaseUrl}/api/resources`, { params });
+  }
+
+  /**
+   * The values `field` has across the resources `scope` draws on, for a facet to offer: at most
+   * 50, narrowed to those containing `contains`. `complete` says whether that is all of them.
+   */
+  facetValues(field: string, contains: string, scope: ResourceScope): Observable<FacetValues> {
+    return this.http.get<FacetValues>(`${this.config.apiBaseUrl}/api/resources/facets/values`, {
+      params: scopeParams(scope).set('field', field).set('contains', contains),
+    });
+  }
+
+  /** The smallest and largest number `field` has across the resources `scope` draws on, if any. */
+  facetBounds(field: string, scope: ResourceScope): Observable<NumberBounds | null> {
+    return this.http
+      .get<{
+        min: number | null;
+        max: number | null;
+      }>(`${this.config.apiBaseUrl}/api/resources/facets/bounds`, {
+        params: scopeParams(scope).set('field', field),
+      })
+      .pipe(
+        map(({ min, max }) => (min === null || max === null ? null : { min, max })),
+      );
+  }
+
+  /** The properties the resources `scope` draws on have values for: the fields a facet can find something with. */
+  usedFields(scope: ResourceScope): Observable<string[]> {
+    return this.http.get<string[]>(`${this.config.apiBaseUrl}/api/resources/facets/used-fields`, {
+      params: scopeParams(scope),
     });
   }
 

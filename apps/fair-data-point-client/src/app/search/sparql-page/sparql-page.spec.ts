@@ -9,6 +9,7 @@ import { SparqlPage } from './sparql-page';
 const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
 const resourcesUrl = `${environment.apiBaseUrl}/api/resources`;
 const typesUrl = `${environment.apiBaseUrl}/api/resources/types`;
+const usedFieldsUrl = `${environment.apiBaseUrl}/api/resources/facets/used-fields`;
 
 function buttonLabelled(root: HTMLElement, label: string): HTMLButtonElement | undefined {
   return (Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]).find(
@@ -33,13 +34,17 @@ describe('SparqlPage', () => {
 
   /**
    * The page shares `SearchBuilderService` with the catalogue (for "Copy from catalogue"), which
-   * loads the resource types and the resource list as soon as it exists - whichever page asked.
+   * loads the resource types, the first page of resources and the fields in use as soon as it
+   * exists - whichever page asked.
    */
   function createPage() {
     const fixture = TestBed.createComponent(SparqlPage);
     fixture.detectChanges();
     httpMock.expectOne(typesUrl).flush([]);
-    httpMock.expectOne((request) => request.url === resourcesUrl).flush([]);
+    httpMock
+      .expectOne((request) => request.url === resourcesUrl)
+      .flush({ items: [], total: 0, page: 1, page_size: 25 });
+    httpMock.expectOne(usedFieldsUrl).flush([]);
     return fixture;
   }
 

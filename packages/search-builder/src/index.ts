@@ -28,15 +28,8 @@ export {
 export {
   type FacetValues,
   type NumberBounds,
-  buildFacetExecutableQuery,
   buildFacetPattern,
   buildFacetPreviewQuery,
-  buildFacetValuesQuery,
-  buildNumberBoundsQuery,
-  buildUsedPredicatesQuery,
-  parseFacetValues,
-  parseNumberBounds,
-  parseUsedPredicates,
 } from './lib/facet-sparql';
 export type { FilterField, FilterFieldOrigin, SchemaPropertyShapes } from './lib/filter-field';
 export { mergeFilterFields } from './lib/filter-field';

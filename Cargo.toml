@@ -10,6 +10,7 @@ members = [
     "crates/keycloak-auth",
     "crates/rdf-negotiation",
     "crates/shacl-validation",
+    "crates/sparql-text",
     "crates/triple-store",
     "tools/dataverse-mock",
     "tools/seed-data",

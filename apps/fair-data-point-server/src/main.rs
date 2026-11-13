@@ -3,7 +3,8 @@ use std::{env, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 use anyhow::Context;
 use axum::middleware;
 use fair_data_point_server::{
-    AppState, backfill_summaries, health_router, protected_router, public_router, rdf_index,
+    AppState, backfill_field_values, backfill_summaries, health_router, protected_router,
+    public_router, rdf_index,
 };
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
 use sqlx::postgres::PgPoolOptions;
@@ -28,6 +29,13 @@ async fn main() -> anyhow::Result<()> {
     let derived = backfill_summaries(&db).await?;
     if derived > 0 {
         tracing::info!(count = derived, "derived summaries for existing resources");
+    }
+    let indexed = backfill_field_values(&db).await?;
+    if indexed > 0 {
+        tracing::info!(
+            count = indexed,
+            "indexed the field values of existing resources"
+        );
     }
 
     let triple_store_dir = env::var("TRIPLE_STORE_DIR").context("TRIPLE_STORE_DIR must be set")?;

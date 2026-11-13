@@ -1,0 +1,6 @@
+<label class="ui-page-size__label" [for]="id">{{ label() }}</label>
+<select uiSelect [id]="id" (change)="onChange($event)">
+  @for (option of sizes(); track option) {
+    <option [value]="option" [selected]="option === size()">{{ option }}</option>
+  }
+</select>

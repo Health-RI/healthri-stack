@@ -4,1092 +4,1302 @@
  */
 
 export interface paths {
-  '/api/me': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['me'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/metadata-schemas': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/metadata-schemas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_metadata_schemas"];
+        put?: never;
+        /**
+         * Creates a new schema family with its initial open draft. Unlike every other endpoint in this
+         *     server, this takes a JSON body rather than a raw-Turtle body plus query params — there are now
+         *     more structured fields than a single label, and the reference implementation's own equivalent
+         *     endpoint is JSON-in too.
+         */
+        post: operations["create_metadata_schema"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['list_metadata_schemas'];
-    put?: never;
-    /**
-     * Creates a new schema family with its initial open draft. Unlike every other endpoint in this
-     *     server, this takes a JSON body rather than a raw-Turtle body plus query params — there are now
-     *     more structured fields than a single label, and the reference implementation's own equivalent
-     *     endpoint is JSON-in too.
-     */
-    post: operations['create_metadata_schema'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/metadata-schemas/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/metadata-schemas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_metadata_schema"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get_metadata_schema'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/metadata-schemas/{schema_id}/draft': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/metadata-schemas/{schema_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_metadata_schema_draft"];
+        put: operations["update_metadata_schema_draft"];
+        /**
+         * Opens a new draft for an existing family, to prepare its next version. `409` if one's already
+         *     open (a bare `schema_id` primary key on `metadata_schema_drafts` enforces at most one).
+         */
+        post: operations["create_metadata_schema_draft"];
+        delete: operations["delete_metadata_schema_draft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get_metadata_schema_draft'];
-    put: operations['update_metadata_schema_draft'];
-    /**
-     * Opens a new draft for an existing family, to prepare its next version. `409` if one's already
-     *     open (a bare `schema_id` primary key on `metadata_schema_drafts` enforces at most one).
-     */
-    post: operations['create_metadata_schema_draft'];
-    delete: operations['delete_metadata_schema_draft'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/metadata-schemas/{schema_id}/draft/compatibility': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/metadata-schemas/{schema_id}/draft/compatibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pure read-only impact preview: if the open draft were released right now, which of the
+         *     family's resources currently pinned to its current-latest version would stop conforming?
+         *     Computed fresh on every call, nothing cached or persisted, no effect on release itself.
+         * @description Deliberately scoped to resources *directly* under this family, pinned to the *current* latest
+         *     version only — not resources already stale from an earlier release (a different, existing
+         *     concern), and not other families that transitively extend this one (would need a
+         *     reverse-dependency index this server doesn't have).
+         */
+        get: operations["get_metadata_schema_draft_compatibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Pure read-only impact preview: if the open draft were released right now, which of the
-     *     family's resources currently pinned to its current-latest version would stop conforming?
-     *     Computed fresh on every call, nothing cached or persisted, no effect on release itself.
-     * @description Deliberately scoped to resources *directly* under this family, pinned to the *current* latest
-     *     version only — not resources already stale from an earlier release (a different, existing
-     *     concern), and not other families that transitively extend this one (would need a
-     *     reverse-dependency index this server doesn't have).
-     */
-    get: operations['get_metadata_schema_draft_compatibility'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/metadata-schemas/{schema_id}/versions': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/metadata-schemas/{schema_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_metadata_schema_versions"];
+        put?: never;
+        /** Releases the family's open draft as a new immutable version. */
+        post: operations["release_metadata_schema_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['list_metadata_schema_versions'];
-    put?: never;
-    /** Releases the family's open draft as a new immutable version. */
-    post: operations['release_metadata_schema_version'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/metadata-schemas/{schema_id}/versions/{version}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/metadata-schemas/{schema_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_metadata_schema_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get_metadata_schema_version'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/resources': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists published resources, one page at a time, narrowed by any combination of schema, text,
+         *     type, ownership, age and field filters, in the requested order. The field filters are run in
+         *     the triple store and the result is paged here, so a page is always cut from the narrowed list.
+         *     A resource matching `schema_ids` is linked to any released version of one of those families.
+         */
+        get: operations["list_resources"];
+        put?: never;
+        /**
+         * Creates a resource, optionally checked against zero or more metadata schemas at once. The
+         *     resource is always persisted (even with zero schemas, or with `force` overriding failures) —
+         *     only schemas the document actually conforms to are ever linked; a non-conforming schema is
+         *     simply left unlinked rather than stored as a false claim. Without `force`, any requested
+         *     schema failing to conform blocks the whole request (nothing persisted, `422`).
+         */
+        post: operations["create_resource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Lists published resources, narrowed by any combination of schema, text, type and ownership.
-     *     A resource matching `schema_ids` is linked to any released version of one of those families.
-     */
-    get: operations['list_resources'];
-    put?: never;
-    /**
-     * Creates a resource, optionally checked against zero or more metadata schemas at once. The
-     *     resource is always persisted (even with zero schemas, or with `force` overriding failures) —
-     *     only schemas the document actually conforms to are ever linked; a non-conforming schema is
-     *     simply left unlinked rather than stored as a false claim. Without `force`, any requested
-     *     schema failing to conform blocks the whole request (nothing persisted, `422`).
-     */
-    post: operations['create_resource'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/resources/draft': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Creates a draft resource without indexing it into the triple store or making it visible in
+         *     list results yet. Same validate/link semantics as [`create`] otherwise.
+         */
+        post: operations["create_resource_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Creates a draft resource without indexing it into the triple store or making it visible in
-     *     list results yet. Same validate/link semantics as [`create`] otherwise.
-     */
-    post: operations['create_resource_draft'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/resources/types': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources/facets/bounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The smallest and largest number `field` has across the resources the scope draws on. */
+        get: operations["get_facet_bounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** The resource types in use, most common first: what the catalogue's type filter offers. */
-    get: operations['list_resource_types'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/resources/validate': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources/facets/used-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The properties the resources the scope draws on have values for: the fields a facet can find
+         *     something with.
+         */
+        get: operations["list_used_fields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * A dry run of `create`'s own SHACL checks, with no side effect either way: nothing is
-     *     persisted or indexed regardless of conformance. Lets `resource-editor`'s generated form
-     *     validate as the user fills it in, instead of only finding out on the real submit.
-     */
-    post: operations['validate_resource'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/resources/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources/facets/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The values `field` has across the resources the scope draws on: at most 50, sorted, optionally
+         *     narrowed to those containing `contains`.
+         */
+        get: operations["list_facet_values"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get_resource'];
-    /**
-     * Replaces an existing resource's raw Turtle body. `schema_ids` absent means "re-check exactly
-     *     the schemas currently linked" (an edit shouldn't silently touch associations nobody asked
-     *     about); `schema_ids` present (even as an empty string) replaces the linked set outright — an
-     *     explicitly empty set is a normal, valid "this resource has no schema" state, not an error.
-     *     Without `force`, any schema that would stop conforming blocks the whole edit; with `force`,
-     *     the edit is saved and the broken link is simply dropped.
-     */
-    put: operations['update_resource'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/resources/{id}/publish': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The resource types in use, most common first: what the catalogue's type filter offers. */
+        get: operations["list_resource_types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Publishes a draft resource so it is indexed and included in normal list/search results. Every
-     *     schema currently linked to the draft is re-checked against that family's current-latest
-     *     version (which may have moved on since the draft was created); without `force`, a regression
-     *     blocks publishing entirely, otherwise the broken link is dropped and the rest re-pinned to
-     *     their fresh versions.
-     */
-    post: operations['publish_resource_draft'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/resources/{id}/schema-links/{schema_id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A dry run of `create`'s own SHACL checks, with no side effect either way: nothing is
+         *     persisted or indexed regardless of conformance. Lets `resource-editor`'s generated form
+         *     validate as the user fills it in, instead of only finding out on the real submit.
+         */
+        post: operations["validate_resource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Attempts to link `resource_id` to `schema_id`'s current-latest version. A link is only ever
-     *     created when the resource's stored document actually conforms — there is no way to force a
-     *     false link, unlike `create`/`update`'s override of a resource's own persistence.
-     */
-    post: operations['link_resource_schema'];
-    /**
-     * Removes `resource_id`'s link to `schema_id` (any version), if one exists. Always succeeds
-     *     (idempotent) — a resource not linked to that schema is already the state being asked for.
-     */
-    delete: operations['unlink_resource_schema'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/schema-version-diff': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_resource"];
+        /**
+         * Replaces an existing resource's raw Turtle body. `schema_ids` absent means "re-check exactly
+         *     the schemas currently linked" (an edit shouldn't silently touch associations nobody asked
+         *     about); `schema_ids` present (even as an empty string) replaces the linked set outright — an
+         *     explicitly empty set is a normal, valid "this resource has no schema" state, not an error.
+         *     Without `force`, any schema that would stop conforming blocks the whole edit; with `force`,
+         *     the edit is saved and the broken link is simply dropped.
+         */
+        put: operations["update_resource"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * A structural diff between any two released schema versions' SHACL documents, identified by
-     *     their own row ids rather than nested under a `schema_id` — `from` and `to` need not belong to
-     *     the same schema family. See [`shacl_validation::diff`] for what "structural" means here and
-     *     its blank-node caveat.
-     */
-    get: operations['diff_metadata_schema_versions'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/health': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/resources/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publishes a draft resource so it is indexed and included in normal list/search results. Every
+         *     schema currently linked to the draft is re-checked against that family's current-latest
+         *     version (which may have moved on since the draft was created); without `force`, a regression
+         *     blocks publishing entirely, otherwise the broken link is dropped and the rest re-pinned to
+         *     their fresh versions.
+         */
+        post: operations["publish_resource_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['health'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
+    "/api/resources/{id}/schema-links/{schema_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attempts to link `resource_id` to `schema_id`'s current-latest version. A link is only ever
+         *     created when the resource's stored document actually conforms — there is no way to force a
+         *     false link, unlike `create`/`update`'s override of a resource's own persistence.
+         */
+        post: operations["link_resource_schema"];
+        /**
+         * Removes `resource_id`'s link to `schema_id` (any version), if one exists. Always succeeds
+         *     (idempotent) — a resource not linked to that schema is already the state being asked for.
+         */
+        delete: operations["unlink_resource_schema"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema-version-diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A structural diff between any two released schema versions' SHACL documents, identified by
+         *     their own row ids rather than nested under a `schema_id` — `from` and `to` need not belong to
+         *     the same schema family. See [`shacl_validation::diff`] for what "structural" means here and
+         *     its blank-node caveat.
+         */
+        get: operations["diff_metadata_schema_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /**
-     * @description Every non-2xx JSON response from this server uses this shape, *except* a resource
-     *     submission's `422`, which carries a structured [`shacl_validation::ValidationReport`] instead.
-     */
-    ApiErrorBody: {
-      error: string;
+    schemas: {
+        /**
+         * @description Every non-2xx JSON response from this server uses this shape, *except* a resource
+         *     submission's `422`, which carries a structured [`shacl_validation::ValidationReport`] instead.
+         */
+        ApiErrorBody: {
+            error: string;
+        };
+        CompatibilityReport: {
+            /** Format: uuid */
+            checked_against_version_id?: string | null;
+            diff?: null | components["schemas"]["GraphDiff"];
+            regressions: components["schemas"]["Regression"][];
+            still_conforming: number;
+            total_checked: number;
+        };
+        CreateMetadataSchemaRequest: {
+            abstract_schema?: boolean;
+            extend_schema_ids?: string[];
+            label: string;
+            shacl_document: string;
+        };
+        /**
+         * @description The `201 Created` response of an endpoint that only hands back the new row's id — currently
+         *     [`crate::metadata_schemas::create`] and [`crate::resources::submit`].
+         */
+        CreatedId: {
+            /** Format: uuid */
+            id: string;
+        };
+        DraftRequest: {
+            abstract_schema?: boolean;
+            extend_schema_ids?: string[];
+            label: string;
+            shacl_document: string;
+        };
+        DraftSummary: {
+            abstract_schema: boolean;
+            /** Format: date-time */
+            created_at: string;
+            extend_schema_ids: string[];
+            label: string;
+            /** Format: uuid */
+            schema_id: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description The smallest and largest number a field has; both absent when it has none. */
+        FacetBounds: {
+            /** Format: double */
+            max?: number | null;
+            /** Format: double */
+            min?: number | null;
+        };
+        /** @description The values a field has, for a facet to offer. */
+        FacetValues: {
+            /** @description Whether `values` is all of them; `false` when more exist than are offered. */
+            complete: boolean;
+            values: string[];
+        };
+        /** @description A canonicalized triple present in one graph but not the other, from [`diff`]. */
+        GraphDiff: {
+            /** @description Canonical triple lines present in `to` but not `from`. */
+            added: string[];
+            /** @description Canonical triple lines present in `from` but not `to`. */
+            removed: string[];
+        };
+        /** @description `GET /health`'s response shape. */
+        HealthStatus: {
+            status: components["schemas"]["Status"];
+        };
+        /** @description `GET /api/me`'s response shape. */
+        Me: {
+            email?: string | null;
+            preferred_username?: string | null;
+            roles: string[];
+            sub: string;
+        };
+        MetadataSchemaSummary: {
+            abstract_schema: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The schemas this one extends, so a new draft can start from the same composition. */
+            extend_schema_ids: string[];
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /**
+             * Format: int64
+             * @description How many resources have ever been submitted against this schema family (any of its
+             *     released versions) — not just its current-latest one.
+             */
+            resource_count: number;
+            target_classes: string[];
+            version: string;
+        };
+        Regression: {
+            /** Format: uuid */
+            resource_id: string;
+            /** @description The record's own title, so a person can recognise it without opening it. */
+            resource_title?: string | null;
+            violations: components["schemas"]["Violation"][];
+        };
+        ReleaseRequest: {
+            version: string;
+        };
+        /** @description The `201 Created` response of [`crate::schema_versions::release`]. */
+        ReleasedVersion: {
+            /** Format: uuid */
+            id: string;
+            version: string;
+        };
+        /** @description One page of resources, and how many there are in all. */
+        ResourcePage: {
+            items: components["schemas"]["ResourceSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            page_size: number;
+            /**
+             * Format: int64
+             * @description How many resources match across every page.
+             */
+            total: number;
+        };
+        ResourceSummary: {
+            /** Format: date-time */
+            created_at: string;
+            description?: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Set only on a text search: an excerpt of where the term matched, when that was somewhere
+             *     other than the title or description.
+             */
+            match_snippet?: string | null;
+            /**
+             * @description The owner's `preferred_username` when the resource was submitted; absent for resources that
+             *     predate it being stored.
+             */
+            owner_name?: string | null;
+            owner_subject: string;
+            schema_links: components["schemas"]["SchemaLink"][];
+            state: string;
+            /**
+             * @description What the resource is called, read from its own node (see `resource_summary`); absent when
+             *     the document has no label-like property.
+             */
+            title?: string | null;
+            /** @description The `rdf:type` IRIs of the resource's own node. */
+            types: string[];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description One `rdf:type` and how many published resources have it as the type of their own node. */
+        ResourceTypeCount: {
+            /** Format: int64 */
+            count: number;
+            iri: string;
+        };
+        ResourceWriteResult: {
+            /** Format: uuid */
+            id: string;
+            results: components["schemas"]["SchemaValidationResult"][];
+        };
+        /**
+         * @description One schema family a resource is currently linked to — only ever present here because the
+         *     resource's document conformed to `metadata_schema_version_id` the moment the link was made
+         *     (see the `resource_metadata_schemas` migration's module doc).
+         */
+        SchemaLink: {
+            label: string;
+            /** Format: uuid */
+            metadata_schema_version_id: string;
+            /** Format: uuid */
+            schema_id: string;
+            version: string;
+        };
+        SchemaValidationResult: {
+            conforms: boolean;
+            report: components["schemas"]["ValidationReport"];
+            /** Format: uuid */
+            schema_id: string;
+        };
+        /**
+         * @description The value of [`HealthStatus`]'s `status` field.
+         * @enum {string}
+         */
+        Status: "ok" | "degraded";
+        ValidationReport: {
+            conforms: boolean;
+            violations: components["schemas"]["Violation"][];
+        };
+        VersionSummary: {
+            abstract_schema: boolean;
+            content_hash: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            label: string;
+            latest: boolean;
+            /** Format: uuid */
+            schema_id: string;
+            target_classes: string[];
+            version: string;
+        };
+        Violation: {
+            focus_node: string;
+            message?: string | null;
+            result_path?: string | null;
+        };
     };
-    CompatibilityReport: {
-      /** Format: uuid */
-      checked_against_version_id?: string | null;
-      diff?: null | components['schemas']['GraphDiff'];
-      regressions: components['schemas']['Regression'][];
-      still_conforming: number;
-      total_checked: number;
-    };
-    CreateMetadataSchemaRequest: {
-      abstract_schema?: boolean;
-      extend_schema_ids?: string[];
-      label: string;
-      shacl_document: string;
-    };
-    /**
-     * @description The `201 Created` response of an endpoint that only hands back the new row's id — currently
-     *     [`crate::metadata_schemas::create`] and [`crate::resources::submit`].
-     */
-    CreatedId: {
-      /** Format: uuid */
-      id: string;
-    };
-    DraftRequest: {
-      abstract_schema?: boolean;
-      extend_schema_ids?: string[];
-      label: string;
-      shacl_document: string;
-    };
-    DraftSummary: {
-      abstract_schema: boolean;
-      /** Format: date-time */
-      created_at: string;
-      extend_schema_ids: string[];
-      label: string;
-      /** Format: uuid */
-      schema_id: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    /** @description A canonicalized triple present in one graph but not the other, from [`diff`]. */
-    GraphDiff: {
-      /** @description Canonical triple lines present in `to` but not `from`. */
-      added: string[];
-      /** @description Canonical triple lines present in `from` but not `to`. */
-      removed: string[];
-    };
-    /** @description `GET /health`'s response shape. */
-    HealthStatus: {
-      status: components['schemas']['Status'];
-    };
-    /** @description `GET /api/me`'s response shape. */
-    Me: {
-      email?: string | null;
-      preferred_username?: string | null;
-      roles: string[];
-      sub: string;
-    };
-    MetadataSchemaSummary: {
-      abstract_schema: boolean;
-      /** Format: date-time */
-      created_at: string;
-      /** @description The schemas this one extends, so a new draft can start from the same composition. */
-      extend_schema_ids: string[];
-      /** Format: uuid */
-      id: string;
-      label: string;
-      /**
-       * Format: int64
-       * @description How many resources have ever been submitted against this schema family (any of its
-       *     released versions) — not just its current-latest one.
-       */
-      resource_count: number;
-      target_classes: string[];
-      version: string;
-    };
-    Regression: {
-      /** Format: uuid */
-      resource_id: string;
-      /** @description The record's own title, so a person can recognise it without opening it. */
-      resource_title?: string | null;
-      violations: components['schemas']['Violation'][];
-    };
-    ReleaseRequest: {
-      version: string;
-    };
-    /** @description The `201 Created` response of [`crate::schema_versions::release`]. */
-    ReleasedVersion: {
-      /** Format: uuid */
-      id: string;
-      version: string;
-    };
-    ResourceSummary: {
-      /** Format: date-time */
-      created_at: string;
-      description?: string | null;
-      /** Format: uuid */
-      id: string;
-      /**
-       * @description Set only on a text search: an excerpt of where the term matched, when that was somewhere
-       *     other than the title or description.
-       */
-      match_snippet?: string | null;
-      /**
-       * @description The owner's `preferred_username` when the resource was submitted; absent for resources that
-       *     predate it being stored.
-       */
-      owner_name?: string | null;
-      owner_subject: string;
-      schema_links: components['schemas']['SchemaLink'][];
-      state: string;
-      /**
-       * @description What the resource is called, read from its own node (see `resource_summary`); absent when
-       *     the document has no label-like property.
-       */
-      title?: string | null;
-      /** @description The `rdf:type` IRIs of the resource's own node. */
-      types: string[];
-      /** Format: date-time */
-      updated_at: string;
-    };
-    /** @description One `rdf:type` and how many published resources have it as the type of their own node. */
-    ResourceTypeCount: {
-      /** Format: int64 */
-      count: number;
-      iri: string;
-    };
-    ResourceWriteResult: {
-      /** Format: uuid */
-      id: string;
-      results: components['schemas']['SchemaValidationResult'][];
-    };
-    /**
-     * @description One schema family a resource is currently linked to — only ever present here because the
-     *     resource's document conformed to `metadata_schema_version_id` the moment the link was made
-     *     (see the `resource_metadata_schemas` migration's module doc).
-     */
-    SchemaLink: {
-      label: string;
-      /** Format: uuid */
-      metadata_schema_version_id: string;
-      /** Format: uuid */
-      schema_id: string;
-      version: string;
-    };
-    SchemaValidationResult: {
-      conforms: boolean;
-      report: components['schemas']['ValidationReport'];
-      /** Format: uuid */
-      schema_id: string;
-    };
-    /**
-     * @description The value of [`HealthStatus`]'s `status` field.
-     * @enum {string}
-     */
-    Status: 'ok' | 'degraded';
-    ValidationReport: {
-      conforms: boolean;
-      violations: components['schemas']['Violation'][];
-    };
-    VersionSummary: {
-      abstract_schema: boolean;
-      content_hash: string;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: uuid */
-      id: string;
-      label: string;
-      latest: boolean;
-      /** Format: uuid */
-      schema_id: string;
-      target_classes: string[];
-      version: string;
-    };
-    Violation: {
-      focus_node: string;
-      message?: string | null;
-      result_path?: string | null;
-    };
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  me: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['Me'];
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
         };
-      };
     };
-  };
-  list_metadata_schemas: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    list_metadata_schemas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['MetadataSchemaSummary'][];
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetadataSchemaSummary"][];
+                };
+            };
         };
-      };
     };
-  };
-  create_metadata_schema: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateMetadataSchemaRequest'];
-      };
-    };
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown;
+    create_metadata_schema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['CreatedId'];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMetadataSchemaRequest"];
+            };
         };
-      };
-    };
-  };
-  get_metadata_schema: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedId"];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['MetadataSchemaSummary'];
+    };
+    get_metadata_schema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-      };
-    };
-  };
-  get_metadata_schema_draft: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetadataSchemaSummary"];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['DraftSummary'];
+    };
+    get_metadata_schema_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-      };
-    };
-  };
-  update_metadata_schema_draft: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DraftRequest'];
-      };
-    };
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown;
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftSummary"];
+                };
+            };
         };
-        content?: never;
-      };
     };
-  };
-  create_metadata_schema_draft: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DraftRequest'];
-      };
-    };
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown;
+    update_metadata_schema_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content?: never;
-      };
-    };
-  };
-  delete_metadata_schema_draft: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
         };
-        content?: never;
-      };
-    };
-  };
-  get_metadata_schema_draft_compatibility: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
-        content: {
-          'application/json': components['schemas']['CompatibilityReport'];
-        };
-      };
     };
-  };
-  list_metadata_schema_versions: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    create_metadata_schema_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    delete_metadata_schema_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['VersionSummary'][];
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
-      };
     };
-  };
-  release_metadata_schema_version: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    get_metadata_schema_draft_compatibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibilityReport"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReleaseRequest'];
-      };
+    list_metadata_schema_versions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionSummary"][];
+                };
+            };
+        };
     };
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown;
+    release_metadata_schema_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ReleasedVersion'];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequest"];
+            };
         };
-      };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasedVersion"];
+                };
+            };
+        };
     };
-  };
-  get_metadata_schema_version: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    get_metadata_schema_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionSummary"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    list_resources: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids; a resource matching *any* of them is included.
+                 *     Absent or empty means unrestricted.
+                 */
+                schema_ids?: string;
+                /** @description Case-insensitive text matched against every literal in the resource's document. */
+                q?: string;
+                /** @description Only resources whose own node has this `rdf:type` IRI. */
+                type?: string;
+                /** @description Only the caller's own resources. */
+                mine?: boolean;
+                /** @description Only resources linked to no schema. Cannot be combined with `schema_ids`. */
+                no_schema?: boolean;
+                /** @description Only resources last updated before this day (UTC): what has gone stale. */
+                updated_before?: string;
+                /** @description What the list is ordered by. Absent means `updated`. */
+                sort?: "updated" | "created" | "title";
+                /** @description Which way `sort` runs. Absent means newest first, or A to Z for `title`. */
+                direction?: "asc" | "desc";
+                /** @description The page to return, counting from 1. Absent means the first. */
+                page?: number;
+                /** @description How many resources a page holds, at most 100. Absent means 25. */
+                page_size?: number;
+                /**
+                 * @description One picked value of a field, as `<field IRI>|<value>`. Repeat it to pick several: values of
+                 *     one field are alternatives, different fields must all match. At most 20 fields, 50 values
+                 *     each.
+                 */
+                facet_value?: string[];
+                /**
+                 * @description A range on a field, as `<field IRI>|<from>|<to>`, both ends included and an empty end open.
+                 *     The bounds are two dates (`YYYY-MM-DD`) or two numbers.
+                 */
+                facet_range?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['VersionSummary'];
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcePage"];
+                };
+            };
         };
-      };
     };
-  };
-  list_resources: {
-    parameters: {
-      query?: {
-        /**
-         * @description Comma-separated metadata schema family ids; a resource matching *any* of them is included.
-         *     Absent or empty means unrestricted.
-         */
-        schema_ids?: string;
-        /** @description Case-insensitive text matched against every literal in the resource's document. */
-        q?: string;
-        /** @description Only resources whose own node has this `rdf:type` IRI. */
-        type?: string;
-        /** @description Only the caller's own resources. */
-        mine?: boolean;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
+    create_resource: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceWriteResult"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    create_resource_draft: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ResourceSummary'][];
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
         };
-      };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceWriteResult"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
     };
-  };
-  create_resource: {
-    parameters: {
-      query?: {
-        /**
-         * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
-         *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
-         *     own doc comment.
-         */
-        schema_ids?: string;
-        force?: boolean;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
+    get_facet_bounds: {
+        parameters: {
+            query: {
+                /** @description The field's IRI. */
+                field: string;
+                /** @description Comma-separated metadata schema family ids; a resource matching *any* of them is included. */
+                schema_ids?: string;
+                /** @description Case-insensitive text matched against every literal in the resource's document. */
+                q?: string;
+                /** @description Only resources whose own node has this `rdf:type` IRI. */
+                type?: string;
+                /** @description Only the caller's own resources. */
+                mine?: boolean;
+                /** @description Only resources linked to no schema. Cannot be combined with `schema_ids`. */
+                no_schema?: boolean;
+                /** @description Only resources last updated before this day (UTC). */
+                updated_before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacetBounds"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'text/turtle': string;
-      };
+    list_used_fields: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated metadata schema family ids; a resource matching *any* of them is included. */
+                schema_ids?: string;
+                /** @description Case-insensitive text matched against every literal in the resource's document. */
+                q?: string;
+                /** @description Only resources whose own node has this `rdf:type` IRI. */
+                type?: string;
+                /** @description Only the caller's own resources. */
+                mine?: boolean;
+                /** @description Only resources linked to no schema. Cannot be combined with `schema_ids`. */
+                no_schema?: boolean;
+                /** @description Only resources last updated before this day (UTC). */
+                updated_before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
     };
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown;
+    list_facet_values: {
+        parameters: {
+            query: {
+                /** @description The field's IRI. */
+                field: string;
+                /** @description Only values containing this text, ignoring case. */
+                contains?: string;
+                /** @description Comma-separated metadata schema family ids; a resource matching *any* of them is included. */
+                schema_ids?: string;
+                /** @description Case-insensitive text matched against every literal in the resource's document. */
+                q?: string;
+                /** @description Only resources whose own node has this `rdf:type` IRI. */
+                type?: string;
+                /** @description Only the caller's own resources. */
+                mine?: boolean;
+                /** @description Only resources linked to no schema. Cannot be combined with `schema_ids`. */
+                no_schema?: boolean;
+                /** @description Only resources last updated before this day (UTC). */
+                updated_before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ResourceWriteResult'];
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacetValues"];
+                };
+            };
         };
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SchemaValidationResult'][];
-        };
-      };
     };
-  };
-  create_resource_draft: {
-    parameters: {
-      query?: {
-        /**
-         * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
-         *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
-         *     own doc comment.
-         */
-        schema_ids?: string;
-        force?: boolean;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
+    list_resource_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceTypeCount"][];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'text/turtle': string;
-      };
+    validate_resource: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
     };
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown;
+    get_resource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ResourceWriteResult'];
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSummary"];
+                };
+            };
         };
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SchemaValidationResult'][];
-        };
-      };
     };
-  };
-  list_resource_types: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    update_resource: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ResourceTypeCount'][];
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
         };
-      };
-    };
-  };
-  validate_resource: {
-    parameters: {
-      query?: {
-        /**
-         * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
-         *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
-         *     own doc comment.
-         */
-        schema_ids?: string;
-        force?: boolean;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'text/turtle': string;
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['SchemaValidationResult'][];
-        };
-      };
     };
-  };
-  get_resource: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    publish_resource_draft: {
+        parameters: {
+            query?: {
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    link_resource_schema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ResourceSummary'];
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationReport"];
+                };
+            };
         };
-      };
     };
-  };
-  update_resource: {
-    parameters: {
-      query?: {
-        /**
-         * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
-         *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
-         *     own doc comment.
-         */
-        schema_ids?: string;
-        force?: boolean;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
+    unlink_resource_schema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'text/turtle': string;
-      };
+    diff_metadata_schema_versions: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphDiff"];
+                };
+            };
+        };
     };
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown;
+    health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content?: never;
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthStatus"];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['SchemaValidationResult'][];
-        };
-      };
     };
-  };
-  publish_resource_draft: {
-    parameters: {
-      query?: {
-        force?: boolean;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SchemaValidationResult'][];
-        };
-      };
-    };
-  };
-  link_resource_schema: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ValidationReport'];
-        };
-      };
-    };
-  };
-  unlink_resource_schema: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  diff_metadata_schema_versions: {
-    parameters: {
-      query: {
-        from: string;
-        to: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['GraphDiff'];
-        };
-      };
-    };
-  };
-  health: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HealthStatus'];
-        };
-      };
-    };
-  };
 }

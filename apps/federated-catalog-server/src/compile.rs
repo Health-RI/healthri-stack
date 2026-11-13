@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
+use sparql_text::{DATE_CHARS, XSD_DECIMAL, escape_literal, is_date, is_decimal};
 use utoipa::ToSchema;
 
 use crate::fields::{FacetKind, SearchField, Widget};
@@ -26,10 +27,6 @@ pub const MAX_FACETS: usize = 20;
 pub const MAX_VALUES_PER_FACET: usize = 50;
 /// The longest value (or free text) a search may carry, in characters.
 pub const MAX_VALUE_CHARS: usize = 1000;
-
-const XSD_DECIMAL: &str = "http://www.w3.org/2001/XMLSchema#decimal";
-/// How many characters of a date or date-time value are its date: `YYYY-MM-DD`.
-const DATE_CHARS: usize = 10;
 
 /// One facet of a search: what the resources must have for one field.
 #[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
@@ -369,66 +366,9 @@ fn checked_value<'a>(field: &str, value: &'a str) -> Result<&'a str, CompileErro
     Ok(value)
 }
 
-/// Whether `text` is a calendar date written `YYYY-MM-DD` (digits only; the month and day are
-/// checked for range, not against the calendar).
-fn is_date(text: &str) -> bool {
-    let parts: Vec<&str> = text.split('-').collect();
-    let number = |part: &str, digits: usize| {
-        part.len() == digits && part.chars().all(|c| c.is_ascii_digit())
-    };
-    let in_range = |part: &str, max: u8| part.parse::<u8>().is_ok_and(|n| (1..=max).contains(&n));
-    matches!(parts.as_slice(), [year, month, day]
-        if number(year, 4) && number(month, 2) && number(day, 2)
-            && in_range(month, 12) && in_range(day, 31))
-}
-
-/// Whether `text` is an `xsd:decimal` lexical form: an optional sign, digits, and an optional
-/// fraction.
-fn is_decimal(text: &str) -> bool {
-    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
-    let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
-    let digits = |part: &str| part.chars().all(|c| c.is_ascii_digit());
-    !(whole.is_empty() && fraction.is_empty()) && digits(whole) && digits(fraction)
-}
-
-/// Escapes text for embedding in a double-quoted SPARQL string literal.
-fn escape_literal(text: &str) -> String {
-    let mut escaped = String::with_capacity(text.len());
-    for character in text.chars() {
-        match character {
-            '\\' => escaped.push_str("\\\\"),
-            '"' => escaped.push_str("\\\""),
-            '\n' => escaped.push_str("\\n"),
-            '\r' => escaped.push_str("\\r"),
-            '\t' => escaped.push_str("\\t"),
-            other => escaped.push(other),
-        }
-    }
-    escaped
-}
-
-/// `<iri>`, for an absolute IRI that is safe to put in a query: a scheme, and none of the
-/// characters that could end the term early or start another.
+/// `<iri>`, for an absolute IRI that is safe to put in a query.
 fn iri_term(iri: &str) -> Result<String, CompileError> {
-    let has_scheme = iri.split_once(':').is_some_and(|(scheme, _)| {
-        scheme
-            .chars()
-            .next()
-            .is_some_and(|first| first.is_ascii_alphabetic())
-            && scheme
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
-    });
-    let is_safe = !iri.chars().any(|c| {
-        c.is_control()
-            || c.is_whitespace()
-            || matches!(c, '<' | '>' | '"' | '{' | '}' | '|' | '^' | '`' | '\\')
-    });
-    if has_scheme && is_safe {
-        Ok(format!("<{iri}>"))
-    } else {
-        Err(CompileError::NotAnIri(iri.to_owned()))
-    }
+    sparql_text::iri_term(iri).map_err(|sparql_text::NotAnIri(iri)| CompileError::NotAnIri(iri))
 }
 
 #[cfg(test)]

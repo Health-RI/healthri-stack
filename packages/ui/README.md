@@ -36,6 +36,11 @@ Two kinds of exports, matching two different needs:
   - `RadioGroup`: a `<fieldset>` of native radios for a question with a few answers.
   - `Stepper`: the progress indicator of a multi-step form; its words (`stateLabels`) are an
     input.
+  - `Pagination` + `PageSize`: the buttons that move between the pages of a long list, and the
+    choice of how many items a page holds. Both are presentational (they emit `pageChange` and
+    `sizeChange`; the consumer keeps the position, usually in the URL), and their words are
+    inputs. The arithmetic (`pageSlice`, `pageRange`, `clampPage`, `visiblePages`) is exported
+    too, so a list and its buttons follow the same rules.
   - `FileUpload`: choose or drop one file, show the attached one with a progress bar. It never
     reads or checks the file: limits and the upload belong to the consumer.
 

@@ -57,10 +57,12 @@ export class SparqlPage {
     this.submission.set({ query: this.queryText() });
   }
 
-  /** Copies the catalogue's generated SPARQL into the editor, preferring the query it last actually ran. */
+  /**
+   * Copies the SPARQL the catalogue's field filters amount to into the editor. The server runs the
+   * catalogue's filters itself, so this is the equivalent query to start from, not one the browser
+   * sent.
+   */
   protected copyFromCatalogue(): void {
-    const query =
-      this.searchBuilderService.lastExecutedQuery() ?? this.searchBuilderService.previewQuery();
-    this.queryText.set(query);
+    this.queryText.set(this.searchBuilderService.previewQuery());
   }
 }

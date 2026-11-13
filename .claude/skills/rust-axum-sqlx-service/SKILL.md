@@ -167,6 +167,15 @@ truth; the columns are rebuilt, never edited. Build a filtered list with `sqlx::
 `push_bind` (never string-built values), and escape `LIKE` wildcards in user text
 (`resource_summary::like_pattern`).
 
+The same goes for filtering on what a document *says about a field* (the catalogue's field filters,
+"facets"): `resource_fields.rs` derives one `resource_field_values` row per distinct (field, value)
+when a resource is saved — inside the saving transaction, via `resource_fields::replace` — with a
+typed date or number where the value is one, and `resource_facets.rs` turns each filter into an
+`EXISTS` condition on that table, so a single query filters, orders, counts and pages. Don't ask the
+triple store for matching ids and hand them back to Postgres: that cannot be paged in the database
+and does not scale. Rows that predate the table are indexed once at startup
+(`resource_fields::backfill`, driven by a `fields_indexed` flag).
+
 ## A server with no database
 
 `portal-server` serves static content files and has no Postgres, so none of the database steps above

@@ -6,7 +6,6 @@ import { escapeSparqlStringLiteral, sparqlIriTerm, sparqlTypedLiteral } from './
 const XSD_DECIMAL = 'http://www.w3.org/2001/XMLSchema#decimal';
 /** How many characters of a date or date-time value are its date: `YYYY-MM-DD`. */
 const DATE_CHARS = 10;
-const DEFAULT_VALUES_LIMIT = 50;
 
 /** A calendar date, `YYYY-MM-DD`. */
 const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -119,8 +118,9 @@ export function buildFacetPattern(
 }
 
 /**
- * A read-only preview of the query a faceted search would run, scoped by label only (not the
- * resolved resource graphs, which take a REST round-trip the preview shouldn't need).
+ * A read-only preview of the query a faceted search amounts to, scoped by label only. The server
+ * runs a catalogue's field filters itself (see `fair-data-point-server`'s `resource_facets.rs`);
+ * this is the equivalent query a person can copy into the SPARQL page and change.
  */
 export function buildFacetPreviewQuery(
   fields: readonly FilterField[],
@@ -131,116 +131,14 @@ export function buildFacetPreviewQuery(
   return `# Scoped to: ${scopeLabel}\nSELECT DISTINCT ?g WHERE { GRAPH ?g { ${pattern} } }`;
 }
 
-function graphValues(graphIris: readonly string[]): string {
-  return graphIris.map((iri) => sparqlIriTerm(iri)).join(' ');
-}
-
-/**
- * The query run against a FAIR Data Point's `/api/search/sparql`, scoped to `resourceGraphIris`
- * (resolved ahead of time through the REST API's schema scoping), answering the matching graphs as
- * `?g`. `null` when the search filters on nothing or there are no candidates: no SPARQL is needed.
- */
-export function buildFacetExecutableQuery(
-  resourceGraphIris: readonly string[],
-  fields: readonly FilterField[],
-  search: FacetSearch,
-): string | null {
-  const pattern = buildFacetPattern(fields, search);
-  if (pattern === null || resourceGraphIris.length === 0) {
-    return null;
-  }
-  return `SELECT DISTINCT ?g WHERE { VALUES ?g { ${graphValues(resourceGraphIris)} } GRAPH ?g { ${pattern} } }`;
-}
-
-/**
- * The distinct values `fieldPath` has across `graphIris`, as text, sorted, optionally narrowed to
- * those containing `contains` (ignoring case): what a values facet offers to pick from. Asks for
- * one more than `limit`, so `parseFacetValues` can tell whether there are more.
- */
-export function buildFacetValuesQuery(
-  fieldPath: string,
-  contains: string,
-  graphIris: readonly string[],
-  limit: number = DEFAULT_VALUES_LIMIT,
-): string {
-  const narrowed = contains.trim();
-  const filter =
-    narrowed === ''
-      ? ''
-      : ` FILTER(CONTAINS(LCASE(?value), LCASE("${escapeSparqlStringLiteral(narrowed)}")))`;
-  return (
-    `SELECT DISTINCT ?value WHERE { VALUES ?g { ${graphValues(graphIris)} } ` +
-    `GRAPH ?g { ?resource ${sparqlIriTerm(fieldPath)} ?v } BIND(STR(?v) AS ?value)${filter} } ` +
-    `ORDER BY ?value LIMIT ${limit + 1}`
-  );
-}
-
-/** The smallest and largest number `fieldPath` has across `graphIris`, as `?min` and `?max`. */
-export function buildNumberBoundsQuery(fieldPath: string, graphIris: readonly string[]): string {
-  return (
-    `SELECT (MIN(?v) AS ?min) (MAX(?v) AS ?max) WHERE { VALUES ?g { ${graphValues(graphIris)} } ` +
-    `GRAPH ?g { ?resource ${sparqlIriTerm(fieldPath)} ?v } FILTER(isNumeric(?v)) }`
-  );
-}
-
-/**
- * Which properties the resources in `graphIris` have values for, as `?predicate`: the fields a
- * facet can find something with (see `FilterField.inUse`).
- */
-export function buildUsedPredicatesQuery(graphIris: readonly string[]): string {
-  return (
-    `SELECT DISTINCT ?predicate WHERE { VALUES ?g { ${graphValues(graphIris)} } ` +
-    `GRAPH ?g { ?resource ?predicate ?value } }`
-  );
-}
-
-interface SparqlBindings {
-  results?: { bindings?: Partial<Record<string, { value: string }>>[] };
-}
-
-function bindingsOf(raw: string): Partial<Record<string, { value: string }>>[] {
-  try {
-    return (JSON.parse(raw) as SparqlBindings).results?.bindings ?? [];
-  } catch {
-    return [];
-  }
-}
-
 /** What a values facet offers: the values, and whether that is all of them. */
 export interface FacetValues {
   values: string[];
   complete: boolean;
 }
 
-/** Reads `buildFacetValuesQuery`'s answer, keeping at most `limit` values. */
-export function parseFacetValues(raw: string, limit: number = DEFAULT_VALUES_LIMIT): FacetValues {
-  const values = bindingsOf(raw)
-    .map((binding) => binding['value']?.value)
-    .filter((value) => value !== undefined);
-  return { values: values.slice(0, limit), complete: values.length <= limit };
-}
-
-/** Reads `buildUsedPredicatesQuery`'s answer. */
-export function parseUsedPredicates(raw: string): Set<string> {
-  return new Set(
-    bindingsOf(raw)
-      .map((binding) => binding['predicate']?.value)
-      .filter((value) => value !== undefined),
-  );
-}
-
 /** The smallest and largest value of a number field. */
 export interface NumberBounds {
   min: number;
   max: number;
-}
-
-/** Reads `buildNumberBoundsQuery`'s answer; `null` when the field has no numbers. */
-export function parseNumberBounds(raw: string): NumberBounds | null {
-  const [first] = bindingsOf(raw);
-  const min = Number(first?.['min']?.value);
-  const max = Number(first?.['max']?.value);
-  return first?.['min'] === undefined || Number.isNaN(min) || Number.isNaN(max)
-    ? null
-    : { min, max };
 }

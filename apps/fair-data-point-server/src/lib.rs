@@ -8,7 +8,10 @@ pub mod error;
 mod health;
 mod me;
 mod metadata_schemas;
+mod paging;
 pub mod rdf_index;
+mod resource_facets;
+mod resource_fields;
 mod resource_summary;
 mod resources;
 mod schema_composition;
@@ -24,6 +27,7 @@ use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+pub use resource_fields::backfill as backfill_field_values;
 pub use resources::backfill_summaries;
 
 use error::ApiErrorBody;
@@ -75,6 +79,9 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(resources::validate))
         .routes(routes!(resources::list))
         .routes(routes!(resources::list_types))
+        .routes(routes!(resources::facet_values))
+        .routes(routes!(resources::facet_bounds))
+        .routes(routes!(resources::used_fields))
         .route(
             "/metadata-schemas/{schema_id}/resources",
             get(resources::list_for_schema),

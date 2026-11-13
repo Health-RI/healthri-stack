@@ -14,9 +14,19 @@ pub fn metadata_schema_graph_iri(id: Uuid) -> String {
     format!("urn:fair-data-point:metadata-schemas:{id}")
 }
 
+const RESOURCE_GRAPH_PREFIX: &str = "urn:fair-data-point:resources:";
+
 #[must_use]
 pub fn resource_graph_iri(id: Uuid) -> String {
-    format!("urn:fair-data-point:resources:{id}")
+    format!("{RESOURCE_GRAPH_PREFIX}{id}")
+}
+
+/// The resource a graph holds, or `None` for a graph that is not a resource's (a schema's).
+#[must_use]
+pub fn resource_id_from_graph_iri(graph_iri: &str) -> Option<Uuid> {
+    graph_iri
+        .strip_prefix(RESOURCE_GRAPH_PREFIX)
+        .and_then(|id| id.parse().ok())
 }
 
 /// Backfills the triple store from every row already in Postgres.
