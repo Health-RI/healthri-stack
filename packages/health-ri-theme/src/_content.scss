@@ -31,6 +31,13 @@
   }
 }
 
+// Wraps a wide table so it scrolls inside its own box instead of widening the whole page (WCAG
+// 1.4.10 reflow). Give it `tabindex="0"` and an `aria-label` so a keyboard can scroll it too.
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 // A full-width listing table with a rule under each row.
 .data-table {
   width: 100%;

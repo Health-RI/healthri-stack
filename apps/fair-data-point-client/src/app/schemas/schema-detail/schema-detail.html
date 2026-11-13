@@ -55,76 +55,83 @@
           @if (described.classes.length === 0) {
             <p>This schema describes no class with fields of its own.</p>
           } @else {
-            <table class="data-table schema-detail__classes">
-              <thead>
-                <tr>
-                  <th>Class</th>
-                  <th>Fields</th>
-                  <th>Required</th>
-                  <th><span class="visually-hidden">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of described.classes; track row.iri) {
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Classes this schema describes"
+            >
+              <table class="data-table schema-detail__classes">
+                <thead>
                   <tr>
-                    <td>
-                      <strong>{{ shortTargetClassLabel(row.iri) }}</strong>
-                      <span class="schema-detail__iri">{{ row.iri }}</span>
-                    </td>
-                    <td>{{ row.fieldCount }}</td>
-                    <td>{{ row.requiredCount }}</td>
-                    <td class="schema-detail__actions">
-                      <button
-                        uiButton
-                        variant="outline"
-                        type="button"
-                        [attr.aria-expanded]="isExpanded(row.iri)"
-                        (click)="toggleFields(row.iri)"
-                      >
-                        {{ isExpanded(row.iri) ? 'Hide fields' : 'Fields' }}
-                      </button>
-                      @if (!data.abstract_schema) {
-                        <a
-                          uiButton
-                          [routerLink]="['/schemas', data.id, 'resources', 'create']"
-                          [queryParams]="{ type: row.iri }"
-                          >Create</a
-                        >
-                      }
-                    </td>
+                    <th>Class</th>
+                    <th>Fields</th>
+                    <th>Required</th>
+                    <th><span class="visually-hidden">Actions</span></th>
                   </tr>
-                  @if (isExpanded(row.iri)) {
-                    <tr class="schema-detail__fields-row">
-                      <td colspan="4">
-                        <table class="data-table schema-detail__fields">
-                          <thead>
-                            <tr>
-                              <th>Field</th>
-                              <th>Type</th>
-                              <th>Values</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            @for (field of row.fields; track field.path) {
-                              <tr>
-                                <td>
-                                  {{ field.name }}
-                                  @if (field.required) {
-                                    <span class="badge">required</span>
-                                  }
-                                </td>
-                                <td>{{ field.type }}</td>
-                                <td>{{ field.cardinality }}</td>
-                              </tr>
-                            }
-                          </tbody>
-                        </table>
+                </thead>
+                <tbody>
+                  @for (row of described.classes; track row.iri) {
+                    <tr>
+                      <td>
+                        <strong>{{ shortTargetClassLabel(row.iri) }}</strong>
+                        <span class="schema-detail__iri">{{ row.iri }}</span>
+                      </td>
+                      <td>{{ row.fieldCount }}</td>
+                      <td>{{ row.requiredCount }}</td>
+                      <td class="schema-detail__actions">
+                        <button
+                          uiButton
+                          variant="outline"
+                          type="button"
+                          [attr.aria-expanded]="isExpanded(row.iri)"
+                          (click)="toggleFields(row.iri)"
+                        >
+                          {{ isExpanded(row.iri) ? 'Hide fields' : 'Fields' }}
+                        </button>
+                        @if (!data.abstract_schema) {
+                          <a
+                            uiButton
+                            [routerLink]="['/schemas', data.id, 'resources', 'create']"
+                            [queryParams]="{ type: row.iri }"
+                            >Create</a
+                          >
+                        }
                       </td>
                     </tr>
+                    @if (isExpanded(row.iri)) {
+                      <tr class="schema-detail__fields-row">
+                        <td colspan="4">
+                          <table class="data-table schema-detail__fields">
+                            <thead>
+                              <tr>
+                                <th>Field</th>
+                                <th>Type</th>
+                                <th>Values</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (field of row.fields; track field.path) {
+                                <tr>
+                                  <td>
+                                    {{ field.name }}
+                                    @if (field.required) {
+                                      <span class="badge">required</span>
+                                    }
+                                  </td>
+                                  <td>{{ field.type }}</td>
+                                  <td>{{ field.cardinality }}</td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </td>
+                      </tr>
+                    }
                   }
-                }
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
             @if (described.withoutFields > 0) {
               <p class="schema-detail__note">
                 {{ described.withoutFields }}

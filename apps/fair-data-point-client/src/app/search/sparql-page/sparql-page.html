@@ -38,24 +38,26 @@
       @if (result.bindings.length === 0) {
         <p>No results.</p>
       } @else {
-        <table class="data-table sparql-page__results">
-          <thead>
-            <tr>
-              @for (variable of result.vars; track variable) {
-                <th>{{ variable }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of result.bindings; track $index) {
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Query results">
+          <table class="data-table sparql-page__results">
+            <thead>
               <tr>
                 @for (variable of result.vars; track variable) {
-                  <td>{{ row[variable]?.value }}</td>
+                  <th>{{ variable }}</th>
                 }
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (row of result.bindings; track $index) {
+                <tr>
+                  @for (variable of result.vars; track variable) {
+                    <td>{{ row[variable]?.value }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     }
     @case ('boolean') {

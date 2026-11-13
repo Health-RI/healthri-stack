@@ -20,39 +20,41 @@
     @if (filteredSchemas().length === 0) {
       <p>No schemas match your filter.</p>
     } @else {
-      <table class="data-table schema-list">
-        <thead>
-          <tr>
-            <th>Label</th>
-            <th>Version</th>
-            <th>Target classes</th>
-            <th>Resources</th>
-            <th>Created</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (schema of filteredSchemas(); track schema.id) {
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Metadata schemas">
+        <table class="data-table schema-list">
+          <thead>
             <tr>
-              <td>
-                <a [routerLink]="['/schemas', schema.id]">{{ schema.label }}</a>
-                @if (schema.abstract_schema) {
-                  <span class="badge">abstract</span>
-                }
-              </td>
-              <td>{{ schema.version }}</td>
-              <td>
-                <fdp-target-class-pills [targetClasses]="schema.target_classes" />
-              </td>
-              <td>
-                <a routerLink="/resources" [queryParams]="{ schema: schema.id }">{{
-                  schema.resource_count
-                }}</a>
-              </td>
-              <td>{{ schema.created_at | date: 'medium' }}</td>
+              <th>Label</th>
+              <th>Version</th>
+              <th>Target classes</th>
+              <th>Resources</th>
+              <th>Created</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (schema of filteredSchemas(); track schema.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/schemas', schema.id]">{{ schema.label }}</a>
+                  @if (schema.abstract_schema) {
+                    <span class="badge">abstract</span>
+                  }
+                </td>
+                <td>{{ schema.version }}</td>
+                <td>
+                  <fdp-target-class-pills [targetClasses]="schema.target_classes" />
+                </td>
+                <td>
+                  <a routerLink="/resources" [queryParams]="{ schema: schema.id }">{{
+                    schema.resource_count
+                  }}</a>
+                </td>
+                <td>{{ schema.created_at | date: 'medium' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   }
 }

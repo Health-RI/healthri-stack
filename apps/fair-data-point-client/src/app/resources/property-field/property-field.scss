@@ -20,6 +20,10 @@
   select,
   textarea {
     flex: 1;
+
+    // A flex item will not shrink below its content: a select with a long option would otherwise
+    // push the row wider than a phone.
+    min-width: 0;
   }
 }
 

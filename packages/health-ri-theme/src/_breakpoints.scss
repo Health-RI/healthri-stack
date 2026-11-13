@@ -11,3 +11,7 @@
 
 // Wide enough for a main column plus a sidebar (e.g. resource-editor's validation sidebar).
 $wide: 60rem;
+
+// Wide enough for a label column beside its value (a record's overview) rather than stacked
+// above it; below this is a phone.
+$narrow: 40rem;

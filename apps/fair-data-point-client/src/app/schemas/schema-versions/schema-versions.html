@@ -15,35 +15,37 @@
         <a [routerLink]="['/schemas', schemaId(), 'versions', 'compare']">Compare versions</a>
       </p>
     }
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Version</th>
-          <th>Label</th>
-          <th>Target classes</th>
-          <th>Created</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (version of versionsDescending(); track version.id) {
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Released versions">
+      <table class="data-table">
+        <thead>
           <tr>
-            <td>
-              <a [routerLink]="['/schemas', schemaId(), 'versions', version.version]">{{
-                version.version
-              }}</a>
-              @if (version.latest) {
-                <span class="badge">latest</span>
-              }
-            </td>
-            <td>{{ version.label }}</td>
-            <td>
-              <fdp-target-class-pills [targetClasses]="version.target_classes" />
-            </td>
-            <td>{{ version.created_at | date: 'medium' }}</td>
+            <th>Version</th>
+            <th>Label</th>
+            <th>Target classes</th>
+            <th>Created</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (version of versionsDescending(); track version.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/schemas', schemaId(), 'versions', version.version]">{{
+                  version.version
+                }}</a>
+                @if (version.latest) {
+                  <span class="badge">latest</span>
+                }
+              </td>
+              <td>{{ version.label }}</td>
+              <td>
+                <fdp-target-class-pills [targetClasses]="version.target_classes" />
+              </td>
+              <td>{{ version.created_at | date: 'medium' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   }
 
   <h2>Release a new version</h2>
