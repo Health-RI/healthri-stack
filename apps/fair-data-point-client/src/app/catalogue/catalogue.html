@@ -41,6 +41,25 @@
     />
     My resources
   </label>
+  <label class="catalogue__filter">
+    <input
+      uiCheckbox
+      type="checkbox"
+      [checked]="service.noSchemaOnly()"
+      (change)="onNoSchemaChange($event)"
+    />
+    Without a schema
+  </label>
+  <div class="catalogue__filter">
+    <label for="catalogue-updated-before">Last updated before</label>
+    <input
+      uiTextField
+      id="catalogue-updated-before"
+      type="date"
+      [value]="service.updatedBefore() ?? ''"
+      (change)="onUpdatedBeforeChange($event)"
+    />
+  </div>
 </div>
 
 @if (schemas.error()) {
@@ -52,7 +71,12 @@
     <aside class="catalogue__sidebar">
       <label class="catalogue__filter catalogue__filter--stacked">
         Schema(s)
-        <select uiSelect multiple (change)="onSelectedSchemaIdsChange($event)">
+        <select
+          uiSelect
+          multiple
+          [disabled]="service.noSchemaOnly()"
+          (change)="onSelectedSchemaIdsChange($event)"
+        >
           @for (schema of availableSchemas; track schema.id) {
             <option
               [value]="schema.id"
@@ -74,7 +98,7 @@
       />
     </aside>
 
-    <div class="catalogue__results">
+    <div #results class="catalogue__results">
       @if (service.results.error()) {
         <ui-banner>Unable to load resources.</ui-banner>
       } @else if (service.results.isLoading()) {
@@ -82,12 +106,12 @@
       } @else if (service.results.value(); as result) {
         @let active = hasActiveFilters(service.filters());
         <sb-search-summary
-          [count]="result.summaries.length"
+          [count]="service.total()"
           [noun]="resources"
           [canClear]="active"
           (cleared)="clearAll()"
         />
-        @if (result.summaries.length === 0) {
+        @if (result.total === 0) {
           @if (active) {
             <p>No resources match these filters.</p>
           } @else {
@@ -97,10 +121,42 @@
             </p>
           }
         } @else {
+          <div class="catalogue__toolbar">
+            <div class="catalogue__filter">
+              <label for="catalogue-sort">Sort by</label>
+              <select uiSelect id="catalogue-sort" (change)="onSortChange($event)">
+                @for (option of sortOptions; track option.key) {
+                  <option [value]="option.key" [selected]="option.key === service.sort().key">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </div>
+            <ui-page-size
+              label="Per page"
+              [sizes]="pageSizes"
+              [size]="service.pageSize()"
+              (sizeChange)="onPageSizeChange($event)"
+            />
+            @if (service.total() > service.pageSize()) {
+              <p class="catalogue__range" role="status">
+                Showing {{ service.pageRange().first }}–{{ service.pageRange().last }} of
+                {{ service.total() }}
+              </p>
+            }
+          </div>
           <fdp-resource-card-list
-            [resources]="result.summaries"
+            [resources]="service.pageResources()"
             [searchTerm]="service.facetSearch().text"
             [me]="me.value()"
+          />
+          <ui-pagination
+            ariaLabel="Pages of resources"
+            [labels]="paginationLabels"
+            [page]="service.page()"
+            [pageSize]="service.pageSize()"
+            [total]="service.total()"
+            (pageChange)="onPageChange($event)"
           />
         }
       }

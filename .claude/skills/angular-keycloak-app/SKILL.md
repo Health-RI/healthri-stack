@@ -375,6 +375,14 @@ adding another way to do the same thing:
   Form controls carry `aria-required`, `aria-invalid` and `aria-describedby`.
 - Below `breakpoints.$narrow` a label sits above its value, and a wide table goes inside
   `.table-scroll`; an e2e spec at 360px (`phone-layout.spec.ts`) guards against sideways scroll.
+- A list that can grow is paged by the server (see `AGENTS.md`), never sliced in the browser:
+  `ResourceService.list` takes the page, page size and order and returns `{ items, total, page,
+  page_size }`; `SearchBuilderService` keeps them in the URL and holds only that one page; the page
+  renders `@health-ri/ui`'s `Pagination` + `PageSize` from `total`. Narrowing or reordering returns
+  to page 1. The catalogue's field filters are not computed in the browser either: they travel as
+  `facet_value`/`facet_range` parameters and the server applies them in the same SQL query that
+  pages (`resource_facets.rs`, over the `resource_field_values` table), and a facet's values come
+  from `/api/resources/facets/*`.
 
 ## Auth model
 

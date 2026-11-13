@@ -1,0 +1,44 @@
+@if (count() > 1) {
+  <nav [attr.aria-label]="ariaLabel()">
+    <ul class="ui-pagination">
+      <li>
+        <button
+          type="button"
+          class="ui-pagination__button"
+          [disabled]="current() === 1"
+          (click)="select(current() - 1)"
+        >
+          {{ labels().previous }}
+        </button>
+      </li>
+      @for (item of items(); track $index) {
+        <li>
+          @if (item === 'gap') {
+            <span class="ui-pagination__gap" aria-hidden="true">…</span>
+          } @else {
+            <button
+              type="button"
+              class="ui-pagination__button ui-pagination__button--page"
+              [class.ui-pagination__button--current]="item === current()"
+              [attr.aria-current]="item === current() ? 'page' : null"
+              [attr.aria-label]="labels().page + ' ' + item"
+              (click)="select(item)"
+            >
+              {{ item }}
+            </button>
+          }
+        </li>
+      }
+      <li>
+        <button
+          type="button"
+          class="ui-pagination__button"
+          [disabled]="current() === count()"
+          (click)="select(current() + 1)"
+        >
+          {{ labels().next }}
+        </button>
+      </li>
+    </ul>
+  </nav>
+}

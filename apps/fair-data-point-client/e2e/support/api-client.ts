@@ -82,14 +82,14 @@ export async function createReleasedSchema(
   return { id, label };
 }
 
-/** Submits a resource directly via the API against an already-released schema. */
-export async function createResource(
+/** Posts a resource's Turtle to `path` (which may carry a `schema_ids` query) and returns its id. */
+async function postResource(
   request: APIRequestContext,
-  schemaId: string,
+  path: string,
   turtle: string,
 ): Promise<string> {
   const token = await fetchTestUserToken(request);
-  const response = await request.post(`${API_BASE_URL}/resources?schema_ids=${schemaId}`, {
+  const response = await request.post(`${API_BASE_URL}${path}`, {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'text/turtle' },
     data: turtle,
   });
@@ -100,4 +100,54 @@ export async function createResource(
   }
   const { id } = (await response.json()) as { id: string };
   return id;
+}
+
+/** Submits a resource directly via the API against an already-released schema. */
+export function createResource(
+  request: APIRequestContext,
+  schemaId: string,
+  turtle: string,
+): Promise<string> {
+  return postResource(request, `/resources?schema_ids=${schemaId}`, turtle);
+}
+
+/** Submits a resource directly via the API with no schema to conform to, so it is linked to none. */
+export function createUnlinkedResource(
+  request: APIRequestContext,
+  turtle: string,
+): Promise<string> {
+  return postResource(request, '/resources', turtle);
+}
+
+/** Replaces a resource's Turtle through the API, keeping the schemas it is linked to. */
+export async function updateResource(
+  request: APIRequestContext,
+  id: string,
+  turtle: string,
+): Promise<void> {
+  const token = await fetchTestUserToken(request);
+  const response = await request.put(`${API_BASE_URL}/resources/${id}`, {
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'text/turtle' },
+    data: turtle,
+  });
+  if (!response.ok()) {
+    throw new Error(
+      `Updating the resource failed (${response.status()}): ${await response.text()}`,
+    );
+  }
+}
+
+/**
+ * Calls `GET /api/resources` with `query` as the test user and returns the status and body, so a
+ * spec can check what the server itself answers (a page, or a refusal) without going through the UI.
+ */
+export async function listResources(
+  request: APIRequestContext,
+  query: URLSearchParams,
+): Promise<{ status: number; body: unknown }> {
+  const token = await fetchTestUserToken(request);
+  const response = await request.get(`${API_BASE_URL}/resources?${query.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return { status: response.status(), body: await response.json().catch(() => null) };
 }

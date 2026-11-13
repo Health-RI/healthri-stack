@@ -2,11 +2,11 @@ use std::collections::HashMap;
 
 use auth_core::{AuthzError, Principal};
 use axum::Json;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, Query, RawQuery, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use shacl_validation::{ShaclValidator, ValidationReport};
 use sqlx::{Postgres, QueryBuilder};
@@ -15,7 +15,10 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
+use crate::paging::PageRequest;
 use crate::rdf_index;
+use crate::resource_facets::{self, Facet};
+use crate::resource_fields;
 use crate::resource_summary::{self, DerivedSummary};
 use crate::schema_composition;
 
@@ -334,6 +337,7 @@ async fn create_with_state(
     .fetch_one(&mut *tx)
     .await?;
 
+    resource_fields::replace(&mut tx, id, &resource_fields::derive(&rdf_document)).await?;
     insert_conforming_links(&mut tx, id, &results).await?;
 
     if resource_state == "published" {
@@ -536,6 +540,7 @@ pub async fn update(
     .bind(id)
     .execute(&mut *tx)
     .await?;
+    resource_fields::replace(&mut tx, id, &resource_fields::derive(&rdf_document)).await?;
 
     sqlx::query("DELETE FROM resource_metadata_schemas WHERE resource_id = $1")
         .bind(id)
@@ -654,6 +659,105 @@ pub async fn unlink_schema(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+/// What a resource list can be ordered by.
+#[derive(Debug, Clone, Copy, Default, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ResourceSort {
+    /// When the resource was last changed.
+    #[default]
+    Updated,
+    /// When the resource was first submitted.
+    Created,
+    /// The resource's title, ignoring case; resources with no title come last.
+    Title,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SortDirection {
+    Asc,
+    Desc,
+}
+
+impl ResourceSort {
+    /// The direction a reader expects when none is asked for: dates newest first, titles A to Z.
+    const fn default_direction(self) -> SortDirection {
+        match self {
+            Self::Updated | Self::Created => SortDirection::Desc,
+            Self::Title => SortDirection::Asc,
+        }
+    }
+
+    /// The `ORDER BY` clause, built from fixed text only (never from the request), ending in the
+    /// id so the order is total and a page boundary never reshuffles between requests.
+    fn order_by(self, direction: Option<SortDirection>) -> &'static str {
+        let direction = direction.unwrap_or_else(|| self.default_direction());
+        match (self, direction) {
+            (Self::Updated, SortDirection::Desc) => " ORDER BY r.updated_at DESC, r.id",
+            (Self::Updated, SortDirection::Asc) => " ORDER BY r.updated_at ASC, r.id",
+            (Self::Created, SortDirection::Desc) => " ORDER BY r.created_at DESC, r.id",
+            (Self::Created, SortDirection::Asc) => " ORDER BY r.created_at ASC, r.id",
+            (Self::Title, SortDirection::Asc) => {
+                " ORDER BY LOWER(r.title) ASC NULLS LAST, r.updated_at DESC, r.id"
+            }
+            (Self::Title, SortDirection::Desc) => {
+                " ORDER BY LOWER(r.title) DESC NULLS LAST, r.updated_at DESC, r.id"
+            }
+        }
+    }
+}
+
+/// What narrows a list of resources, shared by the list itself and by the facet helpers that offer
+/// values from the same resources. Parameters are repeated across [`ListQuery`] and
+/// [`ScopeQuery`] rather than flattened, because `serde_urlencoded` cannot read a flattened
+/// struct's booleans.
+#[derive(Debug, Default)]
+struct ScopeFilter {
+    schema_ids: Vec<Uuid>,
+    text: Option<String>,
+    resource_type: Option<String>,
+    owner_subject: Option<String>,
+    no_schema: bool,
+    updated_before: Option<NaiveDate>,
+}
+
+impl ScopeFilter {
+    /// Reads the narrowing parameters of a request.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AppError::InvalidRequest`] for a malformed schema id, or `no_schema` combined with
+    /// `schema_ids` (a resource cannot be both linked to a schema and to none).
+    #[allow(clippy::too_many_arguments)] // one argument per URL parameter, said once here
+    fn new(
+        schema_ids: Option<&str>,
+        text: Option<&str>,
+        resource_type: Option<String>,
+        mine: bool,
+        no_schema: bool,
+        updated_before: Option<NaiveDate>,
+        principal: &Principal,
+    ) -> Result<Self, AppError> {
+        let schema_ids = requested_schema_ids(schema_ids)?;
+        if no_schema && !schema_ids.is_empty() {
+            return Err(AppError::InvalidRequest(
+                "no_schema cannot be combined with schema_ids".to_owned(),
+            ));
+        }
+        Ok(Self {
+            schema_ids,
+            text: text
+                .map(str::trim)
+                .filter(|term| !term.is_empty())
+                .map(str::to_owned),
+            resource_type: resource_type.filter(|iri| !iri.is_empty()),
+            owner_subject: mine.then(|| principal.subject.clone()),
+            no_schema,
+            updated_before,
+        })
+    }
+}
+
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct ListQuery {
@@ -669,106 +773,244 @@ pub struct ListQuery {
     /// Only the caller's own resources.
     #[serde(default)]
     mine: bool,
+    /// Only resources linked to no schema. Cannot be combined with `schema_ids`.
+    #[serde(default)]
+    no_schema: bool,
+    /// Only resources last updated before this day (UTC): what has gone stale.
+    updated_before: Option<NaiveDate>,
+    /// What the list is ordered by. Absent means `updated`.
+    #[param(inline)]
+    sort: Option<ResourceSort>,
+    /// Which way `sort` runs. Absent means newest first, or A to Z for `title`.
+    #[param(inline)]
+    direction: Option<SortDirection>,
+    /// The page to return, counting from 1. Absent means the first.
+    page: Option<u32>,
+    /// How many resources a page holds, at most 100. Absent means 25.
+    page_size: Option<u32>,
 }
 
-/// Everything a list can be narrowed by; each present field further restricts the result.
-#[derive(Default)]
-struct ListFilter {
-    schema_ids: Vec<Uuid>,
-    text: Option<String>,
+/// The narrowing parameters alone, for the endpoints that offer a facet its values from the
+/// resources a list would draw on.
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ScopeQuery {
+    /// Comma-separated metadata schema family ids; a resource matching *any* of them is included.
+    schema_ids: Option<String>,
+    /// Case-insensitive text matched against every literal in the resource's document.
+    q: Option<String>,
+    /// Only resources whose own node has this `rdf:type` IRI.
+    #[serde(rename = "type")]
+    #[param(rename = "type")]
     resource_type: Option<String>,
-    owner_subject: Option<String>,
+    /// Only the caller's own resources.
+    #[serde(default)]
+    mine: bool,
+    /// Only resources linked to no schema. Cannot be combined with `schema_ids`.
+    #[serde(default)]
+    no_schema: bool,
+    /// Only resources last updated before this day (UTC).
+    updated_before: Option<NaiveDate>,
 }
 
-/// Lists published resources, narrowed by any combination of schema, text, type and ownership.
+impl ScopeQuery {
+    fn into_filter(self, principal: &Principal) -> Result<ScopeFilter, AppError> {
+        ScopeFilter::new(
+            self.schema_ids.as_deref(),
+            self.q.as_deref(),
+            self.resource_type,
+            self.mine,
+            self.no_schema,
+            self.updated_before,
+            principal,
+        )
+    }
+}
+
+/// The documented shape of the field filters a list takes. Never extracted (the server reads the
+/// repeated parameters itself, see [`resource_facets`]); it exists so the `OpenAPI` document says
+/// they are there.
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+#[allow(dead_code)] // documentation only
+pub struct FacetQuery {
+    /// One picked value of a field, as `<field IRI>|<value>`. Repeat it to pick several: values of
+    /// one field are alternatives, different fields must all match. At most 20 fields, 50 values
+    /// each.
+    #[param(style = Form, explode)]
+    facet_value: Option<Vec<String>>,
+    /// A range on a field, as `<field IRI>|<from>|<to>`, both ends included and an empty end open.
+    /// The bounds are two dates (`YYYY-MM-DD`) or two numbers.
+    #[param(style = Form, explode)]
+    facet_range: Option<Vec<String>>,
+}
+
+/// Everything a list is narrowed, ordered and sliced by.
+struct ListFilter {
+    scope: ScopeFilter,
+    sort: ResourceSort,
+    direction: Option<SortDirection>,
+    /// The field filters; a resource must meet every one.
+    facets: Vec<Facet>,
+}
+
+/// One page of resources, and how many there are in all.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ResourcePage {
+    items: Vec<ResourceSummary>,
+    /// How many resources match across every page.
+    total: i64,
+    page: u32,
+    page_size: u32,
+}
+
+/// The query pairs of a request, for the repeated parameters `Query` cannot read.
+fn query_pairs(raw: Option<&str>) -> Result<Vec<(String, String)>, AppError> {
+    serde_urlencoded::from_str(raw.unwrap_or_default())
+        .map_err(|error| AppError::InvalidRequest(format!("malformed query string: {error}")))
+}
+
+/// Lists published resources, one page at a time, narrowed by any combination of schema, text,
+/// type, ownership, age and field filters, in the requested order. The field filters are run in
+/// the triple store and the result is paged here, so a page is always cut from the narrowed list.
 /// A resource matching `schema_ids` is linked to any released version of one of those families.
 #[utoipa::path(
     get,
     path = "/resources",
     operation_id = "list_resources",
-    params(ListQuery),
-    responses((status = StatusCode::OK, body = Vec<ResourceSummary>))
+    params(ListQuery, FacetQuery),
+    responses((status = StatusCode::OK, body = ResourcePage))
 )]
 pub async fn list(
     State(state): State<AppState>,
     Query(query): Query<ListQuery>,
+    RawQuery(raw): RawQuery,
     principal: Principal,
-) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    let text = query
-        .q
-        .as_deref()
-        .map(str::trim)
-        .filter(|term| !term.is_empty())
-        .map(str::to_owned);
+) -> Result<Json<ResourcePage>, AppError> {
+    let page = PageRequest::new(query.page, query.page_size)?;
+    let scope = ScopeFilter::new(
+        query.schema_ids.as_deref(),
+        query.q.as_deref(),
+        query.resource_type,
+        query.mine,
+        query.no_schema,
+        query.updated_before,
+        &principal,
+    )?;
     let filter = ListFilter {
-        schema_ids: requested_schema_ids(query.schema_ids.as_deref())?,
-        text,
-        resource_type: query.resource_type.filter(|iri| !iri.is_empty()),
-        owner_subject: query.mine.then(|| principal.subject.clone()),
+        scope,
+        sort: query.sort.unwrap_or_default(),
+        direction: query.direction,
+        facets: resource_facets::parse(&query_pairs(raw.as_deref())?)?,
     };
-    list_resources(&state, &filter).await
+    list_resources(&state, &filter, page).await
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct PageQuery {
+    /// The page to return, counting from 1. Absent means the first.
+    page: Option<u32>,
+    /// How many resources a page holds, at most 100. Absent means 25.
+    page_size: Option<u32>,
 }
 
 /// Lists every published resource currently linked to `schema_id` (any released version of that
-/// family) — a filtered view over the same data as [`list`], kept as its own route since a
-/// schema's own page links here directly.
+/// family), one page at a time — a filtered view over the same data as [`list`], kept as its own
+/// route since a schema's own page links here directly.
 #[utoipa::path(
     get,
     path = "/metadata-schemas/{schema_id}/resources",
     operation_id = "list_resources_for_schema",
-    responses((status = StatusCode::OK, body = Vec<ResourceSummary>))
+    params(PageQuery),
+    responses((status = StatusCode::OK, body = ResourcePage))
 )]
 pub async fn list_for_schema(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
-) -> Result<Json<Vec<ResourceSummary>>, AppError> {
+    Query(query): Query<PageQuery>,
+) -> Result<Json<ResourcePage>, AppError> {
+    let page = PageRequest::new(query.page, query.page_size)?;
     let filter = ListFilter {
-        schema_ids: vec![schema_id],
-        ..ListFilter::default()
+        scope: ScopeFilter {
+            schema_ids: vec![schema_id],
+            ..ScopeFilter::default()
+        },
+        sort: ResourceSort::default(),
+        direction: None,
+        facets: Vec::new(),
     };
-    list_resources(&state, &filter).await
+    list_resources(&state, &filter, page).await
 }
 
-async fn list_resources(
-    state: &AppState,
-    filter: &ListFilter,
-) -> Result<Json<Vec<ResourceSummary>>, AppError> {
-    let mut query: QueryBuilder<Postgres> = QueryBuilder::new(format!(
-        "SELECT {RESOURCE_COLUMNS} FROM resources r WHERE r.state = 'published'"
-    ));
-    if !filter.schema_ids.is_empty() {
+/// Appends the conditions of `filter` to a query over `resources r` that already holds a `WHERE`.
+fn push_conditions(query: &mut QueryBuilder<Postgres>, scope: &ScopeFilter) {
+    if !scope.schema_ids.is_empty() {
         query.push(
             " AND EXISTS (SELECT 1 FROM resource_metadata_schemas rms \
              JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
              WHERE rms.resource_id = r.id AND msv.schema_id = ANY(",
         );
-        query.push_bind(filter.schema_ids.clone());
+        query.push_bind(scope.schema_ids.clone());
         query.push("))");
     }
-    if let Some(term) = &filter.text {
+    if scope.no_schema {
+        query.push(
+            " AND NOT EXISTS (SELECT 1 FROM resource_metadata_schemas rms \
+             WHERE rms.resource_id = r.id)",
+        );
+    }
+    if let Some(day) = scope.updated_before {
+        // The start of that day in UTC, so "before 1 January" excludes everything from the 1st.
+        query.push(" AND r.updated_at < (");
+        query.push_bind(day);
+        query.push("::date)::timestamp AT TIME ZONE 'UTC'");
+    }
+    if let Some(term) = &scope.text {
         query.push(" AND r.search_text ILIKE ");
         query.push_bind(resource_summary::like_pattern(term));
     }
-    if let Some(resource_type) = &filter.resource_type {
+    if let Some(resource_type) = &scope.resource_type {
         query.push(" AND ");
         query.push_bind(resource_type.clone());
         query.push(" = ANY(r.types)");
     }
-    if let Some(owner) = &filter.owner_subject {
+    if let Some(owner) = &scope.owner_subject {
         query.push(" AND r.owner_subject = ");
         query.push_bind(owner.clone());
     }
-    query.push(" ORDER BY r.updated_at DESC, r.id");
+}
 
+async fn list_resources(
+    state: &AppState,
+    filter: &ListFilter,
+    page: PageRequest,
+) -> Result<Json<ResourcePage>, AppError> {
+    let mut count: QueryBuilder<Postgres> =
+        QueryBuilder::new("SELECT COUNT(*) FROM resources r WHERE r.state = 'published'");
+    push_conditions(&mut count, &filter.scope);
+    resource_facets::push_conditions(&mut count, &filter.facets);
+    let total: i64 = count.build_query_scalar().fetch_one(&state.db).await?;
+
+    let mut query: QueryBuilder<Postgres> = QueryBuilder::new(format!(
+        "SELECT {RESOURCE_COLUMNS} FROM resources r WHERE r.state = 'published'"
+    ));
+    push_conditions(&mut query, &filter.scope);
+    resource_facets::push_conditions(&mut query, &filter.facets);
+    query.push(filter.sort.order_by(filter.direction));
+    query.push(" LIMIT ");
+    query.push_bind(page.limit());
+    query.push(" OFFSET ");
+    query.push_bind(page.offset());
     let rows: Vec<ResourceRow> = query.build_query_as().fetch_all(&state.db).await?;
 
     let resource_ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
     let mut links = fetch_links(state, &resource_ids).await?;
-    let summaries = rows
+    let items = rows
         .iter()
         .map(|row| {
             let mut summary = to_summary(row, links.remove(&row.id).unwrap_or_default());
-            summary.match_snippet = filter.text.as_deref().and_then(|term| {
+            summary.match_snippet = filter.scope.text.as_deref().and_then(|term| {
                 resource_summary::snippet(
                     &row.search_text,
                     term,
@@ -779,7 +1021,144 @@ async fn list_resources(
             summary
         })
         .collect();
-    Ok(Json(summaries))
+    Ok(Json(ResourcePage {
+        items,
+        total,
+        page: page.page(),
+        page_size: page.page_size(),
+    }))
+}
+
+/// How many values a facet is offered at once; narrowing by text finds the rest.
+const FACET_VALUES_LIMIT: i64 = 50;
+
+/// A query over the field values of the published resources the scope draws on (every field filter
+/// left out), starting at its `WHERE`: `select` is what to read from the table `f`.
+fn scoped_field_query(select: &str, scope: &ScopeFilter) -> QueryBuilder<Postgres> {
+    let mut query = QueryBuilder::new(format!(
+        "SELECT {select} FROM resource_field_values f JOIN resources r ON r.id = f.resource_id \
+         WHERE r.state = 'published'"
+    ));
+    push_conditions(&mut query, scope);
+    query
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct FacetValuesQuery {
+    /// The field's IRI.
+    field: String,
+    /// Only values containing this text, ignoring case.
+    contains: Option<String>,
+}
+
+/// The values a field has, for a facet to offer.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FacetValues {
+    values: Vec<String>,
+    /// Whether `values` is all of them; `false` when more exist than are offered.
+    complete: bool,
+}
+
+/// The values `field` has across the resources the scope draws on: at most 50, sorted, optionally
+/// narrowed to those containing `contains`.
+#[utoipa::path(
+    get,
+    path = "/resources/facets/values",
+    operation_id = "list_facet_values",
+    params(FacetValuesQuery, ScopeQuery),
+    responses((status = StatusCode::OK, body = FacetValues))
+)]
+pub async fn facet_values(
+    State(state): State<AppState>,
+    Query(facet): Query<FacetValuesQuery>,
+    Query(scope): Query<ScopeQuery>,
+    principal: Principal,
+) -> Result<Json<FacetValues>, AppError> {
+    resource_facets::checked_field(&facet.field)?;
+    let contains = resource_facets::checked_contains(facet.contains.as_deref())?;
+    let scope = scope.into_filter(&principal)?;
+
+    let mut query = scoped_field_query("DISTINCT f.value", &scope);
+    query.push(" AND f.field = ");
+    query.push_bind(facet.field);
+    // A value longer than a facet may carry can never be picked, so it is not offered.
+    query.push(" AND char_length(f.value) <= ");
+    query.push_bind(i32::try_from(resource_facets::MAX_VALUE_CHARS).unwrap_or(i32::MAX));
+    if let Some(text) = contains {
+        query.push(" AND f.value ILIKE ");
+        query.push_bind(resource_summary::like_pattern(&text));
+    }
+    // One more than offered, to tell whether there are more.
+    query.push(" ORDER BY f.value LIMIT ");
+    query.push_bind(FACET_VALUES_LIMIT + 1);
+    let mut values: Vec<String> = query.build_query_scalar().fetch_all(&state.db).await?;
+
+    let complete = i64::try_from(values.len()).is_ok_and(|count| count <= FACET_VALUES_LIMIT);
+    values.truncate(usize::try_from(FACET_VALUES_LIMIT).unwrap_or(usize::MAX));
+    Ok(Json(FacetValues { values, complete }))
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct FacetFieldQuery {
+    /// The field's IRI.
+    field: String,
+}
+
+/// The smallest and largest number a field has; both absent when it has none.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FacetBounds {
+    min: Option<f64>,
+    max: Option<f64>,
+}
+
+/// The smallest and largest number `field` has across the resources the scope draws on.
+#[utoipa::path(
+    get,
+    path = "/resources/facets/bounds",
+    operation_id = "get_facet_bounds",
+    params(FacetFieldQuery, ScopeQuery),
+    responses((status = StatusCode::OK, body = FacetBounds))
+)]
+pub async fn facet_bounds(
+    State(state): State<AppState>,
+    Query(facet): Query<FacetFieldQuery>,
+    Query(scope): Query<ScopeQuery>,
+    principal: Principal,
+) -> Result<Json<FacetBounds>, AppError> {
+    resource_facets::checked_field(&facet.field)?;
+    let scope = scope.into_filter(&principal)?;
+
+    let mut query = scoped_field_query(
+        "CAST(MIN(f.value_number) AS float8), CAST(MAX(f.value_number) AS float8)",
+        &scope,
+    );
+    query.push(" AND f.field = ");
+    query.push_bind(facet.field);
+    let (min, max): (Option<f64>, Option<f64>) =
+        query.build_query_as().fetch_one(&state.db).await?;
+    Ok(Json(FacetBounds { min, max }))
+}
+
+/// The properties the resources the scope draws on have values for: the fields a facet can find
+/// something with.
+#[utoipa::path(
+    get,
+    path = "/resources/facets/used-fields",
+    operation_id = "list_used_fields",
+    params(ScopeQuery),
+    responses((status = StatusCode::OK, body = Vec<String>))
+)]
+pub async fn used_fields(
+    State(state): State<AppState>,
+    Query(scope): Query<ScopeQuery>,
+    principal: Principal,
+) -> Result<Json<Vec<String>>, AppError> {
+    let scope = scope.into_filter(&principal)?;
+    let mut query = scoped_field_query("DISTINCT f.field", &scope);
+    query.push(" ORDER BY f.field");
+    Ok(Json(query.build_query_scalar().fetch_all(&state.db).await?))
 }
 
 /// One `rdf:type` and how many published resources have it as the type of their own node.
@@ -874,7 +1253,10 @@ pub async fn get_one(
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {
-    use super::{AuthzError, DateTime, Principal, ResourceRow, Utc, authorize_edit};
+    use super::{
+        AuthzError, DateTime, Principal, ResourceRow, ResourceSort, SortDirection, Utc,
+        authorize_edit,
+    };
     use std::collections::HashSet;
 
     fn principal(subject: &str, roles: &[&str]) -> Principal {
@@ -927,5 +1309,62 @@ mod tests {
             authorize_edit(&bob, &resource),
             Err(AuthzError::Forbidden)
         ));
+    }
+
+    #[test]
+    fn dates_default_to_newest_first_and_titles_to_a_to_z() {
+        assert!(
+            ResourceSort::Updated
+                .order_by(None)
+                .contains("updated_at DESC")
+        );
+        assert!(
+            ResourceSort::Created
+                .order_by(None)
+                .contains("created_at DESC")
+        );
+        assert!(
+            ResourceSort::Title
+                .order_by(None)
+                .contains("LOWER(r.title) ASC")
+        );
+    }
+
+    #[test]
+    fn an_explicit_direction_overrides_the_default() {
+        assert!(
+            ResourceSort::Updated
+                .order_by(Some(SortDirection::Asc))
+                .contains("updated_at ASC")
+        );
+        assert!(
+            ResourceSort::Title
+                .order_by(Some(SortDirection::Desc))
+                .contains("LOWER(r.title) DESC")
+        );
+    }
+
+    #[test]
+    fn every_ordering_ends_in_the_id_so_pages_never_reshuffle() {
+        for sort in [
+            ResourceSort::Updated,
+            ResourceSort::Created,
+            ResourceSort::Title,
+        ] {
+            for direction in [None, Some(SortDirection::Asc), Some(SortDirection::Desc)] {
+                assert!(sort.order_by(direction).ends_with(", r.id"));
+            }
+        }
+    }
+
+    #[test]
+    fn untitled_resources_come_last_either_way() {
+        for direction in [SortDirection::Asc, SortDirection::Desc] {
+            assert!(
+                ResourceSort::Title
+                    .order_by(Some(direction))
+                    .contains("NULLS LAST")
+            );
+        }
     }
 }

@@ -8,29 +8,23 @@ import {
   type FilterField,
   type NumberBounds,
   type SchemaPropertyShapes,
-  buildFacetExecutableQuery,
   buildFacetPreviewQuery,
-  buildFacetValuesQuery,
-  buildNumberBoundsQuery,
-  buildUsedPredicatesQuery,
   facetSearchFromQueryParams,
   facetSearchToQueryParams,
   mergeFilterFields,
-  parseFacetValues,
-  parseNumberBounds,
-  parseUsedPredicates,
 } from '@health-ri/search-builder';
 import type { FacetValueSource } from '@health-ri/search-builder-ui';
 import { parsePropertyShapes } from '@health-ri/shacl-form';
-import { type Observable, filter, forkJoin, map, of, startWith } from 'rxjs';
+import { pageCount, pageRange } from '@health-ri/ui';
+import { type Observable, filter, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import {
-  resourceGraphIri,
-  resourceIdsFromGraphBindings,
-} from '../../resources/resource-graph.util';
-import type { ResourceSummary } from '../../resources/resource.model';
-import { ResourceService } from '../../resources/resource.service';
+  type CatalogueSortOption,
+  DEFAULT_CATALOGUE_SORT,
+  catalogueSortFromKey,
+} from '../../catalogue/catalogue-sort';
+import type { ResourcePage } from '../../resources/resource.model';
+import { type ResourceScope, ResourceService } from '../../resources/resource.service';
 import { SchemaService } from '../../schemas/schema.service';
-import { SearchService } from '../search.service';
 
 /** The URL query parameter holding each selected schema's id, next to the search's own. */
 export const SCHEMA_QUERY_PARAM = 'schema';
@@ -41,11 +35,32 @@ export const TYPE_QUERY_PARAM = 'type';
 /** The URL query parameter that, when `true`, narrows a search to the signed-in user's own resources. */
 export const MINE_QUERY_PARAM = 'mine';
 
-/** The value of [`MINE_QUERY_PARAM`] that turns it on. */
-const MINE_ON = 'true';
+/** The URL query parameter that, when `true`, narrows a search to resources with no schema. */
+export const NO_SCHEMA_QUERY_PARAM = 'no_schema';
 
-/** How many values a facet is offered at once; narrowing by text finds the rest. */
-export const FACET_VALUES_LIMIT = 50;
+/** The URL query parameter holding the day (`YYYY-MM-DD`) a search is narrowed to resources last updated before. */
+export const UPDATED_BEFORE_QUERY_PARAM = 'updated_before';
+
+/** The URL query parameter holding the key of the ordering (see `CATALOGUE_SORT_OPTIONS`). */
+export const SORT_QUERY_PARAM = 'sort';
+
+/** The URL query parameter holding the page of results shown, counting from 1. */
+export const PAGE_QUERY_PARAM = 'page';
+
+/** The URL query parameter holding how many results a page holds. */
+export const PAGE_SIZE_QUERY_PARAM = 'per_page';
+
+/** The value of [`MINE_QUERY_PARAM`] and [`NO_SCHEMA_QUERY_PARAM`] that turns them on. */
+const FLAG_ON = 'true';
+
+/** How many results a page holds unless the URL says otherwise. */
+export const DEFAULT_PAGE_SIZE = 25;
+
+/** The page sizes on offer. A size not in this list (from a hand-edited URL) is ignored. */
+export const PAGE_SIZES: readonly number[] = [10, DEFAULT_PAGE_SIZE, 50, 100];
+
+/** A day as a date input and the server write it. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** Everything the catalogue is narrowed by, all of it kept in the URL. */
 export interface CatalogueFilters {
@@ -53,12 +68,18 @@ export interface CatalogueFilters {
   readonly schemaIds: readonly string[];
   readonly type: string | null;
   readonly mine: boolean;
+  /** Only resources with no schema: it replaces `schemaIds`, which would match none of them. */
+  readonly noSchema: boolean;
+  /** A day (`YYYY-MM-DD`): only resources last updated before it. */
+  readonly updatedBefore: string | null;
+  readonly sort: CatalogueSortOption;
 }
 
-interface SearchResult {
-  summaries: ResourceSummary[];
-  /** `null` while the search filters on nothing - the REST-scoped list is shown as-is, no SPARQL call made. */
-  executedQuery: string | null;
+/** Which slice of the results is shown. */
+export interface CataloguePaging {
+  /** Counting from 1. */
+  readonly page: number;
+  readonly pageSize: number;
 }
 
 /** Whether two values read from the URL are the same, so an unrelated navigation reruns nothing. */
@@ -66,21 +87,19 @@ const sameValue = <T>(a: T, b: T): boolean => JSON.stringify(a) === JSON.stringi
 
 /**
  * Owns the faceted search: which schema(s) it is scoped to, the search itself, the merged fields
- * it can filter on, what each facet offers, and the resulting resource list. Both the schemas and
- * the search live in the URL (read here, written by the page through `queryParams`), so a search
- * survives a reload and can be shared as a link.
+ * it can filter on, what each facet offers, and the one page of resources it shows. Everything the
+ * reader chooses - the schemas, the search, the order, the page - lives in the URL (read here,
+ * written by the page through `queryParams`), so a view survives a reload and can be shared as a
+ * link.
  *
- * Scoping a search to one or more schemas is a two-step process (see the `resources.rs` server
- * comment on `ListQuery`): `results` first resolves the schema-scoped resource ids via the plain
- * REST `ResourceService.list`, then (only once the search filters on something) runs a generated
- * SPARQL query scoped to just those resources' graphs and intersects the two. A facet's values are
- * looked up across the same scoped resources.
+ * The server does the work: it applies every filter (the field filters too), orders the result and
+ * cuts the page, so this service only ever holds one page and the total. A facet's values come from
+ * the resources the same scope draws on.
  */
 @Service()
 export class SearchBuilderService implements FacetValueSource {
   private readonly schemaService = inject(SchemaService);
   private readonly resourceService = inject(ResourceService);
-  private readonly searchService = inject(SearchService);
   private readonly router = inject(Router);
 
   /** The current URL's query parameters, updated after every navigation. */
@@ -100,14 +119,35 @@ export class SearchBuilderService implements FacetValueSource {
     equal: sameValue,
   });
   readonly resourceType = computed(() => this.query().get(TYPE_QUERY_PARAM));
-  readonly mineOnly = computed(() => this.query().get(MINE_QUERY_PARAM) === MINE_ON);
+  readonly mineOnly = computed(() => this.query().get(MINE_QUERY_PARAM) === FLAG_ON);
+  readonly noSchemaOnly = computed(() => this.query().get(NO_SCHEMA_QUERY_PARAM) === FLAG_ON);
+  readonly updatedBefore = computed(() => {
+    const day = this.query().get(UPDATED_BEFORE_QUERY_PARAM);
+    return day !== null && DAY.test(day) ? day : null;
+  });
+  readonly sort = computed(() => catalogueSortFromKey(this.query().get(SORT_QUERY_PARAM)));
 
   readonly filters = computed((): CatalogueFilters => ({
     search: this.facetSearch(),
     schemaIds: this.selectedSchemaIds(),
     type: this.resourceType(),
     mine: this.mineOnly(),
+    noSchema: this.noSchemaOnly(),
+    updatedBefore: this.updatedBefore(),
+    sort: this.sort(),
   }));
+
+  /** How many results a page holds: the URL's choice if it is one on offer, else the default. */
+  readonly pageSize = computed(() => {
+    const size = Number(this.query().get(PAGE_SIZE_QUERY_PARAM));
+    return PAGE_SIZES.includes(size) ? size : DEFAULT_PAGE_SIZE;
+  });
+
+  /** The page the URL asks for; whether it exists is for `page` to settle, once the total is known. */
+  private readonly requestedPage = computed(() => {
+    const page = Number(this.query().get(PAGE_QUERY_PARAM) ?? 1);
+    return Number.isInteger(page) && page >= 1 ? page : 1;
+  });
 
   /** Every resource type in use, for the type filter to offer - independent of the other filters. */
   readonly resourceTypes = rxResource({ stream: () => this.resourceService.listTypes() });
@@ -149,7 +189,7 @@ export class SearchBuilderService implements FacetValueSource {
    * from `declaredFields` so learning which are in use doesn't run the search again.
    */
   readonly fields = computed((): FilterField[] => {
-    const used = this.usedPredicates.hasValue() ? this.usedPredicates.value() : null;
+    const used = this.usedFields.hasValue() ? this.usedFields.value() : null;
     return used === null
       ? this.declaredFields()
       : this.declaredFields().map((field) => ({ ...field, inUse: used.has(field.path) }));
@@ -161,107 +201,101 @@ export class SearchBuilderService implements FacetValueSource {
     return buildFacetPreviewQuery(this.declaredFields(), this.facetSearch(), scopeLabel);
   });
 
-  /**
-   * The resources the server narrows by schema, text, type and ownership - everything except the
-   * field facets, which need the generated SPARQL query (`results`, below, intersects the two).
-   * Picking a facet value therefore doesn't re-hit `/api/resources`.
-   */
-  private readonly scopedResources = rxResource({
-    params: () => ({
-      schemaIds: this.selectedSchemaIds(),
+  /** What narrows the resources a list, or a facet's values, are drawn from: every filter but the field filters. */
+  private readonly scope = computed(
+    (): ResourceScope => ({
+      // "No schema" and a list of schemas exclude each other; the page never sets both, but a
+      // hand-edited URL could, and the server refuses the pair.
+      schemaIds: this.noSchemaOnly() ? [] : this.selectedSchemaIds(),
       text: this.facetSearch().text,
-      type: this.resourceType(),
+      type: this.resourceType() ?? undefined,
       mine: this.mineOnly(),
+      noSchema: this.noSchemaOnly(),
+      updatedBefore: this.updatedBefore() ?? undefined,
     }),
-    stream: ({ params }): Observable<ResourceSummary[]> =>
-      this.resourceService.list({
-        schemaIds: params.schemaIds,
-        text: params.text,
-        type: params.type ?? undefined,
-        mine: params.mine,
-      }),
-  });
-
-  /** The graphs of the schema-scoped resources: what a search and a facet's values range over. */
-  private readonly scopedGraphIris = computed(() =>
-    (this.scopedResources.value() ?? []).map((summary) => resourceGraphIri(summary.id)),
+    { equal: sameValue },
   );
 
-  /** Which properties the schema-scoped resources have values for, so the panel can rank by it. */
-  private readonly usedPredicates = rxResource({
-    params: () => ({ graphIris: this.scopedGraphIris() }),
-    stream: ({ params }): Observable<Set<string>> =>
-      params.graphIris.length === 0
-        ? of(new Set<string>())
-        : this.searchService
-            .query(buildUsedPredicatesQuery(params.graphIris))
-            .pipe(map(parseUsedPredicates)),
-  });
-
+  /** The one page of resources the URL asks for, narrowed and ordered by the server. */
   readonly results = rxResource({
-    params: () => {
-      const summaries = this.scopedResources.value();
-      return summaries === undefined
-        ? null
-        : { summaries, search: this.facetSearch(), fields: this.declaredFields() };
-    },
-    stream: ({ params }): Observable<SearchResult> => {
-      if (params === null) {
-        return of({ summaries: [], executedQuery: null });
-      }
-      const graphIris = params.summaries.map((summary) => resourceGraphIri(summary.id));
-      // The text was already applied by the server (`scopedResources`), which also reports where
-      // it matched; only the field selections are left for SPARQL.
-      const query = buildFacetExecutableQuery(graphIris, params.fields, {
-        ...params.search,
-        text: '',
-      });
-      if (query === null) {
-        return of({ summaries: params.summaries, executedQuery: null });
-      }
-      return this.searchService.query(query).pipe(
-        map((raw) => {
-          const matchingIds = resourceIdsFromGraphBindings(raw);
-          return {
-            summaries: params.summaries.filter((summary) => matchingIds.has(summary.id)),
-            executedQuery: query,
-          };
-        }),
+    params: () => ({
+      scope: this.scope(),
+      search: this.facetSearch(),
+      sort: this.sort(),
+      page: this.requestedPage(),
+      pageSize: this.pageSize(),
+    }),
+    stream: ({ params }): Observable<ResourcePage> => {
+      const fetchPage = (page: number): Observable<ResourcePage> =>
+        this.resourceService.list(params.scope, params.search, {
+          page,
+          pageSize: params.pageSize,
+          sort: params.sort.sort,
+          direction: params.sort.direction,
+        });
+      return fetchPage(params.page).pipe(
+        // A page past the end (a stale link, or a filter that shrank the list) shows the last one.
+        switchMap((result) =>
+          result.items.length === 0 && result.total > 0
+            ? fetchPage(pageCount(result.total, params.pageSize))
+            : of(result),
+        ),
       );
     },
   });
 
-  readonly lastExecutedQuery = computed(() => this.results.value()?.executedQuery ?? null);
+  /** Which properties the resources the scope draws on have values for, so the panel can rank by it. */
+  private readonly usedFields = rxResource({
+    params: () => ({ scope: this.scope() }),
+    stream: ({ params }): Observable<Set<string>> =>
+      this.resourceService.usedFields(params.scope).pipe(map((paths) => new Set(paths))),
+  });
 
-  /** The URL query `filters` are kept in; a filter that is off is left out entirely. */
-  queryParams(filters: CatalogueFilters): FacetQueryParams {
+  /** How many resources match every filter, across all pages. */
+  readonly total = computed(() => this.results.value()?.total ?? 0);
+
+  /** The resources of the current page, in the order the server listed them. */
+  readonly pageResources = computed(() => this.results.value()?.items ?? []);
+
+  /** The page shown: the one asked for, or the last when that is past the end. */
+  readonly page = computed(() => this.results.value()?.page ?? 1);
+
+  /** The positions the current page covers, for "Showing 26 to 50 of 508". */
+  readonly pageRange = computed(() => pageRange(this.page(), this.pageSize(), this.total()));
+
+  /** The slice currently shown, for building the URL of a change that keeps it (or moves it). */
+  readonly paging = computed((): CataloguePaging => ({
+    page: this.page(),
+    pageSize: this.pageSize(),
+  }));
+
+  /**
+   * The URL query `filters` are kept in, with the `paging` they are viewed at; whatever is off or
+   * at its default (no filter, the first page, the usual page size, the usual order) is left out.
+   */
+  queryParams(filters: CatalogueFilters, paging: CataloguePaging): FacetQueryParams {
     return {
       ...facetSearchToQueryParams(filters.search),
       [SCHEMA_QUERY_PARAM]: filters.schemaIds.length === 0 ? undefined : [...filters.schemaIds],
       [TYPE_QUERY_PARAM]: filters.type ?? undefined,
-      [MINE_QUERY_PARAM]: filters.mine ? MINE_ON : undefined,
+      [MINE_QUERY_PARAM]: filters.mine ? FLAG_ON : undefined,
+      [NO_SCHEMA_QUERY_PARAM]: filters.noSchema ? FLAG_ON : undefined,
+      [UPDATED_BEFORE_QUERY_PARAM]: filters.updatedBefore ?? undefined,
+      [SORT_QUERY_PARAM]:
+        filters.sort.key === DEFAULT_CATALOGUE_SORT.key ? undefined : filters.sort.key,
+      [PAGE_QUERY_PARAM]: paging.page === 1 ? undefined : String(paging.page),
+      [PAGE_SIZE_QUERY_PARAM]:
+        paging.pageSize === DEFAULT_PAGE_SIZE ? undefined : String(paging.pageSize),
     };
   }
 
-  /** The values `field` has across the schema-scoped resources (see `FacetValueSource`). */
+  /** The values `field` has across the resources the scope draws on (see `FacetValueSource`). */
   values(field: FilterField, contains: string): Observable<FacetValues> {
-    const graphIris = this.scopedGraphIris();
-    if (graphIris.length === 0) {
-      return of({ values: [], complete: true });
-    }
-    return this.searchService
-      .query(buildFacetValuesQuery(field.path, contains, graphIris, FACET_VALUES_LIMIT))
-      .pipe(map((raw) => parseFacetValues(raw, FACET_VALUES_LIMIT)));
+    return this.resourceService.facetValues(field.path, contains, this.scope());
   }
 
-  /** The smallest and largest number `field` has across the schema-scoped resources. */
+  /** The smallest and largest number `field` has across the resources the scope draws on. */
   bounds(field: FilterField): Observable<NumberBounds | null> {
-    const graphIris = this.scopedGraphIris();
-    if (graphIris.length === 0) {
-      return of(null);
-    }
-    return this.searchService
-      .query(buildNumberBoundsQuery(field.path, graphIris))
-      .pipe(map(parseNumberBounds));
+    return this.resourceService.facetBounds(field.path, this.scope());
   }
 }

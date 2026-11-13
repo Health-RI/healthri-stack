@@ -256,6 +256,20 @@ rule a test exists to catch a typo in. This is distinct from the fallback-values
 applies to genuine protocol constants too, not just environment-specific ones, and applies
 equally to Rust code, not just TypeScript.
 
+**Lists are paged on the server, always.** Any endpoint that returns a list which can grow
+(resources, schemas, versions, search results) takes `page` and `page_size`, orders by something
+total (a sort key, then the id, so a page boundary never reshuffles), and answers with the page's
+items plus the `total` across all pages; it never returns "everything that matches" and leaves the
+client to slice it. This holds even when it makes a filter harder: if a filter needs data that
+lives somewhere else (inside a stored RDF document, say), derive that data into a table beside the
+rows, in the same transaction that saves them, so one query filters, orders, counts and pages —
+never fetch matching ids from another store and carry them back, and never send the unfiltered list
+to the browser to intersect (`fair-data-point-server`'s `resource_field_values`). The client keeps `page`, `page_size`
+and the sort in the URL and renders `@health-ri/ui`'s `Pagination`/`PageSize` from the response's
+`total`; it holds one page at a time. A bounded list (the distinct resource types, a facet's top 50
+values) is not a page and needs none. Known exceptions still to be converted: the schema list, a
+schema's versions and its resources route.
+
 **Angular conventions** (enforced by `eslint.angular.config.mjs`, detailed further in the
 `angular-keycloak-app` skill):
 

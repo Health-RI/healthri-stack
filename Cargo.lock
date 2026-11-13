@@ -776,6 +776,7 @@ dependencies = [
  "serde_json",
  "serde_urlencoded",
  "shacl-validation",
+ "sparql-text",
  "sqlx",
  "thiserror",
  "tokio",
@@ -809,6 +810,7 @@ dependencies = [
  "reqwest 0.13.4",
  "serde",
  "serde_json",
+ "sparql-text",
  "sqlx",
  "thiserror",
  "tokio",
@@ -3108,6 +3110,13 @@ dependencies = [
  "oxrdf",
  "rand 0.9.5",
  "spargebra",
+]
+
+[[package]]
+name = "sparql-text"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
 ]
 
 [[package]]
