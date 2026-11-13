@@ -27,7 +27,7 @@
       <option value="" [selected]="service.resourceType() === null">All types</option>
       @for (type of service.resourceTypes.value() ?? []; track type.iri) {
         <option [value]="type.iri" [selected]="type.iri === service.resourceType()">
-          {{ display.typeLabel(type.iri) }} ({{ type.count }})
+          {{ typeLabels().get(type.iri) }} ({{ type.count }})
         </option>
       }
     </select>

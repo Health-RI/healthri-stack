@@ -13,3 +13,4 @@ export type { PropertyValues } from './lib/resource-form-data';
 export { detectResourceType, valuesFromRdf, valuesToRdf } from './lib/resource-form-data';
 export type { ResourceView, ViewRow, ViewValue } from './lib/resource-view';
 export { buildResourceView, nestedLabels } from './lib/resource-view';
+export { readableName } from './lib/readable-name';

@@ -50,6 +50,8 @@ describe('ResourceOverview', () => {
     expect(links).toHaveLength(1);
     expect(links[0]?.getAttribute('href')).toBe('https://example.org/a');
     expect(links[0]?.getAttribute('rel')).toBe('noopener noreferrer');
+    // The full address stays one hover away, since the text is only its readable name.
+    expect(links[0]?.getAttribute('title')).toBe('https://example.org/a');
     expect(element.textContent).toContain('Script');
   });
 

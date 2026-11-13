@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, linkedSignal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -87,6 +87,11 @@ export class Catalogue {
   protected readonly me = rxResource({ stream: () => this.meService.get() });
 
   private readonly resultsRegion = viewChild<ElementRef<HTMLElement>>('results');
+
+  /** The name of each type the filter offers, told apart where two would read the same. */
+  protected readonly typeLabels = computed(() =>
+    this.display.typeLabelsAmong((this.service.resourceTypes.value() ?? []).map((t) => t.iri)),
+  );
 
   /** What is typed in the search box, until it is submitted. */
   protected readonly textDraft = linkedSignal(() => this.service.filters().search.text);

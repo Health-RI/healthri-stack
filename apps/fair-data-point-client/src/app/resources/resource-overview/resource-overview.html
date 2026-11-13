@@ -6,7 +6,13 @@
         @for (value of row.values; track $index) {
           <div class="resource-overview__value">
             @if (isLink(value.iri)) {
-              <a [href]="value.iri" target="_blank" rel="noopener noreferrer">{{ value.text }}</a>
+              <a
+                [href]="value.iri"
+                [attr.title]="value.iri"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ value.text }}</a
+              >
             } @else {
               {{ value.text }}
             }
