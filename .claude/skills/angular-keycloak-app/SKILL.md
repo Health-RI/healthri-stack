@@ -383,6 +383,14 @@ adding another way to do the same thing:
   `facet_value`/`facet_range` parameters and the server applies them in the same SQL query that
   pages (`resource_facets.rs`, over the `resource_field_values` table), and a facet's values come
   from `/api/resources/facets/*`.
+- The same holds for every other list. `core/list-paging.ts` has what they share (the `page` /
+  `per_page` URL parameters and their validation, the page sizes, `fetchPageOrLast`, which shows the
+  last page for one past the end) and `core/router-query.ts` the URL's query as a signal. The schema
+  list is `SchemaListService` (text, order and page in the URL; the server narrows and pages), a
+  schema's versions page through `SchemaService.listVersions`, and a choice among schemas is the
+  searchable `fdp-schema-picker` (`SchemaService.list({ text })` for matches, `find(ids)` to name
+  the chosen) rather than a `<select>` of all of them. In an e2e spec choose a schema with
+  `chooseSchema` (`e2e/support/schema-picker.ts`) and reach one in the list with `/schemas?q=<label>`.
 - Never show an IRI as a value or a label: types and linked terms go through `readableName`
   (`@health-ri/shacl-form`; `ResourceDisplayService.typeLabel`), with the full address as the
   link's `title`. A property whose own name means little is said plainly in `resource-view.ts`'s

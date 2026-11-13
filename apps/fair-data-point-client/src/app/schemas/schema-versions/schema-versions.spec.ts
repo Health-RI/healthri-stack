@@ -1,7 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  type TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { SchemaVersions } from './schema-versions';
 
@@ -25,6 +29,32 @@ function clickButton(fixture: { nativeElement: HTMLElement }, name: string): voi
   button?.click();
 }
 
+function versionSummary(version: string, latest = false): Record<string, unknown> {
+  return {
+    id: `id-${version}`,
+    schema_id: schemaId,
+    version,
+    label: 'Base',
+    target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
+    content_hash: `sha256:${version}`,
+    abstract_schema: false,
+    latest,
+    created_at: '2026-01-01T00:00:00Z',
+  };
+}
+
+function versionPage(
+  items: unknown[],
+  paging: { total?: number; page?: number; pageSize?: number } = {},
+): unknown {
+  return {
+    items,
+    total: paging.total ?? items.length,
+    page: paging.page ?? 1,
+    page_size: paging.pageSize ?? 25,
+  };
+}
+
 describe('SchemaVersions', () => {
   let httpMock: HttpTestingController;
 
@@ -40,12 +70,19 @@ describe('SchemaVersions', () => {
     httpMock.verify();
   });
 
+  /** The page of versions the component asks for (the list's GET, not the release's POST). */
+  function expectVersionsRequest(): TestRequest {
+    return httpMock.expectOne(
+      (request) => request.url === versionsUrl && request.method === 'GET',
+    );
+  }
+
   it('prompts to start a draft when none is open, without checking compatibility', async () => {
     const fixture = TestBed.createComponent(SchemaVersions);
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
-    httpMock.expectOne(versionsUrl).flush([]);
+    expectVersionsRequest().flush(versionPage([]));
     httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
 
     await fixture.whenStable();
@@ -62,19 +99,7 @@ describe('SchemaVersions', () => {
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
-    httpMock.expectOne(versionsUrl).flush([
-      {
-        id: '22222222-2222-2222-2222-222222222222',
-        schema_id: schemaId,
-        version: '1.0.0',
-        label: 'Base',
-        target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
-        content_hash: 'sha256:abc123',
-        abstract_schema: false,
-        latest: true,
-        created_at: '2026-01-01T00:00:00Z',
-      },
-    ]);
+    expectVersionsRequest().flush(versionPage([versionSummary('1.0.0', true)]));
     httpMock.expectOne(draftUrl).flush({
       schema_id: schemaId,
       label: 'Base',
@@ -146,7 +171,7 @@ describe('SchemaVersions', () => {
     fixture.detectChanges();
 
     // Reloads both the versions list and the draft (now released, so gone).
-    httpMock.expectOne(versionsUrl).flush([]);
+    expectVersionsRequest().flush(versionPage([]));
     httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
 
     await fixture.whenStable();
@@ -157,7 +182,7 @@ describe('SchemaVersions', () => {
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
-    httpMock.expectOne(versionsUrl).flush([]);
+    expectVersionsRequest().flush(versionPage([]));
     httpMock.expectOne(draftUrl).flush({
       schema_id: schemaId,
       label: 'Base',
@@ -196,7 +221,7 @@ describe('SchemaVersions', () => {
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
 
-    httpMock.expectOne(versionsUrl).flush([]);
+    expectVersionsRequest().flush(versionPage([]));
     httpMock.expectOne(draftUrl).flush({
       schema_id: schemaId,
       label: 'Base',
@@ -238,5 +263,47 @@ describe('SchemaVersions', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'invalid request: invalid version: unexpected character',
     );
+  });
+
+  it('pages the versions: asks for the page the URL names and lists them in the server order', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?page=2');
+    const fixture = TestBed.createComponent(SchemaVersions);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    const request = expectVersionsRequest();
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('page_size')).toBe('25');
+    // Newest first, as the server gives them: the table must not re-sort them.
+    request.flush(
+      versionPage([versionSummary('1.2.0'), versionSummary('1.10.0'), versionSummary('1.1.0')], {
+        total: 53,
+        page: 2,
+      }),
+    );
+    httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const listed = Array.from(element.querySelectorAll('tbody tr td:first-child a')).map(
+      (link) => link.textContent?.trim(),
+    );
+    expect(listed).toEqual(['1.2.0', '1.10.0', '1.1.0']);
+    expect(element.querySelector('nav[aria-label="Pages of versions"]')).not.toBeNull();
+  });
+
+  it('shows no pagination when every version fits on one page', async () => {
+    const fixture = TestBed.createComponent(SchemaVersions);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    expectVersionsRequest().flush(versionPage([versionSummary('1.0.0', true)]));
+    httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('nav[aria-label="Pages of versions"]')).toBeNull();
   });
 });

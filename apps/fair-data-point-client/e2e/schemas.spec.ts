@@ -21,7 +21,7 @@ test('lists a schema and shows its SHACL shape on the detail page', async ({ pag
   const label = `E2E Schema ${Date.now()}`;
   const schema = await createReleasedSchema(request, label, shaclFor('Thing'));
 
-  await page.goto('/schemas');
+  await page.goto(`/schemas?q=${encodeURIComponent(label)}`);
   // exact: true - other E2E-created schemas' timestamp-based labels could otherwise share a
   // substring with this one, which would violate Playwright's strict-mode single-match rule.
   const row = page.getByRole('link', { name: label, exact: true });
@@ -48,21 +48,30 @@ test('links from a schema to its (empty) resources list', async ({ page, request
   await expect(page.getByText('No resources match these filters.')).toBeVisible();
 });
 
-test('filters the schemas list by label, client-side', async ({ page, request }) => {
+test('finds schemas by their label, on the server, and keeps the search in the link', async ({
+  page,
+  request,
+}) => {
   const suffix = Date.now();
   const findableLabel = `E2E Findable Filter Schema ${suffix}`;
   const otherLabel = `E2E Unrelated Filter Schema ${suffix}`;
   await createReleasedSchema(request, findableLabel, shaclFor('FindableThing'));
   await createReleasedSchema(request, otherLabel, shaclFor('OtherThing'));
 
-  await page.goto('/schemas');
+  await page.goto(`/schemas?q=${encodeURIComponent(`Filter Schema ${suffix}`)}`);
   await expect(page.getByRole('link', { name: findableLabel, exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: otherLabel, exact: true })).toBeVisible();
 
-  await page.getByLabel('Filter').fill('Findable Filter');
+  await page.getByLabel('Search schemas').fill(`Findable Filter Schema ${suffix}`);
+  await page.getByRole('button', { name: 'Search' }).click();
 
+  await expect(page).toHaveURL((url) => url.searchParams.get('q')?.includes('Findable') === true);
   await expect(page.getByRole('link', { name: findableLabel, exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: otherLabel, exact: true })).toHaveCount(0);
+
+  await page.getByLabel('Search schemas').fill(`no schema is called this ${suffix}`);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page.getByText('No schemas match your search.')).toBeVisible();
 });
 
 test('says so, with a way back, for a schema id that does not exist', async ({ page }) => {

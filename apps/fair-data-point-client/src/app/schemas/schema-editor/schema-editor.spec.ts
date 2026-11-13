@@ -27,6 +27,15 @@ function click(fixture: { nativeElement: HTMLElement }): void {
   (submitButton as HTMLButtonElement).click();
 }
 
+const baseSchema = {
+  id: '33333333-3333-3333-3333-333333333333',
+  label: 'Base',
+  version: '1.0.0',
+  target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
+  abstract_schema: false,
+  created_at: '2026-01-01T00:00:00Z',
+};
+
 describe('SchemaEditor', () => {
   let httpMock: HttpTestingController;
 
@@ -42,19 +51,23 @@ describe('SchemaEditor', () => {
     httpMock.verify();
   });
 
+  /** The schema picker searches on render; answers that first request with one match. */
+  function flushPickerMatches(): void {
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === schemasUrl &&
+          request.method === 'GET' &&
+          request.params.get('page_size') === '10' &&
+          !request.params.has('ids'),
+      )
+      .flush({ items: [baseSchema], total: 1, page: 1, page_size: 10 });
+  }
+
   async function createComponentWithExistingSchemas(): Promise<{ nativeElement: HTMLElement }> {
     const fixture = TestBed.createComponent(SchemaEditor);
     fixture.detectChanges();
-    httpMock.expectOne(schemasUrl).flush([
-      {
-        id: '33333333-3333-3333-3333-333333333333',
-        label: 'Base',
-        version: '1.0.0',
-        target_classes: ['http://www.w3.org/ns/dcat#Dataset'],
-        abstract_schema: false,
-        created_at: '2026-01-01T00:00:00Z',
-      },
-    ]);
+    flushPickerMatches();
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -69,7 +82,9 @@ describe('SchemaEditor', () => {
     fixture.detectChanges();
     click(fixture);
 
-    const request = httpMock.expectOne(schemasUrl);
+    const request = httpMock.expectOne(
+      (candidate) => candidate.url === schemasUrl && candidate.method === 'POST',
+    );
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       label: 'My Schema',
@@ -90,7 +105,7 @@ describe('SchemaEditor', () => {
     click(fixture);
     fixture.detectChanges();
 
-    httpMock.expectNone(schemasUrl);
+    httpMock.expectNone((request) => request.method === 'POST');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Enter both a label and a SHACL document before submitting.',
     );
@@ -105,7 +120,7 @@ describe('SchemaEditor', () => {
     click(fixture);
 
     httpMock
-      .expectOne(schemasUrl)
+      .expectOne((request) => request.method === 'POST')
       .flush(
         { error: 'invalid request body: could not parse SHACL document' },
         { status: 400, statusText: 'Bad Request' },
@@ -128,7 +143,7 @@ describe('SchemaEditor', () => {
     click(fixture);
 
     httpMock
-      .expectOne(schemasUrl)
+      .expectOne((request) => request.method === 'POST')
       .flush('boom', { status: 500, statusText: 'Internal Server Error' });
 
     await fixture.whenStable();
@@ -137,5 +152,36 @@ describe('SchemaEditor', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Unable to create this schema.',
     );
+  });
+
+  it('sends the schema chosen in the picker as an extended schema', async () => {
+    const fixture = await createComponentWithExistingSchemas();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    const matchButton = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button[aria-pressed]'),
+    ).find((candidate) => candidate.textContent?.trim() === 'Base v1.0.0');
+    (matchButton as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    // The chosen schema is named by its id alone, so the picker asks the server for it.
+    httpMock
+      .expectOne((request) => request.params.get('ids') === baseSchema.id)
+      .flush({ items: [baseSchema], total: 1, page: 1, page_size: 100 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    fillLabel(fixture, 'Child');
+    fillShaclDocument(fixture, '[] a <urn:Thing> .');
+    fixture.detectChanges();
+    click(fixture);
+
+    const request = httpMock.expectOne((candidate) => candidate.method === 'POST');
+    expect((request.request.body as { extend_schema_ids: string[] }).extend_schema_ids).toEqual([
+      baseSchema.id,
+    ]);
+    request.flush({ id: 'new-schema-id' }, { status: 201, statusText: 'Created' });
+    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalled();
   });
 });

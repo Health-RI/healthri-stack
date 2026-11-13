@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createReleasedSchema, createResource } from './support/api-client';
 import { openRdfTab } from './support/resource-page';
+import { chooseSchema } from './support/schema-picker';
 
 // A small helper class is listed *before* the main one, and the main one has more fields: the
 // editor must default to (and, for an existing resource, detect) the main class.
@@ -71,9 +72,7 @@ test('creating from the top-level page asks for a schema, then what to describe,
   // No schema chosen yet: only raw Turtle is on offer.
   await expect(page.getByRole('textbox', { name: 'Raw Turtle' })).toBeVisible();
 
-  await page
-    .getByLabel('Schema', { exact: true })
-    .selectOption({ label: `${schema.label} v1.0.0` });
+  await chooseSchema(page, 'Schema', schema.label);
 
   // Thing has three fields to Licence's one, so it comes first rather than first-listed.
   const cards = page.getByRole('button', { name: /\d+ fields?/ });

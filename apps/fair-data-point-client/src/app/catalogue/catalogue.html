@@ -62,104 +62,87 @@
   </div>
 </div>
 
-@if (schemas.error()) {
-  <ui-banner>Unable to load schemas.</ui-banner>
-} @else if (schemas.isLoading()) {
-  <p>Loading…</p>
-} @else if (schemas.value(); as availableSchemas) {
-  <div class="sidebar-layout">
-    <aside class="catalogue__sidebar">
-      <label class="catalogue__filter catalogue__filter--stacked">
-        Schema(s)
-        <select
-          uiSelect
-          multiple
-          [disabled]="service.noSchemaOnly()"
-          (change)="onSelectedSchemaIdsChange($event)"
-        >
-          @for (schema of availableSchemas; track schema.id) {
-            <option
-              [value]="schema.id"
-              [selected]="service.selectedSchemaIds().includes(schema.id)"
-            >
-              {{ schema.label }} ({{ schema.version }})
-            </option>
-          }
-        </select>
-      </label>
+<div class="sidebar-layout">
+  <aside class="catalogue__sidebar">
+    <fdp-schema-picker
+      label="Schema(s)"
+      multiple
+      [selectedIds]="service.selectedSchemaIds()"
+      [disabled]="service.noSchemaOnly()"
+      (selectedIdsChange)="onSelectedSchemaIdsChange($event)"
+    />
 
-      <sb-facet-panel
-        [fields]="service.fields()"
-        [search]="service.facetSearch()"
-        [source]="service"
-        [showSearch]="false"
-        noFieldsMessage="Select a schema to filter by its fields."
-        (searchChange)="onSearchChange($event)"
+    <sb-facet-panel
+      [fields]="service.fields()"
+      [search]="service.facetSearch()"
+      [source]="service"
+      [showSearch]="false"
+      noFieldsMessage="Select a schema to filter by its fields."
+      (searchChange)="onSearchChange($event)"
+    />
+  </aside>
+
+  <div #results class="catalogue__results">
+    @if (service.results.error()) {
+      <ui-banner>Unable to load resources.</ui-banner>
+    } @else if (service.results.isLoading()) {
+      <p>Searching…</p>
+    } @else if (service.results.value(); as result) {
+      @let active = hasActiveFilters(service.filters());
+      <sb-search-summary
+        [count]="service.total()"
+        [noun]="resources"
+        [canClear]="active"
+        (cleared)="clearAll()"
       />
-    </aside>
-
-    <div #results class="catalogue__results">
-      @if (service.results.error()) {
-        <ui-banner>Unable to load resources.</ui-banner>
-      } @else if (service.results.isLoading()) {
-        <p>Searching…</p>
-      } @else if (service.results.value(); as result) {
-        @let active = hasActiveFilters(service.filters());
-        <sb-search-summary
-          [count]="service.total()"
-          [noun]="resources"
-          [canClear]="active"
-          (cleared)="clearAll()"
-        />
-        @if (result.total === 0) {
-          @if (active) {
-            <p>No resources match these filters.</p>
-          } @else {
-            <p>
-              No resources have been submitted yet.
-              <a routerLink="/resources/create">Submit the first one.</a>
+      @if (result.total === 0) {
+        @if (active) {
+          <p>No resources match these filters.</p>
+        } @else {
+          <p>
+            No resources have been submitted yet.
+            <a routerLink="/resources/create">Submit the first one.</a>
+          </p>
+        }
+      } @else {
+        <div class="catalogue__toolbar">
+          <div class="catalogue__filter">
+            <label for="catalogue-sort">Sort by</label>
+            <select uiSelect id="catalogue-sort" (change)="onSortChange($event)">
+              @for (option of sortOptions; track option.key) {
+                <option [value]="option.key" [selected]="option.key === service.sort().key">
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </div>
+          <ui-page-size
+            label="Per page"
+            [sizes]="pageSizes"
+            [size]="service.pageSize()"
+            (sizeChange)="onPageSizeChange($event)"
+          />
+          @if (service.total() > service.pageSize()) {
+            <p class="catalogue__range" role="status">
+              Showing {{ service.pageRange().first }}–{{ service.pageRange().last }} of
+              {{ service.total() }}
             </p>
           }
-        } @else {
-          <div class="catalogue__toolbar">
-            <div class="catalogue__filter">
-              <label for="catalogue-sort">Sort by</label>
-              <select uiSelect id="catalogue-sort" (change)="onSortChange($event)">
-                @for (option of sortOptions; track option.key) {
-                  <option [value]="option.key" [selected]="option.key === service.sort().key">
-                    {{ option.label }}
-                  </option>
-                }
-              </select>
-            </div>
-            <ui-page-size
-              label="Per page"
-              [sizes]="pageSizes"
-              [size]="service.pageSize()"
-              (sizeChange)="onPageSizeChange($event)"
-            />
-            @if (service.total() > service.pageSize()) {
-              <p class="catalogue__range" role="status">
-                Showing {{ service.pageRange().first }}–{{ service.pageRange().last }} of
-                {{ service.total() }}
-              </p>
-            }
-          </div>
-          <fdp-resource-card-list
-            [resources]="service.pageResources()"
-            [searchTerm]="service.facetSearch().text"
-            [me]="me.value()"
-          />
-          <ui-pagination
-            ariaLabel="Pages of resources"
-            [labels]="paginationLabels"
-            [page]="service.page()"
-            [pageSize]="service.pageSize()"
-            [total]="service.total()"
-            (pageChange)="onPageChange($event)"
-          />
-        }
+        </div>
+        <fdp-resource-card-list
+          [resources]="service.pageResources()"
+          [searchTerm]="service.facetSearch().text"
+          [me]="me.value()"
+        />
+        <ui-pagination
+          ariaLabel="Pages of resources"
+          [labels]="paginationLabels"
+          [page]="service.page()"
+          [pageSize]="service.pageSize()"
+          [total]="service.total()"
+          (pageChange)="onPageChange($event)"
+        />
       }
-    </div>
+    }
   </div>
-}
+</div>

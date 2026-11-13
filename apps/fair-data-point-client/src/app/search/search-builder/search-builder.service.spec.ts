@@ -14,12 +14,10 @@ import {
 } from '@health-ri/search-builder';
 import { environment } from '../../../environments/environment';
 import { CATALOGUE_SORT_OPTIONS, DEFAULT_CATALOGUE_SORT } from '../../catalogue/catalogue-sort';
+import { DEFAULT_PAGE_SIZE, PAGE_QUERY_PARAM, PAGE_SIZE_QUERY_PARAM } from '../../core/list-paging';
 import {
-  DEFAULT_PAGE_SIZE,
   MINE_QUERY_PARAM,
   NO_SCHEMA_QUERY_PARAM,
-  PAGE_QUERY_PARAM,
-  PAGE_SIZE_QUERY_PARAM,
   SCHEMA_QUERY_PARAM,
   SORT_QUERY_PARAM,
   SearchBuilderService,

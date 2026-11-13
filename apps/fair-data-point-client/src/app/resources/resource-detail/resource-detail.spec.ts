@@ -13,7 +13,8 @@ const resourceId = '22222222-2222-2222-2222-222222222222';
 const apiUrl = environment.apiBaseUrl;
 const resourceUrl = `${apiUrl}/api/resources/${resourceId}`;
 const meUrl = `${apiUrl}/api/me`;
-const schemaUrl = `${apiUrl}/api/metadata-schemas/${schemaId}`;
+const schemasUrl = `${apiUrl}/api/metadata-schemas`;
+const schemaUrl = `${schemasUrl}/${schemaId}`;
 
 const SHACL = `
   @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -112,12 +113,62 @@ describe('ResourceDetail', () => {
    * schema link on the Schemas tab ask for it again, and which asks first is not the point.
    */
   function flushSchemaLookups(): void {
+    // The reload re-renders the Schemas tab, so its picker searches afresh as well.
+    for (const request of httpMock.match(
+      (candidate) => candidate.url === schemasUrl && candidate.params.get('page_size') === '10',
+    )) {
+      request.flush({ items: [], total: 0, page: 1, page_size: 10 });
+    }
     for (const request of httpMock.match(schemaUrl)) {
       request.flush(schemaSummary());
     }
     for (const request of httpMock.match(`${schemaUrl}/effective-shacl`)) {
       request.flush(SHACL);
     }
+  }
+
+  /** The schema picker's own search (one short page), and the name lookup for a chosen schema. */
+  async function flushPicker(fixture: ComponentFixture<unknown>, items: object[]): Promise<void> {
+    await settle(fixture);
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === schemasUrl &&
+          request.params.get('page_size') === '10' &&
+          !request.params.has('ids'),
+      )
+      .flush({ items, total: items.length, page: 1, page_size: 10 });
+    await settle(fixture);
+  }
+
+  function pickerButton(fixture: ComponentFixture<unknown>, name: string): HTMLButtonElement {
+    const button = (
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+      ) as HTMLButtonElement[]
+    ).find((candidate) => candidate.textContent?.trim() === name);
+    if (button === undefined) {
+      throw new Error(`No button named "${name}"`);
+    }
+    return button;
+  }
+
+  /** Chooses `name` in the picker; the picker then asks for the chosen schema's name by id. */
+  async function pickSchema(fixture: ComponentFixture<unknown>, name: string): Promise<void> {
+    pickerButton(fixture, name).click();
+    fixture.detectChanges();
+    await settle(fixture);
+    for (const request of httpMock.match(
+      (candidate) => candidate.url === schemasUrl && candidate.params.has('ids'),
+    )) {
+      request.flush({
+        items: [{ ...schemaSummary('2.0.0'), id: otherSchemaId, label: 'Other' }],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      });
+    }
+    await settle(fixture);
   }
 
   /** Creates the page and answers everything it asks for on opening. */
@@ -258,35 +309,23 @@ describe('ResourceDetail', () => {
       expect(text(fixture)).toContain('Schemas (1)');
     });
 
-    it('offers only the schemas the resource is not yet linked to, and links the chosen one', async () => {
+    it('shows the schemas the resource is already linked to as taken, and links the chosen other one', async () => {
       const fixture = await open();
       openTab(fixture, /Schemas/);
       await settle(fixture);
 
-      // The linked schema's own "is there a newer version" lookup, and the schema list.
+      // The linked schema's own "is there a newer version" lookup, and the picker's search.
       httpMock.expectOne(schemaUrl).flush(schemaSummary());
-      httpMock
-        .expectOne(`${apiUrl}/api/metadata-schemas`)
-        .flush([schemaSummary(), { ...schemaSummary('2.0.0'), id: otherSchemaId, label: 'Other' }]);
-      await settle(fixture);
+      await flushPicker(fixture, [
+        schemaSummary(),
+        { ...schemaSummary('2.0.0'), id: otherSchemaId, label: 'Other' },
+      ]);
 
-      const options = Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('select option'),
-        (option) => option.textContent?.trim(),
-      );
-      expect(options).toEqual(['Choose a schema…', 'Other v2.0.0']);
+      expect(pickerButton(fixture, 'Thing v1.0.0').disabled).toBe(true);
+      expect(pickerButton(fixture, 'Other v2.0.0').disabled).toBe(false);
 
-      const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-      select.value = otherSchemaId;
-      select.dispatchEvent(new Event('change'));
-      fixture.detectChanges();
-      (
-        Array.from(
-          (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-        ) as HTMLButtonElement[]
-      )
-        .find((button) => button.textContent?.trim() === 'Link')
-        ?.click();
+      await pickSchema(fixture, 'Other v2.0.0');
+      pickerButton(fixture, 'Link').click();
 
       httpMock
         .expectOne(`${apiUrl}/api/resources/${resourceId}/schema-links/${otherSchemaId}`)
@@ -304,22 +343,12 @@ describe('ResourceDetail', () => {
       openTab(fixture, /Schemas/);
       await settle(fixture);
       httpMock.expectOne(schemaUrl).flush(schemaSummary());
-      httpMock
-        .expectOne(`${apiUrl}/api/metadata-schemas`)
-        .flush([{ ...schemaSummary(), id: otherSchemaId, label: 'Other' }]);
-      await settle(fixture);
+      await flushPicker(fixture, [
+        { ...schemaSummary('2.0.0'), id: otherSchemaId, label: 'Other' },
+      ]);
 
-      const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-      select.value = otherSchemaId;
-      select.dispatchEvent(new Event('change'));
-      fixture.detectChanges();
-      (
-        Array.from(
-          (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-        ) as HTMLButtonElement[]
-      )
-        .find((button) => button.textContent?.trim() === 'Link')
-        ?.click();
+      await pickSchema(fixture, 'Other v2.0.0');
+      pickerButton(fixture, 'Link').click();
       httpMock
         .expectOne(`${apiUrl}/api/resources/${resourceId}/schema-links/${otherSchemaId}`)
         .flush(
@@ -348,8 +377,7 @@ describe('ResourceDetail', () => {
 
       // A newer version than the link's, so the link offers an "Upgrade" button.
       httpMock.expectOne(schemaUrl).flush(schemaSummary('2.0.0'));
-      httpMock.expectOne(`${apiUrl}/api/metadata-schemas`).flush([]);
-      await settle(fixture);
+      await flushPicker(fixture, []);
       httpMock
         .expectOne(
           (request) =>

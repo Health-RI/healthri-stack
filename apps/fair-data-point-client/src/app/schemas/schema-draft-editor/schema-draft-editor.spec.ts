@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { type HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -34,6 +34,15 @@ function clickButton(fixture: { nativeElement: HTMLElement }, name: string): voi
   button?.click();
 }
 
+const baseSchema = {
+  id: baseSchemaId,
+  label: 'Base',
+  version: '1.0.0',
+  target_classes: ['urn:Thing'],
+  abstract_schema: false,
+  created_at: '2026-01-01T00:00:00Z',
+};
+
 describe('SchemaDraftEditor', () => {
   let httpMock: HttpTestingController;
 
@@ -48,6 +57,35 @@ describe('SchemaDraftEditor', () => {
   afterEach(() => {
     httpMock.verify();
   });
+
+  const isPickerSearch = (request: HttpRequest<unknown>): boolean =>
+    request.url === schemasUrl &&
+    request.params.get('page_size') === '10' &&
+    !request.params.has('ids');
+
+  /**
+   * The schema picker is only on screen once the draft has loaded, and searches on render: let
+   * the microtask queue and rendering run until its request is out, then answer it with one match.
+   */
+  async function flushPickerMatches(fixture: { detectChanges: () => void }): Promise<void> {
+    for (let turn = 0; turn < 5; turn++) {
+      await Promise.resolve();
+      fixture.detectChanges();
+      const [search] = httpMock.match(isPickerSearch);
+      if (search !== undefined) {
+        search.flush({ items: [baseSchema], total: 1, page: 1, page_size: 10 });
+        return;
+      }
+    }
+    throw new Error('The schema picker never searched.');
+  }
+
+  /** Answers the picker's lookup of the chosen schemas' names. */
+  function flushChosenNames(): void {
+    httpMock
+      .expectOne((request) => request.url === schemasUrl && request.params.has('ids'))
+      .flush({ items: [baseSchema], total: 1, page: 1, page_size: 100 });
+  }
 
   /** With no draft open, the editor loads the current released version to start from. */
   async function flushStartingPoint(fixture: { detectChanges: () => void }): Promise<void> {
@@ -81,8 +119,9 @@ describe('SchemaDraftEditor', () => {
     fixture.detectChanges();
 
     httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
-    httpMock.expectOne(schemasUrl).flush([]);
     await flushStartingPoint(fixture);
+    await flushPickerMatches(fixture);
+    flushChosenNames();
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -104,7 +143,9 @@ describe('SchemaDraftEditor', () => {
     httpMock
       .expectOne((request) => request.url === draftUrl)
       .flush('<urn:existing> a <urn:Thing> .');
-    httpMock.expectOne(schemasUrl).flush([]);
+    await Promise.resolve();
+    fixture.detectChanges();
+    await flushPickerMatches(fixture);
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -176,6 +217,8 @@ describe('SchemaDraftEditor', () => {
       updated_at: '2026-01-01T00:00:00Z',
     });
     httpMock.expectOne((req) => req.url === draftUrl).flush('<urn:existing> a <urn:Thing> .');
+    // The form is shown afresh once the draft is back, and its picker searches again.
+    await flushPickerMatches(fixture);
     await fixture.whenStable();
 
     expect(navigateSpy).not.toHaveBeenCalled();
@@ -198,6 +241,8 @@ describe('SchemaDraftEditor', () => {
     // Reloads the draft, which is now gone.
     httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
     await flushStartingPoint(fixture);
+    await flushPickerMatches(fixture);
+    flushChosenNames();
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -263,5 +308,42 @@ describe('SchemaDraftEditor', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Enter both a label and a SHACL document before submitting.',
     );
+  });
+
+  it('sends the schema chosen in the picker as an extended schema', async () => {
+    const fixture = await createComponentWithExistingDraft();
+
+    const matchButton = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button[aria-pressed]'),
+    ).find((candidate) => candidate.textContent?.trim() === 'Base v1.0.0');
+    (matchButton as HTMLButtonElement).click();
+    fixture.detectChanges();
+    flushChosenNames();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    clickButton(fixture, 'Save changes');
+
+    const request = httpMock.expectOne(draftUrl);
+    expect(request.request.method).toBe('PUT');
+    expect((request.request.body as { extend_schema_ids: string[] }).extend_schema_ids).toEqual([
+      baseSchemaId,
+    ]);
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await Promise.resolve();
+    fixture.detectChanges();
+    httpMock.expectOne(draftUrl).flush({
+      schema_id: schemaId,
+      label: 'Existing Draft',
+      abstract_schema: false,
+      extend_schema_ids: [baseSchemaId],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+    httpMock.expectOne((req) => req.url === draftUrl).flush('<urn:existing> a <urn:Thing> .');
+    // The form is shown afresh once the draft is back, and its picker looks everything up again.
+    await flushPickerMatches(fixture);
+    flushChosenNames();
+    await fixture.whenStable();
   });
 });

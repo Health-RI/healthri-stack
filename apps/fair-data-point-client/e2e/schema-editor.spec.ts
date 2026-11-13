@@ -27,8 +27,8 @@ ex:Shape a sh:NodeShape ;
   await expect(page.getByRole('heading', { name: 'Edit draft' })).toBeVisible();
   await expect(page.getByLabel('Label')).toHaveValue(label);
   // Not in the published list yet - creating only opens a draft, it doesn't release a version.
-  await page.goto('/schemas');
-  await expect(page.getByRole('link', { name: label, exact: true })).toHaveCount(0);
+  await page.goto(`/schemas?q=${encodeURIComponent(label)}`);
+  await expect(page.getByText('No schemas match your search.')).toBeVisible();
 });
 
 test('shows the server error inline for an invalid SHACL document, without navigating', async ({

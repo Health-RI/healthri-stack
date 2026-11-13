@@ -1,44 +1,82 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { Banner, Button, TextField } from '@health-ri/ui';
+import { Component, ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Banner, Button, PageSize, Pagination, Select, TextField } from '@health-ri/ui';
+import { FIRST_PAGE, type ListPaging, PAGINATION_LABELS, PAGE_SIZES } from '../../core/list-paging';
 import { TargetClassPills } from '../../shared/target-class-pills/target-class-pills';
-import { SchemaService } from '../schema.service';
+import { SCHEMA_SORT_OPTIONS, type SchemaSortOption, schemaSortFromKey } from './schema-list-sort';
+import { SchemaListService } from './schema-list.service';
 
+/**
+ * The schemas, one page at a time. The service does the work (the server narrows, orders and
+ * pages); this component turns a change into a navigation and lays the page out.
+ */
 @Component({
   selector: 'fdp-schema-list',
-  imports: [RouterLink, DatePipe, Banner, TargetClassPills, Button, TextField],
+  imports: [
+    RouterLink,
+    DatePipe,
+    Banner,
+    Button,
+    PageSize,
+    Pagination,
+    Select,
+    TargetClassPills,
+    TextField,
+  ],
   templateUrl: './schema-list.html',
   styleUrl: './schema-list.scss',
 })
 export class SchemaList {
-  private readonly schemaService = inject(SchemaService);
+  protected readonly service = inject(SchemaListService);
+  protected readonly sortOptions = SCHEMA_SORT_OPTIONS;
+  protected readonly pageSizes = PAGE_SIZES;
+  protected readonly paginationLabels = PAGINATION_LABELS;
 
-  protected readonly schemas = rxResource({
-    stream: () => this.schemaService.list(),
-  });
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
-  protected readonly filterText = signal('');
+  private readonly tableRegion = viewChild<ElementRef<HTMLElement>>('table');
 
-  // Purely client-side, unlike resources' search: the whole list is already loaded, every field
-  // worth matching against (label, target classes) is already in memory, and there's no
-  // per-property RDF *value* search to delegate to the server here - see `ResourceList`'s own
-  // `search` for where that distinction actually matters.
-  protected readonly filteredSchemas = computed(() => {
-    const list = this.schemas.value() ?? [];
-    const term = this.filterText().trim().toLowerCase();
-    if (!term) {
-      return list;
-    }
-    return list.filter(
-      (schema) =>
-        schema.label.toLowerCase().includes(term) ||
-        schema.target_classes.some((targetClass) => targetClass.toLowerCase().includes(term)),
+  /** What is typed in the search box, until it is submitted. */
+  protected readonly textDraft = linkedSignal(() => this.service.text());
+
+  protected onTextInput(event: Event): void {
+    this.textDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected submitText(event: Event): void {
+    event.preventDefault();
+    this.navigate(this.textDraft(), this.service.sort(), {
+      ...this.service.paging(),
+      page: FIRST_PAGE,
+    });
+  }
+
+  protected onSortChange(event: Event): void {
+    this.navigate(
+      this.service.text(),
+      schemaSortFromKey((event.target as HTMLSelectElement).value),
+      {
+        ...this.service.paging(),
+        page: FIRST_PAGE,
+      },
     );
-  });
+  }
 
-  protected onFilterTextInput(event: Event): void {
-    this.filterText.set((event.target as HTMLInputElement).value);
+  protected onPageChange(page: number): void {
+    this.navigate(this.service.text(), this.service.sort(), { ...this.service.paging(), page });
+    this.tableRegion()?.nativeElement.scrollIntoView({ block: 'start' });
+  }
+
+  protected onPageSizeChange(pageSize: number): void {
+    this.navigate(this.service.text(), this.service.sort(), { page: FIRST_PAGE, pageSize });
+  }
+
+  private navigate(text: string, sort: SchemaSortOption, paging: ListPaging): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: this.service.queryParams(text, sort, paging),
+    });
   }
 }

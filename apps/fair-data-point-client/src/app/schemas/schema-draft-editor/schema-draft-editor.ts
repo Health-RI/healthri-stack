@@ -2,8 +2,9 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Banner, Button, Checkbox, Select, TextField } from '@health-ri/ui';
+import { Banner, Button, Checkbox, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
+import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import type { DraftRequest } from '../schema-draft.model';
@@ -14,7 +15,7 @@ const DRAFT_OPENED_MESSAGE =
 
 @Component({
   selector: 'fdp-schema-draft-editor',
-  imports: [RouterLink, Banner, ShaclDocumentField, Button, Checkbox, Select, TextField],
+  imports: [RouterLink, Banner, SchemaPicker, ShaclDocumentField, Button, Checkbox, TextField],
   templateUrl: './schema-draft-editor.html',
   styleUrl: './schema-draft-editor.scss',
 })
@@ -39,12 +40,6 @@ export class SchemaDraftEditor {
         ? { schemaId: this.schemaId() }
         : undefined,
     stream: ({ params }) => this.schemaService.getCurrentAsDraft(params.schemaId),
-  });
-
-  // Only currently-released schemas are valid `extend_schema_ids` targets server-side (see
-  // `schema_composition::resolve_current_extends`) — same list `schema-editor` uses.
-  protected readonly existingSchemas = rxResource({
-    stream: () => this.schemaService.list(),
   });
 
   // `existingDraft.value()` is `null` (a real, settled value — no draft open) or the draft once
@@ -81,11 +76,6 @@ export class SchemaDraftEditor {
 
   protected onAbstractSchemaChange(event: Event): void {
     this.abstractSchema.set((event.target as HTMLInputElement).checked);
-  }
-
-  protected onExtendSchemaIdsChange(event: Event): void {
-    const { selectedOptions } = event.target as HTMLSelectElement;
-    this.extendSchemaIds.set(Array.from(selectedOptions, (option) => option.value));
   }
 
   protected submit(): void {

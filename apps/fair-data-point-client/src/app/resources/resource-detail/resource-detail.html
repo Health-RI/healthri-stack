@@ -97,16 +97,13 @@
         }
 
         @if (canEdit()) {
-          <p class="resource-detail__link-form">
-            <label>
-              Add schema
-              <select uiSelect [value]="linkSchemaId()" (change)="onLinkSchemaChange($event)">
-                <option value="">Choose a schema…</option>
-                @for (schema of linkableSchemas(); track schema.id) {
-                  <option [value]="schema.id">{{ schema.label }} v{{ schema.version }}</option>
-                }
-              </select>
-            </label>
+          <div class="resource-detail__link-form">
+            <fdp-schema-picker
+              label="Add schema"
+              [selectedIds]="linkSchemaId() ? [linkSchemaId()] : []"
+              [disabledIds]="linkedSchemaIds()"
+              (selectedIdsChange)="onLinkSchemaChange($event)"
+            />
             <button
               uiButton
               variant="outline"
@@ -116,7 +113,7 @@
             >
               {{ isLinking() ? 'Checking…' : 'Link' }}
             </button>
-          </p>
+          </div>
           @if (linkError(); as message) {
             <ui-banner>
               <p>{{ message }}</p>

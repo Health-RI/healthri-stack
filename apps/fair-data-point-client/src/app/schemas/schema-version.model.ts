@@ -6,6 +6,9 @@ import type { components } from '../core/api-types';
  */
 export type VersionSummary = components['schemas']['VersionSummary'];
 
+/** One page of a schema's versions, newest first, and how many it has in all. */
+export type VersionPage = components['schemas']['VersionPage'];
+
 /** Mirrors `ReleaseRequest`'s wire shape — the body of releasing a draft as a new version. */
 export type ReleaseRequest = components['schemas']['ReleaseRequest'];
 

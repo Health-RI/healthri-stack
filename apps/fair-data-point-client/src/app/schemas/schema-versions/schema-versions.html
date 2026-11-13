@@ -11,10 +11,10 @@
     <ui-banner variant="success">{{ message }}</ui-banner>
   }
 
-  @if (versionList.length === 0) {
+  @if (versionList.total === 0) {
     <p>No versions have been released yet.</p>
   } @else {
-    @if (versionList.length > 1) {
+    @if (versionList.total > 1) {
       <p>
         <a [routerLink]="['/schemas', schemaId(), 'versions', 'compare']">Compare versions</a>
       </p>
@@ -30,7 +30,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (version of versionsDescending(); track version.id) {
+          @for (version of versionList.items; track version.id) {
             <tr>
               <td>
                 <a [routerLink]="['/schemas', schemaId(), 'versions', version.version]">{{
@@ -50,6 +50,14 @@
         </tbody>
       </table>
     </div>
+    <ui-pagination
+      ariaLabel="Pages of versions"
+      [labels]="paginationLabels"
+      [page]="versionList.page"
+      [pageSize]="pageSize()"
+      [total]="versionList.total"
+      (pageChange)="onPageChange($event)"
+    />
   }
 
   <h2>Release a new version</h2>

@@ -1,6 +1,6 @@
 import { Service, computed, inject } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, type ParamMap, Router } from '@angular/router';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import {
   type FacetQueryParams,
   type FacetSearch,
@@ -15,13 +15,21 @@ import {
 } from '@health-ri/search-builder';
 import type { FacetValueSource } from '@health-ri/search-builder-ui';
 import { parsePropertyShapes } from '@health-ri/shacl-form';
-import { pageCount, pageRange } from '@health-ri/ui';
-import { type Observable, filter, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import { pageRange } from '@health-ri/ui';
+import { type Observable, forkJoin, map, of } from 'rxjs';
 import {
   type CatalogueSortOption,
   DEFAULT_CATALOGUE_SORT,
   catalogueSortFromKey,
 } from '../../catalogue/catalogue-sort';
+import {
+  type ListPaging,
+  fetchPageOrLast,
+  pagingQueryParams,
+  requestedPage,
+  requestedPageSize,
+} from '../../core/list-paging';
+import { routerQuery } from '../../core/router-query';
 import type { ResourcePage } from '../../resources/resource.model';
 import { type ResourceScope, ResourceService } from '../../resources/resource.service';
 import { SchemaService } from '../../schemas/schema.service';
@@ -44,20 +52,8 @@ export const UPDATED_BEFORE_QUERY_PARAM = 'updated_before';
 /** The URL query parameter holding the key of the ordering (see `CATALOGUE_SORT_OPTIONS`). */
 export const SORT_QUERY_PARAM = 'sort';
 
-/** The URL query parameter holding the page of results shown, counting from 1. */
-export const PAGE_QUERY_PARAM = 'page';
-
-/** The URL query parameter holding how many results a page holds. */
-export const PAGE_SIZE_QUERY_PARAM = 'per_page';
-
 /** The value of [`MINE_QUERY_PARAM`] and [`NO_SCHEMA_QUERY_PARAM`] that turns them on. */
 const FLAG_ON = 'true';
-
-/** How many results a page holds unless the URL says otherwise. */
-export const DEFAULT_PAGE_SIZE = 25;
-
-/** The page sizes on offer. A size not in this list (from a hand-edited URL) is ignored. */
-export const PAGE_SIZES: readonly number[] = [10, DEFAULT_PAGE_SIZE, 50, 100];
 
 /** A day as a date input and the server write it. */
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
@@ -76,11 +72,7 @@ export interface CatalogueFilters {
 }
 
 /** Which slice of the results is shown. */
-export interface CataloguePaging {
-  /** Counting from 1. */
-  readonly page: number;
-  readonly pageSize: number;
-}
+export type CataloguePaging = ListPaging;
 
 /** Whether two values read from the URL are the same, so an unrelated navigation reruns nothing. */
 const sameValue = <T>(a: T, b: T): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -103,14 +95,7 @@ export class SearchBuilderService implements FacetValueSource {
   private readonly router = inject(Router);
 
   /** The current URL's query parameters, updated after every navigation. */
-  private readonly query = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      startWith(null),
-      map((): ParamMap => this.router.routerState.snapshot.root.queryParamMap),
-    ),
-    { requireSync: true },
-  );
+  private readonly query = routerQuery(this.router);
 
   readonly selectedSchemaIds = computed(() => this.query().getAll(SCHEMA_QUERY_PARAM), {
     equal: sameValue,
@@ -138,16 +123,10 @@ export class SearchBuilderService implements FacetValueSource {
   }));
 
   /** How many results a page holds: the URL's choice if it is one on offer, else the default. */
-  readonly pageSize = computed(() => {
-    const size = Number(this.query().get(PAGE_SIZE_QUERY_PARAM));
-    return PAGE_SIZES.includes(size) ? size : DEFAULT_PAGE_SIZE;
-  });
+  readonly pageSize = computed(() => requestedPageSize(this.query()));
 
   /** The page the URL asks for; whether it exists is for `page` to settle, once the total is known. */
-  private readonly requestedPage = computed(() => {
-    const page = Number(this.query().get(PAGE_QUERY_PARAM) ?? 1);
-    return Number.isInteger(page) && page >= 1 ? page : 1;
-  });
+  private readonly requestedPage = computed(() => requestedPage(this.query()));
 
   /** Every resource type in use, for the type filter to offer - independent of the other filters. */
   readonly resourceTypes = rxResource({ stream: () => this.resourceService.listTypes() });
@@ -233,14 +212,7 @@ export class SearchBuilderService implements FacetValueSource {
           sort: params.sort.sort,
           direction: params.sort.direction,
         });
-      return fetchPage(params.page).pipe(
-        // A page past the end (a stale link, or a filter that shrank the list) shows the last one.
-        switchMap((result) =>
-          result.items.length === 0 && result.total > 0
-            ? fetchPage(pageCount(result.total, params.pageSize))
-            : of(result),
-        ),
-      );
+      return fetchPageOrLast(fetchPage, params.page, params.pageSize);
     },
   });
 
@@ -283,9 +255,7 @@ export class SearchBuilderService implements FacetValueSource {
       [UPDATED_BEFORE_QUERY_PARAM]: filters.updatedBefore ?? undefined,
       [SORT_QUERY_PARAM]:
         filters.sort.key === DEFAULT_CATALOGUE_SORT.key ? undefined : filters.sort.key,
-      [PAGE_QUERY_PARAM]: paging.page === 1 ? undefined : String(paging.page),
-      [PAGE_SIZE_QUERY_PARAM]:
-        paging.pageSize === DEFAULT_PAGE_SIZE ? undefined : String(paging.pageSize),
+      ...pagingQueryParams(paging),
     };
   }
 

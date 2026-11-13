@@ -27,6 +27,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Lists the schemas, one page at a time, by the label and target classes they match, in the
+         *     requested order.
+         */
         get: operations["list_metadata_schemas"];
         put?: never;
         /**
@@ -110,6 +114,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Lists the released versions of a schema, newest first, one page at a time. */
         get: operations["list_metadata_schema_versions"];
         put?: never;
         /** Releases the family's open draft as a new immutable version. */
@@ -500,6 +505,19 @@ export interface components {
             roles: string[];
             sub: string;
         };
+        /** @description One page of schemas, and how many there are in all. */
+        MetadataSchemaPage: {
+            items: components["schemas"]["MetadataSchemaSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            page_size: number;
+            /**
+             * Format: int64
+             * @description How many schemas match across every page.
+             */
+            total: number;
+        };
         MetadataSchemaSummary: {
             abstract_schema: boolean;
             /** Format: date-time */
@@ -620,6 +638,19 @@ export interface components {
             conforms: boolean;
             violations: components["schemas"]["Violation"][];
         };
+        /** @description One page of a schema's versions, and how many it has in all. */
+        VersionPage: {
+            items: components["schemas"]["VersionSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            page_size: number;
+            /**
+             * Format: int64
+             * @description How many versions the schema has across every page.
+             */
+            total: number;
+        };
         VersionSummary: {
             abstract_schema: boolean;
             content_hash: string;
@@ -669,7 +700,24 @@ export interface operations {
     };
     list_metadata_schemas: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Case-insensitive text matched against a schema's label and its target classes. */
+                q?: string;
+                /**
+                 * @description Comma-separated schema ids: only these. Absent or empty means unrestricted. How a page's
+                 *     worth of known schemas (the ones a record is linked to, say) are named without fetching
+                 *     the rest.
+                 */
+                ids?: string;
+                /** @description What the list is ordered by. Absent means `label`. */
+                sort?: "label" | "created" | "resources";
+                /** @description Which way `sort` runs. Absent means A to Z for `label`, otherwise biggest or newest first. */
+                direction?: "asc" | "desc";
+                /** @description The page to return, counting from 1. Absent means the first. */
+                page?: number;
+                /** @description How many schemas a page holds, at most 100. Absent means 25. */
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -681,7 +729,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetadataSchemaSummary"][];
+                    "application/json": components["schemas"]["MetadataSchemaPage"];
                 };
             };
         };
@@ -827,7 +875,12 @@ export interface operations {
     };
     list_metadata_schema_versions: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The page to return, counting from 1. Absent means the first. */
+                page?: number;
+                /** @description How many items a page holds, at most 100. Absent means 25. */
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -839,7 +892,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VersionSummary"][];
+                    "application/json": components["schemas"]["VersionPage"];
                 };
             };
         };

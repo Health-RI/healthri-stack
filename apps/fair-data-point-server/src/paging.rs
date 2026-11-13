@@ -6,6 +6,8 @@
 //! that makes no sense is an error rather than being quietly corrected: a client that asks for
 //! page 0 or a page of a million items has a bug worth hearing about.
 
+use serde::Deserialize;
+
 use crate::error::AppError;
 
 /// How many items a page holds when the request doesn't say.
@@ -13,6 +15,28 @@ pub const DEFAULT_PAGE_SIZE: u32 = 25;
 
 /// The most items a page may hold: the bound that keeps one request cheap.
 pub const MAX_PAGE_SIZE: u32 = 100;
+
+/// The `page` and `page_size` parameters of a list request, as they arrive in the URL; see
+/// [`PageRequest::new`] for what they may be.
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct PageQuery {
+    /// The page to return, counting from 1. Absent means the first.
+    page: Option<u32>,
+    /// How many items a page holds, at most 100. Absent means 25.
+    page_size: Option<u32>,
+}
+
+impl PageQuery {
+    /// The page asked for.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AppError::InvalidRequest`] for a page that makes no sense.
+    pub fn request(&self) -> Result<PageRequest, AppError> {
+        PageRequest::new(self.page, self.page_size)
+    }
+}
 
 /// A validated request for one page, counting from 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

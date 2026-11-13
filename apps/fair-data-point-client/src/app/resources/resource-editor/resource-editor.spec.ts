@@ -148,18 +148,32 @@ describe('ResourceEditor', () => {
     httpMock.verify();
   });
 
-  /** Create mode lists every schema for its picker, whichever schema the route names. */
-  function flushSchemaList(): void {
-    httpMock.expectOne(schemasUrl).flush([schemaSummaryFixture]);
+  /**
+   * Create mode's schema picker searches the schemas itself (one short page) and, for the schema
+   * the route names, asks for its name by id; neither list is the whole set of schemas.
+   */
+  async function flushSchemaList(fixture: ComponentFixture<ResourceEditor>): Promise<void> {
+    // The picker is a child: its own searches start on a later change detection pass and effect tick.
+    fixture.detectChanges();
+    await Promise.resolve();
+    fixture.detectChanges();
+    httpMock
+      .expectOne(
+        (req) =>
+          req.url === schemasUrl && req.params.get('page_size') === '10' && !req.params.has('ids'),
+      )
+      .flush({ items: [schemaSummaryFixture], total: 1, page: 1, page_size: 10 });
+    for (const request of httpMock.match(
+      (req) => req.url === schemasUrl && req.params.has('ids'),
+    )) {
+      request.flush({ items: [schemaSummaryFixture], total: 1, page: 1, page_size: 100 });
+    }
   }
 
   async function flushSchemaAndShacl(
     fixture: ComponentFixture<ResourceEditor>,
     { creating = true }: { creating?: boolean } = {},
   ): Promise<void> {
-    if (creating) {
-      flushSchemaList();
-    }
     httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
     httpMock
       .expectOne(effectiveShaclUrl)
@@ -168,6 +182,9 @@ describe('ResourceEditor', () => {
     // within flush() - see the angular-keycloak-app skill's rxResource testing notes.
     await Promise.resolve();
     fixture.detectChanges();
+    if (creating) {
+      await flushSchemaList(fixture);
+    }
   }
 
   async function createComponentForCreate(): Promise<ComponentFixture<ResourceEditor>> {
@@ -187,13 +204,13 @@ describe('ResourceEditor', () => {
     fixture.componentRef.setInput('type', TARGET_CLASS);
     fixture.detectChanges();
 
-    flushSchemaList();
     httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
     httpMock
       .expectOne(effectiveShaclUrl)
       .flush(twoFieldShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
     await Promise.resolve();
     fixture.detectChanges();
+    await flushSchemaList(fixture);
     return fixture;
   }
 
@@ -579,13 +596,13 @@ describe('ResourceEditor', () => {
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.componentRef.setInput('type', TARGET_CLASS);
     fixture.detectChanges();
-    flushSchemaList();
     httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
     httpMock
       .expectOne(effectiveShaclUrl)
       .flush(uriShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
     await Promise.resolve();
     fixture.detectChanges();
+    await flushSchemaList(fixture);
 
     const homepageInput = (fixture.nativeElement as HTMLElement).querySelector(
       'input[type="url"]',
@@ -642,7 +659,6 @@ describe('ResourceEditor', () => {
     }
     fixture.detectChanges();
 
-    flushSchemaList();
     httpMock
       .expectOne(schemaUrl)
       .flush(multiTargetClassSchemaSummaryFixture(['urn:e2e:Empty', OTHER_CLASS, TARGET_CLASS]));
@@ -651,6 +667,7 @@ describe('ResourceEditor', () => {
       .flush(multiTargetClassShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
     await Promise.resolve();
     fixture.detectChanges();
+    await flushSchemaList(fixture);
     return fixture;
   }
 
@@ -747,13 +764,13 @@ describe('ResourceEditor', () => {
       fixture.componentRef.setInput('schemaId', schemaId);
       fixture.componentRef.setInput('type', TARGET_CLASS);
       fixture.detectChanges();
-      flushSchemaList();
       httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
       httpMock
         .expectOne(effectiveShaclUrl)
         .flush(groupedShacl, { headers: { 'Content-Type': RdfMediaType.turtle } });
       await Promise.resolve();
       fixture.detectChanges();
+      await flushSchemaList(fixture);
       return fixture;
     }
 
@@ -776,13 +793,13 @@ describe('ResourceEditor', () => {
       fixture.componentRef.setInput('schemaId', schemaId);
       fixture.componentRef.setInput('type', TARGET_CLASS);
       fixture.detectChanges();
-      flushSchemaList();
       httpMock.expectOne(schemaUrl).flush(schemaSummaryFixture);
       httpMock
         .expectOne(effectiveShaclUrl)
         .flush(shaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
       await Promise.resolve();
       fixture.detectChanges();
+      await flushSchemaList(fixture);
 
       const optional = (fixture.nativeElement as HTMLElement).querySelector(
         'details.resource-editor__optional',
