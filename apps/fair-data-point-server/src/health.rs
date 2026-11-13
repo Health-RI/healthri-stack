@@ -23,6 +23,7 @@ pub struct HealthStatus {
     get,
     path = "/health",
     operation_id = "health",
+    security(()),
     responses((status = axum::http::StatusCode::OK, body = HealthStatus))
 )]
 pub async fn get(State(state): State<AppState>) -> Json<HealthStatus> {

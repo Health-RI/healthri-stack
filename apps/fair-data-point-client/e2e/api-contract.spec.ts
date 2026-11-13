@@ -1,0 +1,116 @@
+import { expect, test } from '@playwright/test';
+import { callApi, createUnlinkedResource } from './support/api-client';
+
+const JSON_TYPE = 'application/json';
+/** What Chrome sends from `fetch()` when a page sets no `Accept` of its own. */
+const BROWSER_DEFAULT_ACCEPT = 'application/json, text/plain, */*';
+
+const CROSS_PRODUCT = encodeURIComponent('SELECT * WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i }');
+
+const errorOf = (text: string): unknown => (JSON.parse(text) as { error?: unknown }).error;
+
+test.describe('the API answers every refusal in the same JSON shape', () => {
+  test('a query that does not parse', async ({ request }) => {
+    const response = await callApi(request, '/resources?page=abc');
+    expect(response.status).toBe(400);
+    expect(response.contentType).toContain(JSON_TYPE);
+    expect(errorOf(response.text)).toEqual(expect.any(String));
+  });
+
+  test('a path that does not parse', async ({ request }) => {
+    const response = await callApi(request, '/resources/not-a-uuid');
+    expect(response.status).toBe(400);
+    expect(response.contentType).toContain(JSON_TYPE);
+    expect(errorOf(response.text)).toEqual(expect.any(String));
+  });
+
+  test('a route that does not exist', async ({ request }) => {
+    const response = await callApi(request, '/nothing-here');
+    expect(response.status).toBe(404);
+    expect(response.contentType).toContain(JSON_TYPE);
+    expect(errorOf(response.text)).toBe('not found');
+  });
+
+  test('a request with no token', async ({ request }) => {
+    const response = await callApi(request, '/resources', { authenticated: false });
+    expect(response.status).toBe(401);
+    expect(response.contentType).toContain(JSON_TYPE);
+    expect(errorOf(response.text)).toEqual(expect.any(String));
+  });
+});
+
+test.describe('the API gives the format that was asked for, or says it cannot', () => {
+  test('a resource: JSON by default, RDF on request, 406 for anything else', async ({
+    request,
+  }) => {
+    const id = await createUnlinkedResource(
+      request,
+      '@prefix dct: <http://purl.org/dc/terms/> . <urn:e2e:negotiate> dct:title "Negotiated" .',
+    );
+
+    const byDefault = await callApi(request, `/resources/${id}`);
+    expect(byDefault.status).toBe(200);
+    expect(byDefault.contentType).toContain(JSON_TYPE);
+
+    const fromABrowser = await callApi(request, `/resources/${id}`, {
+      accept: BROWSER_DEFAULT_ACCEPT,
+    });
+    expect(fromABrowser.contentType).toContain(JSON_TYPE);
+
+    const turtle = await callApi(request, `/resources/${id}`, { accept: 'text/turtle' });
+    expect(turtle.status).toBe(200);
+    expect(turtle.contentType).toContain('text/turtle');
+
+    for (const accept of ['text/html', 'application/xml', 'application/json;q=0']) {
+      const refused = await callApi(request, `/resources/${id}`, { accept });
+      expect(refused.status, accept).toBe(406);
+      expect(refused.contentType, accept).toContain(JSON_TYPE);
+      expect(errorOf(refused.text), accept).toEqual(expect.stringContaining('text/turtle'));
+    }
+  });
+
+  test('the SPARQL endpoint likewise, with no token needed', async ({ request }) => {
+    const query = encodeURIComponent('SELECT ?s WHERE { ?s ?p ?o } LIMIT 1');
+    const sparql = (accept: string) =>
+      callApi(request, `/search/sparql?query=${query}`, { accept, authenticated: false });
+
+    expect((await sparql('text/csv')).contentType).toContain('text/csv');
+    // A browser's default must give JSON, not CSV through the `text/plain` alias.
+    const fromABrowser = await sparql(BROWSER_DEFAULT_ACCEPT);
+    expect(fromABrowser.contentType).toContain('application/sparql-results+json');
+
+    for (const accept of ['text/html', 'text/plain', 'text/turtle']) {
+      const refused = await sparql(accept);
+      expect(refused.status, accept).toBe(406);
+      expect(refused.contentType, accept).toContain(JSON_TYPE);
+    }
+  });
+});
+
+test('the SPARQL endpoint refuses an answer bigger than the server allows', async ({ request }) => {
+  // Every triple against every other, three times over: far more rows than any limit.
+  const response = await callApi(request, `/search/sparql?query=${CROSS_PRODUCT}`, {
+    authenticated: false,
+  });
+
+  expect(response.status).toBe(400);
+  expect(response.contentType).toContain(JSON_TYPE);
+  expect(errorOf(response.text)).toEqual(expect.stringContaining('LIMIT'));
+});
+
+test('the API serves its own description, saying what needs a token', async ({ request }) => {
+  const response = await callApi(request, '/openapi.json', { authenticated: false });
+
+  expect(response.status).toBe(200);
+  const document = JSON.parse(response.text) as {
+    paths: Record<string, Record<string, { security?: unknown[] }>>;
+    components: { securitySchemes: Record<string, { scheme: string }> };
+    security: unknown[];
+  };
+  expect(document.components.securitySchemes['bearerAuth']?.scheme).toBe('bearer');
+  // Protected unless an operation says otherwise; the SPARQL endpoint and the health check do.
+  expect(document.security).toEqual([{ bearerAuth: [] }]);
+  expect(Object.keys(document.paths)).toContain('/api/search/sparql');
+  expect(document.paths['/api/search/sparql']?.['get']?.security).toEqual([{}]);
+  expect(document.paths['/health']?.['get']?.security).toEqual([{}]);
+});

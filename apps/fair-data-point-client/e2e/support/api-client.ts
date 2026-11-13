@@ -151,3 +151,35 @@ export async function listResources(
   });
   return { status: response.status(), body: await response.json().catch(() => null) };
 }
+
+/** What `callApi` got back, with the body as text so a spec can check it is (or is not) JSON. */
+export interface ApiResponse {
+  status: number;
+  contentType: string | null;
+  text: string;
+}
+
+/**
+ * Calls `GET /api{path}` and returns what the server answered, whatever the status. For specs of
+ * the API's own contract (how it refuses, what it negotiates), where a header or the lack of a
+ * token is the point. Signs in as the test user unless `authenticated` is false.
+ */
+export async function callApi(
+  request: APIRequestContext,
+  path: string,
+  options: { accept?: string; authenticated?: boolean } = {},
+): Promise<ApiResponse> {
+  const headers: Record<string, string> = {};
+  if (options.accept !== undefined) {
+    headers['Accept'] = options.accept;
+  }
+  if (options.authenticated !== false) {
+    headers['Authorization'] = `Bearer ${await fetchTestUserToken(request)}`;
+  }
+  const response = await request.get(`${API_BASE_URL}${path}`, { headers });
+  return {
+    status: response.status(),
+    contentType: response.headers()['content-type'] ?? null,
+    text: await response.text(),
+  };
+}

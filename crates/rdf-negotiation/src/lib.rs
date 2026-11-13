@@ -7,8 +7,8 @@
 //! negotiation.
 
 use axum::Json;
-use axum::http::HeaderMap;
 use axum::http::header::{ACCEPT, CONTENT_TYPE};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 
@@ -41,34 +41,134 @@ pub const RDF_MEDIA_TYPES: &[&str] = &[
     "text/n3",
 ];
 
-/// Splits the `Accept` header into an ordered list of media types, most preferred first,
-/// keeping only entries this server recognizes as an actual RDF format request (see
-/// [`RDF_MEDIA_TYPES`]). This is a simple first-listed-first-matched preference order, not full
-/// RFC 9110 quality-value negotiation.
-fn accepted_rdf_media_types(headers: &HeaderMap) -> Vec<&str> {
-    headers
-        .get(ACCEPT)
-        .and_then(|value| value.to_str().ok())
-        .map(|value| {
-            value
-                .split(',')
-                .map(str::trim)
-                .filter(|media_type| {
-                    let base = media_type.split(';').next().unwrap_or("").trim();
-                    RDF_MEDIA_TYPES
-                        .iter()
-                        .any(|rdf_type| base.eq_ignore_ascii_case(rdf_type))
-                })
-                .collect()
+/// A media range that matches a media type: `*/*`, `type/*`, or the type itself.
+#[must_use]
+pub fn range_matches(range: &str, media_type: &str) -> bool {
+    range == ANY || range == media_type || {
+        range
+            .strip_suffix("/*")
+            .is_some_and(|kind| media_type.split('/').next() == Some(kind))
+    }
+}
+
+/// The wildcard media range that accepts anything.
+pub const ANY: &str = "*/*";
+
+/// The media ranges of the `Accept` header, lowercased and without parameters, most preferred
+/// first (by `q`, then in the order written), leaving out the ones refused with `q=0`.
+///
+/// `None` when there is no header or nothing in it, which means the caller has no preference; an
+/// empty list means everything it listed was refused.
+#[must_use]
+pub fn accepted_ranges(headers: &HeaderMap) -> Option<Vec<String>> {
+    let header = headers.get(ACCEPT).and_then(|value| value.to_str().ok())?;
+    let mut listed = false;
+    let mut ranges: Vec<(u32, String)> = header
+        .split(',')
+        .filter_map(|entry| {
+            let mut parts = entry.split(';');
+            let range = parts.next()?.trim().to_ascii_lowercase();
+            if range.is_empty() {
+                return None;
+            }
+            listed = true;
+            // Quality in thousandths, so that sorting needs no floats; absent means 1.
+            let quality = parts
+                .filter_map(|parameter| parameter.trim().strip_prefix("q="))
+                .find_map(|value| value.trim().parse::<f32>().ok())
+                .map_or(1000, |quality| {
+                    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    // Clamped to 0..=1 first, so the product is 0..=1000.
+                    let thousandths = (quality.clamp(0.0, 1.0) * 1000.0).round() as u32;
+                    thousandths
+                });
+            (quality > 0).then_some((quality, range))
         })
-        .unwrap_or_default()
+        .collect();
+    // Stable, so equally preferred ranges stay in the order the caller wrote them.
+    ranges.sort_by_key(|(quality, _)| std::cmp::Reverse(*quality));
+    listed.then(|| ranges.into_iter().map(|(_, range)| range).collect())
+}
+
+/// What an endpoint answers with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Choice {
+    Json,
+    Rdf(&'static str),
+}
+
+/// Picks what to answer with from the `ranges` the caller accepts, or `None` when none of them is
+/// something the endpoint can produce. No ranges means no preference: the endpoint's own default,
+/// JSON if it offers JSON and Turtle otherwise. A wildcard also takes that default.
+fn choose(ranges: Option<&[String]>, json_offered: bool) -> Option<Choice> {
+    let default = if json_offered {
+        Choice::Json
+    } else {
+        Choice::Rdf(RDF_MEDIA_TYPES[0])
+    };
+    let Some(ranges) = ranges else {
+        return Some(default);
+    };
+    for range in ranges {
+        if json_offered && range_matches(range, "application/json") {
+            return Some(Choice::Json);
+        }
+        if let Some(rdf) = RDF_MEDIA_TYPES
+            .iter()
+            .find(|media_type| range_matches(range, media_type))
+        {
+            return Some(Choice::Rdf(rdf));
+        }
+    }
+    None
+}
+
+#[derive(Serialize)]
+struct ErrorBody {
+    error: String,
+}
+
+/// The `406 Not Acceptable` answer, in the same `{ "error": ... }` shape as every other error,
+/// naming what the endpoint can produce.
+#[must_use]
+pub fn not_acceptable(offered: &[&str]) -> Response {
+    (
+        StatusCode::NOT_ACCEPTABLE,
+        Json(ErrorBody {
+            error: format!(
+                "none of the requested media types is available; this endpoint can answer {}",
+                offered.join(", ")
+            ),
+        }),
+    )
+        .into_response()
+}
+
+fn answer<T: Serialize, E>(
+    choice: Choice,
+    turtle: &str,
+    to_json: impl FnOnce() -> T,
+    corrupt: impl FnOnce(shacl_validation::ShaclError) -> E,
+) -> Result<Response, E> {
+    match choice {
+        Choice::Json => Ok(Json(to_json()).into_response()),
+        Choice::Rdf(media_type) => match shacl_validation::negotiate_rdf(turtle, &[media_type]) {
+            Some(Ok((body, content_type))) => {
+                Ok(([(CONTENT_TYPE, content_type)], body).into_response())
+            }
+            Some(Err(error)) => Err(corrupt(error)),
+            // Every type in the list is one `negotiate_rdf` knows how to write.
+            None => Ok(([(CONTENT_TYPE, "text/turtle")], turtle.to_owned()).into_response()),
+        },
+    }
 }
 
 /// Negotiates between an endpoint's raw RDF document and its JSON summary DTO.
 ///
 /// Turtle, N-Triples, N-Quads, `TriG`, RDF/XML, JSON-LD, and N3 are all recognized (via
-/// [`shacl_validation::negotiate_rdf`]); anything else — no `Accept` header, `*/*`, or an
-/// explicit `application/json` — falls back to `to_json()`.
+/// [`shacl_validation::negotiate_rdf`]); no `Accept` header, a wildcard, or `application/json`
+/// gives `to_json()`. Preferences are read by `q` value. A header that asks for nothing this
+/// endpoint can produce gets `406 Not Acceptable`, not a different format than was asked for.
 ///
 /// # Errors
 ///
@@ -80,18 +180,16 @@ pub fn negotiate<T: Serialize, E>(
     to_json: impl FnOnce() -> T,
     corrupt: impl FnOnce(shacl_validation::ShaclError) -> E,
 ) -> Result<Response, E> {
-    let accepted = accepted_rdf_media_types(headers);
-    match shacl_validation::negotiate_rdf(turtle, &accepted) {
-        Some(Ok((body, content_type))) => {
-            Ok(([(CONTENT_TYPE, content_type)], body).into_response())
-        }
-        Some(Err(error)) => Err(corrupt(error)),
-        None => Ok(Json(to_json()).into_response()),
-    }
+    let Some(choice) = choose(accepted_ranges(headers).as_deref(), true) else {
+        return Ok(not_acceptable(
+            &[&["application/json"], RDF_MEDIA_TYPES].concat(),
+        ));
+    };
+    answer(choice, turtle, to_json, corrupt)
 }
 
 /// Like [`negotiate`], but for endpoints with no JSON DTO to fall back to (e.g. an ad hoc
-/// composition preview) — defaults to returning `turtle` verbatim instead of a JSON body.
+/// composition preview): Turtle is the default, and JSON is not offered.
 ///
 /// # Errors
 ///
@@ -102,22 +200,16 @@ pub fn negotiate_rdf_only<E>(
     turtle: &str,
     corrupt: impl FnOnce(shacl_validation::ShaclError) -> E,
 ) -> Result<Response, E> {
-    let accepted = accepted_rdf_media_types(headers);
-    match shacl_validation::negotiate_rdf(turtle, &accepted) {
-        Some(Ok((body, content_type))) => {
-            Ok(([(CONTENT_TYPE, content_type)], body).into_response())
-        }
-        Some(Err(error)) => Err(corrupt(error)),
-        None => Ok(([(CONTENT_TYPE, "text/turtle")], turtle.to_owned()).into_response()),
-    }
+    let Some(choice) = choose(accepted_ranges(headers).as_deref(), false) else {
+        return Ok(not_acceptable(RDF_MEDIA_TYPES));
+    };
+    answer(choice, turtle, || (), corrupt)
 }
 
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {
-    use super::accepted_rdf_media_types;
-    use axum::http::HeaderMap;
-    use axum::http::header::ACCEPT;
+    use super::*;
 
     fn headers_with_accept(value: &str) -> HeaderMap {
         let mut headers = HeaderMap::new();
@@ -125,45 +217,113 @@ mod tests {
         headers
     }
 
-    #[test]
-    fn excludes_bare_application_json() {
-        let headers = headers_with_accept("application/json");
-        assert!(accepted_rdf_media_types(&headers).is_empty());
+    fn chosen(accept: &str, json_offered: bool) -> Option<Choice> {
+        choose(
+            accepted_ranges(&headers_with_accept(accept)).as_deref(),
+            json_offered,
+        )
     }
 
     #[test]
-    fn excludes_application_json_with_parameters() {
-        let headers = headers_with_accept("application/json; charset=utf-8");
-        assert!(accepted_rdf_media_types(&headers).is_empty());
-    }
-
-    #[test]
-    fn keeps_other_rdf_media_types_alongside_an_excluded_one() {
-        let headers = headers_with_accept("application/json, text/turtle");
-        assert_eq!(accepted_rdf_media_types(&headers), vec!["text/turtle"]);
-    }
-
-    #[test]
-    fn keeps_json_ld_specific_media_type() {
-        let headers = headers_with_accept("application/ld+json");
+    fn no_header_means_the_endpoints_default() {
         assert_eq!(
-            accepted_rdf_media_types(&headers),
-            vec!["application/ld+json"]
+            choose(accepted_ranges(&HeaderMap::new()).as_deref(), true),
+            Some(Choice::Json)
+        );
+        assert_eq!(
+            choose(accepted_ranges(&HeaderMap::new()).as_deref(), false),
+            Some(Choice::Rdf("text/turtle"))
         );
     }
 
-    /// Regression test for the real bug this allowlist fixes: Chrome's default `Accept` header
-    /// on a `fetch()`/XHR call with no explicit `Accept` set. Must fall back to the JSON
-    /// summary, not silently negotiate N-Triples via `text/plain`'s legacy oxrdfio alias.
     #[test]
-    fn excludes_a_browsers_default_accept_header() {
-        let headers = headers_with_accept("application/json, text/plain, */*");
-        assert!(accepted_rdf_media_types(&headers).is_empty());
+    fn json_is_json_with_or_without_parameters() {
+        assert_eq!(chosen("application/json", true), Some(Choice::Json));
+        assert_eq!(
+            chosen("application/json; charset=utf-8", true),
+            Some(Choice::Json)
+        );
     }
 
     #[test]
-    fn excludes_bare_text_plain() {
-        let headers = headers_with_accept("text/plain");
-        assert!(accepted_rdf_media_types(&headers).is_empty());
+    fn an_rdf_type_is_served_alongside_json() {
+        assert_eq!(
+            chosen("application/json, text/turtle", true),
+            Some(Choice::Json)
+        );
+        assert_eq!(
+            chosen("text/turtle, application/json", true),
+            Some(Choice::Rdf("text/turtle"))
+        );
+        assert_eq!(
+            chosen("application/ld+json", true),
+            Some(Choice::Rdf("application/ld+json"))
+        );
+    }
+
+    /// Regression test for the real bug the allowlist fixes: Chrome's default `Accept` header on
+    /// a `fetch()`/XHR call with no explicit `Accept` set. Must give the JSON summary, not
+    /// silently negotiate N-Triples through `text/plain`'s legacy oxrdfio alias.
+    #[test]
+    fn a_browsers_default_accept_header_is_json() {
+        assert_eq!(
+            chosen("application/json, text/plain, */*", true),
+            Some(Choice::Json)
+        );
+        // With no JSON to give, the wildcard is what is left: the default, Turtle.
+        assert_eq!(
+            chosen("application/json, text/plain, */*", false),
+            Some(Choice::Rdf("text/turtle"))
+        );
+    }
+
+    #[test]
+    fn bare_text_plain_is_not_acceptable() {
+        assert_eq!(chosen("text/plain", true), None);
+        assert_eq!(chosen("text/plain", false), None);
+    }
+
+    #[test]
+    fn a_type_the_endpoint_cannot_make_is_not_acceptable() {
+        assert_eq!(chosen("text/html", true), None);
+        assert_eq!(chosen("application/xml", true), None);
+        // Nothing but JSON asked for, and no JSON to give.
+        assert_eq!(chosen("application/json", false), None);
+    }
+
+    #[test]
+    fn a_wildcard_for_a_family_picks_a_member() {
+        assert_eq!(chosen("application/*", true), Some(Choice::Json));
+        assert_eq!(chosen("text/*", true), Some(Choice::Rdf("text/turtle")));
+        assert_eq!(
+            chosen("application/*", false),
+            Some(Choice::Rdf("application/rdf+xml"))
+        );
+    }
+
+    #[test]
+    fn quality_orders_the_preferences_and_zero_refuses() {
+        assert_eq!(
+            chosen("application/json;q=0.5, text/turtle;q=0.9", true),
+            Some(Choice::Rdf("text/turtle"))
+        );
+        assert_eq!(chosen("application/json;q=0", true), None);
+        assert_eq!(
+            chosen("text/turtle;q=0, application/json", true),
+            Some(Choice::Json)
+        );
+    }
+
+    #[test]
+    fn the_not_acceptable_answer_is_json_and_names_what_is_offered() {
+        let response = not_acceptable(&["application/json", "text/turtle"]);
+        assert_eq!(response.status(), StatusCode::NOT_ACCEPTABLE);
+        assert_eq!(
+            response
+                .headers()
+                .get(CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok()),
+            Some("application/json")
+        );
     }
 }

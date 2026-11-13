@@ -39,5 +39,8 @@ utoipa = { version = "=5.5.0", features = ["uuid", "chrono"] }
 utoipa-axum = "=0.2.0"
 uuid = { version = "=1.26.0", features = ["v4", "serde"] }
 
+[dev-dependencies]
+tower = { version = "=0.5.3", default-features = false, features = ["util"] }
+
 [lints]
 workspace = true

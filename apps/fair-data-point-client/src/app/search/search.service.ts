@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { ConfigService } from '../core/config.service';
-import { SparqlMediaType } from '../core/sparql-media-type';
+import { SPARQL_ACCEPT } from '../core/sparql-media-type';
 
 @Service()
 export class SearchService {
@@ -16,7 +16,7 @@ export class SearchService {
   query(sparql: string): Observable<string> {
     return this.http.get(`${this.config.apiBaseUrl}/api/search/sparql`, {
       params: { query: sparql },
-      headers: { Accept: SparqlMediaType.resultsJson },
+      headers: { Accept: SPARQL_ACCEPT },
       responseType: 'text',
     });
   }

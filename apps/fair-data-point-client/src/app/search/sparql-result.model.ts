@@ -21,8 +21,7 @@ export type SparqlViewResult =
  * Interprets a `/search/sparql` response body. SELECT queries produce `results.bindings`, ASK
  * queries produce a bare `boolean` — both per the SPARQL 1.1 JSON results spec, requested via
  * `SparqlMediaType.resultsJson`. A CONSTRUCT/DESCRIBE query instead gets back an RDF graph
- * serialization (not JSON at all, since the server only recognizes a fixed set of negotiable
- * media types and we only ever ask for the JSON one) — `JSON.parse` throwing is exactly how
+ * serialization (Turtle, the fallback `SPARQL_ACCEPT` asks for; not JSON at all) — `JSON.parse` throwing is exactly how
  * that case is told apart from a genuine results body, and it's shown as raw text rather than
  * treated as an error.
  */

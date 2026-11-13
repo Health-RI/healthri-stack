@@ -8,11 +8,13 @@
 //! document, so it can always be rebuilt from scratch by reloading those documents.
 
 use std::path::Path;
+use std::sync::mpsc;
+use std::time::Duration;
 
 use oxigraph::io::{RdfFormat, RdfParser, RdfSerializer};
 use oxigraph::model::{GraphName, NamedNode};
 use oxigraph::sparql::results::{QueryResultsFormat, QueryResultsSerializer};
-use oxigraph::sparql::{QueryResults, SparqlEvaluator};
+use oxigraph::sparql::{CancellationToken, QueryResults, SparqlEvaluator};
 use oxigraph::store::Store;
 
 #[derive(Debug, thiserror::Error)]
@@ -27,8 +29,28 @@ pub enum TripleStoreError {
     InvalidQuery(String),
     #[error("query execution failed: {0}")]
     QueryFailed(String),
+    /// The query ran for longer than [`QueryLimits::timeout`] and was stopped.
+    #[error("the query took longer than {} seconds and was stopped; make it more selective", .0.as_secs())]
+    TimedOut(Duration),
+    /// The query's answer has more rows (or triples) than [`QueryLimits::max_results`].
+    #[error(
+        "the answer has more than {0} results; narrow the query or page it with LIMIT and OFFSET"
+    )]
+    TooManyResults(usize),
+    /// Nothing the caller accepts is a format this query's answer can be written in.
+    #[error("the answer cannot be written in any of the requested media types")]
+    NotAcceptable,
     #[error("triple store error: {0}")]
     Storage(String),
+}
+
+/// What one query may cost, so that a single request cannot take the server down.
+#[derive(Debug, Clone, Copy)]
+pub struct QueryLimits {
+    /// How long a query may run, answer included, before it is stopped.
+    pub timeout: Duration,
+    /// How many rows (`SELECT`) or triples (`CONSTRUCT`, `DESCRIBE`) an answer may hold.
+    pub max_results: usize,
 }
 
 /// The result of a SPARQL query, already serialized in a standard wire format.
@@ -128,23 +150,43 @@ impl TripleStore {
     /// rather than executed, since all writes to this store go through [`TripleStore::load_turtle`].
     ///
     /// `accepted_media_types` is an ordered list of media types the caller would accept for the
-    /// response (e.g. from an HTTP `Accept` header, already split on `,`), most preferred first.
-    /// The first one recognized as a result format applicable to the query's actual kind wins:
-    /// a `SPARQL Query Results` format (JSON/XML/CSV/TSV) for `SELECT`/`ASK`, or an RDF format
-    /// (Turtle/N-Triples/RDF-XML/JSON-LD/...) for `CONSTRUCT`/`DESCRIBE`. Falls back to SPARQL
-    /// Query Results JSON or Turtle respectively if nothing in the list matches. This is a
-    /// simple first-match preference order, not full RFC 9110 quality-value negotiation.
+    /// response (e.g. from an HTTP `Accept` header, already split on `,`), most preferred first;
+    /// `*/*` accepts whatever the query's kind defaults to. The first one recognized as a result
+    /// format applicable to the query's actual kind wins: a `SPARQL Query Results` format
+    /// (JSON/XML/CSV/TSV) for `SELECT`/`ASK`, or an RDF format (Turtle/N-Triples/RDF-XML/JSON-LD/...)
+    /// for `CONSTRUCT`/`DESCRIBE`. An empty list or `*/*` means SPARQL Query Results JSON or Turtle
+    /// respectively. This is a simple first-match preference order, not full RFC 9110
+    /// quality-value negotiation.
+    ///
+    /// The query is stopped after `limits.timeout`, and refused once its answer passes
+    /// `limits.max_results`. The evaluator can only be interrupted while it reads from the store
+    /// or while the answer is written out, so a query that spends its time inside one step (an
+    /// `ORDER BY` over a very large intermediate result) runs that step to its end first.
     ///
     /// # Errors
     ///
-    /// Returns [`TripleStoreError::InvalidQuery`] if `sparql` doesn't parse as a SPARQL query, or
-    /// [`TripleStoreError::QueryFailed`] if evaluating or serializing it fails.
+    /// Returns [`TripleStoreError::InvalidQuery`] if `sparql` doesn't parse as a SPARQL query,
+    /// [`TripleStoreError::NotAcceptable`] if the answer can't be written in any accepted media
+    /// type, [`TripleStoreError::TimedOut`] or [`TripleStoreError::TooManyResults`] if it exceeds
+    /// `limits`, or [`TripleStoreError::QueryFailed`] if evaluating or serializing it fails.
     pub fn query(
         &self,
         sparql: &str,
         accepted_media_types: &[&str],
+        limits: QueryLimits,
     ) -> Result<QueryOutcome, TripleStoreError> {
+        let token = CancellationToken::new();
+        let _watchdog = Watchdog::start(&token, limits.timeout);
+        let failed = |error: &dyn std::fmt::Display| {
+            if token.is_cancelled() {
+                TripleStoreError::TimedOut(limits.timeout)
+            } else {
+                TripleStoreError::QueryFailed(error.to_string())
+            }
+        };
+
         let mut prepared = SparqlEvaluator::new()
+            .with_cancellation_token(token.clone())
             .parse_query(sparql)
             .map_err(|error| TripleStoreError::InvalidQuery(error.to_string()))?;
         prepared.dataset_mut().set_default_graph_as_union();
@@ -152,34 +194,101 @@ impl TripleStore {
         let results = prepared
             .on_store(&self.store)
             .execute()
-            .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
+            .map_err(|error| failed(&error))?;
 
         match results {
-            QueryResults::Solutions(solutions) => {
-                serialize_solutions(solutions, results_format(accepted_media_types))
-            }
+            QueryResults::Solutions(solutions) => serialize_solutions(
+                solutions,
+                results_format(accepted_media_types)?,
+                limits.max_results,
+                &failed,
+            ),
             QueryResults::Boolean(value) => {
-                serialize_boolean(value, results_format(accepted_media_types))
+                serialize_boolean(value, results_format(accepted_media_types)?)
             }
-            QueryResults::Graph(triples) => {
-                serialize_graph(triples, graph_format(accepted_media_types))
-            }
+            QueryResults::Graph(triples) => serialize_graph(
+                triples,
+                graph_format(accepted_media_types)?,
+                limits.max_results,
+                &failed,
+            ),
         }
     }
 }
 
-fn results_format(accepted_media_types: &[&str]) -> QueryResultsFormat {
-    accepted_media_types
-        .iter()
-        .find_map(|media_type| QueryResultsFormat::from_media_type(media_type))
-        .unwrap_or(QueryResultsFormat::Json)
+/// Fails with [`TripleStoreError::TimedOut`] once the query's time is up. The evaluator itself
+/// only notices when it reads from the store, and a join that streams answers it already holds
+/// never does, so the loops that write the answer out ask as well.
+fn check_time(
+    failed: &dyn Fn(&dyn std::fmt::Display) -> TripleStoreError,
+) -> Result<(), TripleStoreError> {
+    match failed(&"") {
+        error @ TripleStoreError::TimedOut(_) => Err(error),
+        _ => Ok(()),
+    }
 }
 
-fn graph_format(accepted_media_types: &[&str]) -> RdfFormat {
-    accepted_media_types
-        .iter()
-        .find_map(|media_type| RdfFormat::from_media_type(media_type))
-        .unwrap_or(RdfFormat::Turtle)
+/// Cancels a query once its time is up. Dropping it, which is what finishing the query does,
+/// stops the timer, so no thread outlives its query.
+struct Watchdog {
+    _finished: mpsc::Sender<()>,
+}
+
+impl Watchdog {
+    fn start(token: &CancellationToken, timeout: Duration) -> Self {
+        let (finished, wait) = mpsc::channel::<()>();
+        let token = token.clone();
+        std::thread::spawn(move || {
+            // Only running out the clock cancels; a disconnect means the query is already done.
+            if wait.recv_timeout(timeout) == Err(mpsc::RecvTimeoutError::Timeout) {
+                token.cancel();
+            }
+        });
+        Self {
+            _finished: finished,
+        }
+    }
+}
+
+/// The wildcard that leaves the choice of format to the server.
+const ANY_MEDIA_TYPE: &str = "*/*";
+
+/// The first accepted media type `from_media_type` recognizes, `default` when none is asked for or
+/// anything is accepted, and [`TripleStoreError::NotAcceptable`] when media types are asked for but
+/// none of them fits.
+fn negotiated<T>(
+    accepted_media_types: &[&str],
+    from_media_type: impl Fn(&str) -> Option<T>,
+    default: T,
+) -> Result<T, TripleStoreError> {
+    if accepted_media_types.is_empty() {
+        return Ok(default);
+    }
+    for media_type in accepted_media_types {
+        if *media_type == ANY_MEDIA_TYPE {
+            return Ok(default);
+        }
+        if let Some(format) = from_media_type(media_type) {
+            return Ok(format);
+        }
+    }
+    Err(TripleStoreError::NotAcceptable)
+}
+
+fn results_format(accepted_media_types: &[&str]) -> Result<QueryResultsFormat, TripleStoreError> {
+    negotiated(
+        accepted_media_types,
+        QueryResultsFormat::from_media_type,
+        QueryResultsFormat::Json,
+    )
+}
+
+fn graph_format(accepted_media_types: &[&str]) -> Result<RdfFormat, TripleStoreError> {
+    negotiated(
+        accepted_media_types,
+        RdfFormat::from_media_type,
+        RdfFormat::Turtle,
+    )
 }
 
 fn graph_name(graph_iri: &str) -> Result<GraphName, TripleStoreError> {
@@ -191,15 +300,20 @@ fn graph_name(graph_iri: &str) -> Result<GraphName, TripleStoreError> {
 fn serialize_solutions(
     solutions: oxigraph::sparql::QuerySolutionIter<'_>,
     format: QueryResultsFormat,
+    max_results: usize,
+    failed: &dyn Fn(&dyn std::fmt::Display) -> TripleStoreError,
 ) -> Result<QueryOutcome, TripleStoreError> {
     let variables = solutions.variables().to_vec();
     let serializer = QueryResultsSerializer::from_format(format);
     let mut writer = serializer
         .serialize_solutions_to_writer(Vec::new(), variables)
         .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
-    for solution in solutions {
-        let solution =
-            solution.map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
+    for (count, solution) in solutions.enumerate() {
+        if count >= max_results {
+            return Err(TripleStoreError::TooManyResults(max_results));
+        }
+        let solution = solution.map_err(|error| failed(&error))?;
+        check_time(failed)?;
         writer
             .serialize(&solution)
             .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
@@ -230,10 +344,16 @@ fn serialize_boolean(
 fn serialize_graph(
     triples: oxigraph::sparql::QueryTripleIter<'_>,
     format: RdfFormat,
+    max_results: usize,
+    failed: &dyn Fn(&dyn std::fmt::Display) -> TripleStoreError,
 ) -> Result<QueryOutcome, TripleStoreError> {
     let mut writer = RdfSerializer::from_format(format).for_writer(Vec::new());
-    for triple in triples {
-        let triple = triple.map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
+    for (count, triple) in triples.enumerate() {
+        if count >= max_results {
+            return Err(TripleStoreError::TooManyResults(max_results));
+        }
+        let triple = triple.map_err(|error| failed(&error))?;
+        check_time(failed)?;
         writer
             .serialize_triple(&triple)
             .map_err(|error| TripleStoreError::QueryFailed(error.to_string()))?;
@@ -251,6 +371,11 @@ fn serialize_graph(
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
+
+    const LIMITS: QueryLimits = QueryLimits {
+        timeout: Duration::from_secs(30),
+        max_results: 1000,
+    };
 
     fn temp_store() -> (TripleStore, tempfile::TempDir) {
         let dir = tempfile::tempdir().expect("create temp dir");
@@ -272,6 +397,7 @@ mod tests {
             .query(
                 "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
                 &[],
+                LIMITS,
             )
             .expect("query succeeds");
 
@@ -294,6 +420,7 @@ mod tests {
             .query(
                 "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
                 &["text/csv"],
+                LIMITS,
             )
             .expect("query succeeds");
 
@@ -316,6 +443,7 @@ mod tests {
             .query(
                 "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
                 &["application/x-nonsense", "text/csv"],
+                LIMITS,
             )
             .expect("query succeeds");
 
@@ -338,6 +466,7 @@ mod tests {
             .query(
                 "CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }",
                 &["application/n-triples"],
+                LIMITS,
             )
             .expect("query succeeds");
 
@@ -366,6 +495,7 @@ mod tests {
             .query(
                 "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
                 &[],
+                LIMITS,
             )
             .expect("query succeeds");
         let body = String::from_utf8(outcome.body).expect("valid utf8");
@@ -403,6 +533,7 @@ mod tests {
             .query(
                 "SELECT ?name WHERE { ?s <http://example.org/name> ?name }",
                 &[],
+                LIMITS,
             )
             .expect("query succeeds");
         let body = String::from_utf8(outcome.body).expect("valid utf8");
@@ -412,7 +543,85 @@ mod tests {
     #[test]
     fn rejects_sparql_update_as_an_invalid_query() {
         let (store, _dir) = temp_store();
-        let result = store.query("DELETE WHERE { ?s ?p ?o }", &[]);
+        let result = store.query("DELETE WHERE { ?s ?p ?o }", &[], LIMITS);
         assert!(matches!(result, Err(TripleStoreError::InvalidQuery(_))));
+    }
+
+    fn load_people(store: &TripleStore, count: usize) {
+        let turtle: String = (0..count)
+            .map(|index| {
+                format!("<http://example.org/p{index}> <http://example.org/n> \"{index}\" .\n")
+            })
+            .fold(String::new(), |all, line| all + &line);
+        store
+            .load_turtle("http://example.org/graphs/people", &turtle)
+            .expect("load turtle");
+    }
+
+    #[test]
+    fn an_answer_up_to_the_limit_is_given_and_one_past_it_is_refused() {
+        let (store, _dir) = temp_store();
+        load_people(&store, 4);
+        let limits = |max_results| QueryLimits {
+            max_results,
+            ..LIMITS
+        };
+
+        assert!(
+            store
+                .query("SELECT ?s WHERE { ?s ?p ?o }", &[], limits(4))
+                .is_ok()
+        );
+        assert!(matches!(
+            store.query("SELECT ?s WHERE { ?s ?p ?o }", &[], limits(3)),
+            Err(TripleStoreError::TooManyResults(3))
+        ));
+        assert!(matches!(
+            store.query("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }", &[], limits(3)),
+            Err(TripleStoreError::TooManyResults(3))
+        ));
+    }
+
+    #[test]
+    fn a_query_that_runs_too_long_is_stopped() {
+        let (store, _dir) = temp_store();
+        load_people(&store, 300);
+        let limits = QueryLimits {
+            timeout: Duration::from_millis(50),
+            max_results: usize::MAX,
+        };
+
+        // Three unrelated patterns: 300^3 answers, far more than fit in the time.
+        let result = store.query(
+            "SELECT * WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i }",
+            &[],
+            limits,
+        );
+
+        assert!(
+            matches!(result, Err(TripleStoreError::TimedOut(_))),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn a_media_type_nothing_can_be_written_in_is_not_acceptable() {
+        let (store, _dir) = temp_store();
+        load_people(&store, 1);
+
+        // Turtle cannot carry the rows of a SELECT.
+        assert!(matches!(
+            store.query("SELECT ?s WHERE { ?s ?p ?o }", &["text/turtle"], LIMITS),
+            Err(TripleStoreError::NotAcceptable)
+        ));
+        // A wildcard leaves the choice to the server.
+        let outcome = store
+            .query(
+                "SELECT ?s WHERE { ?s ?p ?o }",
+                &["text/turtle", "*/*"],
+                LIMITS,
+            )
+            .expect("any format will do");
+        assert_eq!(outcome.content_type, "application/sparql-results+json");
     }
 }

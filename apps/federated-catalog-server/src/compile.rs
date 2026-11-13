@@ -471,7 +471,14 @@ mod tests {
     /// Runs `sparql` against [`store`] and returns the values bound to `variable`, sorted.
     fn run(sparql: &str, variable: &str) -> Vec<String> {
         let outcome = store()
-            .query(sparql, &["application/sparql-results+json"])
+            .query(
+                sparql,
+                &["application/sparql-results+json"],
+                triple_store::QueryLimits {
+                    timeout: std::time::Duration::from_secs(30),
+                    max_results: 100_000,
+                },
+            )
             .expect("the query runs");
         let json: serde_json::Value = serde_json::from_slice(&outcome.body).expect("json");
         let mut found: Vec<String> = json["results"]["bindings"]
