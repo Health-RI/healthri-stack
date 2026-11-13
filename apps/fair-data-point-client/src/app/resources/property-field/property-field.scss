@@ -36,3 +36,15 @@
   font-size: var(--font-size-sm);
   line-height: var(--line-height-sm);
 }
+
+.property-field__linked {
+  margin: 0 0 0.25rem;
+  padding-left: 1.25rem;
+}
+
+.property-field__linked-note {
+  margin: 0 0 0.35rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}

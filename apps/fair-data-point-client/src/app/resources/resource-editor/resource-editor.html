@@ -82,6 +82,7 @@
         [shape]="shape"
         [values]="values()[shape.path] ?? ['']"
         [violations]="violationsByPath().get(shape.path) ?? []"
+        [linked]="linkedRecords()[shape.path] ?? []"
         (valuesChange)="onFieldValuesChange(shape.path, $event)"
       />
     }

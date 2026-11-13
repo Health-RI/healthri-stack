@@ -1,5 +1,5 @@
 import type { PropertyShape } from './property-shape';
-import { buildResourceView } from './resource-view';
+import { buildResourceView, nestedLabels } from './resource-view';
 
 const DCT = 'http://purl.org/dc/terms/';
 const DCAT = 'http://www.w3.org/ns/dcat#';
@@ -70,7 +70,9 @@ describe('buildResourceView', () => {
       (row) => row.label === 'publisher',
     );
 
-    expect(publisher?.values).toEqual([{ text: 'Health-RI', iri: 'urn:publisher', details: [] }]);
+    expect(publisher?.values).toEqual([
+      { text: 'Health-RI', iri: 'urn:publisher', details: [], nested: false },
+    ]);
   });
 
   it('unfolds a nested node under its label, without repeating the label', () => {
@@ -93,6 +95,7 @@ describe('buildResourceView', () => {
       text: 'https://licences.example/cc-by',
       iri: 'https://licences.example/cc-by',
       details: [],
+      nested: false,
     });
   });
 
@@ -117,5 +120,35 @@ describe('buildResourceView', () => {
   it('is null for a document with no typed node or that does not parse', () => {
     expect(buildResourceView('<urn:a> <urn:b> "c" .', [], null)).toBeNull();
     expect(buildResourceView('this is not turtle', [], null)).toBeNull();
+  });
+});
+
+describe('nestedLabels', () => {
+  const shapes = [
+    shape(`${DCT}publisher`, 'publisher'),
+    shape(`${DCAT}contactPoint`, 'contact point'),
+  ];
+
+  it('names the nested nodes a form cannot edit, and leaves linked IRIs and literals out', () => {
+    expect(nestedLabels(DOCUMENT, shapes, `${DCAT}Dataset`, 'a linked record')).toEqual({
+      [`${DCAT}contactPoint`]: ['Data Office'],
+    });
+  });
+
+  it('falls back to the first literal, then to the given name, for a nested node with no label', () => {
+    const turtle = `
+      @prefix dct: <http://purl.org/dc/terms/> .
+      @prefix dcat: <http://www.w3.org/ns/dcat#> .
+      @prefix ex: <urn:ex:> .
+      <urn:d> a dcat:Dataset ;
+        dcat:contactPoint [ ex:code "ROR-1" ], [ a ex:Empty ] .
+    `;
+    expect(nestedLabels(turtle, shapes, `${DCAT}Dataset`, 'a linked record')).toEqual({
+      [`${DCAT}contactPoint`]: ['ROR-1', 'a linked record'],
+    });
+  });
+
+  it('is empty when the document does not parse', () => {
+    expect(nestedLabels('not turtle {', shapes, null, 'x')).toEqual({});
   });
 });

@@ -19,6 +19,7 @@ import {
   describeTargetClasses,
   detectResourceType,
   groupShapes,
+  nestedLabels,
   parsePropertyShapes,
   valuesFromRdf,
   valuesToRdf,
@@ -35,6 +36,9 @@ import {
   type ValidationReport,
   isSchemaValidationResults,
 } from '../validation-report.model';
+
+/** What a nested record without a name of its own is called in the form. */
+const LINKED_RECORD_LABEL = 'Linked record';
 
 /** How many resource types are offered up front; the rest sit behind "supporting types". */
 const MAIN_TYPE_COUNT = 6;
@@ -236,9 +240,22 @@ export class ResourceEditor {
   // for the user's own edits - same `linkedSignal` pattern as the previous plain-textarea version.
   protected readonly values = linkedSignal<PropertyValues>(() => this.prefill()?.values ?? {});
 
+  /**
+   * The nested records (publisher, contact point) the stored resource already holds, by property:
+   * the form cannot edit them but saving keeps them, so they show as filled rather than empty.
+   */
+  protected readonly linkedRecords = computed(() => {
+    const turtle = this.existingResourceTurtle.value();
+    const shapes = this.propertyShapes();
+    if (!this.isEditMode() || turtle === undefined || turtle === null || shapes === undefined) {
+      return {};
+    }
+    return nestedLabels(turtle, shapes, this.targetClass(), LINKED_RECORD_LABEL);
+  });
+
   /** How many required fields are still empty, live as the form is filled in. */
   protected readonly missingRequiredCount = computed(() =>
-    countMissingRequired(this.propertyShapes() ?? [], this.values()),
+    countMissingRequired(this.propertyShapes() ?? [], this.values(), this.linkedRecords()),
   );
 
   protected readonly breadcrumbs = computed((): Breadcrumb[] => {
@@ -331,6 +348,7 @@ export class ResourceEditor {
     this.groups().optional.some(
       (shape) =>
         (this.values()[shape.path] ?? []).some((value) => value.trim().length > 0) ||
+        (this.linkedRecords()[shape.path] ?? []).length > 0 ||
         this.violationsByPath().has(shape.path),
     ),
   );

@@ -49,6 +49,10 @@ describe('shape groups', () => {
       ).toBe(0);
     });
 
+    it('treats a field holding a nested record the form cannot edit as filled', () => {
+      expect(countMissingRequired([TITLE, OWNER], {}, { 'urn:owner': ['Health-RI'] })).toBe(1);
+    });
+
     it('ignores optional fields however empty', () => {
       expect(countMissingRequired([NOTE, CODE], {})).toBe(0);
     });

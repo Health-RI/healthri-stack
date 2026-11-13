@@ -1,7 +1,18 @@
 <div class="property-field" [class.property-field--invalid]="hasViolations()">
   <span class="property-field__label">{{ shape().name ?? shape().path }}</span>
 
-  @for (value of values(); track $index) {
+  @if (linked().length > 0) {
+    <ul class="property-field__linked">
+      @for (name of linked(); track $index) {
+        <li>{{ name }}</li>
+      }
+    </ul>
+    <p class="property-field__linked-note">
+      Kept as it is when you save. To change it, use “Edit raw Turtle instead”.
+    </p>
+  }
+
+  @for (value of showInputs() ? values() : []; track $index) {
     <div class="property-field__row">
       @switch (widget()) {
         @case ('textarea') {
