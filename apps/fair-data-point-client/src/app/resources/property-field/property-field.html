@@ -19,6 +19,9 @@
           <textarea
             uiTextField
             [attr.aria-label]="shape().name ?? shape().path"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-invalid]="hasViolations() ? 'true' : null"
+            [attr.aria-describedby]="hasViolations() ? errorsId : null"
             [value]="value"
             (input)="onValueChange($index, $event)"
           ></textarea>
@@ -32,6 +35,9 @@
           <select
             uiSelect
             [attr.aria-label]="shape().name ?? shape().path"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-invalid]="hasViolations() ? 'true' : null"
+            [attr.aria-describedby]="hasViolations() ? errorsId : null"
             (change)="onValueChange($index, $event)"
           >
             <option value="" [selected]="value === ''">&mdash;</option>
@@ -43,6 +49,9 @@
           <select
             uiSelect
             [attr.aria-label]="shape().name ?? shape().path"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-invalid]="hasViolations() ? 'true' : null"
+            [attr.aria-describedby]="hasViolations() ? errorsId : null"
             (change)="onValueChange($index, $event)"
           >
             <option value="" [selected]="value === ''"></option>
@@ -56,6 +65,9 @@
             uiTextField
             type="date"
             [attr.aria-label]="shape().name ?? shape().path"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-invalid]="hasViolations() ? 'true' : null"
+            [attr.aria-describedby]="hasViolations() ? errorsId : null"
             [value]="value"
             (input)="onValueChange($index, $event)"
           />
@@ -65,6 +77,9 @@
             uiTextField
             type="url"
             [attr.aria-label]="shape().name ?? shape().path"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-invalid]="hasViolations() ? 'true' : null"
+            [attr.aria-describedby]="hasViolations() ? errorsId : null"
             [value]="value"
             (input)="onValueChange($index, $event)"
           />
@@ -74,6 +89,9 @@
             uiTextField
             type="text"
             [attr.aria-label]="shape().name ?? shape().path"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-invalid]="hasViolations() ? 'true' : null"
+            [attr.aria-describedby]="hasViolations() ? errorsId : null"
             [value]="value"
             (input)="onValueChange($index, $event)"
           />
@@ -90,7 +108,7 @@
   }
 
   @if (hasViolations()) {
-    <ul class="property-field__errors">
+    <ul class="property-field__errors" [id]="errorsId">
       @for (violation of violations(); track $index) {
         <li>{{ violation.message ?? 'Constraint violated' }}</li>
       }

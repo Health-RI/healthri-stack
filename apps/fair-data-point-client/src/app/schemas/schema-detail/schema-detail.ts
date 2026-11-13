@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Banner, Button } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
+import { FlashMessage } from '../../shared/flash-message/flash-message';
 import { shortTargetClassLabel } from '../../shared/target-class-pills/target-class-pills';
 import { type Tab, Tabs } from '../../shared/tabs/tabs';
 import { SchemaClassesService } from '../schema-classes.service';
@@ -26,7 +27,7 @@ const TABS: readonly Tab[] = [
 
 @Component({
   selector: 'fdp-schema-detail',
-  imports: [RouterLink, DatePipe, Banner, Breadcrumbs, Button, Tabs],
+  imports: [RouterLink, DatePipe, Banner, Breadcrumbs, Button, FlashMessage, Tabs],
   templateUrl: './schema-detail.html',
   styleUrl: './schema-detail.scss',
 })
@@ -34,8 +35,6 @@ export class SchemaDetail {
   // Bound from the `:id` route param via `withComponentInputBinding()` (see app.config.ts) —
   // no ActivatedRoute injection needed.
   readonly id = input.required<string>();
-  // Bound from the `?draftOpened` query param the draft editor sets after opening a draft.
-  readonly draftOpened = input<string | boolean>();
 
   private readonly schemaService = inject(SchemaService);
   private readonly classesService = inject(SchemaClassesService);

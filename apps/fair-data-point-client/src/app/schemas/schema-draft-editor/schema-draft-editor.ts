@@ -5,8 +5,12 @@ import { Router, RouterLink } from '@angular/router';
 import { Banner, Button, Checkbox, Select, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
-import { DRAFT_OPENED_QUERY_PARAM, type DraftRequest } from '../schema-draft.model';
+import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
+import type { DraftRequest } from '../schema-draft.model';
 import { SchemaService } from '../schema.service';
+
+const DRAFT_OPENED_MESSAGE =
+  'Draft opened. Nothing is released yet: release it from Versions when it is ready.';
 
 @Component({
   selector: 'fdp-schema-draft-editor',
@@ -20,6 +24,7 @@ export class SchemaDraftEditor {
 
   private readonly schemaService = inject(SchemaService);
   private readonly router = inject(Router);
+  private readonly flash = inject(FlashMessageService);
 
   protected readonly existingDraft = rxResource({
     params: () => ({ schemaId: this.schemaId() }),
@@ -68,6 +73,7 @@ export class SchemaDraftEditor {
   protected readonly isSubmitting = signal(false);
   protected readonly isDeleting = signal(false);
   protected readonly submitError = signal<string | null>(null);
+  protected readonly savedMessage = signal<string | null>(null);
 
   protected onLabelInput(event: Event): void {
     this.label.set((event.target as HTMLInputElement).value);
@@ -84,6 +90,7 @@ export class SchemaDraftEditor {
 
   protected submit(): void {
     this.submitError.set(null);
+    this.savedMessage.set(null);
 
     const label = this.label().trim();
     const shaclDocument = this.shaclDocument().trim();
@@ -113,10 +120,10 @@ export class SchemaDraftEditor {
         // landing back on schema-detail rather than staying on this now-edit-mode editor).
         if (wasEditMode) {
           this.existingDraft.reload();
+          this.savedMessage.set('Draft saved.');
         } else {
-          void this.router.navigate(['/schemas', this.schemaId()], {
-            queryParams: { [DRAFT_OPENED_QUERY_PARAM]: true },
-          });
+          this.flash.show(DRAFT_OPENED_MESSAGE);
+          void this.router.navigate(['/schemas', this.schemaId()]);
         }
       },
       error: (error: HttpErrorResponse) => {

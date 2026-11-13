@@ -67,7 +67,7 @@ test('submits a new resource through the generated form and shows it on the reso
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
   await page.getByLabel('Title').fill(title);
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await openRdfTab(page);
@@ -90,9 +90,9 @@ test('shows a validation report inline for a missing required field, without nav
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
   // Leave the required Title field blank.
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
 
-  await expect(page.getByText('This resource does not conform to the schema.')).toBeVisible();
+  await expect(page.getByText('attention before this resource matches the schema')).toBeVisible();
   await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
 });
 
@@ -107,7 +107,7 @@ test('edits an existing resource as its owner', async ({ page, request }) => {
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
   await page.getByLabel('Title').fill(originalTitle);
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
 
   await page.getByRole('link', { name: 'Edit', exact: true }).click();
@@ -139,7 +139,7 @@ test('renders and round-trips the sh:in/boolean/date widget fallback chain', asy
   await page.getByLabel('Status').selectOption('published');
   await page.getByLabel('Active').selectOption('true');
   await page.getByLabel('Published on').fill('2026-01-15');
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await openRdfTab(page);
@@ -229,7 +229,7 @@ test('includes fields inherited from an extended base schema, not just its own',
   // never have a chance to be fixed through the form.
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Description').fill('Proves composition reaches the generated form.');
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await openRdfTab(page);
@@ -253,15 +253,15 @@ test('blocks a non-URL value in a uri field client-side, via native browser vali
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
   await page.getByLabel('Homepage').fill('not-a-url');
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
 
   // The browser's own native constraint validation blocks this before any request is even
   // made - still on the create page, and no server-side ValidationReport ever rendered.
   await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
-  await expect(page.getByText('This resource does not conform to the schema:')).toHaveCount(0);
+  await expect(page.getByText('attention before this resource matches the schema')).toHaveCount(0);
 
   await page.getByLabel('Homepage').fill('https://example.org/');
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await openRdfTab(page);
@@ -281,13 +281,13 @@ test('checks validity without navigating or persisting anything', async ({ page,
   // would, but without navigating or creating a resource.
   await page.getByRole('button', { name: 'Check' }).click();
 
-  await expect(page.getByText('This resource does not conform to the schema.')).toBeVisible();
+  await expect(page.getByText('attention before this resource matches the schema')).toBeVisible();
   await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
 
   await page.getByLabel('Title').fill(`E2E Checked Resource ${suffix}`);
   await page.getByRole('button', { name: 'Check' }).click();
 
-  await expect(page.getByText('This resource conforms to the schema.')).toBeVisible();
+  await expect(page.getByText('this resource matches the schema.')).toBeVisible();
   // Still on the create page - "Check" never submits, unlike "Submit".
   await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
   await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
@@ -312,7 +312,7 @@ test('falls back to raw Turtle for whatever the generated form cannot yet expres
 @prefix ex: <urn:e2e:> .
 <urn:e2e:raw-resource:${suffix}> a ex:EditorThing ; dct:title "${title}" .
 `);
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
 
   await expect(page).toHaveURL(new RegExp('/resources/[0-9a-f-]+$'));
   await openRdfTab(page);

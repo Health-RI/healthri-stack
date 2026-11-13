@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { RdfMediaType } from '../../core/rdf-media-type';
+import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { SchemaDraftEditor } from './schema-draft-editor';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
@@ -112,6 +113,7 @@ describe('SchemaDraftEditor', () => {
   it('opens a new draft when none exists yet, then navigates back to the schema', async () => {
     const fixture = await createComponentWithNoDraft();
     const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const flashSpy = jest.spyOn(TestBed.inject(FlashMessageService), 'show');
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Start a new draft');
 
@@ -131,9 +133,8 @@ describe('SchemaDraftEditor', () => {
     });
     request.flush(null, { status: 201, statusText: 'Created' });
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId], {
-      queryParams: { draftOpened: true },
-    });
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId]);
+    expect(flashSpy).toHaveBeenCalledWith(expect.stringContaining('Draft opened.'));
   });
 
   it('prefills the form from an existing draft, PUTs changes on save, and reloads it in place', async () => {
@@ -229,6 +230,7 @@ describe('SchemaDraftEditor', () => {
   it('starts a new draft from the current released version, with its composition', async () => {
     const fixture = await createComponentWithNoDraft();
     const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const flashSpy = jest.spyOn(TestBed.inject(FlashMessageService), 'show');
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'starts from the current released version',
@@ -244,9 +246,8 @@ describe('SchemaDraftEditor', () => {
     });
     request.flush(null, { status: 201, statusText: 'Created' });
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId], {
-      queryParams: { draftOpened: true },
-    });
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId]);
+    expect(flashSpy).toHaveBeenCalledWith(expect.stringContaining('Draft opened.'));
   });
 
   it('rejects an empty submission client-side, without any request', async () => {

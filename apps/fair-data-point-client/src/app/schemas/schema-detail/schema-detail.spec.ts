@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { RdfMediaType } from '../../core/rdf-media-type';
 import { SchemaDetail } from './schema-detail';
 
@@ -197,14 +198,14 @@ describe('SchemaDetail', () => {
     expect(root(fixture).textContent).toContain('Unable to load this metadata schema.');
   });
 
-  it('says so when a draft has just been opened, and points to releasing it', async () => {
-    const fixture = await open({}, { draftOpened: 'true' });
+  it('shows the message the previous page left, once', async () => {
+    TestBed.inject(FlashMessageService).show('Draft opened. Nothing is released yet.');
+    const fixture = await open();
 
     expect(root(fixture).textContent).toContain('Draft opened');
-    expect(root(fixture).querySelector(`a[href="/schemas/${schemaId}/versions"]`)).not.toBeNull();
   });
 
-  it('shows no draft notice on an ordinary visit', async () => {
+  it('shows no notice on an ordinary visit', async () => {
     const fixture = await open();
 
     expect(root(fixture).textContent).not.toContain('Draft opened');

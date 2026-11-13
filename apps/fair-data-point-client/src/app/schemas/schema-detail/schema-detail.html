@@ -5,15 +5,7 @@
 } @else if (schema.value(); as data) {
   <fdp-breadcrumbs [items]="breadcrumbs()" />
 
-  @if (draftOpened()) {
-    <ui-banner variant="success">
-      <p>
-        Draft opened. Nothing is released yet:
-        <a [routerLink]="['/schemas', data.id, 'versions']">release it from Versions</a> when it is
-        ready, or <a [routerLink]="['/schemas', data.id, 'draft']">keep editing the draft</a>.
-      </p>
-    </ui-banner>
-  }
+  <fdp-flash-message />
 
   <header class="schema-detail__header">
     <h1>

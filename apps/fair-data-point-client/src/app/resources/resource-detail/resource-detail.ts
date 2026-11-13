@@ -8,11 +8,14 @@ import { forkJoin, map, of } from 'rxjs';
 import { MeService } from '../../core/me.service';
 import { SchemaService } from '../../schemas/schema.service';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
+import { FlashMessage } from '../../shared/flash-message/flash-message';
 import { type Tab, Tabs } from '../../shared/tabs/tabs';
 import { ResourceDisplayService } from '../resource-display.service';
 import { ResourceOverview } from '../resource-overview/resource-overview';
 import { ResourceSchemaLink } from '../resource-schema-link/resource-schema-link';
 import { ResourceViewService, type ViewSchema } from '../resource-view.service';
+import type { ValidationReport } from '../validation-report.model';
+import { ViolationTextService } from '../violation-text.service';
 import { ResourceService } from '../resource.service';
 
 // This client's own name for the privileged role — see AGENTS.md's "Authorization is generic
@@ -38,6 +41,7 @@ const TAB_ID_PREFIX = 'resource-tab';
     Banner,
     Breadcrumbs,
     Button,
+    FlashMessage,
     ResourceOverview,
     ResourceSchemaLink,
     Select,
@@ -57,6 +61,7 @@ export class ResourceDetail {
   private readonly meService = inject(MeService);
   private readonly schemaService = inject(SchemaService);
   private readonly viewService = inject(ResourceViewService);
+  private readonly violationText = inject(ViolationTextService);
   protected readonly display = inject(ResourceDisplayService);
 
   protected readonly tabIdPrefix = TAB_ID_PREFIX;
@@ -186,11 +191,14 @@ export class ResourceDetail {
 
   protected readonly linkSchemaId = signal('');
   protected readonly linkError = signal<string | null>(null);
+  /** Why the chosen schema does not fit, one plain sentence per problem. */
+  protected readonly linkReasons = signal<readonly string[]>([]);
   protected readonly isLinking = signal(false);
 
   protected onLinkSchemaChange(event: Event): void {
     this.linkSchemaId.set((event.target as HTMLSelectElement).value);
     this.linkError.set(null);
+    this.linkReasons.set([]);
   }
 
   /** Attempts to link this resource to the schema currently chosen in the "Add schema" list. */
@@ -201,6 +209,7 @@ export class ResourceDetail {
     }
     this.isLinking.set(true);
     this.linkError.set(null);
+    this.linkReasons.set([]);
     this.resourceService.linkSchema(this.id(), schemaId).subscribe({
       next: () => {
         this.isLinking.set(false);
@@ -209,16 +218,30 @@ export class ResourceDetail {
       },
       error: (error: HttpErrorResponse) => {
         this.isLinking.set(false);
-        this.linkError.set(
-          error.status === 422
-            ? 'This resource does not conform to that schema.'
-            : 'Unable to link that schema.',
-        );
+        if (error.status === 422) {
+          this.linkError.set(
+            'This resource does not match that schema yet, so it was not linked. Fix the points below (edit the resource), then try again.',
+          );
+          this.linkReasons.set(this.reasonsFrom(error.error));
+        } else {
+          this.linkError.set('Unable to link that schema.');
+        }
       },
     });
   }
 
   protected unlinkSchema(schemaId: string): void {
     this.resourceService.unlinkSchema(this.id(), schemaId).subscribe(() => this.resource.reload());
+  }
+
+  /** The plain-language problems in a validation report the server sent back, if it is one. */
+  private reasonsFrom(body: unknown): string[] {
+    const violations = (body as Partial<ValidationReport> | null)?.violations;
+    if (!Array.isArray(violations)) {
+      return [];
+    }
+    return violations.map((violation) =>
+      this.violationText.describe(violation, this.violationText.fieldName(violation.result_path)),
+    );
   }
 }

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { RdfMediaType } from '../../core/rdf-media-type';
 import { ResourceEditor } from './resource-editor';
 
@@ -50,6 +51,7 @@ const schemaSummaryFixture = {
   version: '1.0.0',
   target_classes: [TARGET_CLASS],
   abstract_schema: false,
+  extend_schema_ids: [],
   created_at: '2026-01-01T00:00:00Z',
   resource_count: 0,
 };
@@ -201,7 +203,7 @@ describe('ResourceEditor', () => {
 
     setInputValue(titleInput(fixture), 'My Thing');
     fixture.detectChanges();
-    clickButton(fixture, 'Submit');
+    clickButton(fixture, 'Create resource');
 
     const request = httpMock.expectOne((req) => req.url === submitUrl);
     expect(request.request.headers.get('Content-Type')).toBe(RdfMediaType.turtle);
@@ -226,7 +228,7 @@ describe('ResourceEditor', () => {
 
     setInputValue(titleInput(fixture), 'My Thing');
     fixture.detectChanges();
-    clickButton(fixture, 'Submit');
+    clickButton(fixture, 'Create resource');
 
     httpMock
       .expectOne((req) => req.url === submitUrl)
@@ -250,12 +252,73 @@ describe('ResourceEditor', () => {
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
+  it('leaves a "saved" message for the record page once a new resource is created', async () => {
+    const fixture = await createComponentForCreate();
+    jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const flash = jest.spyOn(TestBed.inject(FlashMessageService), 'show');
+
+    setInputValue(titleInput(fixture), 'My Thing');
+    fixture.detectChanges();
+    clickButton(fixture, 'Create resource');
+    httpMock
+      .expectOne((req) => req.url === submitUrl)
+      .flush({ id: resourceId, results: [] }, { status: 201, statusText: 'Created' });
+
+    expect(flash).toHaveBeenCalledWith('The resource is created.');
+  });
+
+  it('puts a violation in plain words, offers to save anyway, and explains what that does', async () => {
+    const fixture = await createComponentForCreate();
+
+    clickButton(fixture, 'Create resource');
+    httpMock
+      .expectOne((req) => req.url === submitUrl)
+      .flush(
+        [
+          {
+            schema_id: schemaId,
+            conforms: false,
+            report: {
+              conforms: false,
+              violations: [
+                {
+                  focus_node: 'urn:x',
+                  result_path: TITLE_PATH,
+                  message: 'MinCount(1) not satisfied',
+                },
+              ],
+            },
+          },
+        ],
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Title is required: add a value.');
+    expect(text).not.toContain('MinCount');
+    expect(text).toContain('1 point needs attention');
+    expect(text).toContain('will not count as matching the schema');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[aria-invalid="true"]'),
+    ).not.toBeNull();
+  });
+
+  it('cancels back to the catalogue when creating', async () => {
+    const fixture = await createComponentForCreate();
+
+    const cancel = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).find(
+      (link) => link.textContent?.trim() === 'Cancel',
+    );
+    expect(cancel?.getAttribute('href')).toBe('/resources');
+  });
+
   it('shows a generic error banner for a non-validation failure', async () => {
     const fixture = await createComponentForCreate();
 
     setInputValue(titleInput(fixture), 'My Thing');
     fixture.detectChanges();
-    clickButton(fixture, 'Submit');
+    clickButton(fixture, 'Create resource');
 
     httpMock
       .expectOne((req) => req.url === submitUrl)
@@ -378,7 +441,7 @@ describe('ResourceEditor', () => {
 
     httpMock.expectNone(submitUrl);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'This resource conforms to the schema.',
+      'this resource matches the schema.',
     );
     expect(navigateSpy).not.toHaveBeenCalled();
   });
@@ -530,7 +593,7 @@ describe('ResourceEditor', () => {
     setInputValue(homepageInput, 'not-a-url');
     fixture.detectChanges();
 
-    clickButton(fixture, 'Submit');
+    clickButton(fixture, 'Create resource');
     httpMock.expectNone(submitUrl);
 
     clickButton(fixture, 'Check');
@@ -560,7 +623,7 @@ describe('ResourceEditor', () => {
     textarea.value = '   ';
     textarea.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    clickButton(fixture, 'Submit');
+    clickButton(fixture, 'Create resource');
     fixture.detectChanges();
 
     httpMock.expectNone(submitUrl);

@@ -20,6 +20,10 @@
     <ui-banner>{{ message }}</ui-banner>
   }
 
+  @if (savedMessage(); as message) {
+    <ui-banner variant="success">{{ message }}</ui-banner>
+  }
+
   @if (existingSchemas.error()) {
     <ui-banner>Unable to load existing schemas.</ui-banner>
   } @else if (existingSchemas.isLoading()) {
@@ -58,6 +62,7 @@
     <button uiButton type="button" [disabled]="isSubmitting()" (click)="submit()">
       {{ isEditMode() ? 'Save changes' : 'Open draft' }}
     </button>
+    <a uiButton variant="outline" [routerLink]="['/schemas', schemaId()]">Cancel</a>
 
     @if (isEditMode()) {
       <button

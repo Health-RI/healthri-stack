@@ -135,22 +135,33 @@
     <div class="resource-editor__layout">
       <div class="resource-editor__main">
         @if (validationReport(); as report) {
-          @if (report.conforms) {
-            <ui-banner variant="success">
-              <p>This resource conforms to the schema.</p>
-            </ui-banner>
-          } @else {
-            <ui-banner>
-              <p>This resource does not conform to the schema. See the issue list for details.</p>
-              @if (canOverride()) {
+          <div #summary tabindex="-1" class="resource-editor__summary">
+            @if (report.conforms) {
+              <ui-banner variant="success">
+                <p>Everything checks out: this resource matches the schema.</p>
+              </ui-banner>
+            } @else {
+              <ui-banner>
                 <p>
-                  <button uiButton variant="outline" type="button" (click)="submit(true)">
-                    Save anyway (without marking it as conforming)
-                  </button>
+                  {{ issues().length }} {{ issues().length === 1 ? 'point needs' : 'points need' }}
+                  attention before this resource matches the schema. They are marked in the form and
+                  listed under “Issues”.
                 </p>
-              }
-            </ui-banner>
-          }
+                @if (canOverride()) {
+                  <p>
+                    <button uiButton variant="outline" type="button" (click)="submit(true)">
+                      Save anyway
+                    </button>
+                  </p>
+                  <p>
+                    Saving anyway keeps what you entered, but the resource will not count as
+                    matching the schema until these points are fixed. You can edit it again at any
+                    time.
+                  </p>
+                }
+              </ui-banner>
+            }
+          </div>
         }
 
         <!-- Native constraint validation (e.g. the "uri" widget's `type="url"`) only ever *runs*
@@ -230,27 +241,26 @@
             [disabled]="isSubmitting() || isValidating()"
             (click)="submit()"
           >
-            {{ isEditMode() ? 'Save changes' : 'Submit' }}
+            {{ isEditMode() ? 'Save changes' : 'Create resource' }}
           </button>
+          <a uiButton variant="outline" [routerLink]="cancelLink()">Cancel</a>
         </form>
       </div>
 
       @if (validationReport(); as report) {
         @if (!report.conforms) {
           <aside class="resource-editor__error-sidebar" aria-label="Validation issues">
-            <h2>Issues ({{ report.violations.length }})</h2>
+            <h2>Issues ({{ issues().length }})</h2>
             <ul>
-              @for (violation of report.violations; track $index) {
+              @for (violation of issues(); track $index) {
                 <li>
                   @if (canJumpTo(violation)) {
                     <button type="button" (click)="jumpToViolation(violation)">
-                      <strong>{{ shapeNameFor(violation) }}</strong>
-                      <span>{{ violation.message ?? 'Constraint violated' }}</span>
+                      <span>{{ violation.message }}</span>
                     </button>
                   } @else {
                     <div class="resource-editor__error-sidebar-item">
-                      <strong>{{ shapeNameFor(violation) }}</strong>
-                      <span>{{ violation.message ?? 'Constraint violated' }}</span>
+                      <span>{{ violation.message }}</span>
                     </div>
                   }
                 </li>

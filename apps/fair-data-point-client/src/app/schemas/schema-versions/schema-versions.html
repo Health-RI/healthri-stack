@@ -7,6 +7,10 @@
 
   <h1>Versions</h1>
 
+  @if (releasedMessage(); as message) {
+    <ui-banner variant="success">{{ message }}</ui-banner>
+  }
+
   @if (versionList.length === 0) {
     <p>No versions have been released yet.</p>
   } @else {
