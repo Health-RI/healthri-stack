@@ -33,7 +33,7 @@ test('submits a resource with no schema via the top-level create route', async (
 @prefix ex: <urn:e2e:> .
 <urn:e2e:schemaless:${suffix}> a ex:Thing ; dct:title "${title}" .
 `);
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
 
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
   await openRdfTab(page);
@@ -50,12 +50,10 @@ test('overrides a non-conforming submission and saves it anyway, unlinked from t
 
   await page.goto(`/schemas/${schema.id}/resources/create`);
   // Leave the required Title field blank - a real conformance failure.
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await expect(page.getByText('This resource does not conform to the schema.')).toBeVisible();
+  await page.getByRole('button', { name: 'Create resource' }).click();
+  await expect(page.getByText('attention before this resource matches the schema')).toBeVisible();
 
-  await page
-    .getByRole('button', { name: 'Save anyway (without marking it as conforming)' })
-    .click();
+  await page.getByRole('button', { name: 'Save anyway' }).click();
 
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
   await expect(page.getByText('Not linked to a schema')).toBeVisible();
@@ -77,7 +75,7 @@ test('links and unlinks an existing resource to a schema from its detail page', 
 @prefix ex: <urn:e2e:> .
 <urn:e2e:linkable:${suffix}> a ex:Thing ; dct:title "${title}" .
 `);
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Create resource' }).click();
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
 
   await openSchemasTab(page);

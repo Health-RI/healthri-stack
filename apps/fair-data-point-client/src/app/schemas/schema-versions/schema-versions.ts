@@ -57,12 +57,15 @@ export class SchemaVersions {
   protected readonly isReleasing = signal(false);
   protected readonly releaseError = signal<string | null>(null);
 
+  protected readonly releasedMessage = signal<string | null>(null);
+
   protected onNewVersionInput(event: Event): void {
     this.newVersion.set((event.target as HTMLInputElement).value);
   }
 
   protected release(): void {
     this.releaseError.set(null);
+    this.releasedMessage.set(null);
 
     const version = this.newVersion().trim();
     if (version.length === 0) {
@@ -75,6 +78,7 @@ export class SchemaVersions {
     this.schemaService.releaseVersion(this.schemaId(), request).subscribe({
       next: () => {
         this.isReleasing.set(false);
+        this.releasedMessage.set(`Version ${version} is released.`);
         this.newVersion.set('');
         this.versions.reload();
         this.existingDraft.reload();

@@ -154,4 +154,33 @@ describe('PropertyField', () => {
     expect(compiled.querySelector('.property-field__linked')?.textContent).toContain('Data Office');
     expect(compiled.querySelector('input')).not.toBeNull();
   });
+
+  it('marks a required field, and ties a field with problems to its error text', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({ minCount: 1 }));
+    fixture.componentRef.setInput('values', ['']);
+    fixture.componentRef.setInput('violations', [
+      { focus_node: 'urn:x', result_path: 'urn:p', message: 'Title is required: add a value.' },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector('input') as HTMLInputElement;
+    expect(input.getAttribute('aria-required')).toBe('true');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    const errors = compiled.querySelector('.property-field__errors');
+    expect(errors?.id).toBeTruthy();
+    expect(input.getAttribute('aria-describedby')).toBe(errors?.id);
+  });
+
+  it('does not mark an optional, problem-free field', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({ minCount: null }));
+    fixture.componentRef.setInput('values', ['']);
+    fixture.detectChanges();
+
+    const input = (fixture.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
+    expect(input.getAttribute('aria-required')).toBeNull();
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+  });
 });

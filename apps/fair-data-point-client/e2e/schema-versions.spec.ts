@@ -80,7 +80,7 @@ ex:Shape a sh:NodeShape ;
 `);
   await page.getByRole('button', { name: 'Open draft' }).click();
   // Opening a fresh draft navigates to schema-detail, not back to the (now edit-mode) editor.
-  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\?draftOpened=true$/);
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+$/);
   await expect(page.getByText('Draft opened.')).toBeVisible();
 
   await page.getByRole('link', { name: 'Versions', exact: true }).click();

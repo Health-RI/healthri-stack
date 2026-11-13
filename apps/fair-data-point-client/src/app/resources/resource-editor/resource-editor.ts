@@ -2,6 +2,8 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   type ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -12,7 +14,7 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import type { PropertyValues } from '@health-ri/shacl-form';
 import {
   countMissingRequired,
@@ -28,8 +30,10 @@ import { Banner, Button, Select, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { SchemaService } from '../../schemas/schema.service';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
+import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { ResourceDisplayService } from '../resource-display.service';
 import { PropertyField } from '../property-field/property-field';
+import { ViolationTextService } from '../violation-text.service';
 import { ResourceService } from '../resource.service';
 import {
   type ResourceViolation,
@@ -49,7 +53,16 @@ type EditorStep = (typeof EditorStep)[keyof typeof EditorStep];
 
 @Component({
   selector: 'fdp-resource-editor',
-  imports: [Banner, Breadcrumbs, Button, NgTemplateOutlet, PropertyField, Select, TextField],
+  imports: [
+    Banner,
+    Breadcrumbs,
+    Button,
+    NgTemplateOutlet,
+    PropertyField,
+    RouterLink,
+    Select,
+    TextField,
+  ],
   templateUrl: './resource-editor.html',
   styleUrl: './resource-editor.scss',
 })
@@ -72,6 +85,9 @@ export class ResourceEditor {
   private readonly resourceService = inject(ResourceService);
   private readonly schemaService = inject(SchemaService);
   private readonly router = inject(Router);
+  private readonly violationText = inject(ViolationTextService);
+  private readonly flash = inject(FlashMessageService);
+  private readonly injector = inject(Injector);
 
   protected readonly isEditMode = computed(() => this.id() !== undefined);
 
@@ -279,6 +295,12 @@ export class ResourceEditor {
     ];
   });
 
+  /** Where "Cancel" goes: back to the record being edited, or to where the new one would be listed. */
+  protected readonly cancelLink = computed((): string[] => {
+    const id = this.id();
+    return id === undefined ? ['/resources'] : ['/resources', id];
+  });
+
   protected readonly useRawTurtle = signal(false);
   // Starts from the stored document when editing, so a resource that has no usable form (no
   // linked schema, or no node of the chosen type) opens showing its content rather than an
@@ -305,6 +327,15 @@ export class ResourceEditor {
   // constraint at once). A *string* template-variable locator - unlike a component/directive
   // locator - always resolves to an `ElementRef`, never the native element directly, regardless
   // of the type parameter given.
+  // The banner saying whether the resource matches, which takes focus once a check or a failed
+  // save has something to say, so a keyboard or screen-reader user is told instead of left on the
+  // button they pressed.
+  private readonly summary = viewChild<ElementRef<HTMLElement>>('summary');
+
+  private focusSummary(): void {
+    afterNextRender(() => this.summary()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   private readonly resourceForm = viewChild<ElementRef<HTMLFormElement>>('resourceForm');
 
   // Every currently rendered `PropertyField`, for `jumpToViolation` to find the one matching a
@@ -321,6 +352,24 @@ export class ResourceEditor {
   protected readonly canOverride = signal(false);
 
   /**
+   * The current report's problems as sentences a person can act on, in the order the form lists
+   * its fields (so the list reads top to bottom like the form), those about no field last.
+   */
+  protected readonly issues = computed((): ResourceViolation[] => {
+    const shapes = this.propertyShapes() ?? [];
+    const order = (violation: ResourceViolation): number => {
+      const index = shapes.findIndex((shape) => shape.path === violation.result_path);
+      return index === -1 ? shapes.length : index;
+    };
+    return (this.validationReport()?.violations ?? [])
+      .map((violation) => ({
+        ...violation,
+        message: this.violationText.describe(violation, this.shapeNameFor(violation)),
+      }))
+      .sort((a, b) => order(a) - order(b));
+  });
+
+  /**
    * The current report's violations grouped by the property path they're against, so each
    * `PropertyField` can be given only the ones relevant to it (see its `[violations]` binding)
    * instead of every field re-filtering the same flat list itself. A `Map`, not a plain object -
@@ -329,7 +378,7 @@ export class ResourceEditor {
    */
   protected readonly violationsByPath = computed(() => {
     const byPath = new Map<string, ResourceViolation[]>();
-    for (const violation of this.validationReport()?.violations ?? []) {
+    for (const violation of this.issues()) {
       if (!violation.result_path) {
         continue;
       }
@@ -535,6 +584,7 @@ export class ResourceEditor {
       next: (results) => {
         this.isValidating.set(false);
         this.validationReport.set(results[0]?.report ?? null);
+        this.focusSummary();
       },
       error: () => {
         this.isValidating.set(false);
@@ -583,6 +633,7 @@ export class ResourceEditor {
 
   private onSubmitSuccess(resourceId: string): void {
     this.isSubmitting.set(false);
+    this.flash.show(this.isEditMode() ? 'Your changes are saved.' : 'The resource is created.');
     void this.router.navigate(['/resources', resourceId]);
   }
 
@@ -591,6 +642,7 @@ export class ResourceEditor {
     if (error.status === 422 && isSchemaValidationResults(error.error)) {
       this.validationReport.set(error.error[0]?.report ?? null);
       this.canOverride.set(true);
+      this.focusSummary();
     } else {
       this.submitError.set(fallbackMessage);
     }

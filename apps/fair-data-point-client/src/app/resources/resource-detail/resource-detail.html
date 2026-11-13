@@ -5,6 +5,8 @@
 } @else if (resource.value(); as data) {
   <fdp-breadcrumbs [items]="breadcrumbs()" />
 
+  <fdp-flash-message />
+
   <header class="resource-detail__header">
     <h1>{{ display.title(data) }}</h1>
     @if (canEdit()) {
@@ -104,7 +106,16 @@
             </button>
           </p>
           @if (linkError(); as message) {
-            <ui-banner>{{ message }}</ui-banner>
+            <ui-banner>
+              <p>{{ message }}</p>
+              @if (linkReasons().length > 0) {
+                <ul>
+                  @for (reason of linkReasons(); track $index) {
+                    <li>{{ reason }}</li>
+                  }
+                </ul>
+              }
+            </ui-banner>
           }
         }
       </section>

@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, inject, input, model } from '@angular/core';
 import type { PropertyShape } from '@health-ri/shacl-form';
-import { deriveWidget, isMultiple } from '@health-ri/shacl-form';
+import { deriveWidget, isMultiple, isRequired } from '@health-ri/shacl-form';
 import { Button, Select, TextField } from '@health-ri/ui';
 import type { ResourceViolation } from '../validation-report.model';
 
@@ -11,6 +11,9 @@ import type { ResourceViolation } from '../validation-report.model';
  * single-valued (`!multiple`) property, so cardinality stays an orthogonal concern handled here
  * rather than needing a second, parallel code path for "one value" versus "many".
  */
+/** Makes each field's error list addressable, so its controls can point at it. */
+let nextFieldId = 0;
+
 @Component({
   selector: 'fdp-property-field',
   imports: [Button, Select, TextField],
@@ -31,6 +34,8 @@ export class PropertyField {
 
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
+  protected readonly errorsId = `property-field-errors-${String(++nextFieldId)}`;
+  protected readonly required = computed(() => isRequired(this.shape()));
   protected readonly widget = computed(() => deriveWidget(this.shape()));
   protected readonly multiple = computed(() => isMultiple(this.shape()));
   protected readonly options = computed(() => this.shape().in ?? []);

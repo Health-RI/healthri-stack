@@ -321,10 +321,23 @@ describe('ResourceDetail', () => {
         ?.click();
       httpMock
         .expectOne(`${apiUrl}/api/resources/${resourceId}/schema-links/${otherSchemaId}`)
-        .flush(null, { status: 422, statusText: 'Unprocessable Entity' });
+        .flush(
+          {
+            conforms: false,
+            violations: [
+              {
+                focus_node: 'urn:x',
+                result_path: 'http://purl.org/dc/terms/contactPoint',
+                message: 'MinCount(1) not satisfied',
+              },
+            ],
+          },
+          { status: 422, statusText: 'Unprocessable Entity' },
+        );
       await settle(fixture);
 
-      expect(text(fixture)).toContain('does not conform to that schema');
+      expect(text(fixture)).toContain('does not match that schema yet');
+      expect(text(fixture)).toContain('Contact point is required: add a value.');
     });
 
     it("reloads the resource once a schema link's upgrade lands", async () => {
