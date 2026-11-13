@@ -16,6 +16,7 @@ import {
 // here can go through DI. Everywhere else should inject `ConfigService` instead.
 import { environment } from '../environments/environment';
 import { appRoutes } from './app.routes';
+import { sessionExpiredInterceptor } from './core/session-expired.interceptor';
 
 const apiInterceptorCondition = createInterceptorCondition<IncludeBearerTokenCondition>({
   // eslint-disable-next-line security/detect-non-literal-regexp -- apiBaseUrl is a build-time constant, never user input.
@@ -39,7 +40,7 @@ export const appConfig: ApplicationConfig = {
       features: [withAutoRefreshToken({ onInactivityTimeout: 'none' })],
       providers: [AutoRefreshTokenService, UserActivityService],
     }),
-    provideHttpClient(withInterceptors([includeBearerTokenInterceptor])),
+    provideHttpClient(withInterceptors([includeBearerTokenInterceptor, sessionExpiredInterceptor])),
     {
       provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
       useValue: [apiInterceptorCondition],

@@ -1,0 +1,8 @@
+@if (session.expired()) {
+  <ui-banner>
+    <p>Your session has ended, so this page could not load everything.</p>
+    <p>
+      <button uiButton type="button" (click)="session.signIn()">Sign in again</button>
+    </p>
+  </ui-banner>
+}

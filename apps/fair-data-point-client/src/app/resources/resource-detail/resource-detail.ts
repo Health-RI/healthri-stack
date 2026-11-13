@@ -5,9 +5,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Banner, Button, Select } from '@health-ri/ui';
 import { forkJoin, map, of } from 'rxjs';
+import { isNotFoundError } from '../../core/http-error';
 import { MeService } from '../../core/me.service';
 import { SchemaService } from '../../schemas/schema.service';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
+import { ErrorState } from '../../shared/error-state/error-state';
 import { FlashMessage } from '../../shared/flash-message/flash-message';
 import { type Tab, Tabs } from '../../shared/tabs/tabs';
 import { ResourceDisplayService } from '../resource-display.service';
@@ -41,6 +43,7 @@ const TAB_ID_PREFIX = 'resource-tab';
     Banner,
     Breadcrumbs,
     Button,
+    ErrorState,
     FlashMessage,
     ResourceOverview,
     ResourceSchemaLink,
@@ -188,6 +191,8 @@ export class ResourceDetail {
       (schema) => !linked.has(schema.id),
     );
   });
+
+  protected readonly notFound = computed(() => isNotFoundError(this.resource.error()));
 
   protected readonly linkSchemaId = signal('');
   protected readonly linkError = signal<string | null>(null);

@@ -1,5 +1,17 @@
 @if (resource.error()) {
-  <ui-banner>Unable to load this resource.</ui-banner>
+  @if (notFound()) {
+    <fdp-error-state
+      heading="Resource not found"
+      message="There is no resource at this address. It may have been removed, or the link may be mistyped."
+    />
+  } @else {
+    <fdp-error-state
+      heading="This resource could not be loaded"
+      message="Something went wrong while loading it. Try again in a moment."
+      [canRetry]="true"
+      (retry)="resource.reload()"
+    />
+  }
 } @else if (resource.isLoading()) {
   <p>Loading…</p>
 } @else if (resource.value(); as data) {

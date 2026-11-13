@@ -65,7 +65,9 @@ test('filters the schemas list by label, client-side', async ({ page, request })
   await expect(page.getByRole('link', { name: otherLabel, exact: true })).toHaveCount(0);
 });
 
-test('shows an error banner for a schema id that does not exist', async ({ page }) => {
+test('says so, with a way back, for a schema id that does not exist', async ({ page }) => {
   await page.goto('/schemas/00000000-0000-0000-0000-000000000000');
-  await expect(page.getByRole('alert')).toHaveText('Unable to load this metadata schema.');
+  await expect(page.getByRole('heading', { name: 'Schema not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to the schemas' }).click();
+  await expect(page).toHaveURL(/\/schemas$/);
 });

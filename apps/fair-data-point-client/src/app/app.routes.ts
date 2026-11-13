@@ -11,6 +11,7 @@ import { SchemaList } from './schemas/schema-list/schema-list';
 import { SchemaVersionCompare } from './schemas/schema-version-compare/schema-version-compare';
 import { SchemaVersionDetail } from './schemas/schema-version-detail/schema-version-detail';
 import { SchemaVersions } from './schemas/schema-versions/schema-versions';
+import { NotFound } from './shared/not-found/not-found';
 import { SparqlPage } from './search/sparql-page/sparql-page';
 import { SCHEMA_QUERY_PARAM } from './search/search-builder/search-builder.service';
 
@@ -69,4 +70,6 @@ export const appRoutes: Route[] = [
   { path: 'resources/:id', component: ResourceDetail, canActivate: [authGuard] },
   // The old search page: its text and facet parameters are the catalogue's, so they carry over.
   { path: 'search', pathMatch: 'full', redirectTo: 'resources' },
+  // Anything else: say so, rather than leaving a blank page.
+  { path: '**', component: NotFound },
 ];

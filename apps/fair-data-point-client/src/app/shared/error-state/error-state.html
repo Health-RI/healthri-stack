@@ -1,0 +1,10 @@
+<section class="error-state">
+  <h1>{{ heading() }}</h1>
+  <p>{{ message() }}</p>
+  <p class="error-state__actions">
+    @if (canRetry()) {
+      <button uiButton type="button" (click)="retry.emit()">Try again</button>
+    }
+    <a uiButton variant="outline" [routerLink]="backLink()">{{ backLabel() }}</a>
+  </p>
+</section>
