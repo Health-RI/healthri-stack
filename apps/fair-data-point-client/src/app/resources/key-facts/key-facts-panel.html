@@ -1,0 +1,28 @@
+<section class="key-facts" aria-labelledby="key-facts-heading">
+  <h2 id="key-facts-heading" class="key-facts__heading">Key facts</h2>
+  <dl class="key-facts__list">
+    @for (fact of facts(); track fact.label) {
+      <div class="key-facts__fact">
+        <dt>{{ fact.label }}</dt>
+        <dd>
+          @for (value of fact.values; track $index) {
+            @if (isLink(value.iri)) {
+              <a
+                class="key-facts__value"
+                [href]="value.iri"
+                [attr.title]="value.iri"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ value.text }}</a
+              >
+            } @else {
+              <span class="key-facts__value">{{ value.text }}</span>
+            }
+          } @empty {
+            <span class="key-facts__missing">{{ notStated }}</span>
+          }
+        </dd>
+      </div>
+    }
+  </dl>
+</section>

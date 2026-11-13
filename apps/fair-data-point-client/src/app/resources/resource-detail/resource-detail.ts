@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import type { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Banner, Button } from '@health-ri/ui';
@@ -14,6 +14,8 @@ import { ErrorState } from '../../shared/error-state/error-state';
 import { FlashMessage } from '../../shared/flash-message/flash-message';
 import { type Tab, Tabs } from '../../shared/tabs/tabs';
 import { ResourceDisplayService } from '../resource-display.service';
+import { PageTitleService } from '../../shared/page-title/page-title.service';
+import { KeyFactsPanel } from '../key-facts/key-facts-panel';
 import { ResourceOverview } from '../resource-overview/resource-overview';
 import { ResourceSchemaLink } from '../resource-schema-link/resource-schema-link';
 import { ResourceViewService, type ViewSchema } from '../resource-view.service';
@@ -26,6 +28,9 @@ import { ResourceService } from '../resource.service';
 // than centralized. Only gates whether the Edit link is *shown*; the server enforces the same
 // rule for real via resources::authorize_edit regardless of what the client displays.
 const ROLE_ADMIN = 'admin';
+
+/** What the tab says for a record with no title of its own. */
+const UNTITLED_RECORD = 'Untitled record';
 
 const ResourceTab = { overview: 'overview', rdf: 'rdf', schemas: 'schemas' } as const;
 type ResourceTab = (typeof ResourceTab)[keyof typeof ResourceTab];
@@ -46,6 +51,7 @@ const TAB_ID_PREFIX = 'resource-tab';
     Button,
     ErrorState,
     FlashMessage,
+    KeyFactsPanel,
     ResourceOverview,
     ResourceSchemaLink,
     SchemaPicker,
@@ -55,6 +61,8 @@ const TAB_ID_PREFIX = 'resource-tab';
   styleUrl: './resource-detail.scss',
 })
 export class ResourceDetail {
+  private readonly pageTitle = inject(PageTitleService);
+
   // `schemaId` bound from the `:schemaId` route param when reached via a schema-scoped route,
   // only used to say where the page sits (a resource is addressed by its own id, not scoped by
   // which schema it belongs to — it may belong to several, or none).
@@ -181,6 +189,13 @@ export class ResourceDetail {
   protected readonly linkedSchemaIds = computed(
     () => this.resource.value()?.schema_links.map((link) => link.schema_id) ?? [],
   );
+
+  /** The tab is named after the record, once it has loaded. */
+  private readonly namesTheTab = effect(() => {
+    if (this.resource.hasValue()) {
+      this.pageTitle.set(this.resource.value().title ?? UNTITLED_RECORD);
+    }
+  });
 
   protected readonly notFound = computed(() => isNotFoundError(this.resource.error()));
 

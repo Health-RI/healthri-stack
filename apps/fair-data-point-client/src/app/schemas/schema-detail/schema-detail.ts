@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Banner, Button } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { isNotFoundError } from '../../core/http-error';
 import { ErrorState } from '../../shared/error-state/error-state';
+import { PageTitleService } from '../../shared/page-title/page-title.service';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { FlashMessage } from '../../shared/flash-message/flash-message';
 import { shortTargetClassLabel } from '../../shared/target-class-pills/target-class-pills';
@@ -40,6 +41,7 @@ export class SchemaDetail {
   readonly id = input.required<string>();
 
   protected readonly permissions = inject(SchemaPermissions);
+  private readonly pageTitle = inject(PageTitleService);
   private readonly schemaService = inject(SchemaService);
   private readonly classesService = inject(SchemaClassesService);
 
@@ -52,6 +54,13 @@ export class SchemaDetail {
   protected readonly schema = rxResource({
     params: () => ({ id: this.id() }),
     stream: ({ params }) => this.schemaService.get(params.id),
+  });
+
+  /** The tab is named after the schema, once it has loaded. */
+  private readonly namesTheTab = effect(() => {
+    if (this.schema.hasValue()) {
+      this.pageTitle.set(this.schema.value().label);
+    }
   });
 
   /** The fields a resource of each class is asked for, including what the schema inherits. */

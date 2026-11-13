@@ -78,10 +78,10 @@
               <table class="data-table schema-detail__classes">
                 <thead>
                   <tr>
-                    <th>Class</th>
-                    <th>Fields</th>
-                    <th>Required</th>
-                    <th><span class="visually-hidden">Actions</span></th>
+                    <th scope="col">Class</th>
+                    <th scope="col">Fields</th>
+                    <th scope="col">Required</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -99,6 +99,10 @@
                           variant="outline"
                           type="button"
                           [attr.aria-expanded]="isExpanded(row.iri)"
+                          [attr.aria-label]="
+                            (isExpanded(row.iri) ? 'Hide fields of ' : 'Fields of ') +
+                            shortTargetClassLabel(row.iri)
+                          "
                           (click)="toggleFields(row.iri)"
                         >
                           {{ isExpanded(row.iri) ? 'Hide fields' : 'Fields' }}
@@ -108,6 +112,7 @@
                             uiButton
                             [routerLink]="['/schemas', data.id, 'resources', 'create']"
                             [queryParams]="{ type: row.iri }"
+                            [attr.aria-label]="'Create ' + shortTargetClassLabel(row.iri)"
                             >Create</a
                           >
                         }
@@ -119,9 +124,9 @@
                           <table class="data-table schema-detail__fields">
                             <thead>
                               <tr>
-                                <th>Field</th>
-                                <th>Type</th>
-                                <th>Values</th>
+                                <th scope="col">Field</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Values</th>
                               </tr>
                             </thead>
                             <tbody>

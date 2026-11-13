@@ -391,6 +391,16 @@ adding another way to do the same thing:
   searchable `fdp-schema-picker` (`SchemaService.list({ text })` for matches, `find(ids)` to name
   the chosen) rather than a `<select>` of all of them. In an e2e spec choose a schema with
   `chooseSchema` (`e2e/support/schema-picker.ts`) and reach one in the list with `/schemas?q=<label>`.
+- Wayfinding: the catalogue is the front door (`''` redirects to `resources`); every route has a
+  `title` and `PageTitleStrategy` turns it into `<page> · FAIR Data Point` for the tab, while a page
+  about one thing (a record, a schema) names itself with `PageTitleService.set` once it has
+  loaded. `app.html` starts with a skip link that moves focus to `main#main`. A record opens with
+  `fdp-key-facts` (`KeyFactsService`: licence, access, how to get it, publisher, contact, dates,
+  read from the record's labelled view, "Not stated" for licence and access when missing), so a
+  reader sees the answers before the full property list.
+- Targets and names: a control a finger must hit is at least 24px (`.field-checkbox`,
+  `.field-radio`, breadcrumb links); table headers are `<th scope="col">`; a button or link that
+  repeats in every row carries an `aria-label` that names its row ("Fields of Dataset").
 - Never show an IRI as a value or a label: types and linked terms go through `readableName`
   (`@health-ri/shacl-form`; `ResourceDisplayService.typeLabel`), with the full address as the
   link's `title`. A property whose own name means little is said plainly in `resource-view.ts`'s

@@ -14,3 +14,10 @@
   content: '›';
   margin-right: 0.5rem;
 }
+
+// A link as tall as a finger-sized target needs (24px), not just as tall as its text.
+.breadcrumbs__item a {
+  display: inline-block;
+  min-height: 1.5rem;
+  padding-block: 0.1rem;
+}

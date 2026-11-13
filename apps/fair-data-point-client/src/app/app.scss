@@ -3,3 +3,33 @@
   margin: 0 auto;
   padding: 1.5rem;
 }
+
+// Hidden until it takes keyboard focus, then the first thing on the page. Not `display: none`,
+// which would take it out of the tab order.
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-on-primary);
+  background: var(--color-primary);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  transform: translateY(-120%);
+
+  &:focus {
+    transform: translateY(0);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.1s ease;
+  }
+}
+
+// The target of the skip link takes focus without showing a ring around the whole page.
+.app-content:focus {
+  outline: none;
+}
