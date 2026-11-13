@@ -93,6 +93,11 @@ export async function createResource(
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'text/turtle' },
     data: turtle,
   });
+  if (!response.ok()) {
+    throw new Error(
+      `Creating the resource failed (${response.status()}): ${await response.text()}`,
+    );
+  }
   const { id } = (await response.json()) as { id: string };
   return id;
 }
