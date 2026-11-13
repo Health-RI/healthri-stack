@@ -104,6 +104,11 @@ pub async fn create(
     Json(request): Json<DraftRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
+    schema_composition::require_shapes(
+        &request.shacl_document,
+        request.abstract_schema,
+        &request.extend_schema_ids,
+    )?;
 
     let schema_exists: bool =
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM metadata_schemas WHERE id = $1)")
@@ -156,6 +161,11 @@ pub async fn update(
     Json(request): Json<DraftRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
+    schema_composition::require_shapes(
+        &request.shacl_document,
+        request.abstract_schema,
+        &request.extend_schema_ids,
+    )?;
     fetch(&state, schema_id).await?.ok_or(AppError::NotFound)?;
     schema_composition::resolve_current_extends(
         &state,
@@ -201,9 +211,14 @@ pub async fn delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// A resource's id, title and stored document, as read for the compatibility check.
+type CheckedResource = (Uuid, Option<String>, String);
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Regression {
     resource_id: Uuid,
+    /// The record's own title, so a person can recognise it without opening it.
+    resource_title: Option<String>,
     violations: Vec<shacl_validation::Violation>,
 }
 
@@ -256,12 +271,12 @@ pub async fn compatibility(
     let latest = schema_composition::fetch_latest_version(&state, schema_id).await?;
     let (checked_against_version_id, resources, diff): (
         Option<Uuid>,
-        Vec<(Uuid, String)>,
+        Vec<CheckedResource>,
         Option<shacl_validation::GraphDiff>,
     ) = match latest {
         Some(version) => {
             let rows = sqlx::query_as(
-                "SELECT r.id, r.rdf_document FROM resources r \
+                "SELECT r.id, r.title, r.rdf_document FROM resources r \
                      JOIN resource_metadata_schemas rms ON rms.resource_id = r.id \
                      WHERE rms.metadata_schema_version_id = $1",
             )
@@ -277,7 +292,7 @@ pub async fn compatibility(
 
     let mut still_conforming = 0;
     let mut regressions = Vec::new();
-    for (resource_id, rdf_document) in &resources {
+    for (resource_id, resource_title, rdf_document) in &resources {
         let report = validator
             .validate_turtle(rdf_document)
             .map_err(AppError::CorruptStoredResource)?;
@@ -286,6 +301,7 @@ pub async fn compatibility(
         } else {
             regressions.push(Regression {
                 resource_id: *resource_id,
+                resource_title: resource_title.clone(),
                 violations: report.violations,
             });
         }

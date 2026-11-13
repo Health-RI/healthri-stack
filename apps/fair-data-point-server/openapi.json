@@ -901,6 +901,7 @@
           "version",
           "target_classes",
           "abstract_schema",
+          "extend_schema_ids",
           "created_at",
           "resource_count"
         ],
@@ -911,6 +912,14 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "extend_schema_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The schemas this one extends, so a new draft can start from the same composition."
           },
           "id": {
             "type": "string",
@@ -945,6 +954,13 @@
           "resource_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "resource_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record's own title, so a person can recognise it without opening it."
           },
           "violations": {
             "type": "array",

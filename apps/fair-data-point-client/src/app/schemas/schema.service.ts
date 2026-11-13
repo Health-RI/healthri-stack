@@ -94,6 +94,34 @@ export class SchemaService {
     );
   }
 
+  /**
+   * What a new draft starts from when none is open: the family's current released version (its
+   * label, composition and own SHACL), so evolving a schema means editing it, not retyping it.
+   * `null` when nothing has been released yet.
+   */
+  getCurrentAsDraft(schemaId: string): Observable<OpenDraft | null> {
+    return forkJoin({
+      current: this.get(schemaId),
+      shaclDocument: this.getShaclDocument(schemaId),
+    }).pipe(
+      map(({ current, shaclDocument }) => ({
+        summary: {
+          schema_id: current.id,
+          label: current.label,
+          abstract_schema: current.abstract_schema,
+          extend_schema_ids: current.extend_schema_ids,
+          created_at: current.created_at,
+          updated_at: current.created_at,
+        },
+        shaclDocument,
+      })),
+      // A family that was only ever a draft has no released version to start from.
+      catchError((error: HttpErrorResponse) =>
+        error.status === 404 ? of(null) : throwError(() => error),
+      ),
+    );
+  }
+
   /** Opens a new draft for an existing, currently draft-less schema family. */
   createDraft(schemaId: string, request: DraftRequest): Observable<null> {
     return this.http.post<null>(`${this.baseUrl}/${schemaId}/draft`, request);

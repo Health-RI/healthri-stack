@@ -13,3 +13,6 @@ export type DraftSummary = components['schemas']['DraftSummary'];
  * body of both opening a new draft and saving changes to an existing one.
  */
 export type DraftRequest = components['schemas']['DraftRequest'];
+
+/** Set on the schema page after a draft is opened, so it can say so. */
+export const DRAFT_OPENED_QUERY_PARAM = 'draftOpened';

@@ -98,6 +98,31 @@ pub async fn resolve_current_extends(
     Ok(resolved)
 }
 
+/// Rejects a schema document that would describe nothing: no shape with a target class, in a
+/// schema that is neither abstract (a base other schemas extend, whose shapes need no class) nor
+/// extending another (whose shapes carry the classes). Valid Turtle alone is not a schema: a
+/// wrong file would otherwise be accepted, and could be released.
+pub fn require_shapes(
+    shacl_document: &str,
+    abstract_schema: bool,
+    extend_schema_ids: &[Uuid],
+) -> Result<(), AppError> {
+    if abstract_schema || !extend_schema_ids.is_empty() {
+        return Ok(());
+    }
+    let target_classes =
+        shacl_validation::target_classes(shacl_document).map_err(AppError::InvalidInput)?;
+    if target_classes.is_empty() {
+        return Err(AppError::InvalidRequest(
+            "this SHACL document declares no shape with an sh:targetClass, so a resource could not \
+             be described with it; add a sh:NodeShape with a sh:targetClass, or mark the schema \
+             as abstract"
+                .to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 fn cycle_error(schema_id: Uuid) -> AppError {
     AppError::InvalidRequest(format!(
         "cyclic extend_schema_ids: schema {schema_id} is reachable more than once in the \
@@ -155,4 +180,42 @@ pub async fn resolve_validation_shacl(
     version_ids.extend(latest.resolved_extend_version_ids.iter().copied());
     let merged = merge_versions(state, &version_ids).await?;
     Ok((latest.id, merged))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const WITH_CLASS: &str = "@prefix sh: <http://www.w3.org/ns/shacl#> . \
+        <urn:s> a sh:NodeShape ; sh:targetClass <urn:Thing> .";
+    const NO_CLASS: &str = "@prefix sh: <http://www.w3.org/ns/shacl#> . \
+        <urn:s> a sh:NodeShape .";
+    const NO_SHAPES: &str = "<urn:x> <urn:p> \"hello\" .";
+
+    #[test]
+    fn accepts_a_document_with_a_target_class() {
+        assert!(require_shapes(WITH_CLASS, false, &[]).is_ok());
+    }
+
+    #[test]
+    fn rejects_valid_turtle_with_no_shapes() {
+        assert!(matches!(
+            require_shapes(NO_SHAPES, false, &[]),
+            Err(AppError::InvalidRequest(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_shapes_with_no_target_class() {
+        assert!(matches!(
+            require_shapes(NO_CLASS, false, &[]),
+            Err(AppError::InvalidRequest(_))
+        ));
+    }
+
+    #[test]
+    fn lets_an_abstract_schema_or_one_that_extends_another_have_no_class_of_its_own() {
+        assert!(require_shapes(NO_CLASS, true, &[]).is_ok());
+        assert!(require_shapes(NO_CLASS, false, &[Uuid::new_v4()]).is_ok());
+    }
 }

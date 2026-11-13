@@ -1,6 +1,6 @@
-@if (existingDraft.error()) {
+@if (existingDraft.error() || startingPoint.error()) {
   <ui-banner>Unable to load this schema's draft.</ui-banner>
-} @else if (existingDraft.isLoading()) {
+} @else if (existingDraft.isLoading() || startingPoint.isLoading()) {
   <p>Loading…</p>
 } @else {
   <p><a [routerLink]="['/schemas', schemaId()]">&laquo; Schema</a></p>
@@ -8,6 +8,13 @@
   <h1>{{ isEditMode() ? 'Edit draft' : 'Start a new draft' }}</h1>
 
   <p><a [routerLink]="['/schemas', schemaId(), 'versions']">View versions</a></p>
+
+  @if (!isEditMode() && startingPoint.value()) {
+    <p>
+      This draft starts from the current released version. Change what should be different, then
+      open the draft; nothing is released until you release it from Versions.
+    </p>
+  }
 
   @if (submitError(); as message) {
     <ui-banner>{{ message }}</ui-banner>

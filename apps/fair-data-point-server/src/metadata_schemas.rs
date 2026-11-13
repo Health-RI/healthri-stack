@@ -21,6 +21,7 @@ struct MetadataSchemaRow {
     shacl_document: String,
     target_classes: Vec<String>,
     abstract_schema: bool,
+    extend_schema_ids: Vec<Uuid>,
     created_at: DateTime<Utc>,
     resource_count: i64,
 }
@@ -32,6 +33,8 @@ pub struct MetadataSchemaSummary {
     version: String,
     target_classes: Vec<String>,
     abstract_schema: bool,
+    /// The schemas this one extends, so a new draft can start from the same composition.
+    extend_schema_ids: Vec<Uuid>,
     created_at: DateTime<Utc>,
     /// How many resources have ever been submitted against this schema family (any of its
     /// released versions) — not just its current-latest one.
@@ -46,6 +49,7 @@ impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
             version: row.version.clone(),
             target_classes: row.target_classes.clone(),
             abstract_schema: row.abstract_schema,
+            extend_schema_ids: row.extend_schema_ids.clone(),
             created_at: row.created_at,
             resource_count: row.resource_count,
         }
@@ -56,7 +60,7 @@ impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
 // is an aggregate) comes after that, so this can't include it up front the way a plain filter
 // clause could.
 const LATEST_VERSION_JOIN: &str = "SELECT ms.id, msv.label, msv.version, msv.shacl_document, \
-     msv.target_classes, msv.abstract_schema, ms.created_at, \
+     msv.target_classes, msv.abstract_schema, msv.extend_schema_ids, ms.created_at, \
      COUNT(DISTINCT rms.resource_id) AS resource_count \
      FROM metadata_schemas ms \
      JOIN metadata_schema_versions msv ON msv.schema_id = ms.id AND msv.latest \
@@ -68,7 +72,7 @@ const LATEST_VERSION_JOIN: &str = "SELECT ms.id, msv.label, msv.version, msv.sha
 // avoids double-counting a resource linked to more than one of the family's released versions -
 // this GROUP BY just needs every other selected column so that COUNT is the only aggregate.
 const GROUP_BY: &str = " GROUP BY ms.id, msv.label, msv.version, msv.shacl_document, \
-     msv.target_classes, msv.abstract_schema, ms.created_at";
+     msv.target_classes, msv.abstract_schema, msv.extend_schema_ids, ms.created_at";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateMetadataSchemaRequest {
@@ -96,6 +100,11 @@ pub async fn create(
     Json(request): Json<CreateMetadataSchemaRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
+    schema_composition::require_shapes(
+        &request.shacl_document,
+        request.abstract_schema,
+        &request.extend_schema_ids,
+    )?;
 
     let schema_id = Uuid::new_v4();
     schema_composition::resolve_current_extends(

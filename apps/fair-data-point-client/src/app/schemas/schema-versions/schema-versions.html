@@ -69,14 +69,21 @@
           <h3>Changes since the current latest version</h3>
           <fdp-graph-diff-view [diff]="diff" />
         }
+        <p>
+          Releasing changes no record: each stays on the version it conforms to. Records listed here
+          will not conform to the new version until they are edited.
+        </p>
         @if (report.regressions.length > 0) {
           <p class="schema-versions__warning">
-            {{ report.regressions.length }} resource(s) would stop conforming:
+            {{ report.regressions.length }}
+            {{ report.regressions.length === 1 ? 'record' : 'records' }} would stop conforming:
           </p>
           <ul>
             @for (regression of report.regressions; track regression.resource_id) {
               <li>
-                <code>{{ regression.resource_id }}</code>
+                <a [routerLink]="['/resources', regression.resource_id]">{{
+                  regression.resource_title ?? 'Untitled record'
+                }}</a>
                 <ul>
                   @for (violation of regression.violations; track $index) {
                     <li>{{ violation.message ?? 'Constraint violated' }}</li>

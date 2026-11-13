@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createReleasedSchema, createResource } from './support/api-client';
 
 test('shows a compatibility preview and releases the open draft as a new version', async ({
   page,
@@ -79,9 +80,10 @@ ex:Shape a sh:NodeShape ;
 `);
   await page.getByRole('button', { name: 'Open draft' }).click();
   // Opening a fresh draft navigates to schema-detail, not back to the (now edit-mode) editor.
-  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\?draftOpened=true$/);
+  await expect(page.getByText('Draft opened.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Versions' }).click();
+  await page.getByRole('link', { name: 'Versions', exact: true }).click();
   await expect(page.getByText('Changes since the current latest version')).toBeVisible();
   // The added dct:description property shape - a fresh blank node, so its own added triples
   // (sh:path and sh:minCount) both show up; nothing from the untouched dct:title shape does.
@@ -187,7 +189,7 @@ ex:Shape a sh:NodeShape ;
     sh:property [ sh:path dct:description ; sh:minCount 1 ] .
 `);
   await page.getByRole('button', { name: 'Open draft' }).click();
-  await page.getByRole('link', { name: 'Versions' }).click();
+  await page.getByRole('link', { name: 'Versions', exact: true }).click();
   await page.getByLabel('New version').fill('1.1.0');
   await page.getByRole('button', { name: 'Release version' }).click();
   await expect(page.getByRole('cell', { name: '1.1.0' })).toBeVisible();
@@ -204,4 +206,77 @@ ex:Shape a sh:NodeShape ;
   await page.getByLabel('To').selectOption('1.0.0');
   await expect(page).toHaveURL(/[?&]to=1\.0\.0(&|$)/);
   await expect(page.getByText('No changes.')).toBeVisible();
+});
+
+test('a new draft starts from the released version, not from an empty form', async ({ page }) => {
+  const suffix = Date.now();
+  const label = `E2E Evolving Schema ${suffix}`;
+
+  await page.goto('/schemas/create');
+  await page.getByLabel('Label').fill(label);
+  await page.getByLabel('SHACL document').fill(`
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:EvolvingThing ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+`);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('link', { name: 'View versions' }).click();
+  await page.getByLabel('New version').fill('1.0.0');
+  await page.getByRole('button', { name: 'Release version' }).click();
+  await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Start one' }).click();
+  await expect(page.getByRole('heading', { name: 'Start a new draft' })).toBeVisible();
+  await expect(page.getByLabel('Label')).toHaveValue(label);
+  await expect(page.getByLabel('SHACL document')).toHaveValue(/ex:EvolvingThing/);
+});
+
+test('names the records a release would break, by title', async ({ page, request }) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(
+    request,
+    `E2E Breaking Schema ${suffix}`,
+    `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:BreakingThing ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+`,
+  );
+  await createResource(
+    request,
+    schema.id,
+    `
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+<urn:e2e:breaking:${suffix}> a ex:BreakingThing ; dct:title "Affected record ${suffix}" .
+`,
+  );
+
+  await page.goto(`/schemas/${schema.id}/draft`);
+  await page.getByLabel('SHACL document').fill(`
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:BreakingThing ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] ;
+    sh:property [ sh:path dct:description ; sh:minCount 1 ] .
+`);
+  await page.getByRole('button', { name: 'Open draft' }).click();
+  await expect(page.getByText('Draft opened.')).toBeVisible();
+  await page.goto(`/schemas/${schema.id}/versions`);
+
+  await expect(page.getByText('1 record would stop conforming')).toBeVisible();
+  await expect(page.getByRole('link', { name: `Affected record ${suffix}` })).toBeVisible();
+  await expect(page.getByText('Releasing changes no record')).toBeVisible();
 });
