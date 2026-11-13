@@ -50,7 +50,7 @@ test("reads the resource by its schema's names, with linked nodes by label and a
   // The breadcrumb leads back to the catalogue, narrowed to this kind of resource.
   await page
     .getByRole('navigation', { name: 'Breadcrumb' })
-    .getByRole('link', { name: 'DetailThing' })
+    .getByRole('link', { name: 'Detail thing' })
     .click();
   await expect(page).toHaveURL((url) => url.searchParams.get('type') === 'urn:e2e:DetailThing');
   await expect(page.getByRole('link', { name: title })).toBeVisible();
@@ -93,4 +93,41 @@ test('reached through a schema, the breadcrumb starts at the schemas', async ({
   const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
   await expect(crumbs.getByRole('link', { name: 'Schemas' })).toBeVisible();
   await expect(crumbs.getByRole('link', { name: `E2E Detail Scoped ${suffix}` })).toBeVisible();
+});
+
+test('shows a linked term by a readable name, with its full address behind it', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(
+    request,
+    `E2E Readable ${suffix}`,
+    `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix ex: <urn:e2e:> .
+ex:ReadableShape a sh:NodeShape ;
+    sh:targetClass ex:ReadableThing ;
+    sh:property [ sh:path <http://purl.org/dc/terms/title> ; sh:name "Title" ] .
+`,
+  );
+  const access = 'http://publications.europa.eu/resource/authority/access-right/PUBLIC';
+  const id = await createResource(
+    request,
+    schema.id,
+    `@prefix dct: <http://purl.org/dc/terms/> . @prefix ex: <urn:e2e:> . @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+<urn:e2e:readable:${suffix}> a ex:ReadableThing ; dct:title "Readable ${suffix}" ;
+  dct:accessRights <${access}> ;
+  ex:contact [ vcard:fn "Data Office" ; vcard:hasEmail <mailto:office-${suffix}@example.org> ] .`,
+  );
+
+  await page.goto(`/resources/${id}`);
+
+  const link = page.getByRole('link', { name: 'Public', exact: true });
+  await expect(link).toHaveAttribute('href', access);
+  await expect(link).toHaveAttribute('title', access);
+  await expect(page.getByText(access, { exact: true })).toHaveCount(0);
+  // The contact's address is labelled "email", not by the vocabulary's own term.
+  await expect(page.getByText('email', { exact: true })).toBeVisible();
+  await expect(page.getByText('has email')).toHaveCount(0);
 });

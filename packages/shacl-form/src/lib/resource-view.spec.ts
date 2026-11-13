@@ -82,17 +82,17 @@ describe('buildResourceView', () => {
 
     expect(contact?.values[0]?.text).toBe('Data Office');
     expect(contact?.values[0]?.details.map((row) => [row.label, row.values[0]?.text])).toEqual([
-      ['has email', 'data@example.org'],
+      ['email', 'data@example.org'],
     ]);
   });
 
-  it('shows a node with no label by its IRI', () => {
+  it('shows a node with no label by a readable name made from its IRI, keeping the IRI to link to', () => {
     const license = buildResourceView(DOCUMENT, shapes, null)?.rows.find(
       (row) => row.label === 'license',
     );
 
     expect(license?.values[0]).toEqual({
-      text: 'https://licences.example/cc-by',
+      text: 'cc-by',
       iri: 'https://licences.example/cc-by',
       details: [],
       nested: false,

@@ -2,6 +2,7 @@ import type { Quad_Object, Quad_Subject, Store } from 'n3';
 import { DataFactory } from 'n3';
 import type { PropertyShape } from './property-shape';
 import { RDF_TYPE, parseDocument, rootSubject, subjectsOfClass } from './rdf-document';
+import { readableName } from './readable-name';
 
 const { namedNode } = DataFactory;
 
@@ -23,7 +24,7 @@ const MAX_NESTING = 2;
 
 /** One value of a property, ready to show: literal text, or a node by its label. */
 export interface ViewValue {
-  /** What to display: the literal, the node's label, or its IRI when it has none. */
+  /** What to display: the literal, the node's label, or a readable name made from its IRI when it has none. */
   readonly text: string;
   /** The node's IRI when the value is one, so a caller can link it; `null` for a literal or blank node. */
   readonly iri: string | null;
@@ -46,8 +47,25 @@ export interface ResourceView {
   readonly rows: readonly ViewRow[];
 }
 
+/**
+ * Properties whose own name means little to a reader, said plainly. Only the ones a record
+ * commonly carries (a contact's address, phone and page); every other property is named after
+ * itself by [`labelFromIri`].
+ */
+const PLAIN_LABELS: ReadonlyMap<string, string> = new Map([
+  ['http://xmlns.com/foaf/0.1/mbox', 'email'],
+  ['http://xmlns.com/foaf/0.1/homepage', 'website'],
+  ['http://www.w3.org/2006/vcard/ns#hasEmail', 'email'],
+  ['http://www.w3.org/2006/vcard/ns#hasTelephone', 'phone'],
+  ['http://www.w3.org/2006/vcard/ns#hasURL', 'website'],
+]);
+
 /** `contactPoint` -> `contact point`, `http://…/ns#hasEmail` -> `has email`, `urn:ex:code` -> `code`. */
 function labelFromIri(iri: string): string {
+  const plain = PLAIN_LABELS.get(iri);
+  if (plain !== undefined) {
+    return plain;
+  }
   const local = iri.slice(
     Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/'), iri.lastIndexOf(':')) + 1,
   );
@@ -86,7 +104,7 @@ function describe(store: Store, term: Quad_Object, depth: number): ViewValue {
     const label = labelOf(store, term);
     const text = term.value.startsWith(MAILTO_PREFIX)
       ? term.value.slice(MAILTO_PREFIX.length)
-      : (label?.text ?? term.value);
+      : (label?.text ?? readableName(term.value));
     return { text, iri: term.value, details: [], nested: false };
   }
   if (term.termType === 'BlankNode') {

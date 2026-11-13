@@ -161,7 +161,8 @@ describe('ResourceDetail', () => {
     const fixture = await open();
 
     expect(fixture.nativeElement.querySelector('h1').textContent).toBe('COVID cohort');
-    expect(text(fixture)).toContain('dcat#Dataset');
+    expect(text(fixture)).toContain('Dataset');
+    expect(text(fixture)).not.toContain('dcat#');
     expect(text(fixture)).toContain('Conforms to Thing v1.0.0');
   });
 

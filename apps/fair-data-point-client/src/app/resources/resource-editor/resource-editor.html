@@ -61,7 +61,7 @@
       <select uiSelect id="resource-editor-type" (change)="onTargetClassSelectChange($event)">
         @for (candidate of candidateTargetClasses(); track candidate) {
           <option [value]="candidate" [selected]="candidate === targetClass()">
-            {{ display.typeLabel(candidate) }}
+            {{ typeLabels().get(candidate) }}
           </option>
         }
       </select>
@@ -74,7 +74,7 @@
       class="resource-editor__type-card"
       (click)="chooseTargetClass(option.targetClass)"
     >
-      <strong>{{ display.typeLabel(option.targetClass) }}</strong>
+      <strong>{{ typeLabels().get(option.targetClass) }}</strong>
       <span>
         {{ option.fieldCount }} {{ option.fieldCount === 1 ? 'field' : 'fields' }} ·
         {{ option.requiredCount }} required

@@ -162,6 +162,11 @@ export class ResourceEditor {
     return describeTargetClasses(shacl, targetClasses);
   });
 
+  /** Each candidate's name, kept apart from the others' where two would read the same. */
+  protected readonly typeLabels = computed(() =>
+    this.display.typeLabelsAmong(this.candidateTargetClasses()),
+  );
+
   protected readonly candidateTargetClasses = computed(() =>
     this.targetClassOptions().map((option) => option.targetClass),
   );

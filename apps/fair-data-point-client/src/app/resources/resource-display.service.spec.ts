@@ -19,12 +19,38 @@ describe('ResourceDisplayService', () => {
     expect(service.title({})).toBe(UNTITLED_RESOURCE);
   });
 
-  it('shortens type IRIs to readable labels', () => {
+  it('reads type IRIs as plain names', () => {
     expect(
       service.typeLabels({
-        types: ['http://www.w3.org/ns/dcat#Dataset', 'http://xmlns.com/foaf/0.1/Agent'],
+        types: [
+          'http://www.w3.org/ns/dcat#Dataset',
+          'http://www.w3.org/ns/dcat#DataService',
+          'http://xmlns.com/foaf/0.1/Agent',
+        ],
       }),
-    ).toEqual(['dcat#Dataset', 'Agent']);
+    ).toEqual(['Dataset', 'Data service', 'Agent']);
+  });
+
+  describe('typeLabelsAmong', () => {
+    it('uses the plain name when it is unique among the types', () => {
+      const labels = service.typeLabelsAmong([
+        'http://www.w3.org/ns/dcat#Dataset',
+        'http://xmlns.com/foaf/0.1/Agent',
+      ]);
+      expect(labels.get('http://www.w3.org/ns/dcat#Dataset')).toBe('Dataset');
+      expect(labels.get('http://xmlns.com/foaf/0.1/Agent')).toBe('Agent');
+    });
+
+    it('keeps the vocabulary in front of names that would read the same', () => {
+      const labels = service.typeLabelsAmong([
+        'http://www.w3.org/ns/dcat#Dataset',
+        'http://schema.org/Dataset',
+        'http://xmlns.com/foaf/0.1/Agent',
+      ]);
+      expect(labels.get('http://www.w3.org/ns/dcat#Dataset')).toBe('dcat#Dataset');
+      expect(labels.get('http://schema.org/Dataset')).toBe('Dataset');
+      expect(labels.get('http://xmlns.com/foaf/0.1/Agent')).toBe('Agent');
+    });
   });
 
   describe('ownerLabel', () => {

@@ -383,6 +383,10 @@ adding another way to do the same thing:
   `facet_value`/`facet_range` parameters and the server applies them in the same SQL query that
   pages (`resource_facets.rs`, over the `resource_field_values` table), and a facet's values come
   from `/api/resources/facets/*`.
+- Never show an IRI as a value or a label: types and linked terms go through `readableName`
+  (`@health-ri/shacl-form`; `ResourceDisplayService.typeLabel`), with the full address as the
+  link's `title`. A property whose own name means little is said plainly in `resource-view.ts`'s
+  `PLAIN_LABELS`.
 
 ## Auth model
 

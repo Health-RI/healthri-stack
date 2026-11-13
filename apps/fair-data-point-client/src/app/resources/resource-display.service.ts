@@ -1,4 +1,5 @@
 import { Service } from '@angular/core';
+import { readableName } from '@health-ri/shacl-form';
 import type { Me } from '../core/me.model';
 import { shortTargetClassLabel } from '../shared/target-class-pills/target-class-pills';
 import type { ResourceSummary } from './resource.model';
@@ -29,9 +30,28 @@ export class ResourceDisplayService {
     return resource.title ?? UNTITLED_RESOURCE;
   }
 
-  /** A type IRI as a short label a person can read (`dcat#Dataset`, not the full IRI). */
+  /** A type IRI as a name a person can read: `Dataset`, `Data service`, not `dcat#DataService`. */
   typeLabel(iri: string): string {
-    return shortTargetClassLabel(iri);
+    return readableName(iri);
+  }
+
+  /**
+   * The labels of a set of types shown side by side (a filter's options). Two types from different
+   * vocabularies can read the same (`dcat#Dataset` and `schema#Dataset`); those keep their
+   * vocabulary in front so the reader can still tell them apart.
+   */
+  typeLabelsAmong(iris: readonly string[]): ReadonlyMap<string, string> {
+    const readable = iris.map((iri) => ({ iri, label: this.typeLabel(iri) }));
+    const counts = new Map<string, number>();
+    for (const { label } of readable) {
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return new Map(
+      readable.map(({ iri, label }) => [
+        iri,
+        (counts.get(label) ?? 0) > 1 ? shortTargetClassLabel(iri) : label,
+      ]),
+    );
   }
 
   /** The resource's types as short labels, in the order stored. */

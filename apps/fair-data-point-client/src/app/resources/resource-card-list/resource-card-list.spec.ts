@@ -53,7 +53,8 @@ describe('ResourceCardList', () => {
     const link = element.querySelector('a');
     expect(link?.textContent?.trim()).toBe('COVID-19 Cohort');
     expect(link?.getAttribute('href')).toBe('/resources/r1');
-    expect(element.textContent).toContain('dcat#Dataset');
+    expect(element.textContent).toContain('Dataset');
+    expect(element.textContent).not.toContain('dcat#');
     expect(element.textContent).toContain('DCAT-AP v3.0.0');
   });
 

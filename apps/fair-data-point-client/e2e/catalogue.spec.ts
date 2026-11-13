@@ -26,7 +26,7 @@ test('shows each resource by its title and type, never by its id', async ({ page
   await page.goto(`/resources?schema=${schema.id}`);
 
   const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: title }) });
-  await expect(card).toContainText('CatalogueThing');
+  await expect(card).toContainText('Catalogue thing');
   await expect(card).toContainText(`E2E Catalogue Cards ${suffix} v1.0.0`);
   await expect(card).toContainText(`Describes the cohort ${suffix}`);
   await expect(card).not.toContainText(id);
