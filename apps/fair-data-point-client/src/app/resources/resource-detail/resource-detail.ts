@@ -91,9 +91,7 @@ export class ResourceDetail {
     if (!currentUser || !currentResource) {
       return false;
     }
-    return (
-      currentUser.sub === currentResource.owner_subject || currentUser.roles.includes(ROLE_ADMIN)
-    );
+    return currentResource.owned_by_me || currentUser.roles.includes(ROLE_ADMIN);
   });
 
   /** The schema the page was reached through, for its breadcrumb's name. */

@@ -15,3 +15,11 @@
   text-transform: uppercase;
   vertical-align: middle;
 }
+
+// A pill that asks for a look: something is out of date. The danger pair is the one the theme
+// already measures for contrast.
+.badge--attention {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}

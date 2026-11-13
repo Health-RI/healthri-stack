@@ -6,6 +6,7 @@
 pub mod dto;
 pub mod error;
 mod health;
+mod http_cache;
 mod json_errors;
 mod me;
 mod metadata_schemas;

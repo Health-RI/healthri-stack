@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Me } from '../../core/me.model';
 import { HighlightedText } from '../highlighted-text/highlighted-text';
 import { ResourceDisplayService } from '../resource-display.service';
 import type { ResourceSummary } from '../resource.model';
@@ -21,8 +20,6 @@ export class ResourceCardList {
   readonly resources = input.required<readonly ResourceSummary[]>();
   /** The text search the list was filtered by, highlighted in each card. */
   readonly searchTerm = input('');
-  /** The signed-in user, so their own resources read "You". Unknown until loaded. */
-  readonly me = input<Me>();
 
   protected readonly display = inject(ResourceDisplayService);
 }

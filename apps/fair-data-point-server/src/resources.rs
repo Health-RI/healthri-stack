@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
+use crate::http_cache;
 use crate::paging::{PageQuery, PageRequest};
 use crate::rdf_index;
 use crate::resource_facets::{self, Facet};
@@ -49,6 +50,9 @@ pub struct SchemaLink {
     metadata_schema_version_id: Uuid,
     version: String,
     label: String,
+    /// Whether a newer version of this schema has been released since the link was made: the
+    /// resource conforms to this one, and has not been checked against the newer.
+    outdated: bool,
 }
 
 #[derive(sqlx::FromRow)]
@@ -58,12 +62,15 @@ struct SchemaLinkRow {
     metadata_schema_version_id: Uuid,
     version: String,
     label: String,
+    latest: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ResourceSummary {
     id: Uuid,
-    owner_subject: String,
+    /// Whether the person asking submitted this resource. The owner's identity itself is not
+    /// part of the answer.
+    owned_by_me: bool,
     /// The owner's `preferred_username` when the resource was submitted; absent for resources that
     /// predate it being stored.
     owner_name: Option<String>,
@@ -82,10 +89,14 @@ pub struct ResourceSummary {
     schema_links: Vec<SchemaLink>,
 }
 
-fn to_summary(row: &ResourceRow, schema_links: Vec<SchemaLink>) -> ResourceSummary {
+fn to_summary(
+    row: &ResourceRow,
+    schema_links: Vec<SchemaLink>,
+    viewer: &Principal,
+) -> ResourceSummary {
     ResourceSummary {
         id: row.id,
-        owner_subject: row.owner_subject.clone(),
+        owned_by_me: row.owner_subject == viewer.subject,
         owner_name: row.owner_name.clone(),
         state: row.state.clone(),
         title: row.title.clone(),
@@ -106,7 +117,7 @@ async fn fetch_links(
 ) -> Result<HashMap<Uuid, Vec<SchemaLink>>, AppError> {
     let rows: Vec<SchemaLinkRow> = sqlx::query_as(
         "SELECT rms.resource_id, msv.schema_id, msv.id AS metadata_schema_version_id, \
-         msv.version, msv.label \
+         msv.version, msv.label, msv.latest \
          FROM resource_metadata_schemas rms \
          JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
          WHERE rms.resource_id = ANY($1)",
@@ -125,6 +136,7 @@ async fn fetch_links(
                 metadata_schema_version_id: row.metadata_schema_version_id,
                 version: row.version,
                 label: row.label,
+                outdated: !row.latest,
             });
     }
     Ok(by_resource)
@@ -718,7 +730,24 @@ struct ScopeFilter {
     resource_type: Option<String>,
     owner_subject: Option<String>,
     no_schema: bool,
+    no_description: bool,
+    outdated_schema: bool,
     updated_before: Option<NaiveDate>,
+    updated_since: Option<DateTime<Utc>>,
+}
+
+/// The narrowing parameters as a request carries them, before they are checked.
+#[allow(clippy::struct_excessive_bools)] // one flag per URL parameter, each independent
+struct ScopeParams<'a> {
+    schema_ids: Option<&'a str>,
+    text: Option<&'a str>,
+    resource_type: Option<String>,
+    mine: bool,
+    no_schema: bool,
+    no_description: bool,
+    outdated_schema: bool,
+    updated_before: Option<NaiveDate>,
+    updated_since: Option<DateTime<Utc>>,
 }
 
 impl ScopeFilter {
@@ -727,39 +756,40 @@ impl ScopeFilter {
     /// # Errors
     ///
     /// Returns [`AppError::InvalidRequest`] for a malformed schema id, or `no_schema` combined with
-    /// `schema_ids` (a resource cannot be both linked to a schema and to none).
-    #[allow(clippy::too_many_arguments)] // one argument per URL parameter, said once here
-    fn new(
-        schema_ids: Option<&str>,
-        text: Option<&str>,
-        resource_type: Option<String>,
-        mine: bool,
-        no_schema: bool,
-        updated_before: Option<NaiveDate>,
-        principal: &Principal,
-    ) -> Result<Self, AppError> {
-        let schema_ids = requested_schema_ids(schema_ids)?;
-        if no_schema && !schema_ids.is_empty() {
+    /// `schema_ids` or `outdated_schema` (a resource cannot be linked to a schema and to none).
+    fn new(params: ScopeParams<'_>, principal: &Principal) -> Result<Self, AppError> {
+        let schema_ids = requested_schema_ids(params.schema_ids)?;
+        if params.no_schema && !schema_ids.is_empty() {
             return Err(AppError::InvalidRequest(
                 "no_schema cannot be combined with schema_ids".to_owned(),
             ));
         }
+        if params.no_schema && params.outdated_schema {
+            return Err(AppError::InvalidRequest(
+                "no_schema cannot be combined with outdated_schema".to_owned(),
+            ));
+        }
         Ok(Self {
             schema_ids,
-            text: text
+            text: params
+                .text
                 .map(str::trim)
                 .filter(|term| !term.is_empty())
                 .map(str::to_owned),
-            resource_type: resource_type.filter(|iri| !iri.is_empty()),
-            owner_subject: mine.then(|| principal.subject.clone()),
-            no_schema,
-            updated_before,
+            resource_type: params.resource_type.filter(|iri| !iri.is_empty()),
+            owner_subject: params.mine.then(|| principal.subject.clone()),
+            no_schema: params.no_schema,
+            no_description: params.no_description,
+            outdated_schema: params.outdated_schema,
+            updated_before: params.updated_before,
+            updated_since: params.updated_since,
         })
     }
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
+#[allow(clippy::struct_excessive_bools)] // one flag per URL parameter, each independent
 pub struct ListQuery {
     /// Comma-separated metadata schema family ids; a resource matching *any* of them is included.
     /// Absent or empty means unrestricted.
@@ -776,8 +806,18 @@ pub struct ListQuery {
     /// Only resources linked to no schema. Cannot be combined with `schema_ids`.
     #[serde(default)]
     no_schema: bool,
+    /// Only resources with no description.
+    #[serde(default)]
+    no_description: bool,
+    /// Only resources linked to a schema version that a newer release has replaced.
+    #[serde(default)]
+    outdated_schema: bool,
     /// Only resources last updated before this day (UTC): what has gone stale.
     updated_before: Option<NaiveDate>,
+    /// Only resources changed after this moment (an RFC 3339 timestamp): what a client that keeps
+    /// a copy has still to fetch. Pair it with `sort=updated`, the default, and read on from the
+    /// last `updated_at` it saw.
+    updated_since: Option<DateTime<Utc>>,
     /// What the list is ordered by. Absent means `updated`.
     #[param(inline)]
     sort: Option<ResourceSort>,
@@ -794,6 +834,7 @@ pub struct ListQuery {
 /// resources a list would draw on.
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
+#[allow(clippy::struct_excessive_bools)] // one flag per URL parameter, each independent
 pub struct ScopeQuery {
     /// Comma-separated metadata schema family ids; a resource matching *any* of them is included.
     schema_ids: Option<String>,
@@ -809,19 +850,32 @@ pub struct ScopeQuery {
     /// Only resources linked to no schema. Cannot be combined with `schema_ids`.
     #[serde(default)]
     no_schema: bool,
+    /// Only resources with no description.
+    #[serde(default)]
+    no_description: bool,
+    /// Only resources linked to a schema version that a newer release has replaced.
+    #[serde(default)]
+    outdated_schema: bool,
     /// Only resources last updated before this day (UTC).
     updated_before: Option<NaiveDate>,
+    /// Only resources changed after this moment (an RFC 3339 timestamp).
+    updated_since: Option<DateTime<Utc>>,
 }
 
 impl ScopeQuery {
     fn into_filter(self, principal: &Principal) -> Result<ScopeFilter, AppError> {
         ScopeFilter::new(
-            self.schema_ids.as_deref(),
-            self.q.as_deref(),
-            self.resource_type,
-            self.mine,
-            self.no_schema,
-            self.updated_before,
+            ScopeParams {
+                schema_ids: self.schema_ids.as_deref(),
+                text: self.q.as_deref(),
+                resource_type: self.resource_type,
+                mine: self.mine,
+                no_schema: self.no_schema,
+                no_description: self.no_description,
+                outdated_schema: self.outdated_schema,
+                updated_before: self.updated_before,
+                updated_since: self.updated_since,
+            },
             principal,
         )
     }
@@ -889,12 +943,17 @@ pub async fn list(
 ) -> Result<Json<ResourcePage>, AppError> {
     let page = PageRequest::new(query.page, query.page_size)?;
     let scope = ScopeFilter::new(
-        query.schema_ids.as_deref(),
-        query.q.as_deref(),
-        query.resource_type,
-        query.mine,
-        query.no_schema,
-        query.updated_before,
+        ScopeParams {
+            schema_ids: query.schema_ids.as_deref(),
+            text: query.q.as_deref(),
+            resource_type: query.resource_type,
+            mine: query.mine,
+            no_schema: query.no_schema,
+            no_description: query.no_description,
+            outdated_schema: query.outdated_schema,
+            updated_before: query.updated_before,
+            updated_since: query.updated_since,
+        },
         &principal,
     )?;
     let filter = ListFilter {
@@ -903,7 +962,7 @@ pub async fn list(
         direction: query.direction,
         facets: resource_facets::parse(&query_pairs(raw.as_deref())?)?,
     };
-    list_resources(&state, &filter, page).await
+    list_resources(&state, &filter, page, &principal).await
 }
 
 /// Lists every published resource currently linked to `schema_id` (any released version of that
@@ -920,6 +979,7 @@ pub async fn list_for_schema(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
     Query(query): Query<PageQuery>,
+    principal: Principal,
 ) -> Result<Json<ResourcePage>, AppError> {
     let page = query.request()?;
     let filter = ListFilter {
@@ -931,7 +991,7 @@ pub async fn list_for_schema(
         direction: None,
         facets: Vec::new(),
     };
-    list_resources(&state, &filter, page).await
+    list_resources(&state, &filter, page, &principal).await
 }
 
 /// Appends the conditions of `filter` to a query over `resources r` that already holds a `WHERE`.
@@ -950,6 +1010,20 @@ fn push_conditions(query: &mut QueryBuilder<Postgres>, scope: &ScopeFilter) {
             " AND NOT EXISTS (SELECT 1 FROM resource_metadata_schemas rms \
              WHERE rms.resource_id = r.id)",
         );
+    }
+    if scope.no_description {
+        query.push(" AND r.description IS NULL");
+    }
+    if scope.outdated_schema {
+        query.push(
+            " AND EXISTS (SELECT 1 FROM resource_metadata_schemas rms \
+             JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
+             WHERE rms.resource_id = r.id AND NOT msv.latest)",
+        );
+    }
+    if let Some(moment) = scope.updated_since {
+        query.push(" AND r.updated_at > ");
+        query.push_bind(moment);
     }
     if let Some(day) = scope.updated_before {
         // The start of that day in UTC, so "before 1 January" excludes everything from the 1st.
@@ -976,6 +1050,7 @@ async fn list_resources(
     state: &AppState,
     filter: &ListFilter,
     page: PageRequest,
+    viewer: &Principal,
 ) -> Result<Json<ResourcePage>, AppError> {
     let mut count: QueryBuilder<Postgres> =
         QueryBuilder::new("SELECT COUNT(*) FROM resources r WHERE r.state = 'published'");
@@ -1000,7 +1075,7 @@ async fn list_resources(
     let items = rows
         .iter()
         .map(|row| {
-            let mut summary = to_summary(row, links.remove(&row.id).unwrap_or_default());
+            let mut summary = to_summary(row, links.remove(&row.id).unwrap_or_default(), viewer);
             summary.match_snippet = filter.scope.text.as_deref().and_then(|term| {
                 resource_summary::snippet(
                     &row.search_text,
@@ -1213,16 +1288,32 @@ pub async fn backfill_summaries(db: &sqlx::PgPool) -> Result<usize, sqlx::Error>
     Ok(pending.len())
 }
 
+/// Everything besides the record that its answer depends on, as one piece of text for the
+/// validator: the representation asked for, who asks, and the schema links as they stand.
+fn answer_key(accept: &str, viewer: &Principal, links: &[SchemaLink]) -> String {
+    let links: Vec<String> = links
+        .iter()
+        .map(|link| format!("{}:{}", link.metadata_schema_version_id, link.outdated))
+        .collect();
+    format!("{accept}|{}|{}", viewer.subject, links.join(","))
+}
+
 #[utoipa::path(
     get,
     path = "/resources/{id}",
     operation_id = "get_resource",
-    responses((status = StatusCode::OK, body = ResourceSummary, content_type = "application/json"))
+    responses(
+        (status = StatusCode::OK, body = ResourceSummary, content_type = "application/json",
+            description = "The resource, with `ETag` and `Last-Modified` that change whenever it is saved"),
+        (status = StatusCode::NOT_MODIFIED,
+            description = "The `If-None-Match` the client sent names the current version: nothing to fetch again"),
+    )
 )]
 pub async fn get_one(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     headers: HeaderMap,
+    principal: Principal,
 ) -> Result<Response, AppError> {
     let row: ResourceRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {RESOURCE_COLUMNS} FROM resources WHERE id = $1"
@@ -1231,22 +1322,37 @@ pub async fn get_one(
     .fetch_optional(&state.db)
     .await?
     .ok_or(AppError::NotFound)?;
+
     let links = fetch_links_for_one(&state, id).await?;
 
-    rdf_negotiation::negotiate(
+    // A client that keeps a copy asks whether it is still current before fetching it again. What
+    // the answer says is more than the record's own `updated_at`: a link to a schema is made and
+    // dropped without touching it, "outdated" changes when a newer version is released, and "mine"
+    // depends on who asks. The validator names all of that, and the representation asked for.
+    let etag = http_cache::weak_etag(
+        row.updated_at,
+        &answer_key(http_cache::accept_of(&headers), &principal, &links),
+    );
+    if http_cache::client_copy_is_current(&headers, &etag) {
+        return Ok(http_cache::not_modified(&etag, row.updated_at));
+    }
+
+    let response = rdf_negotiation::negotiate(
         &headers,
         &row.rdf_document,
-        || to_summary(&row, links),
+        || to_summary(&row, links, &principal),
         AppError::CorruptStoredResource,
-    )
+    )?;
+    Ok(http_cache::with_validators(response, &etag, row.updated_at))
 }
 
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {
     use super::{
-        AuthzError, DateTime, Principal, ResourceRow, ResourceSort, SortDirection, Utc,
-        authorize_edit,
+        AuthzError, DateTime, Postgres, Principal, QueryBuilder, ResourceRow, ResourceSort,
+        ScopeFilter, ScopeParams, SortDirection, Utc, Uuid, authorize_edit, push_conditions,
+        to_summary,
     };
     use std::collections::HashSet;
 
@@ -1357,5 +1463,101 @@ mod tests {
                     .contains("NULLS LAST")
             );
         }
+    }
+
+    fn params() -> ScopeParams<'static> {
+        ScopeParams {
+            schema_ids: None,
+            text: None,
+            resource_type: None,
+            mine: false,
+            no_schema: false,
+            no_description: false,
+            outdated_schema: false,
+            updated_before: None,
+            updated_since: None,
+        }
+    }
+
+    #[test]
+    fn no_schema_cannot_be_combined_with_a_schema_or_an_outdated_one() {
+        let someone = principal("someone", &[]);
+        let id = Uuid::new_v4().to_string();
+        assert!(
+            ScopeFilter::new(
+                ScopeParams {
+                    no_schema: true,
+                    schema_ids: Some(&id),
+                    ..params()
+                },
+                &someone
+            )
+            .is_err()
+        );
+        assert!(
+            ScopeFilter::new(
+                ScopeParams {
+                    no_schema: true,
+                    outdated_schema: true,
+                    ..params()
+                },
+                &someone
+            )
+            .is_err()
+        );
+    }
+
+    fn sql_for(scope: &ScopeFilter) -> String {
+        let mut query: QueryBuilder<Postgres> =
+            QueryBuilder::new("SELECT 1 FROM resources r WHERE TRUE");
+        push_conditions(&mut query, scope);
+        query.sql().as_str().to_owned()
+    }
+
+    #[test]
+    fn the_needs_attention_filters_are_conditions_on_the_resource_and_its_links() {
+        let someone = principal("someone", &[]);
+        let scope = ScopeFilter::new(
+            ScopeParams {
+                no_description: true,
+                outdated_schema: true,
+                ..params()
+            },
+            &someone,
+        )
+        .expect("valid");
+        let sql = sql_for(&scope);
+        assert!(sql.contains("r.description IS NULL"));
+        assert!(sql.contains("NOT msv.latest"));
+    }
+
+    #[test]
+    fn changed_since_is_a_bound_timestamp_never_written_into_the_sql() {
+        let someone = principal("someone", &[]);
+        let moment = DateTime::parse_from_rfc3339("2026-11-13T12:00:00Z")
+            .expect("a timestamp")
+            .with_timezone(&Utc);
+        let scope = ScopeFilter::new(
+            ScopeParams {
+                updated_since: Some(moment),
+                ..params()
+            },
+            &someone,
+        )
+        .expect("valid");
+        let sql = sql_for(&scope);
+        assert!(sql.contains("r.updated_at > $1"));
+        assert!(!sql.contains("2026"));
+    }
+
+    #[test]
+    fn a_summary_says_whether_the_viewer_owns_it_and_never_who_does() {
+        let row = resource("owner-sub");
+        let mine = to_summary(&row, Vec::new(), &principal("owner-sub", &[]));
+        let theirs = to_summary(&row, Vec::new(), &principal("someone-else", &[]));
+        assert!(mine.owned_by_me);
+        assert!(!theirs.owned_by_me);
+        let json = serde_json::to_string(&theirs).expect("serializes");
+        assert!(!json.contains("owner-sub"));
     }
 }

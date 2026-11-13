@@ -54,24 +54,18 @@ describe('ResourceDisplayService', () => {
   });
 
   describe('ownerLabel', () => {
-    const resource = { owner_subject: 'sub-1', owner_name: 'alice' };
-
-    it('says "You" for the current user, whatever name is stored', () => {
-      expect(service.ownerLabel(resource, { sub: 'sub-1' })).toBe(OWN_RESOURCE_OWNER);
+    it('says "You" for a resource the reader submitted, whatever name is stored', () => {
+      expect(service.ownerLabel({ owned_by_me: true, owner_name: 'alice' })).toBe(
+        OWN_RESOURCE_OWNER,
+      );
     });
 
     it("shows another owner's stored name", () => {
-      expect(service.ownerLabel(resource, { sub: 'sub-2' })).toBe('alice');
-    });
-
-    it('does not claim ownership before the current user is known', () => {
-      expect(service.ownerLabel(resource, undefined)).toBe('alice');
+      expect(service.ownerLabel({ owned_by_me: false, owner_name: 'alice' })).toBe('alice');
     });
 
     it('is unknown for an owner whose name was never stored', () => {
-      expect(service.ownerLabel({ owner_subject: 'sub-1', owner_name: null }, undefined)).toBe(
-        UNKNOWN_OWNER,
-      );
+      expect(service.ownerLabel({ owned_by_me: false, owner_name: null })).toBe(UNKNOWN_OWNER);
     });
   });
 

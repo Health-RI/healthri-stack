@@ -48,6 +48,7 @@ const twoFieldShaclFixture = `
 const schemaSummaryFixture = {
   id: schemaId,
   label: 'Thing Schema',
+  outdated: false,
   version: '1.0.0',
   target_classes: [TARGET_CLASS],
   abstract_schema: false,
@@ -361,7 +362,7 @@ describe('ResourceEditor', () => {
       )
       .flush({
         id: resourceId,
-        owner_subject: 'alice',
+        owned_by_me: true,
         state: 'published',
         created_at: '2026-01-01T00:00:00Z',
         schema_links: [
@@ -370,6 +371,7 @@ describe('ResourceEditor', () => {
             metadata_schema_version_id: 'v1',
             version: '1.0.0',
             label: 'Thing Schema',
+            outdated: false,
           },
         ],
       });
@@ -416,7 +418,7 @@ describe('ResourceEditor', () => {
       )
       .flush({
         id: resourceId,
-        owner_subject: 'alice',
+        owned_by_me: true,
         state: 'published',
         created_at: '2026-01-01T00:00:00Z',
         schema_links: [],
@@ -847,7 +849,7 @@ describe('ResourceEditor', () => {
       )
       .flush({
         id: resourceId,
-        owner_subject: 'alice',
+        owned_by_me: true,
         state: 'published',
         created_at: '2026-01-01T00:00:00Z',
         schema_links: [
@@ -856,6 +858,7 @@ describe('ResourceEditor', () => {
             metadata_schema_version_id: 'v1',
             version: '1.0.0',
             label: 'Thing Schema',
+            outdated: false,
           },
         ],
       });

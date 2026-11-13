@@ -17,7 +17,9 @@ import { CATALOGUE_SORT_OPTIONS, DEFAULT_CATALOGUE_SORT } from '../../catalogue/
 import { DEFAULT_PAGE_SIZE, PAGE_QUERY_PARAM, PAGE_SIZE_QUERY_PARAM } from '../../core/list-paging';
 import {
   MINE_QUERY_PARAM,
+  NO_DESCRIPTION_QUERY_PARAM,
   NO_SCHEMA_QUERY_PARAM,
+  OUTDATED_SCHEMA_QUERY_PARAM,
   SCHEMA_QUERY_PARAM,
   SORT_QUERY_PARAM,
   SearchBuilderService,
@@ -77,7 +79,7 @@ const titleField = {
 
 const resourceFixture = {
   id: '33333333-3333-3333-3333-333333333333',
-  owner_subject: 'alice',
+  owned_by_me: true,
   state: 'published',
   types: [],
   created_at: '2026-01-01T00:00:00Z',
@@ -311,6 +313,8 @@ describe('SearchBuilderService', () => {
           type: 'http://example.org/Thing',
           mine: true,
           noSchema: true,
+          noDescription: true,
+          outdatedSchema: true,
           updatedBefore: '2026-01-31',
           sort: titleDescending ?? DEFAULT_CATALOGUE_SORT,
         },
@@ -324,6 +328,8 @@ describe('SearchBuilderService', () => {
       [TYPE_QUERY_PARAM]: 'http://example.org/Thing',
       [MINE_QUERY_PARAM]: 'true',
       [NO_SCHEMA_QUERY_PARAM]: 'true',
+      [NO_DESCRIPTION_QUERY_PARAM]: 'true',
+      [OUTDATED_SCHEMA_QUERY_PARAM]: 'true',
       [UPDATED_BEFORE_QUERY_PARAM]: '2026-01-31',
       [SORT_QUERY_PARAM]: 'title-desc',
       [PAGE_QUERY_PARAM]: '3',
@@ -337,6 +343,8 @@ describe('SearchBuilderService', () => {
           type: null,
           mine: false,
           noSchema: false,
+          noDescription: false,
+          outdatedSchema: false,
           updatedBefore: null,
           sort: DEFAULT_CATALOGUE_SORT,
         },
@@ -350,6 +358,8 @@ describe('SearchBuilderService', () => {
       [TYPE_QUERY_PARAM]: undefined,
       [MINE_QUERY_PARAM]: undefined,
       [NO_SCHEMA_QUERY_PARAM]: undefined,
+      [NO_DESCRIPTION_QUERY_PARAM]: undefined,
+      [OUTDATED_SCHEMA_QUERY_PARAM]: undefined,
       [UPDATED_BEFORE_QUERY_PARAM]: undefined,
       [SORT_QUERY_PARAM]: undefined,
       [PAGE_QUERY_PARAM]: undefined,
@@ -401,6 +411,40 @@ describe('SearchBuilderService', () => {
 
     expect(request.params.has('schema_ids')).toBe(false);
     expect(request.params.get('no_schema')).toBe('true');
+  });
+
+  it('turns the description and outdated-schema filters on from the URL and asks the server for them', async () => {
+    await start(url([NO_DESCRIPTION_QUERY_PARAM, 'true'], [OUTDATED_SCHEMA_QUERY_PARAM, 'true']));
+
+    const request = await answerList(resourcePage([]));
+    await answerUsedFields();
+
+    expect(service.noDescriptionOnly()).toBe(true);
+    expect(service.outdatedSchemaOnly()).toBe(true);
+    expect(request.params.get('no_description')).toBe('true');
+    expect(request.params.get('outdated_schema')).toBe('true');
+  });
+
+  it('does not ask for the description and outdated-schema filters when they are off', async () => {
+    await start();
+
+    const request = await answerList(resourcePage([]));
+    await answerUsedFields();
+
+    expect(service.noDescriptionOnly()).toBe(false);
+    expect(service.outdatedSchemaOnly()).toBe(false);
+    expect(request.params.has('no_description')).toBe(false);
+    expect(request.params.has('outdated_schema')).toBe(false);
+  });
+
+  it('drops "outdated schema" when "no schema" is also named, which the server refuses as a pair', async () => {
+    await start(url([NO_SCHEMA_QUERY_PARAM, 'true'], [OUTDATED_SCHEMA_QUERY_PARAM, 'true']));
+
+    const request = await answerList(resourcePage([]));
+    await answerUsedFields();
+
+    expect(request.params.get('no_schema')).toBe('true');
+    expect(request.params.has('outdated_schema')).toBe(false);
   });
 
   describe('paging', () => {

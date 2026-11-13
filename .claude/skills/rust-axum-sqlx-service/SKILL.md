@@ -231,3 +231,13 @@ text. An `Accept` header that asks for nothing an endpoint can produce is `406 N
 endpoint's default. The `OpenAPI` document is served at `/api/openapi.json` and marks everything as
 needing the bearer token except the operations that say `security(())` (health, SPARQL).
 
+## What a response says about people, and how a client keeps a copy
+
+A DTO never carries another person's identity provider id (`owner_subject` stays in the database,
+where authorization reads it). It carries what the reader needs: `ResourceSummary.owned_by_me` (true
+for the person asking) and the display name the owner was known by when they submitted. For a client
+that keeps a copy, a resource answers with a weak `ETag` and `Last-Modified` made from `updated_at`
+(`http_cache.rs`), `If-None-Match` gets a bodyless `304`, and `GET /resources?updated_since=` lists
+what changed after a moment (read on from the last `updated_at` seen). Resources are never deleted
+through the API yet; when they can be, a client that syncs will need a record of what is gone.
+

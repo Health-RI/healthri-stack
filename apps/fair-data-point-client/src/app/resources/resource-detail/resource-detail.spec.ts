@@ -32,7 +32,7 @@ const TURTLE = `
 function summary(overrides: Partial<ResourceSummary> = {}): ResourceSummary {
   return {
     id: resourceId,
-    owner_subject: 'alice',
+    owned_by_me: true,
     owner_name: 'alice',
     state: 'published',
     title: 'COVID cohort',
@@ -42,7 +42,13 @@ function summary(overrides: Partial<ResourceSummary> = {}): ResourceSummary {
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-02T00:00:00Z',
     schema_links: [
-      { schema_id: schemaId, metadata_schema_version_id: 'v1', version: '1.0.0', label: 'Thing' },
+      {
+        schema_id: schemaId,
+        metadata_schema_version_id: 'v1',
+        version: '1.0.0',
+        label: 'Thing',
+        outdated: false,
+      },
     ],
     ...overrides,
   };
@@ -173,7 +179,7 @@ describe('ResourceDetail', () => {
 
   /** Creates the page and answers everything it asks for on opening. */
   async function open(
-    owner = 'alice',
+    ownedByMe = true,
     me: { sub: string; roles?: string[] } = { sub: 'alice' },
     overrides: Partial<ResourceSummary> = {},
   ): Promise<ComponentFixture<ResourceDetail>> {
@@ -181,7 +187,7 @@ describe('ResourceDetail', () => {
     fixture.componentRef.setInput('id', resourceId);
     fixture.detectChanges();
 
-    flushSummary({ owner_subject: owner, ...overrides });
+    flushSummary({ owned_by_me: ownedByMe, ...overrides });
     flushRdfDocument();
     flushMe(me.sub, me.roles);
     if ((overrides.schema_links ?? summary().schema_links).length > 0) {
@@ -288,17 +294,38 @@ describe('ResourceDetail', () => {
       );
 
     it('is shown to the resource owner', async () => {
-      expect(editLink(await open('the-owner', { sub: 'the-owner' }))).toBeTruthy();
+      expect(editLink(await open(true, { sub: 'the-owner' }))).toBeTruthy();
     });
 
     it('is shown to an admin who does not own the resource', async () => {
-      expect(
-        editLink(await open('someone-else', { sub: 'an-admin', roles: ['admin'] })),
-      ).toBeTruthy();
+      expect(editLink(await open(false, { sub: 'an-admin', roles: ['admin'] }))).toBeTruthy();
     });
 
     it('is hidden from a non-owner, non-admin', async () => {
-      expect(editLink(await open('someone-else', { sub: 'a-regular-user' }))).toBeFalsy();
+      expect(editLink(await open(false, { sub: 'a-regular-user' }))).toBeFalsy();
+    });
+  });
+
+  describe('the newer-version badge', () => {
+    const badgeText = 'a newer version is out';
+    const link = (outdated: boolean) => ({
+      schema_id: schemaId,
+      metadata_schema_version_id: 'v1',
+      version: '1.0.0',
+      label: 'Thing',
+      outdated,
+    });
+
+    it('is shown next to a schema whose newer version is out', async () => {
+      const fixture = await open(true, { sub: 'alice' }, { schema_links: [link(true)] });
+
+      expect(text(fixture)).toContain(badgeText);
+    });
+
+    it('is not shown otherwise', async () => {
+      const fixture = await open(true, { sub: 'alice' }, { schema_links: [link(false)] });
+
+      expect(text(fixture)).not.toContain(badgeText);
     });
   });
 
