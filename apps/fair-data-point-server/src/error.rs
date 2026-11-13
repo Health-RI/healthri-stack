@@ -64,7 +64,10 @@ impl IntoResponse for AppError {
             | Self::CorruptStoredResource(_)
             | Self::CorruptSearchIndex(_) => StatusCode::INTERNAL_SERVER_ERROR,
             Self::TripleStore(inner) => match inner {
-                triple_store::TripleStoreError::InvalidQuery(_) => StatusCode::BAD_REQUEST,
+                triple_store::TripleStoreError::InvalidQuery(_)
+                | triple_store::TripleStoreError::TooManyResults(_) => StatusCode::BAD_REQUEST,
+                triple_store::TripleStoreError::NotAcceptable => StatusCode::NOT_ACCEPTABLE,
+                triple_store::TripleStoreError::TimedOut(_) => StatusCode::SERVICE_UNAVAILABLE,
                 triple_store::TripleStoreError::Open(_)
                 | triple_store::TripleStoreError::InvalidGraphIri(_)
                 | triple_store::TripleStoreError::InvalidData(_)

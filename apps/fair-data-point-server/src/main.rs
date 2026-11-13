@@ -1,15 +1,16 @@
 use std::{env, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 
 use anyhow::Context;
-use axum::middleware;
+use axum::routing::get;
+use axum::{Json, middleware};
 use fair_data_point_server::{
-    AppState, backfill_field_values, backfill_summaries, health_router, protected_router,
-    public_router, rdf_index,
+    AppState, backfill_field_values, backfill_summaries, health_router, json_errors,
+    protected_router, public_router, rdf_index,
 };
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
-use triple_store::TripleStore;
+use triple_store::{QueryLimits, TripleStore};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -54,9 +55,23 @@ async fn main() -> anyhow::Result<()> {
         jwks_cache_ttl: Duration::from_secs(300),
     });
 
+    let sparql_limits = QueryLimits {
+        timeout: Duration::from_secs(
+            env::var("SPARQL_TIMEOUT_SECONDS")
+                .context("SPARQL_TIMEOUT_SECONDS must be set")?
+                .parse()
+                .context("SPARQL_TIMEOUT_SECONDS must be a whole number of seconds")?,
+        ),
+        max_results: env::var("SPARQL_MAX_RESULTS")
+            .context("SPARQL_MAX_RESULTS must be set")?
+            .parse()
+            .context("SPARQL_MAX_RESULTS must be a whole number")?,
+    };
+
     let state = AppState {
         db,
         triple_store: Arc::new(triple_store),
+        sparql_limits,
     };
 
     // The auth layer is applied to the protected routes alone, before the public ones are merged in.
@@ -64,12 +79,22 @@ async fn main() -> anyhow::Result<()> {
         .route_layer(middleware::from_fn_with_state(keycloak, auth_middleware))
         .merge(public_router());
 
-    let (router, _openapi) = health_router()
+    let (router, openapi) = health_router()
         .nest("/api", api)
         .with_state(state)
         .split_for_parts();
+    // The API describes itself, to anyone: the document says what is public and what needs a token.
+    let openapi = Arc::new(openapi);
+    let router = router.route(
+        "/api/openapi.json",
+        get(move || {
+            let openapi = Arc::clone(&openapi);
+            async move { Json(openapi) }
+        }),
+    );
 
     let app = router
+        .layer(middleware::from_fn(json_errors))
         .layer(TraceLayer::new_for_http())
         .layer(CorsLayer::permissive());
 

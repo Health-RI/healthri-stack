@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { SparqlMediaType } from '../../core/sparql-media-type';
+import { SPARQL_ACCEPT } from '../../core/sparql-media-type';
 import { SparqlPage } from './sparql-page';
 
 const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
@@ -67,7 +67,7 @@ describe('SparqlPage', () => {
     const request = httpMock.expectOne(
       (req) => req.url === searchUrl && req.params.get('query') === 'SELECT * WHERE { ?s ?p ?o }',
     );
-    expect(request.request.headers.get('Accept')).toBe(SparqlMediaType.resultsJson);
+    expect(request.request.headers.get('Accept')).toBe(SPARQL_ACCEPT);
     request.flush(
       JSON.stringify({
         head: { vars: ['s'] },

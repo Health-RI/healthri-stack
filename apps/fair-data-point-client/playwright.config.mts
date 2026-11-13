@@ -37,6 +37,8 @@ export default defineConfig({
         KEYCLOAK_AUDIENCE: 'fair-data-point-client',
         PORT: '8081',
         TRIPLE_STORE_DIR: './data/triple-store',
+        SPARQL_TIMEOUT_SECONDS: '10',
+        SPARQL_MAX_RESULTS: '10000',
       },
     },
     {

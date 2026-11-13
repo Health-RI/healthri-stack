@@ -377,7 +377,14 @@ mod tests {
             .expect("load resource");
 
         let outcome = store
-            .query(SHAPES_QUERY, &[MEDIA_TYPE_TURTLE])
+            .query(
+                SHAPES_QUERY,
+                &[MEDIA_TYPE_TURTLE],
+                triple_store::QueryLimits {
+                    timeout: std::time::Duration::from_secs(30),
+                    max_results: 100_000,
+                },
+            )
             .expect("query");
         let response = build_response(
             &[(source("alpha"), SourceOutcome::Answered(outcome.body))],

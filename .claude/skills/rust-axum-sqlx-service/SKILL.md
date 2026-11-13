@@ -211,3 +211,23 @@ TOKEN=$(curl -s -X POST http://localhost:8080/realms/healthri/protocol/openid-co
   | jq -r .access_token)
 curl -H "Authorization: Bearer $TOKEN" http://localhost:<port>/api/me
 ```
+
+## A public endpoint must be bounded
+
+An endpoint anyone can call without a token (`fair-data-point-server`'s SPARQL endpoint) takes the
+cost of a request out of the caller's hands: it runs on a blocking thread (`spawn_blocking`, never
+on the async workers), and the work has a time limit and a result-size limit that come from
+configuration (`SPARQL_TIMEOUT_SECONDS`, `SPARQL_MAX_RESULTS`; required, no defaults, like every
+other setting). `triple_store::QueryLimits` is the example. A query that goes over is stopped
+(`503`) or refused (`400`) with a message saying what to change; it is never silently truncated.
+
+## Errors and content negotiation
+
+Every error body is JSON, `{ "error": "..." }`: handlers return `AppError`, and the `json_errors`
+layer in `main.rs` rewrites what the framework itself refuses (a query or path that does not parse,
+a missing route, a missing token) into the same shape, so a client never has to special-case plain
+text. An `Accept` header that asks for nothing an endpoint can produce is `406 Not Acceptable`
+(`rdf_negotiation`), never a different format than was asked for; a wildcard, or no header, is the
+endpoint's default. The `OpenAPI` document is served at `/api/openapi.json` and marks everything as
+needing the bearer token except the operations that say `security(())` (health, SPARQL).
+

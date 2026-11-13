@@ -6,6 +6,7 @@
 pub mod dto;
 pub mod error;
 mod health;
+mod json_errors;
 mod me;
 mod metadata_schemas;
 mod paging;
@@ -23,10 +24,12 @@ use std::sync::Arc;
 
 use axum::routing::{get, post};
 use triple_store::TripleStore;
-use utoipa::OpenApi;
+use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
+use utoipa::{Modify, OpenApi};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+pub use json_errors::json_errors;
 pub use resource_fields::backfill as backfill_field_values;
 pub use resources::backfill_summaries;
 
@@ -36,11 +39,47 @@ use error::ApiErrorBody;
 pub struct AppState {
     pub db: sqlx::PgPool,
     pub triple_store: Arc<TripleStore>,
+    /// What one public SPARQL query may cost.
+    pub sparql_limits: triple_store::QueryLimits,
 }
 
+/// The name of the bearer-token security scheme, referenced by every protected operation (the
+/// `security` attribute below has to spell it as a literal).
+const BEARER_AUTH: &str = "bearerAuth";
+
 #[derive(OpenApi)]
-#[openapi(components(schemas(ApiErrorBody)))]
+#[openapi(
+    components(schemas(ApiErrorBody)),
+    modifiers(&BearerAuth),
+    // Every operation needs a token unless it says `security(())`: the health check and the
+    // public SPARQL endpoint.
+    security(("bearerAuth" = []))
+)]
 struct ApiDoc;
+
+/// Adds the bearer-token scheme the `OpenAPI` document's operations refer to.
+struct BearerAuth;
+
+impl Modify for BearerAuth {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        openapi
+            .components
+            .get_or_insert_with(Default::default)
+            .add_security_scheme(
+                BEARER_AUTH,
+                SecurityScheme::Http(
+                    HttpBuilder::new()
+                        .scheme(HttpAuthScheme::Bearer)
+                        .bearer_format("JWT")
+                        .description(Some(
+                            "An access token for this API's Keycloak client, sent as \
+                             `Authorization: Bearer <token>`.",
+                        ))
+                        .build(),
+                ),
+            );
+    }
+}
 
 /// The public `/health` route, documented and merged separately from [`protected_router`] so the
 /// Keycloak auth middleware (applied only in `main.rs`, around `protected_router`) never covers
@@ -99,8 +138,5 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
 /// indexed — see `rdf_index`), so anonymous read access is exactly what an FDP publishes.
 /// Everything that reads or writes unpublished or owner-scoped data stays protected.
 pub fn public_router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new().route(
-        "/search/sparql",
-        get(sparql::query_get).post(sparql::query_post),
-    )
+    OpenApiRouter::new().routes(routes!(sparql::query_get, sparql::query_post))
 }

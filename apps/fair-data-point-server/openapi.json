@@ -1000,6 +1000,213 @@
         }
       }
     },
+    "/api/search/sparql": {
+      "get": {
+        "summary": "Answers a SPARQL query over every published resource and every released schema, in the format\nthe `Accept` header asks for. No sign-in is needed: this is what the FAIR Data Point publishes,\nand a federated catalog queries it with no token to forward.",
+        "description": "A query may run for a limited time and give a limited number of rows, both set by the server;\none that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and\n`OFFSET`, ordered by something stable. SPARQL Update is not accepted.",
+        "operationId": "sparql_query_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "description": "A SPARQL 1.1 `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` query.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer: results for SELECT and ASK, RDF for CONSTRUCT and DESCRIBE",
+            "content": {
+              "application/sparql-results+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/sparql-results+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/turtle": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/rdf+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/ld+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/n-triples": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query cannot be read, or its answer has too many results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "The answer cannot be written in any requested media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The query ran past its time limit and was stopped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "summary": "The same as the `GET`, with the query in the body: raw (`application/sparql-query`) or as a\n`query` field of a form (`application/x-www-form-urlencoded`), as the SPARQL 1.1 Protocol has\nit. For a query too long for a URL.",
+        "operationId": "sparql_query_post",
+        "requestBody": {
+          "content": {
+            "application/sparql-query": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SparqlQueryParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The answer: results for SELECT and ASK, RDF for CONSTRUCT and DESCRIBE",
+            "content": {
+              "application/sparql-results+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/sparql-results+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/turtle": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/rdf+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/ld+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/n-triples": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query cannot be read, or its answer has too many results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "The answer cannot be written in any requested media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body is neither a raw query nor a form",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The query ran past its time limit and was stopped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health",
@@ -1014,7 +1221,10 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {}
+        ]
       }
     }
   },
@@ -1574,6 +1784,19 @@
           }
         }
       },
+      "SparqlQueryParams": {
+        "type": "object",
+        "description": "The query of a SPARQL request: a URL parameter, or a field of a form-encoded body.",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "A SPARQL 1.1 `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` query."
+          }
+        }
+      },
       "Status": {
         "type": "string",
         "description": "The value of [`HealthStatus`]'s `status` field.",
@@ -1672,6 +1895,19 @@
           }
         }
       }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "An access token for this API's Keycloak client, sent as `Authorization: Bearer <token>`."
+      }
     }
-  }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ]
 }

@@ -25,6 +25,8 @@ const fdpEnv = (name: string, port: number) => ({
   KEYCLOAK_AUDIENCE: 'fair-data-point-client',
   PORT: String(port),
   TRIPLE_STORE_DIR: `./data/e2e/${name}`,
+  SPARQL_TIMEOUT_SECONDS: '10',
+  SPARQL_MAX_RESULTS: '10000',
 });
 const catalogEnv = {
   ...keycloakEnv,

@@ -374,6 +374,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/sparql": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answers a SPARQL query over every published resource and every released schema, in the format
+         *     the `Accept` header asks for. No sign-in is needed: this is what the FAIR Data Point publishes,
+         *     and a federated catalog queries it with no token to forward.
+         * @description A query may run for a limited time and give a limited number of rows, both set by the server;
+         *     one that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and
+         *     `OFFSET`, ordered by something stable. SPARQL Update is not accepted.
+         */
+        get: operations["sparql_query_get"];
+        put?: never;
+        /**
+         * The same as the `GET`, with the query in the body: raw (`application/sparql-query`) or as a
+         *     `query` field of a form (`application/x-www-form-urlencoded`), as the SPARQL 1.1 Protocol has
+         *     it. For a query too long for a URL.
+         */
+        post: operations["sparql_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -576,6 +605,11 @@ export interface components {
             report: components["schemas"]["ValidationReport"];
             /** Format: uuid */
             schema_id: string;
+        };
+        /** @description The query of a SPARQL request: a URL parameter, or a field of a form-encoded body. */
+        SparqlQueryParams: {
+            /** @description A SPARQL 1.1 `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` query. */
+            query: string;
         };
         /**
          * @description The value of [`HealthStatus`]'s `status` field.
@@ -1279,6 +1313,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphDiff"];
+                };
+            };
+        };
+    };
+    sparql_query_get: {
+        parameters: {
+            query: {
+                /** @description A SPARQL 1.1 `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` query. */
+                query: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer: results for SELECT and ASK, RDF for CONSTRUCT and DESCRIBE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/sparql-results+json": string;
+                    "application/sparql-results+xml": string;
+                    "text/csv": string;
+                    "text/tab-separated-values": string;
+                    "text/turtle": string;
+                    "application/rdf+xml": string;
+                    "application/ld+json": string;
+                    "application/n-triples": string;
+                };
+            };
+            /** @description The query cannot be read, or its answer has too many results */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description The answer cannot be written in any requested media type */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description The query ran past its time limit and was stopped */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    sparql_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/sparql-query": string;
+                "application/x-www-form-urlencoded": components["schemas"]["SparqlQueryParams"];
+            };
+        };
+        responses: {
+            /** @description The answer: results for SELECT and ASK, RDF for CONSTRUCT and DESCRIBE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/sparql-results+json": string;
+                    "application/sparql-results+xml": string;
+                    "text/csv": string;
+                    "text/tab-separated-values": string;
+                    "text/turtle": string;
+                    "application/rdf+xml": string;
+                    "application/ld+json": string;
+                    "application/n-triples": string;
+                };
+            };
+            /** @description The query cannot be read, or its answer has too many results */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description The answer cannot be written in any requested media type */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description The body is neither a raw query nor a form */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description The query ran past its time limit and was stopped */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
         };
