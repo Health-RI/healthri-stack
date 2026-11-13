@@ -413,7 +413,13 @@ name constants next to the resource/feature they gate — e.g. `fair-data-point-
 `const ROLE_ADMIN: &str = "admin"` rather than sharing one, since the two services could
 diverge on role names later — and composes them in a resource-local authorization function
 (`resources::authorize_edit`, `sources::require_admin`), following the same "policy lives next
-to the resource" split `auth-core`'s doc comment already argues for. Adding a new role is
+to the resource" split `auth-core`'s doc comment already argues for. Schema changes are the
+second example: `fair-data-point-server`'s `schema_policy.rs` gates creating a schema, editing or discarding a draft and releasing a version on the `schema-curator`
+role (or `admin`), and the client's `schema-permissions.ts` and `schemaCuratorGuard` only decide
+what is *shown*; reading stays open to anyone signed in, and a schema records who created it and
+who released each version (`created_by`, `released_by`). A realm change in
+`tools/docker/keycloak/healthri-realm.json` reaches a running Keycloak with `docker compose up -d
+--force-recreate keycloak` (it keeps no data of its own, so nothing is lost). Adding a new role is
 entirely local: add the realm role in `tools/docker/keycloak/healthri-realm.json`, define a
 constant next to what it protects, and compose it into that resource's own authorization
 function — never add a role-specific method to `Principal`. The Angular client mirrors this:

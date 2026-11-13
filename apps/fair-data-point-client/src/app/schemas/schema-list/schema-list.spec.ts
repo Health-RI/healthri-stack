@@ -1,5 +1,7 @@
+import { SchemaPermissions } from '../schema-permissions';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -44,6 +46,12 @@ describe('SchemaList', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<SchemaList>>;
   let httpMock: HttpTestingController;
   let router: Router;
+  const canChangeSchemas = signal(true);
+  const canChange = (): boolean => canChangeSchemas();
+
+  beforeEach(() => {
+    canChangeSchemas.set(true);
+  });
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
 
@@ -62,6 +70,7 @@ describe('SchemaList', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([{ path: 'schemas', component: SchemaList }]),
+        { provide: SchemaPermissions, useValue: { canChange } },
       ],
     });
     router = TestBed.inject(Router);
@@ -132,6 +141,22 @@ describe('SchemaList', () => {
     expect(
       element().querySelector(`a[href="/resources?schema=${datasetId}"]`)?.textContent?.trim(),
     ).toBe('3');
+  });
+
+  it('offers to create a schema to someone who may change schemas', async () => {
+    await startWith(schemaPage(schemas(1)));
+
+    expect(element().querySelector('a[href="/schemas/create"]')?.textContent).toContain(
+      'Create schema',
+    );
+  });
+
+  it('offers no way to create a schema to someone who may not change schemas', async () => {
+    canChangeSchemas.set(false);
+    await startWith(schemaPage(schemas(1)));
+
+    expect(element().querySelector('a[href="/schemas/create"]')).toBeNull();
+    expect(element().textContent).not.toContain('Create schema');
   });
 
   it('says that no schemas are registered when there are none and nobody searched', async () => {

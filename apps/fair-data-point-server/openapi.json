@@ -136,6 +136,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Only schema curators and admins create schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -188,6 +198,16 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "403": {
+            "description": "Only schema curators and admins change schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -207,6 +227,16 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "403": {
+            "description": "Only schema curators and admins change schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -215,6 +245,16 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "403": {
+            "description": "Only schema curators and admins change schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -299,6 +339,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReleasedVersion"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only schema curators and admins change schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -1635,6 +1685,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who created the schema; absent for one that predates the record of it."
+          },
           "extend_schema_ids": {
             "type": "array",
             "items": {
@@ -2012,6 +2069,13 @@
           },
           "latest": {
             "type": "boolean"
+          },
+          "released_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who released this version; absent for one that predates the record of it."
           },
           "schema_id": {
             "type": "string",

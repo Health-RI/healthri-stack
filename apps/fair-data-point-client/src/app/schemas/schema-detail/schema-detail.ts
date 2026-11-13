@@ -11,6 +11,7 @@ import { FlashMessage } from '../../shared/flash-message/flash-message';
 import { shortTargetClassLabel } from '../../shared/target-class-pills/target-class-pills';
 import { type Tab, Tabs } from '../../shared/tabs/tabs';
 import { SchemaClassesService } from '../schema-classes.service';
+import { SchemaPermissions } from '../schema-permissions';
 import { SchemaService } from '../schema.service';
 
 const SchemaTab = { classes: 'classes', shacl: 'shacl' } as const;
@@ -38,6 +39,7 @@ export class SchemaDetail {
   // no ActivatedRoute injection needed.
   readonly id = input.required<string>();
 
+  protected readonly permissions = inject(SchemaPermissions);
   private readonly schemaService = inject(SchemaService);
   private readonly classesService = inject(SchemaClassesService);
 

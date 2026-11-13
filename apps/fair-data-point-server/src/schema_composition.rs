@@ -30,12 +30,13 @@ pub struct SchemaVersionRow {
     pub resolved_extend_version_ids: Vec<Uuid>,
     #[allow(dead_code)] // every row fetched via these helpers already satisfies `latest = true`
     pub latest: bool,
+    pub released_by: Option<String>,
     pub created_at: DateTime<Utc>,
 }
 
 const VERSION_COLUMNS: &str = "id, schema_id, version, label, shacl_document, target_classes, \
      content_hash, abstract_schema, extend_schema_ids, resolved_extend_version_ids, latest, \
-     created_at";
+     released_by, created_at";
 
 pub async fn fetch_latest_version(
     state: &AppState,

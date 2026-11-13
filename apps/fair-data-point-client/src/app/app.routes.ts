@@ -4,6 +4,7 @@ import { Catalogue } from './catalogue/catalogue';
 import { authGuard } from './core/auth.guard';
 import { ResourceDetail } from './resources/resource-detail/resource-detail';
 import { ResourceEditor } from './resources/resource-editor/resource-editor';
+import { schemaCuratorGuard } from './schemas/schema-curator.guard';
 import { SchemaDetail } from './schemas/schema-detail/schema-detail';
 import { SchemaDraftEditor } from './schemas/schema-draft-editor/schema-draft-editor';
 import { SchemaEditor } from './schemas/schema-editor/schema-editor';
@@ -20,9 +21,13 @@ export const appRoutes: Route[] = [
   { path: 'schemas', component: SchemaList, canActivate: [authGuard] },
   // Must be registered before 'schemas/:id' below - same ordering reason as the resources
   // routes further down: ':id' is a param and would otherwise swallow the literal 'create'.
-  { path: 'schemas/create', component: SchemaEditor, canActivate: [authGuard] },
+  { path: 'schemas/create', component: SchemaEditor, canActivate: [authGuard, schemaCuratorGuard] },
   { path: 'schemas/:id', component: SchemaDetail, canActivate: [authGuard] },
-  { path: 'schemas/:schemaId/draft', component: SchemaDraftEditor, canActivate: [authGuard] },
+  {
+    path: 'schemas/:schemaId/draft',
+    component: SchemaDraftEditor,
+    canActivate: [authGuard, schemaCuratorGuard],
+  },
   { path: 'schemas/:schemaId/versions', component: SchemaVersions, canActivate: [authGuard] },
   // Must be registered before 'schemas/:schemaId/versions/:version' below - same ordering reason
   // as 'schemas/create' above: ':version' is a param and would otherwise swallow the literal

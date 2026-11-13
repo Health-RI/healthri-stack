@@ -1,3 +1,4 @@
+use auth_core::Principal;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -11,11 +12,12 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::dto::CreatedId;
-use crate::error::AppError;
+use crate::error::{ApiErrorBody, AppError};
 use crate::paging::PageRequest;
 use crate::resource_summary::like_pattern;
 use crate::resources::SortDirection;
 use crate::schema_composition;
+use crate::schema_policy;
 
 #[derive(sqlx::FromRow)]
 struct MetadataSchemaRow {
@@ -28,6 +30,7 @@ struct MetadataSchemaRow {
     extend_schema_ids: Vec<Uuid>,
     created_at: DateTime<Utc>,
     resource_count: i64,
+    created_by: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -43,6 +46,8 @@ pub struct MetadataSchemaSummary {
     /// How many resources have ever been submitted against this schema family (any of its
     /// released versions) — not just its current-latest one.
     resource_count: i64,
+    /// Who created the schema; absent for one that predates the record of it.
+    created_by: Option<String>,
 }
 
 impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
@@ -56,6 +61,7 @@ impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
             extend_schema_ids: row.extend_schema_ids.clone(),
             created_at: row.created_at,
             resource_count: row.resource_count,
+            created_by: row.created_by.clone(),
         }
     }
 }
@@ -65,7 +71,7 @@ impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
 // clause could.
 const LATEST_VERSION_JOIN: &str = "SELECT ms.id, msv.label, msv.version, msv.shacl_document, \
      msv.target_classes, msv.abstract_schema, msv.extend_schema_ids, ms.created_at, \
-     COUNT(DISTINCT rms.resource_id) AS resource_count \
+     ms.created_by, COUNT(DISTINCT rms.resource_id) AS resource_count \
      FROM metadata_schemas ms \
      JOIN metadata_schema_versions msv ON msv.schema_id = ms.id AND msv.latest \
      LEFT JOIN metadata_schema_versions all_msv ON all_msv.schema_id = ms.id \
@@ -76,7 +82,7 @@ const LATEST_VERSION_JOIN: &str = "SELECT ms.id, msv.label, msv.version, msv.sha
 // avoids double-counting a resource linked to more than one of the family's released versions -
 // this GROUP BY just needs every other selected column so that COUNT is the only aggregate.
 const GROUP_BY: &str = " GROUP BY ms.id, msv.label, msv.version, msv.shacl_document, \
-     msv.target_classes, msv.abstract_schema, msv.extend_schema_ids, ms.created_at";
+     msv.target_classes, msv.abstract_schema, msv.extend_schema_ids, ms.created_at, ms.created_by";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateMetadataSchemaRequest {
@@ -97,12 +103,17 @@ pub struct CreateMetadataSchemaRequest {
     path = "/metadata-schemas",
     operation_id = "create_metadata_schema",
     request_body = CreateMetadataSchemaRequest,
-    responses((status = StatusCode::CREATED, body = CreatedId))
+    responses(
+        (status = StatusCode::CREATED, body = CreatedId),
+        (status = StatusCode::FORBIDDEN, description = "Only schema curators and admins create schemas", body = ApiErrorBody),
+    )
 )]
 pub async fn create(
     State(state): State<AppState>,
+    principal: Principal,
     Json(request): Json<CreateMetadataSchemaRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    schema_policy::require_curator(&principal)?;
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
     schema_composition::require_shapes(
         &request.shacl_document,
@@ -119,8 +130,9 @@ pub async fn create(
     .await?;
 
     let mut tx = state.db.begin().await?;
-    sqlx::query("INSERT INTO metadata_schemas (id) VALUES ($1)")
+    sqlx::query("INSERT INTO metadata_schemas (id, created_by) VALUES ($1, $2)")
         .bind(schema_id)
+        .bind(&principal.display_name)
         .execute(&mut *tx)
         .await?;
     sqlx::query(

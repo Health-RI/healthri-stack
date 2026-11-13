@@ -1,6 +1,10 @@
 <h1>Metadata schemas</h1>
 
-<p><a uiButton routerLink="/schemas/create">Create schema</a></p>
+<fdp-flash-message />
+
+@if (permissions.canChange()) {
+  <p><a uiButton routerLink="/schemas/create">Create schema</a></p>
+}
 
 <form class="schema-list__search" role="search" (submit)="submitText($event)">
   <label class="visually-hidden" for="schema-list-search">Search schemas</label>

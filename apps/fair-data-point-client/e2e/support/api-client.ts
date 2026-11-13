@@ -13,17 +13,53 @@ const API_BASE_URL = 'http://localhost:8081/api';
  * through the UI: milestone 1/2 are read-only browsing, and there's no create-schema/
  * submit-resource UI yet to drive instead.
  */
-async function fetchTestUserToken(request: APIRequestContext): Promise<string> {
+async function fetchToken(
+  request: APIRequestContext,
+  username: string,
+  password: string,
+): Promise<string> {
   const response = await request.post(KEYCLOAK_TOKEN_URL, {
     form: {
       grant_type: 'password',
       client_id: 'fair-data-point-client',
-      username: 'testuser',
-      password: 'testuser',
+      username,
+      password,
     },
   });
   const body = (await response.json()) as { access_token: string };
   return body.access_token;
+}
+
+async function fetchTestUserToken(request: APIRequestContext): Promise<string> {
+  return fetchToken(request, 'testuser', 'testuser');
+}
+
+/** A seeded user with no roles at all, who may read schemas but not change them. */
+export const PLAIN_USER = { username: 'otheruser', password: 'otheruser' } as const;
+
+/**
+ * Sends `method` `/api{path}` as a signed-in user and returns what the server answered, whatever
+ * the status. `as` is a seeded user (the test user, a curator, by default). For specs of who is
+ * allowed to do what, where the refusal is the point.
+ */
+export async function sendAs(
+  request: APIRequestContext,
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  options: { as?: { username: string; password: string }; json?: unknown } = {},
+): Promise<ApiResponse> {
+  const user = options.as ?? { username: 'testuser', password: 'testuser' };
+  const token = await fetchToken(request, user.username, user.password);
+  const response = await request.fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}` },
+    ...(options.json === undefined ? {} : { data: options.json }),
+  });
+  return {
+    status: response.status(),
+    contentType: response.headers()['content-type'] ?? null,
+    text: await response.text(),
+  };
 }
 
 /**

@@ -17,6 +17,7 @@ import { routerQuery } from '../../core/router-query';
 import { GraphDiffView } from '../../shared/graph-diff-view/graph-diff-view';
 import { TargetClassPills } from '../../shared/target-class-pills/target-class-pills';
 import type { ReleaseRequest, VersionPage } from '../schema-version.model';
+import { SchemaPermissions } from '../schema-permissions';
 import { SchemaService } from '../schema.service';
 
 @Component({
@@ -38,6 +39,7 @@ export class SchemaVersions {
   // Bound from the `:schemaId` route param via `withComponentInputBinding()`.
   readonly schemaId = input.required<string>();
 
+  protected readonly permissions = inject(SchemaPermissions);
   private readonly schemaService = inject(SchemaService);
 
   private readonly router = inject(Router);

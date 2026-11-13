@@ -1,9 +1,11 @@
+import { SchemaPermissions } from '../schema-permissions';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   type TestRequest,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -29,7 +31,15 @@ function clickButton(fixture: { nativeElement: HTMLElement }, name: string): voi
   button?.click();
 }
 
-function versionSummary(version: string, latest = false): Record<string, unknown> {
+function clickableNames(element: HTMLElement): (string | undefined)[] {
+  return Array.from(element.querySelectorAll('button, a'), (item) => item.textContent?.trim());
+}
+
+function versionSummary(
+  version: string,
+  latest = false,
+  releasedBy: string | null = null,
+): Record<string, unknown> {
   return {
     id: `id-${version}`,
     schema_id: schemaId,
@@ -39,6 +49,7 @@ function versionSummary(version: string, latest = false): Record<string, unknown
     content_hash: `sha256:${version}`,
     abstract_schema: false,
     latest,
+    released_by: releasedBy,
     created_at: '2026-01-01T00:00:00Z',
   };
 }
@@ -57,11 +68,19 @@ function versionPage(
 
 describe('SchemaVersions', () => {
   let httpMock: HttpTestingController;
+  const canChangeSchemas = signal(true);
+  const canChange = (): boolean => canChangeSchemas();
 
   beforeEach(async () => {
+    canChangeSchemas.set(true);
     await TestBed.configureTestingModule({
       imports: [SchemaVersions],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: SchemaPermissions, useValue: { canChange } },
+      ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -72,9 +91,7 @@ describe('SchemaVersions', () => {
 
   /** The page of versions the component asks for (the list's GET, not the release's POST). */
   function expectVersionsRequest(): TestRequest {
-    return httpMock.expectOne(
-      (request) => request.url === versionsUrl && request.method === 'GET',
-    );
+    return httpMock.expectOne((request) => request.url === versionsUrl && request.method === 'GET');
   }
 
   it('prompts to start a draft when none is open, without checking compatibility', async () => {
@@ -286,8 +303,8 @@ describe('SchemaVersions', () => {
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    const listed = Array.from(element.querySelectorAll('tbody tr td:first-child a')).map(
-      (link) => link.textContent?.trim(),
+    const listed = Array.from(element.querySelectorAll('tbody tr td:first-child a')).map((link) =>
+      link.textContent?.trim(),
     );
     expect(listed).toEqual(['1.2.0', '1.10.0', '1.1.0']);
     expect(element.querySelector('nav[aria-label="Pages of versions"]')).not.toBeNull();
@@ -305,5 +322,50 @@ describe('SchemaVersions', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('nav[aria-label="Pages of versions"]')).toBeNull();
+  });
+
+  it('hides the release section from someone who may not change schemas, but still lists the versions', async () => {
+    canChangeSchemas.set(false);
+    const fixture = TestBed.createComponent(SchemaVersions);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    expectVersionsRequest().flush(versionPage([versionSummary('1.0.0', true)]));
+    httpMock.match(draftUrl).forEach((request) => {
+      request.flush('not found', { status: 404, statusText: 'Not Found' });
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('tbody tr td:first-child a')?.textContent?.trim()).toBe('1.0.0');
+    expect(element.textContent).not.toContain('Release a new version');
+    expect(element.textContent).not.toContain('No draft is currently open');
+    expect(clickableNames(element)).not.toContain('Release version');
+    expect(element.querySelector(`a[href="/schemas/${schemaId}/draft"]`)).toBeNull();
+  });
+
+  it('shows who released each version, or Unknown when that was not recorded', async () => {
+    const fixture = TestBed.createComponent(SchemaVersions);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.detectChanges();
+
+    expectVersionsRequest().flush(
+      versionPage([versionSummary('1.1.0', true, 'Ada Curator'), versionSummary('1.0.0')]),
+    );
+    httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const headers = Array.from(element.querySelectorAll('thead th'), (th) =>
+      th.textContent?.trim(),
+    );
+    const column = headers.indexOf('Released by');
+    expect(column).toBeGreaterThanOrEqual(0);
+    const releasedBy = Array.from(element.querySelectorAll('tbody tr'), (row) =>
+      Array.from(row.querySelectorAll('td')).at(column)?.textContent?.trim(),
+    );
+    expect(releasedBy).toEqual(['Ada Curator', 'Unknown']);
   });
 });

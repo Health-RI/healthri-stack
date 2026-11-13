@@ -96,6 +96,10 @@
       {
         "name": "admin",
         "description": "Elevated permissions that override per-resource ownership checks."
+      },
+      {
+        "name": "schema-curator",
+        "description": "May create schemas, edit their drafts and release versions."
       }
     ]
   },
@@ -114,7 +118,8 @@
           "value": "testuser",
           "temporary": false
         }
-      ]
+      ],
+      "realmRoles": ["schema-curator"]
     },
     {
       "username": "otheruser",
