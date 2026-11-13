@@ -321,6 +321,45 @@ describe('ResourceEditor', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/resources', resourceId]);
   });
 
+  it('shows a nested record the stored resource holds as filled, not as an empty required field', async () => {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.componentRef.setInput('id', resourceId);
+    fixture.componentRef.setInput('type', TARGET_CLASS);
+    fixture.detectChanges();
+
+    await flushSchemaAndShacl(fixture, { creating: false });
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === resourceUrl && request.headers.get('Accept') !== RdfMediaType.turtle,
+      )
+      .flush({
+        id: resourceId,
+        owner_subject: 'alice',
+        state: 'published',
+        created_at: '2026-01-01T00:00:00Z',
+        schema_links: [],
+      });
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+      )
+      .flush(
+        '@prefix dct: <http://purl.org/dc/terms/> . @prefix ex: <urn:e2e:> . ' +
+          '@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ' +
+          '<urn:test:existing> a ex:Thing ; dct:title [ rdfs:label "Health-RI" ] .',
+      );
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(propertyFieldByLabel(fixture, 'Title').textContent).toContain('Health-RI');
+    expect(text).not.toMatch(/required field.* empty/);
+    expect(text).toContain('All required fields are filled in');
+  });
+
   it('checks validity without navigating or persisting, showing a conforms message', async () => {
     const fixture = await createComponentForCreate();
     const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

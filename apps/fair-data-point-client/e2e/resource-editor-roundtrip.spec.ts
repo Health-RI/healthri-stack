@@ -122,3 +122,49 @@ test('keeps the optional fields folded away until they are needed', async ({ pag
   await optional.locator('summary').click();
   await expect(page.getByLabel('Description')).toBeVisible();
 });
+
+const SHACL_WITH_REQUIRED_NESTED = `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:ThingShape a sh:NodeShape ;
+    sh:targetClass ex:Thing ;
+    sh:property [ sh:path dct:title ; sh:name "Title" ; sh:minCount 1 ] ;
+    sh:property [ sh:path ex:contact ; sh:name "Contact" ; sh:minCount 1 ; sh:maxCount 1 ] .
+`;
+
+test('a required field holding a nested record shows as filled and survives a save', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const schema = await createReleasedSchema(
+    request,
+    `E2E Nested Required ${suffix}`,
+    SHACL_WITH_REQUIRED_NESTED,
+  );
+  const resourceId = await createResource(
+    request,
+    schema.id,
+    `
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:e2e:nested:${suffix}> a ex:Thing ;
+    dct:title "Nested ${suffix}" ;
+    ex:contact [ rdfs:label "Data Office ${suffix}" ] .
+`,
+  );
+
+  await page.goto(`/resources/${resourceId}/edit`);
+
+  await expect(page.getByText(`Data Office ${suffix}`)).toBeVisible();
+  await expect(page.getByText('All required fields are filled in')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page).toHaveURL(`/resources/${resourceId}`);
+  await openRdfTab(page);
+  await expect(page.locator('pre')).toContainText(`Data Office ${suffix}`);
+});

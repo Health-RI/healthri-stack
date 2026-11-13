@@ -23,6 +23,11 @@ export class PropertyField {
   /** This field's own slice of the current `ValidationReport`'s violations — `resource-editor`
    * groups the flat report by `result_path` so each field only ever sees the ones about it. */
   readonly violations = input<readonly ResourceViolation[]>([]);
+  /**
+   * Nested records this property already holds (a publisher, a contact point), by name. The form
+   * cannot edit them, but saving keeps them, so they are listed instead of the field looking empty.
+   */
+  readonly linked = input<readonly string[]>([]);
 
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
@@ -30,6 +35,8 @@ export class PropertyField {
   protected readonly multiple = computed(() => isMultiple(this.shape()));
   protected readonly options = computed(() => this.shape().in ?? []);
   protected readonly hasViolations = computed(() => this.violations().length > 0);
+  /** A single-valued field already holding a nested record has nothing left to type. */
+  protected readonly showInputs = computed(() => this.multiple() || this.linked().length === 0);
 
   protected onValueChange(index: number, event: Event): void {
     const value = (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)

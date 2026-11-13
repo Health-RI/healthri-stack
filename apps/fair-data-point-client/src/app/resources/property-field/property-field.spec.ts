@@ -129,4 +129,29 @@ describe('PropertyField', () => {
     expect(() => fixture.componentInstance.focusAndScrollIntoView()).not.toThrow();
     expect(focusSpy).toHaveBeenCalled();
   });
+
+  it('lists a nested record instead of an empty box when the field is single-valued', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({ name: 'Publisher' }));
+    fixture.componentRef.setInput('values', ['']);
+    fixture.componentRef.setInput('linked', ['Health-RI']);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.property-field__linked')?.textContent).toContain('Health-RI');
+    expect(compiled.textContent).toContain('Kept as it is when you save');
+    expect(compiled.querySelector('input')).toBeNull();
+  });
+
+  it('keeps the inputs for a multi-valued field, so more values can be added', () => {
+    const fixture = TestBed.createComponent(PropertyField);
+    fixture.componentRef.setInput('shape', shapeOf({ name: 'Contact', maxCount: null }));
+    fixture.componentRef.setInput('values', ['']);
+    fixture.componentRef.setInput('linked', ['Data Office']);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.property-field__linked')?.textContent).toContain('Data Office');
+    expect(compiled.querySelector('input')).not.toBeNull();
+  });
 });

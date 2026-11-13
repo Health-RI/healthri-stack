@@ -22,13 +22,19 @@ export function groupShapes(shapes: readonly PropertyShape[]): ShapeGroups {
   };
 }
 
-/** How many required fields have no value yet; a blank entry is not a value. */
+/**
+ * How many required fields have no value yet; a blank entry is not a value. `linked` holds the
+ * paths whose value is a nested node the form cannot edit: those are filled, just not by the form.
+ */
 export function countMissingRequired(
   shapes: readonly PropertyShape[],
   values: ShapeValues,
+  linked: ShapeValues = {},
 ): number {
   return shapes.filter(
     (shape) =>
-      isRequired(shape) && !(values[shape.path] ?? []).some((value) => value.trim().length > 0),
+      isRequired(shape) &&
+      !(values[shape.path] ?? []).some((value) => value.trim().length > 0) &&
+      (linked[shape.path] ?? []).length === 0,
   ).length;
 }

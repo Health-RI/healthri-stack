@@ -29,6 +29,8 @@ export interface ViewValue {
   readonly iri: string | null;
   /** A nested node's own properties; empty for literals and IRIs. */
   readonly details: readonly ViewRow[];
+  /** Whether the value is a nested (blank) node rather than a literal or a linked IRI. */
+  readonly nested: boolean;
 }
 
 /** One property of the resource with its labelled values. */
@@ -78,14 +80,14 @@ function labelOf(store: Store, subject: Quad_Subject): { text: string; predicate
 
 function describe(store: Store, term: Quad_Object, depth: number): ViewValue {
   if (term.termType === 'Literal') {
-    return { text: term.value, iri: null, details: [] };
+    return { text: term.value, iri: null, details: [], nested: false };
   }
   if (term.termType === 'NamedNode') {
     const label = labelOf(store, term);
     const text = term.value.startsWith(MAILTO_PREFIX)
       ? term.value.slice(MAILTO_PREFIX.length)
       : (label?.text ?? term.value);
-    return { text, iri: term.value, details: [] };
+    return { text, iri: term.value, details: [], nested: false };
   }
   if (term.termType === 'BlankNode') {
     const label = labelOf(store, term);
@@ -94,9 +96,10 @@ function describe(store: Store, term: Quad_Object, depth: number): ViewValue {
       iri: null,
       details:
         depth < MAX_NESTING ? rowsOf(store, term, [], depth + 1, label?.predicate ?? null) : [],
+      nested: true,
     };
   }
-  return { text: term.value, iri: null, details: [] };
+  return { text: term.value, iri: null, details: [], nested: false };
 }
 
 /**
@@ -180,4 +183,29 @@ export function buildResourceView(
     .filter((object) => object.termType === 'NamedNode')
     .map((object) => object.value);
   return { types, rows: rowsOf(store, subject, shapes, 0, null) };
+}
+
+/**
+ * What a form cannot edit but must not call empty: per property path, the labels of the nested
+ * (blank) nodes the resource's own node holds, such as its publisher or contact point. A form shows
+ * these as kept-as-is entries and counts the field as filled, since saving carries them through.
+ * A nested node without a label of its own is named after its first literal, or `fallback`.
+ */
+export function nestedLabels(
+  turtle: string,
+  shapes: readonly PropertyShape[],
+  targetClass: string | null,
+  fallback: string,
+): Partial<Record<string, string[]>> {
+  const view = buildResourceView(turtle, shapes, targetClass);
+  const result: Partial<Record<string, string[]>> = {};
+  for (const row of view?.rows ?? []) {
+    const labels = row.values
+      .filter((value) => value.nested)
+      .map((value) => value.text || value.details[0]?.values[0]?.text || fallback);
+    if (labels.length > 0) {
+      result[row.path] = labels;
+    }
+  }
+  return result;
 }
