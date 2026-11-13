@@ -35,22 +35,15 @@
     }
   }
 
-  <!-- Each picker's caption is a `<label for>` beside its select rather than a label wrapping it:
-       a wrapping label's accessible name includes the text of every option inside it. -->
   @if (!isEditMode()) {
-    <p class="resource-editor__picker">
-      <label for="resource-editor-schema">Schema</label>
-      <select uiSelect id="resource-editor-schema" (change)="onSchemaSelectChange($event)">
-        <option value="" [selected]="selectedSchemaId() === undefined">
-          No schema (write Turtle directly)
-        </option>
-        @for (schema of allSchemas.value() ?? []; track schema.id) {
-          <option [value]="schema.id" [selected]="schema.id === selectedSchemaId()">
-            {{ schema.label }} v{{ schema.version }}
-          </option>
-        }
-      </select>
-    </p>
+    <div class="resource-editor__picker">
+      <fdp-schema-picker
+        label="Schema"
+        noneLabel="No schema (write Turtle directly)"
+        [selectedIds]="selectedSchemaIds()"
+        (selectedIdsChange)="onSchemaPicked($event)"
+      />
+    </div>
   }
 
   @if (isEditMode() && candidateTargetClasses().length > 1) {

@@ -1,16 +1,20 @@
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use shacl_validation::ShaclValidator;
+use sqlx::{Postgres, QueryBuilder};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::dto::CreatedId;
 use crate::error::AppError;
+use crate::paging::PageRequest;
+use crate::resource_summary::like_pattern;
+use crate::resources::SortDirection;
 use crate::schema_composition;
 
 #[derive(sqlx::FromRow)]
@@ -136,20 +140,186 @@ pub async fn create(
     Ok((StatusCode::CREATED, Json(CreatedId { id: schema_id })))
 }
 
+/// What a list of schemas can be ordered by.
+#[derive(Debug, Clone, Copy, Default, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SchemaSort {
+    /// The schema's label, ignoring case.
+    #[default]
+    Label,
+    /// When the schema was first created.
+    Created,
+    /// How many resources conform to it.
+    Resources,
+}
+
+impl SchemaSort {
+    /// The direction a reader expects when none is asked for: labels A to Z, the rest biggest or
+    /// newest first.
+    const fn default_direction(self) -> SortDirection {
+        match self {
+            Self::Label => SortDirection::Asc,
+            Self::Created | Self::Resources => SortDirection::Desc,
+        }
+    }
+
+    /// The `ORDER BY` clause, built from fixed text only, ending in the id so the order is total
+    /// and a page boundary never reshuffles between requests.
+    fn order_by(self, direction: Option<SortDirection>) -> &'static str {
+        let direction = direction.unwrap_or_else(|| self.default_direction());
+        match (self, direction) {
+            (Self::Label, SortDirection::Asc) => " ORDER BY LOWER(msv.label) ASC, ms.id",
+            (Self::Label, SortDirection::Desc) => " ORDER BY LOWER(msv.label) DESC, ms.id",
+            (Self::Created, SortDirection::Asc) => " ORDER BY ms.created_at ASC, ms.id",
+            (Self::Created, SortDirection::Desc) => " ORDER BY ms.created_at DESC, ms.id",
+            (Self::Resources, SortDirection::Asc) => {
+                " ORDER BY resource_count ASC, LOWER(msv.label), ms.id"
+            }
+            (Self::Resources, SortDirection::Desc) => {
+                " ORDER BY resource_count DESC, LOWER(msv.label), ms.id"
+            }
+        }
+    }
+}
+
+/// The most schemas `ids` may name at once, which is also the most a page can hold.
+const MAX_IDS: usize = 100;
+
+/// The longest text a search may carry, in characters.
+const MAX_SEARCH_CHARS: usize = 200;
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ListQuery {
+    /// Case-insensitive text matched against a schema's label and its target classes.
+    q: Option<String>,
+    /// Comma-separated schema ids: only these. Absent or empty means unrestricted. How a page's
+    /// worth of known schemas (the ones a record is linked to, say) are named without fetching
+    /// the rest.
+    ids: Option<String>,
+    /// What the list is ordered by. Absent means `label`.
+    #[param(inline)]
+    sort: Option<SchemaSort>,
+    /// Which way `sort` runs. Absent means A to Z for `label`, otherwise biggest or newest first.
+    #[param(inline)]
+    direction: Option<SortDirection>,
+    /// The page to return, counting from 1. Absent means the first.
+    page: Option<u32>,
+    /// How many schemas a page holds, at most 100. Absent means 25.
+    page_size: Option<u32>,
+}
+
+/// One page of schemas, and how many there are in all.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MetadataSchemaPage {
+    items: Vec<MetadataSchemaSummary>,
+    /// How many schemas match across every page.
+    total: i64,
+    page: u32,
+    page_size: u32,
+}
+
+/// What narrows a list of schemas.
+struct SchemaFilter {
+    text: Option<String>,
+    ids: Vec<Uuid>,
+}
+
+impl SchemaFilter {
+    fn new(text: Option<&str>, ids: Option<&str>) -> Result<Self, AppError> {
+        let text = text.map(str::trim).filter(|text| !text.is_empty());
+        if text.is_some_and(|text| text.chars().count() > MAX_SEARCH_CHARS) {
+            return Err(AppError::InvalidRequest(format!(
+                "q can be at most {MAX_SEARCH_CHARS} characters"
+            )));
+        }
+        let ids: Vec<Uuid> = ids
+            .map(str::trim)
+            .filter(|ids| !ids.is_empty())
+            .map(|ids| {
+                ids.split(',')
+                    .map(|id| {
+                        id.trim().parse::<Uuid>().map_err(|_| {
+                            AppError::InvalidRequest(format!("{id} is not a schema id"))
+                        })
+                    })
+                    .collect::<Result<_, _>>()
+            })
+            .transpose()?
+            .unwrap_or_default();
+        if ids.len() > MAX_IDS {
+            return Err(AppError::InvalidRequest(format!(
+                "ids can name at most {MAX_IDS} schemas"
+            )));
+        }
+        Ok(Self {
+            text: text.map(str::to_owned),
+            ids,
+        })
+    }
+
+    /// Appends the conditions to a query over `ms` and its latest version `msv` that already
+    /// holds a `WHERE`.
+    fn push(&self, query: &mut QueryBuilder<Postgres>) {
+        if let Some(text) = &self.text {
+            let pattern = like_pattern(text);
+            query.push(" AND (msv.label ILIKE ");
+            query.push_bind(pattern.clone());
+            query.push(
+                " OR EXISTS (SELECT 1 FROM unnest(msv.target_classes) AS target_class \
+                 WHERE target_class ILIKE ",
+            );
+            query.push_bind(pattern);
+            query.push("))");
+        }
+        if !self.ids.is_empty() {
+            query.push(" AND ms.id = ANY(");
+            query.push_bind(self.ids.clone());
+            query.push(")");
+        }
+    }
+}
+
+/// Lists the schemas, one page at a time, by the label and target classes they match, in the
+/// requested order.
 #[utoipa::path(
     get,
     path = "/metadata-schemas",
     operation_id = "list_metadata_schemas",
-    responses((status = StatusCode::OK, body = Vec<MetadataSchemaSummary>))
+    params(ListQuery),
+    responses((status = StatusCode::OK, body = MetadataSchemaPage))
 )]
 pub async fn list(
     State(state): State<AppState>,
-) -> Result<Json<Vec<MetadataSchemaSummary>>, AppError> {
-    let query = format!("{LATEST_VERSION_JOIN}{GROUP_BY} ORDER BY ms.created_at");
-    let rows: Vec<MetadataSchemaRow> = sqlx::query_as(sqlx::AssertSqlSafe(query))
-        .fetch_all(&state.db)
-        .await?;
-    Ok(Json(rows.iter().map(MetadataSchemaSummary::from).collect()))
+    Query(query): Query<ListQuery>,
+) -> Result<Json<MetadataSchemaPage>, AppError> {
+    let page = PageRequest::new(query.page, query.page_size)?;
+    let filter = SchemaFilter::new(query.q.as_deref(), query.ids.as_deref())?;
+
+    let mut count: QueryBuilder<Postgres> = QueryBuilder::new(
+        "SELECT COUNT(*) FROM metadata_schemas ms \
+         JOIN metadata_schema_versions msv ON msv.schema_id = ms.id AND msv.latest WHERE TRUE",
+    );
+    filter.push(&mut count);
+    let total: i64 = count.build_query_scalar().fetch_one(&state.db).await?;
+
+    let mut rows_query: QueryBuilder<Postgres> =
+        QueryBuilder::new(format!("{LATEST_VERSION_JOIN} WHERE TRUE"));
+    filter.push(&mut rows_query);
+    rows_query.push(GROUP_BY);
+    rows_query.push(query.sort.unwrap_or_default().order_by(query.direction));
+    rows_query.push(" LIMIT ");
+    rows_query.push_bind(page.limit());
+    rows_query.push(" OFFSET ");
+    rows_query.push_bind(page.offset());
+    let rows: Vec<MetadataSchemaRow> = rows_query.build_query_as().fetch_all(&state.db).await?;
+
+    Ok(Json(MetadataSchemaPage {
+        items: rows.iter().map(MetadataSchemaSummary::from).collect(),
+        total,
+        page: page.page(),
+        page_size: page.page_size(),
+    }))
 }
 
 #[utoipa::path(
@@ -214,4 +384,96 @@ pub async fn preview(
         schema_composition::resolve_current_extends(&state, &request.schema_ids, None).await?;
     let merged = schema_composition::merge_versions(&state, &resolved).await?;
     rdf_negotiation::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labels_default_to_a_to_z_and_the_rest_to_biggest_or_newest_first() {
+        assert!(
+            SchemaSort::Label
+                .order_by(None)
+                .contains("LOWER(msv.label) ASC")
+        );
+        assert!(
+            SchemaSort::Created
+                .order_by(None)
+                .contains("ms.created_at DESC")
+        );
+        assert!(
+            SchemaSort::Resources
+                .order_by(None)
+                .contains("resource_count DESC")
+        );
+    }
+
+    #[test]
+    fn an_explicit_direction_overrides_the_default() {
+        assert!(
+            SchemaSort::Label
+                .order_by(Some(SortDirection::Desc))
+                .contains("LOWER(msv.label) DESC")
+        );
+        assert!(
+            SchemaSort::Created
+                .order_by(Some(SortDirection::Asc))
+                .contains("ms.created_at ASC")
+        );
+    }
+
+    #[test]
+    fn every_ordering_ends_in_the_id_so_pages_never_reshuffle() {
+        for sort in [
+            SchemaSort::Label,
+            SchemaSort::Created,
+            SchemaSort::Resources,
+        ] {
+            for direction in [None, Some(SortDirection::Asc), Some(SortDirection::Desc)] {
+                assert!(
+                    sort.order_by(direction).ends_with(", ms.id"),
+                    "{sort:?} {direction:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_filter_reads_text_and_ids() {
+        let id = Uuid::new_v4();
+        let other = Uuid::new_v4();
+        let filter =
+            SchemaFilter::new(Some("  dcat "), Some(&format!("{id}, {other}"))).expect("valid");
+        assert_eq!(filter.text.as_deref(), Some("dcat"));
+        assert_eq!(filter.ids, vec![id, other]);
+    }
+
+    #[test]
+    fn blank_text_and_ids_narrow_nothing() {
+        let filter = SchemaFilter::new(Some("   "), Some("")).expect("valid");
+        assert!(filter.text.is_none());
+        assert!(filter.ids.is_empty());
+    }
+
+    #[test]
+    fn a_filter_refuses_what_it_cannot_read() {
+        assert!(SchemaFilter::new(None, Some("not-an-id")).is_err());
+        assert!(SchemaFilter::new(Some(&"x".repeat(MAX_SEARCH_CHARS + 1)), None).is_err());
+        let too_many = vec![Uuid::new_v4().to_string(); MAX_IDS + 1].join(",");
+        assert!(SchemaFilter::new(None, Some(&too_many)).is_err());
+    }
+
+    #[test]
+    fn the_conditions_are_bound_parameters_never_written_into_the_sql() {
+        let filter =
+            SchemaFilter::new(Some("x'; DROP TABLE metadata_schemas; --"), None).expect("valid");
+        let mut query: QueryBuilder<Postgres> = QueryBuilder::new("SELECT 1 WHERE TRUE");
+        filter.push(&mut query);
+        let sql = query.sql().as_str().to_owned();
+        assert!(!sql.contains("DROP"));
+        assert!(sql.contains("msv.label ILIKE $1"));
+        assert!(sql.contains("target_class ILIKE $2"));
+    }
 }

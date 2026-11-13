@@ -1,0 +1,108 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.schema-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.schema-picker__label {
+  font-weight: var(--font-weight-bold);
+}
+
+.schema-picker__chosen,
+.schema-picker__matches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// A chosen schema, as a pill like the catalogue's picked facet values.
+.schema-picker__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 0.25rem;
+  padding: 0.15rem 0.25rem 0.15rem 0.65rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-on-primary);
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+}
+
+.schema-picker__chip-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.schema-picker__remove {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+
+  &:focus-visible {
+    box-shadow: var(--shadow-focus);
+    outline: none;
+  }
+}
+
+// A match to choose. The pressed ones are the chosen, marked by more than colour: a heavier
+// border and a check.
+.schema-picker__option {
+  min-height: 2rem;
+  padding: 0.2rem 0.75rem;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+
+  &:hover:not(:disabled) {
+    background: var(--color-surface-alt);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--shadow-focus);
+    outline: none;
+  }
+
+  &[aria-pressed='true'] {
+    font-weight: var(--font-weight-bold);
+    border-color: var(--color-accent);
+    border-width: 2px;
+
+    &::before {
+      content: '\2713\00a0';
+    }
+  }
+
+  &:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+    background: var(--color-surface-muted);
+  }
+}
+
+.schema-picker__note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

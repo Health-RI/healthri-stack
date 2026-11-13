@@ -29,6 +29,7 @@ import {
 import { Banner, Button, Select, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { SchemaService } from '../../schemas/schema.service';
+import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { ErrorState } from '../../shared/error-state/error-state';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
@@ -62,6 +63,7 @@ type EditorStep = (typeof EditorStep)[keyof typeof EditorStep];
     NgTemplateOutlet,
     PropertyField,
     RouterLink,
+    SchemaPicker,
     Select,
     TextField,
   ],
@@ -112,13 +114,10 @@ export class ResourceEditor {
     () => this.schemaId() ?? this.existingResourceSummary.value()?.schema_links[0]?.schema_id,
   );
 
-  /**
-   * Every schema, for the create-mode picker: reached from the top-level catalogue there is no
-   * schema yet, and reached through one the picker still shows it (and lets another be chosen).
-   */
-  protected readonly allSchemas = rxResource({
-    params: () => (this.isEditMode() ? null : {}),
-    stream: ({ params }) => (params === null ? of([]) : this.schemaService.list()),
+  /** The chosen schema as the picker takes it: none, or the one. */
+  protected readonly selectedSchemaIds = computed(() => {
+    const schemaId = this.selectedSchemaId();
+    return schemaId === undefined ? [] : [schemaId];
   });
 
   protected readonly schemaSummary = rxResource({
@@ -476,6 +475,10 @@ export class ResourceEditor {
   protected onSchemaSelectChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.selectedSchemaId.set(value === '' ? undefined : value);
+  }
+
+  protected onSchemaPicked(schemaIds: string[]): void {
+    this.selectedSchemaId.set(schemaIds[0]);
   }
 
   protected onTargetClassSelectChange(event: Event): void {

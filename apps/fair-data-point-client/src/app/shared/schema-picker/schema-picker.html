@@ -1,0 +1,78 @@
+<div class="schema-picker">
+  <label class="schema-picker__label" [for]="searchId">{{ label() }}</label>
+
+  @if (chosen().length > 0) {
+    <ul class="schema-picker__chosen" [attr.aria-label]="'Chosen: ' + label()">
+      @for (item of chosen(); track item.id) {
+        <li class="schema-picker__chip">
+          <span class="schema-picker__chip-text">{{
+            item.schema ? nameOf(item.schema) : naming() ? 'Loading…' : 'Unknown schema'
+          }}</span>
+          <button
+            type="button"
+            class="schema-picker__remove"
+            [disabled]="disabled()"
+            [attr.aria-label]="'Remove ' + (item.schema ? nameOf(item.schema) : 'schema')"
+            (click)="remove(item.id)"
+          >
+            ×
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <input
+    uiTextField
+    type="search"
+    autocomplete="off"
+    placeholder="Search by name"
+    [id]="searchId"
+    [value]="searchText()"
+    [disabled]="disabled()"
+    (input)="onSearchInput($event)"
+  />
+
+  @if (matches.error()) {
+    <p class="schema-picker__note" role="alert">Unable to search the schemas.</p>
+  } @else if (matches.hasValue()) {
+    @let page = matches.value();
+    <ul class="schema-picker__matches" role="group" [attr.aria-label]="'Matches for ' + label()">
+      @if (!multiple() && noneLabel(); as none) {
+        <li>
+          <button
+            type="button"
+            class="schema-picker__option"
+            [attr.aria-pressed]="selectedIds().length === 0"
+            [disabled]="disabled()"
+            (click)="clear()"
+          >
+            {{ none }}
+          </button>
+        </li>
+      }
+      @for (schema of page.items; track schema.id) {
+        <li>
+          <button
+            type="button"
+            class="schema-picker__option"
+            [attr.aria-pressed]="isChosen(schema.id)"
+            [disabled]="disabled() || isTaken(schema.id)"
+            (click)="choose(schema.id)"
+          >
+            {{ nameOf(schema) }}
+          </button>
+        </li>
+      }
+    </ul>
+    @if (page.total === 0) {
+      <p class="schema-picker__note">No schemas match.</p>
+    } @else if (page.total > page.items.length) {
+      <p class="schema-picker__note">
+        Showing {{ page.items.length }} of {{ page.total }}. Type to narrow them.
+      </p>
+    }
+  } @else {
+    <p class="schema-picker__note">Loading…</p>
+  }
+</div>

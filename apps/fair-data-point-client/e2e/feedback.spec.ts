@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createReleasedSchema } from './support/api-client';
 import { openOptionalFields, openSchemasTab } from './support/resource-page';
+import { chooseSchema } from './support/schema-picker';
 
 const SHACL = `
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -87,7 +88,7 @@ test('explains why a schema could not be linked, in plain words', async ({ page,
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
 
   await openSchemasTab(page);
-  await page.getByLabel('Add schema').selectOption({ label: `${schema.label} v1.0.0` });
+  await chooseSchema(page, 'Add schema', schema.label);
   await page.getByRole('button', { name: 'Link', exact: true }).click();
 
   await expect(page.getByText('does not match that schema yet')).toBeVisible();

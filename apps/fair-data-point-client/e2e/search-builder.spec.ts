@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createReleasedSchema, createResource } from './support/api-client';
+import { chooseSchema } from './support/schema-picker';
 
 const SHACL = `
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -46,7 +47,7 @@ test('narrows results by a picked value, shown as a chip that takes it away agai
   );
 
   await page.goto('/resources');
-  await page.getByLabel('Schema(s)').selectOption([schema.id]);
+  await chooseSchema(page, 'Schema(s)', schema.label);
 
   // Selecting the schema alone (no filter yet) already scopes the unfiltered list to it.
   await expect(page.getByRole('link', { name: matchingTitle })).toBeVisible();
@@ -84,7 +85,7 @@ test('searches text, and keeps the search and the schema in a link that can be s
   );
 
   await page.goto('/resources');
-  await page.getByLabel('Schema(s)').selectOption([schema.id]);
+  await chooseSchema(page, 'Schema(s)', schema.label);
   await textBox(page).fill('annual report');
   await textBox(page).press('Enter');
 
@@ -128,7 +129,8 @@ test('selecting multiple schemas shows resources conforming to either one', asyn
   );
 
   await page.goto('/resources');
-  await page.getByLabel('Schema(s)').selectOption([schemaA.id, schemaB.id]);
+  await chooseSchema(page, 'Schema(s)', schemaA.label);
+  await chooseSchema(page, 'Schema(s)', schemaB.label);
 
   await expect(page.getByRole('link', { name: `Resource A ${suffix}` })).toBeVisible();
   await expect(page.getByRole('link', { name: `Resource B ${suffix}` })).toBeVisible();
@@ -150,7 +152,7 @@ test("the SPARQL page can be filled from the catalogue's generated query", async
   );
 
   await page.goto('/resources');
-  await page.getByLabel('Schema(s)').selectOption([schema.id]);
+  await chooseSchema(page, 'Schema(s)', schema.label);
   await textBox(page).fill(`report-${suffix}`);
   await textBox(page).press('Enter');
 

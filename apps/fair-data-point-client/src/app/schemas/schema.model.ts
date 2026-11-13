@@ -1,4 +1,4 @@
-import type { components } from '../core/api-types';
+import type { components, operations } from '../core/api-types';
 
 /**
  * Mirrors `MetadataSchemaSummary`'s wire shape (see `fair-data-point-server`'s
@@ -8,6 +8,15 @@ import type { components } from '../core/api-types';
  * `/versions` endpoints for those).
  */
 export type MetadataSchemaSummary = components['schemas']['MetadataSchemaSummary'];
+
+/** One page of schemas and how many there are in all (`GET /metadata-schemas`). */
+export type MetadataSchemaPage = components['schemas']['MetadataSchemaPage'];
+
+/** What a list of schemas can be ordered by. */
+export type SchemaSort = NonNullable<
+  operations['list_metadata_schemas']['parameters']['query']
+>['sort'] &
+  string;
 
 /**
  * Mirrors `CreateMetadataSchemaRequest`'s wire shape (see `fair-data-point-server`'s

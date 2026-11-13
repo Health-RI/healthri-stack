@@ -1,27 +1,21 @@
 import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Banner, Button, Checkbox, Select, TextField } from '@health-ri/ui';
+import { Banner, Button, Checkbox, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
+import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
 import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-editor',
-  imports: [RouterLink, Banner, ShaclDocumentField, Button, Checkbox, Select, TextField],
+  imports: [RouterLink, Banner, SchemaPicker, ShaclDocumentField, Button, Checkbox, TextField],
   templateUrl: './schema-editor.html',
   styleUrl: './schema-editor.scss',
 })
 export class SchemaEditor {
   private readonly schemaService = inject(SchemaService);
   private readonly router = inject(Router);
-
-  // Only currently-released schemas are valid `extend_schema_ids` targets server-side (see
-  // `schema_composition::resolve_current_extends`), which is exactly what this list already is.
-  protected readonly existingSchemas = rxResource({
-    stream: () => this.schemaService.list(),
-  });
 
   protected readonly label = signal('');
   protected readonly shaclDocument = signal('');
@@ -37,11 +31,6 @@ export class SchemaEditor {
 
   protected onAbstractSchemaChange(event: Event): void {
     this.abstractSchema.set((event.target as HTMLInputElement).checked);
-  }
-
-  protected onExtendSchemaIdsChange(event: Event): void {
-    const { selectedOptions } = event.target as HTMLSelectElement;
-    this.extendSchemaIds.set(Array.from(selectedOptions, (option) => option.value));
   }
 
   protected submit(): void {

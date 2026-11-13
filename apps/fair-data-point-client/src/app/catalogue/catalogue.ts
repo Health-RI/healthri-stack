@@ -8,24 +8,15 @@ import {
   withText,
 } from '@health-ri/search-builder';
 import { type CountNoun, FacetPanel, SearchSummary } from '@health-ri/search-builder-ui';
-import {
-  Banner,
-  Button,
-  Checkbox,
-  PageSize,
-  Pagination,
-  type PaginationLabels,
-  Select,
-  TextField,
-} from '@health-ri/ui';
+import { Banner, Button, Checkbox, PageSize, Pagination, Select, TextField } from '@health-ri/ui';
+import { FIRST_PAGE, PAGINATION_LABELS, PAGE_SIZES } from '../core/list-paging';
 import { MeService } from '../core/me.service';
 import { ResourceCardList } from '../resources/resource-card-list/resource-card-list';
 import { ResourceDisplayService } from '../resources/resource-display.service';
-import { SchemaService } from '../schemas/schema.service';
+import { SchemaPicker } from '../shared/schema-picker/schema-picker';
 import {
   type CatalogueFilters,
   type CataloguePaging,
-  PAGE_SIZES,
   SearchBuilderService,
 } from '../search/search-builder/search-builder.service';
 import { CATALOGUE_SORT_OPTIONS, catalogueSortFromKey } from './catalogue-sort';
@@ -41,10 +32,6 @@ const NO_FILTERS: Omit<CatalogueFilters, 'sort'> = {
   noSchema: false,
   updatedBefore: null,
 };
-
-const PAGINATION_LABELS: PaginationLabels = { previous: 'Previous', next: 'Next', page: 'Page' };
-
-const FIRST_PAGE = 1;
 
 /**
  * The one place to find resources: a text search, a type, "my resources", the schemas and the
@@ -63,6 +50,7 @@ const FIRST_PAGE = 1;
     Pagination,
     ResourceCardList,
     RouterLink,
+    SchemaPicker,
     SearchSummary,
     Select,
     TextField,
@@ -78,12 +66,10 @@ export class Catalogue {
   protected readonly pageSizes = PAGE_SIZES;
   protected readonly paginationLabels = PAGINATION_LABELS;
 
-  private readonly schemaService = inject(SchemaService);
   private readonly meService = inject(MeService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly schemas = rxResource({ stream: () => this.schemaService.list() });
   protected readonly me = rxResource({ stream: () => this.meService.get() });
 
   private readonly resultsRegion = viewChild<ElementRef<HTMLElement>>('results');
@@ -125,9 +111,8 @@ export class Catalogue {
     this.navigate({ mine: (event.target as HTMLInputElement).checked });
   }
 
-  protected onSelectedSchemaIdsChange(event: Event): void {
-    const { selectedOptions } = event.target as HTMLSelectElement;
-    this.navigate({ schemaIds: Array.from(selectedOptions, (option) => option.value) });
+  protected onSelectedSchemaIdsChange(schemaIds: string[]): void {
+    this.navigate({ schemaIds });
   }
 
   /** "No schema" and a list of schemas exclude each other, so turning it on empties the list. */

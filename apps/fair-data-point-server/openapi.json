@@ -28,17 +28,85 @@
     },
     "/api/metadata-schemas": {
       "get": {
+        "summary": "Lists the schemas, one page at a time, by the label and target classes they match, in the\nrequested order.",
         "operationId": "list_metadata_schemas",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive text matched against a schema's label and its target classes.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Comma-separated schema ids: only these. Absent or empty means unrestricted. How a page's\nworth of known schemas (the ones a record is linked to, say) are named without fetching\nthe rest.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "What the list is ordered by. Absent means `label`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "What a list of schemas can be ordered by.",
+              "enum": [
+                "label",
+                "created",
+                "resources"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Which way `sort` runs. Absent means A to Z for `label`, otherwise biggest or newest first.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many schemas a page holds, at most 100. Absent means 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MetadataSchemaSummary"
-                  }
+                  "$ref": "#/components/schemas/MetadataSchemaPage"
                 }
               }
             }
@@ -172,17 +240,39 @@
     },
     "/api/metadata-schemas/{schema_id}/versions": {
       "get": {
+        "summary": "Lists the released versions of a schema, newest first, one page at a time.",
         "operationId": "list_metadata_schema_versions",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many items a page holds, at most 100. Absent means 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/VersionSummary"
-                  }
+                  "$ref": "#/components/schemas/VersionPage"
                 }
               }
             }
@@ -1492,6 +1582,39 @@
           }
         }
       },
+      "MetadataSchemaPage": {
+        "type": "object",
+        "description": "One page of schemas, and how many there are in all.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetadataSchemaSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many schemas match across every page."
+          }
+        }
+      },
       "MetadataSchemaSummary": {
         "type": "object",
         "required": [
@@ -1820,6 +1943,39 @@
             "items": {
               "$ref": "#/components/schemas/Violation"
             }
+          }
+        }
+      },
+      "VersionPage": {
+        "type": "object",
+        "description": "One page of a schema's versions, and how many it has in all.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many versions the schema has across every page."
           }
         }
       },

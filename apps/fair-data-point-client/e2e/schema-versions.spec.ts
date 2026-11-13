@@ -35,7 +35,7 @@ ex:Shape a sh:NodeShape ;
   await expect(page.getByText('No draft is currently open for this schema.')).toBeVisible();
 
   // Now shows up via schema-list/schema-detail, since it's a released version.
-  await page.goto('/schemas');
+  await page.goto(`/schemas?q=${encodeURIComponent(label)}`);
   await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
 });
 

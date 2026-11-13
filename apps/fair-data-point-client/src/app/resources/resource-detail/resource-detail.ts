@@ -3,11 +3,12 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Banner, Button, Select } from '@health-ri/ui';
+import { Banner, Button } from '@health-ri/ui';
 import { forkJoin, map, of } from 'rxjs';
 import { isNotFoundError } from '../../core/http-error';
 import { MeService } from '../../core/me.service';
 import { SchemaService } from '../../schemas/schema.service';
+import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { ErrorState } from '../../shared/error-state/error-state';
 import { FlashMessage } from '../../shared/flash-message/flash-message';
@@ -47,7 +48,7 @@ const TAB_ID_PREFIX = 'resource-tab';
     FlashMessage,
     ResourceOverview,
     ResourceSchemaLink,
-    Select,
+    SchemaPicker,
     Tabs,
   ],
   templateUrl: './resource-detail.html',
@@ -178,19 +179,10 @@ export class ResourceDetail {
     }
   }
 
-  /** Only fetched when someone who could link a schema opens the Schemas tab. */
-  private readonly allSchemas = rxResource({
-    params: () => (this.activeTab() === ResourceTab.schemas && this.canEdit() ? {} : null),
-    stream: ({ params }) => (params === null ? of([]) : this.schemaService.list()),
-  });
-
-  /** Schemas this resource is not yet linked to: what "Add schema" offers. */
-  protected readonly linkableSchemas = computed(() => {
-    const linked = new Set(this.resource.value()?.schema_links.map((link) => link.schema_id));
-    return (this.allSchemas.hasValue() ? this.allSchemas.value() : []).filter(
-      (schema) => !linked.has(schema.id),
-    );
-  });
+  /** The schemas this resource is already linked to: the picker shows them but will not offer them. */
+  protected readonly linkedSchemaIds = computed(
+    () => this.resource.value()?.schema_links.map((link) => link.schema_id) ?? [],
+  );
 
   protected readonly notFound = computed(() => isNotFoundError(this.resource.error()));
 
@@ -200,8 +192,8 @@ export class ResourceDetail {
   protected readonly linkReasons = signal<readonly string[]>([]);
   protected readonly isLinking = signal(false);
 
-  protected onLinkSchemaChange(event: Event): void {
-    this.linkSchemaId.set((event.target as HTMLSelectElement).value);
+  protected onLinkSchemaChange(schemaIds: string[]): void {
+    this.linkSchemaId.set(schemaIds[0] ?? '');
     this.linkError.set(null);
     this.linkReasons.set([]);
   }

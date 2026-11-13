@@ -267,8 +267,10 @@ never fetch matching ids from another store and carry them back, and never send 
 to the browser to intersect (`fair-data-point-server`'s `resource_field_values`). The client keeps `page`, `page_size`
 and the sort in the URL and renders `@health-ri/ui`'s `Pagination`/`PageSize` from the response's
 `total`; it holds one page at a time. A bounded list (the distinct resource types, a facet's top 50
-values) is not a page and needs none. Known exceptions still to be converted: the schema list, a
-schema's versions and its resources route.
+values) is not a page and needs none. A choice among a set that can grow (which schema?) is never a
+`<select>` of everything: it is a searchable picker over a paged endpoint (`fdp-schema-picker`, over
+`GET /metadata-schemas?q=`), which shows a short page of matches and names what is already chosen
+by id. No list is an exception any more; a new one that is not paged is a bug.
 
 **Angular conventions** (enforced by `eslint.angular.config.mjs`, detailed further in the
 `angular-keycloak-app` skill):

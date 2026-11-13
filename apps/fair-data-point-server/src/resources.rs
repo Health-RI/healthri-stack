@@ -15,7 +15,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::AppError;
-use crate::paging::PageRequest;
+use crate::paging::{PageQuery, PageRequest};
 use crate::rdf_index;
 use crate::resource_facets::{self, Facet};
 use crate::resource_fields;
@@ -906,15 +906,6 @@ pub async fn list(
     list_resources(&state, &filter, page).await
 }
 
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-pub struct PageQuery {
-    /// The page to return, counting from 1. Absent means the first.
-    page: Option<u32>,
-    /// How many resources a page holds, at most 100. Absent means 25.
-    page_size: Option<u32>,
-}
-
 /// Lists every published resource currently linked to `schema_id` (any released version of that
 /// family), one page at a time — a filtered view over the same data as [`list`], kept as its own
 /// route since a schema's own page links here directly.
@@ -930,7 +921,7 @@ pub async fn list_for_schema(
     Path(schema_id): Path<Uuid>,
     Query(query): Query<PageQuery>,
 ) -> Result<Json<ResourcePage>, AppError> {
-    let page = PageRequest::new(query.page, query.page_size)?;
+    let page = query.request()?;
     let filter = ListFilter {
         scope: ScopeFilter {
             schema_ids: vec![schema_id],

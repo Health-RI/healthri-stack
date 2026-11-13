@@ -2,18 +2,35 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { Banner, Button, TextField } from '@health-ri/ui';
+import { Router, RouterLink } from '@angular/router';
+import { Banner, Button, Pagination, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { isApiErrorBody } from '../../core/api-error.model';
+import {
+  PAGINATION_LABELS,
+  fetchPageOrLast,
+  pagingQueryParams,
+  requestedPage,
+  requestedPageSize,
+} from '../../core/list-paging';
+import { routerQuery } from '../../core/router-query';
 import { GraphDiffView } from '../../shared/graph-diff-view/graph-diff-view';
 import { TargetClassPills } from '../../shared/target-class-pills/target-class-pills';
-import type { ReleaseRequest } from '../schema-version.model';
+import type { ReleaseRequest, VersionPage } from '../schema-version.model';
 import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-versions',
-  imports: [RouterLink, DatePipe, Banner, TargetClassPills, GraphDiffView, Button, TextField],
+  imports: [
+    RouterLink,
+    DatePipe,
+    Banner,
+    TargetClassPills,
+    GraphDiffView,
+    Button,
+    Pagination,
+    TextField,
+  ],
   templateUrl: './schema-versions.html',
   styleUrl: './schema-versions.scss',
 })
@@ -23,17 +40,34 @@ export class SchemaVersions {
 
   private readonly schemaService = inject(SchemaService);
 
+  private readonly router = inject(Router);
+  private readonly query = routerQuery(this.router);
+
+  protected readonly paginationLabels = PAGINATION_LABELS;
+  protected readonly pageSize = computed(() => requestedPageSize(this.query()));
+
+  /** One page of the versions, newest first; a page past the end shows the last. */
   protected readonly versions = rxResource({
-    params: () => ({ schemaId: this.schemaId() }),
-    stream: ({ params }) => this.schemaService.listVersions(params.schemaId),
+    params: () => ({
+      schemaId: this.schemaId(),
+      page: requestedPage(this.query()),
+      pageSize: this.pageSize(),
+    }),
+    stream: ({ params }) =>
+      fetchPageOrLast<VersionPage>(
+        (page) =>
+          this.schemaService.listVersions(params.schemaId, { page, pageSize: params.pageSize }),
+        params.page,
+        params.pageSize,
+      ),
   });
 
-  // The API returns versions oldest-first (release order, which `release()` itself relies on to
-  // validate strictly-increasing semver) - reversed here purely for display, so the most
-  // recently released version is the first row instead of the last.
-  protected readonly versionsDescending = computed(() =>
-    [...(this.versions.value() ?? [])].reverse(),
-  );
+  protected onPageChange(page: number): void {
+    void this.router.navigate([], {
+      queryParams: pagingQueryParams({ page, pageSize: this.pageSize() }),
+      queryParamsHandling: 'merge',
+    });
+  }
 
   protected readonly existingDraft = rxResource({
     params: () => ({ schemaId: this.schemaId() }),

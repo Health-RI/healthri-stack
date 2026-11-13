@@ -1,5 +1,5 @@
 import type { HttpErrorResponse } from '@angular/common/http';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
@@ -11,9 +11,46 @@ import type {
   GraphDiff,
   ReleaseRequest,
   ReleasedVersion,
+  VersionPage,
   VersionSummary,
 } from './schema-version.model';
-import type { CreateMetadataSchemaRequest, CreatedId, MetadataSchemaSummary } from './schema.model';
+import type {
+  CreateMetadataSchemaRequest,
+  CreatedId,
+  MetadataSchemaPage,
+  MetadataSchemaSummary,
+  SchemaSort,
+} from './schema.model';
+
+/** The most schemas the server lets `ids` name, and a page hold: one request's worth. */
+const MAX_PAGE_SIZE = 100;
+
+/** Which page of schemas to ask for, narrowed and ordered as given; absent means the server's own. */
+export interface SchemaListQuery {
+  /** Matched against a schema's label and target classes, ignoring case. */
+  text?: string;
+  sort?: SchemaSort;
+  direction?: 'asc' | 'desc';
+  page?: number;
+  pageSize?: number;
+}
+
+/** Which page of a schema's versions to ask for. */
+export interface VersionListQuery {
+  page?: number;
+  pageSize?: number;
+}
+
+/** The query parameters of whichever of `values` are set. */
+function paramsOf(values: Record<string, string | number | undefined>): HttpParams {
+  let params = new HttpParams();
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined && value !== '') {
+      params = params.set(name, String(value));
+    }
+  }
+  return params;
+}
 
 export interface OpenDraft {
   summary: DraftSummary;
@@ -26,8 +63,33 @@ export class SchemaService {
   private readonly config = inject(ConfigService);
   private readonly baseUrl = `${this.config.apiBaseUrl}/api/metadata-schemas`;
 
-  list(): Observable<MetadataSchemaSummary[]> {
-    return this.http.get<MetadataSchemaSummary[]>(this.baseUrl);
+  /** One page of the schemas, narrowed and ordered by `query`. The server pages every list. */
+  list(query: SchemaListQuery = {}): Observable<MetadataSchemaPage> {
+    return this.http.get<MetadataSchemaPage>(this.baseUrl, {
+      params: paramsOf({
+        q: query.text?.trim(),
+        sort: query.sort,
+        direction: query.direction,
+        page: query.page,
+        page_size: query.pageSize,
+      }),
+    });
+  }
+
+  /**
+   * The schemas with these ids (at most 100), in no particular order: how the ones a record is
+   * linked to, or the ones a filter has chosen, are named without fetching the rest. Ids that
+   * name no schema are left out.
+   */
+  find(ids: readonly string[]): Observable<MetadataSchemaSummary[]> {
+    if (ids.length === 0) {
+      return of([]);
+    }
+    return this.http
+      .get<MetadataSchemaPage>(this.baseUrl, {
+        params: paramsOf({ ids: ids.slice(0, MAX_PAGE_SIZE).join(','), page_size: MAX_PAGE_SIZE }),
+      })
+      .pipe(map((page) => page.items));
   }
 
   get(id: string): Observable<MetadataSchemaSummary> {
@@ -137,8 +199,11 @@ export class SchemaService {
     return this.http.delete<null>(`${this.baseUrl}/${schemaId}/draft`);
   }
 
-  listVersions(schemaId: string): Observable<VersionSummary[]> {
-    return this.http.get<VersionSummary[]>(`${this.baseUrl}/${schemaId}/versions`);
+  /** One page of the schema's released versions, newest first. */
+  listVersions(schemaId: string, query: VersionListQuery = {}): Observable<VersionPage> {
+    return this.http.get<VersionPage>(`${this.baseUrl}/${schemaId}/versions`, {
+      params: paramsOf({ page: query.page, page_size: query.pageSize }),
+    });
   }
 
   /** Fetches one specific released version's JSON summary — `schema-version-detail`'s use. */

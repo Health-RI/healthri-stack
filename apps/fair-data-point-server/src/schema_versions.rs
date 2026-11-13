@@ -12,6 +12,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::dto::ReleasedVersion;
 use crate::error::AppError;
+use crate::paging::PageQuery;
 use crate::rdf_index;
 use crate::schema_composition::{self, SchemaVersionRow};
 use crate::schema_drafts;
@@ -49,25 +50,51 @@ const VERSION_ROW_COLUMNS: &str = "id, schema_id, version, label, shacl_document
      target_classes, content_hash, abstract_schema, extend_schema_ids, \
      resolved_extend_version_ids, latest, created_at";
 
+/// One page of a schema's versions, and how many it has in all.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct VersionPage {
+    items: Vec<VersionSummary>,
+    /// How many versions the schema has across every page.
+    total: i64,
+    page: u32,
+    page_size: u32,
+}
+
+/// Lists the released versions of a schema, newest first, one page at a time.
 #[utoipa::path(
     get,
     path = "/metadata-schemas/{schema_id}/versions",
     operation_id = "list_metadata_schema_versions",
-    responses((status = StatusCode::OK, body = Vec<VersionSummary>))
+    params(PageQuery),
+    responses((status = StatusCode::OK, body = VersionPage))
 )]
 pub async fn list(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
-) -> Result<Json<Vec<VersionSummary>>, AppError> {
-    let query = format!(
+    Query(query): Query<PageQuery>,
+) -> Result<Json<VersionPage>, AppError> {
+    let page = query.request()?;
+    let total: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM metadata_schema_versions WHERE schema_id = $1")
+            .bind(schema_id)
+            .fetch_one(&state.db)
+            .await?;
+    let sql = format!(
         "SELECT {VERSION_ROW_COLUMNS} FROM metadata_schema_versions \
-         WHERE schema_id = $1 ORDER BY created_at"
+         WHERE schema_id = $1 ORDER BY created_at DESC, id LIMIT $2 OFFSET $3"
     );
-    let rows: Vec<SchemaVersionRow> = sqlx::query_as(sqlx::AssertSqlSafe(query))
+    let rows: Vec<SchemaVersionRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(schema_id)
+        .bind(page.limit())
+        .bind(page.offset())
         .fetch_all(&state.db)
         .await?;
-    Ok(Json(rows.iter().map(VersionSummary::from).collect()))
+    Ok(Json(VersionPage {
+        items: rows.iter().map(VersionSummary::from).collect(),
+        total,
+        page: page.page(),
+        page_size: page.page_size(),
+    }))
 }
 
 #[utoipa::path(
