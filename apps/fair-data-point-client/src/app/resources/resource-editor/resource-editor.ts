@@ -30,6 +30,7 @@ import { Banner, Button, Select, TextField } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { SchemaService } from '../../schemas/schema.service';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
+import { ErrorState } from '../../shared/error-state/error-state';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { ResourceDisplayService } from '../resource-display.service';
 import { PropertyField } from '../property-field/property-field';
@@ -57,6 +58,7 @@ type EditorStep = (typeof EditorStep)[keyof typeof EditorStep];
     Banner,
     Breadcrumbs,
     Button,
+    ErrorState,
     NgTemplateOutlet,
     PropertyField,
     RouterLink,

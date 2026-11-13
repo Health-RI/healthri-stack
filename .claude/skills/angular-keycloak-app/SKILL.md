@@ -362,6 +362,19 @@ adding another way to do the same thing:
   optional are `@health-ri/shacl-form` functions (`buildResourceView`, `groupShapes`), not
   component code. A class's own node is found root-first (`rdf-document.ts`), because a document
   that merely mentions a licence node must not be mistaken for a licence.
+- A page that cannot be shown uses `shared/error-state` (`fdp-error-state`): a heading, one
+  sentence, an optional "Try again" and a way out. Tell a missing thing from a failed load with
+  `isNotFoundError` (`core/http-error.ts`); never leave a bare "Unable to load" with nowhere to go.
+  An address that matches no route lands on `shared/not-found`.
+- A 401 from our own API marks the session ended (`core/session-expired.interceptor.ts`) and
+  `fdp-session-notice` offers "Sign in again"; do not handle 401 per page.
+- Say a save happened with `FlashMessageService` + `<fdp-flash-message />` (shown once to the next
+  page), not a query parameter. Every editor has a Cancel link.
+- SHACL violations reach a person as sentences from `ViolationTextService`, never the validator's
+  own wording; add a pattern there (with a spec) when the validator gains a new message form.
+  Form controls carry `aria-required`, `aria-invalid` and `aria-describedby`.
+- Below `breakpoints.$narrow` a label sits above its value, and a wide table goes inside
+  `.table-scroll`; an e2e spec at 360px (`phone-layout.spec.ts`) guards against sideways scroll.
 
 ## Auth model
 

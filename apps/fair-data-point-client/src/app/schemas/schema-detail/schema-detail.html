@@ -1,5 +1,21 @@
 @if (schema.error()) {
-  <ui-banner>Unable to load this metadata schema.</ui-banner>
+  @if (notFound()) {
+    <fdp-error-state
+      heading="Schema not found"
+      message="There is no schema at this address. It may have been removed, or the link may be mistyped."
+      [backLink]="['/schemas']"
+      backLabel="Back to the schemas"
+    />
+  } @else {
+    <fdp-error-state
+      heading="This schema could not be loaded"
+      message="Something went wrong while loading it. Try again in a moment."
+      [canRetry]="true"
+      (retry)="schema.reload()"
+      [backLink]="['/schemas']"
+      backLabel="Back to the schemas"
+    />
+  }
 } @else if (schema.isLoading()) {
   <p>Loading…</p>
 } @else if (schema.value(); as data) {

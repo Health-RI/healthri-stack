@@ -80,9 +80,11 @@ test('searches resources by an RDF property value, narrowing the list', async ({
   await expect(page.getByRole('link', { name: otherTitle })).toBeVisible();
 });
 
-test('shows an error banner for a resource id that does not exist', async ({ page }) => {
+test('says so, with a way back, for a resource id that does not exist', async ({ page }) => {
   await page.goto(
     '/schemas/00000000-0000-0000-0000-000000000000/resources/00000000-0000-0000-0000-000000000000',
   );
-  await expect(page.getByRole('alert')).toHaveText('Unable to load this resource.');
+  await expect(page.getByRole('heading', { name: 'Resource not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to the catalogue' }).click();
+  await expect(page).toHaveURL(/\/resources$/);
 });

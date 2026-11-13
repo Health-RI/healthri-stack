@@ -382,7 +382,7 @@ describe('ResourceDetail', () => {
     });
   });
 
-  it('shows an error banner when the summary request fails', async () => {
+  it('says the resource is not found when the server says so, with a way back', async () => {
     const fixture = TestBed.createComponent(ResourceDetail);
     fixture.componentRef.setInput('id', resourceId);
     fixture.detectChanges();
@@ -401,6 +401,33 @@ describe('ResourceDetail', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(text(fixture)).toContain('Unable to load this resource.');
+    expect(text(fixture)).toContain('Resource not found');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('a[href="/resources"]'),
+    ).not.toBeNull();
+    expect(text(fixture)).not.toContain('Try again');
+  });
+
+  it('offers to try again when loading fails for another reason', async () => {
+    const fixture = TestBed.createComponent(ResourceDetail);
+    fixture.componentRef.setInput('id', resourceId);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((request) => request.url === resourceUrl && !request.headers.has('Accept'))
+      .flush('boom', { status: 500, statusText: 'Server Error' });
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+      )
+      .flush('boom', { status: 500, statusText: 'Server Error' });
+    flushMe('someone');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('could not be loaded');
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+    expect(buttons.some((button) => button.textContent?.trim() === 'Try again')).toBe(true);
   });
 });

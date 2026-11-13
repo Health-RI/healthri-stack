@@ -1,9 +1,15 @@
 @if (schemaSummary.error() || shaclDocument.error()) {
-  <ui-banner>Unable to load this schema.</ui-banner>
+  <fdp-error-state
+    heading="This schema could not be loaded"
+    message="The form for it cannot be built. Try again in a moment, or pick another schema."
+  />
 } @else if (schemaSummary.isLoading() || shaclDocument.isLoading()) {
   <p>Loading…</p>
 } @else if (isEditMode() && existingResourceTurtle.error()) {
-  <ui-banner>Unable to load this resource.</ui-banner>
+  <fdp-error-state
+    heading="This resource could not be loaded"
+    message="It may have been removed, or something went wrong. Try again in a moment."
+  />
 } @else if (isEditMode() && existingResourceTurtle.isLoading()) {
   <p>Loading…</p>
 } @else {

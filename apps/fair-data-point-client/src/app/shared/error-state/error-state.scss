@@ -1,0 +1,10 @@
+.error-state {
+  max-width: 40rem;
+  margin: 2rem 0;
+}
+
+.error-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

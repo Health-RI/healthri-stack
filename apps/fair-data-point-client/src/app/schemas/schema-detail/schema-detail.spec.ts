@@ -183,7 +183,7 @@ describe('SchemaDetail', () => {
     expect(root(fixture).querySelector('pre')).toBeTruthy();
   });
 
-  it('shows an error banner when the summary request fails', async () => {
+  it('says the schema is not found when the server says so, with a way back', async () => {
     const fixture = TestBed.createComponent(SchemaDetail);
     fixture.componentRef.setInput('id', schemaId);
     fixture.detectChanges();
@@ -195,7 +195,7 @@ describe('SchemaDetail', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(root(fixture).textContent).toContain('Unable to load this metadata schema.');
+    expect(root(fixture).textContent).toContain('Schema not found');
   });
 
   it('shows the message the previous page left, once', async () => {

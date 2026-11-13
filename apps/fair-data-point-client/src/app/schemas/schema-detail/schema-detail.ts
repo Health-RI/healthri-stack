@@ -4,6 +4,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Banner, Button } from '@health-ri/ui';
 import { of } from 'rxjs';
+import { isNotFoundError } from '../../core/http-error';
+import { ErrorState } from '../../shared/error-state/error-state';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { FlashMessage } from '../../shared/flash-message/flash-message';
 import { shortTargetClassLabel } from '../../shared/target-class-pills/target-class-pills';
@@ -27,7 +29,7 @@ const TABS: readonly Tab[] = [
 
 @Component({
   selector: 'fdp-schema-detail',
-  imports: [RouterLink, DatePipe, Banner, Breadcrumbs, Button, FlashMessage, Tabs],
+  imports: [RouterLink, DatePipe, Banner, Breadcrumbs, Button, ErrorState, FlashMessage, Tabs],
   templateUrl: './schema-detail.html',
   styleUrl: './schema-detail.scss',
 })
@@ -55,6 +57,8 @@ export class SchemaDetail {
     params: () => ({ id: this.id() }),
     stream: ({ params }) => this.schemaService.getEffectiveShaclDocument(params.id),
   });
+
+  protected readonly notFound = computed(() => isNotFoundError(this.schema.error()));
 
   protected readonly classes = computed(() => {
     const summary = this.schema.hasValue() ? this.schema.value() : undefined;
