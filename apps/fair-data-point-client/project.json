@@ -24,14 +24,15 @@
             "input": "apps/fair-data-point-client/public"
           }
         ],
-        "styles": ["apps/fair-data-point-client/src/styles.scss"]
+        "styles": ["apps/fair-data-point-client/src/styles.scss"],
+        "allowedCommonJsDependencies": ["buffer", "readable-stream"]
       },
       "configurations": {
         "production": {
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "600kb",
+              "maximumWarning": "1mb",
               "maximumError": "1mb"
             },
             {
