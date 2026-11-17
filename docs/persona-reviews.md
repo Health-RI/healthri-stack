@@ -26,16 +26,29 @@ pnpm nx serve fair-data-point-client     # :4200
 pnpm nx run seed-data:run                # two schemas and eight resources
 ```
 
-Log in with `testuser` / `testuser`. Keep these limits in mind, and have the agents report them
-as findings rather than work around them:
+`seed-data:run` reads its settings from the environment; copy `tools/seed-data/.env.example` to
+`tools/seed-data/.env` and export it first (`set -a && . tools/seed-data/.env && set +a`).
 
-- There is **one seeded user**, and they are an `admin` who owns every seeded resource. Nobody can
-  be reviewed as "someone else" or as a non-admin.
-- There is **no anonymous browsing**: every client route needs a login. Only the SPARQL endpoint
-  (`/api/search/sparql`) is public.
-- The development database also holds resources created by the Playwright suite, so it is bigger
-  and messier than a fresh seed. Seeded resources are the ones owned by the COVID, genomics and
-  biobank examples.
+The realm seeds three users (`tools/docker/keycloak/healthri-realm.json`); tell each persona which
+to use and have it say, per finding, who it was logged in as:
+
+| User                      | Roles            | Use it for                                                  |
+| ------------------------- | ---------------- | ----------------------------------------------------------- |
+| `testuser` / `testuser`   | `schema-curator` | Owns every seeded resource; the curator's own account       |
+| `otheruser` / `otheruser` | none             | A plain signed-in user who owns nothing (data user, reader) |
+| `adminuser` / `adminuser` | `admin`          | What an administrator can do to other people's records      |
+
+The FDP's front page, its description of itself and its counts are public, so a persona can start as
+an anonymous visitor; the rest of the client needs a login. The SPARQL endpoint
+(`/api/search/sparql`) is public. A development database that has also run the Playwright suite
+holds its records too, so it is bigger and messier than a fresh seed; the seeded ones are the
+COVID-19 cohort, biobank registry, EHR linkage and genomics reference panel examples.
+
+**The browser personas share one browser.** The Playwright MCP server drives a single browser, so
+two personas running at once navigate each other's page and log each other in and out. Run the
+browser personas one after another (the integrator, which uses only `curl`, can run alongside),
+and have each close the browser when it is done. In a cloud or root container the browser will
+not start until its sandbox is turned off; see `docs/frontend-styling.md` (`PLAYWRIGHT_MCP_SANDBOX`).
 
 ## Ground rules for every persona
 
@@ -87,8 +100,8 @@ Things this kind of person needs that the application does not do at all.
 
 ## Running them
 
-In Claude Code, ask for one by name ("use the `persona-rdm` agent to review the FDP") or for all six
-at once, which run independently. They share the same development database, so they can see each
+In Claude Code, ask for one by name ("use the `persona-rdm` agent to review the FDP") or for all six;
+the five browser personas then run one after another (see above) and the integrator alongside. They share the same development database, so they can see each
 other's `[persona-review]` records; that is realistic for the RDM and the data user and does no
 harm.
 
