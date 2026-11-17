@@ -9,6 +9,27 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/about": {
+      "get": {
+        "summary": "Answers with the FAIR Data Point's own description. No sign-in is needed.",
+        "operationId": "about",
+        "responses": {
+          "200": {
+            "description": "The FAIR Data Point's description of itself",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/About"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/me": {
       "get": {
         "operationId": "me",
@@ -1462,6 +1483,37 @@
         ]
       }
     },
+    "/api/summary": {
+      "get": {
+        "summary": "Answers with the counts a front page shows. No sign-in is needed.",
+        "operationId": "summary",
+        "responses": {
+          "200": {
+            "description": "What this FAIR Data Point holds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The counts could not be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health",
@@ -1485,6 +1537,29 @@
   },
   "components": {
     "schemas": {
+      "About": {
+        "type": "object",
+        "description": "What this FAIR Data Point says about itself.",
+        "required": [
+          "title",
+          "description",
+          "publisher"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "A short text on what it describes and who it is for."
+          },
+          "publisher": {
+            "type": "string",
+            "description": "The organisation that runs it."
+          },
+          "title": {
+            "type": "string",
+            "description": "The name of this FAIR Data Point."
+          }
+        }
+      },
       "ApiErrorBody": {
         "type": "object",
         "description": "Every non-2xx JSON response from this server uses this shape, *except* a resource\nsubmission's `422`, which carries a structured [`shacl_validation::ValidationReport`] instead.",
@@ -2105,6 +2180,28 @@
           "ok",
           "degraded"
         ]
+      },
+      "Summary": {
+        "type": "object",
+        "description": "What this FAIR Data Point holds.",
+        "required": [
+          "resource_types",
+          "schema_count"
+        ],
+        "properties": {
+          "resource_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceTypeCount"
+            },
+            "description": "The most common resource types in use and how many published resources have each, most\ncommon first. A bounded list (at most a dozen), so it is not paged."
+          },
+          "schema_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many metadata schemas have a released version."
+          }
+        }
       },
       "ValidationReport": {
         "type": "object",
