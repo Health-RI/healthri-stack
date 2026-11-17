@@ -3,7 +3,12 @@
     "playwright": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.80", "--config", "playwright-mcp.config.json"],
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.80",
+        "--config",
+        "${PLAYWRIGHT_MCP_CONFIG:-playwright-mcp.config.json}"
+      ],
       "env": {}
     }
   }

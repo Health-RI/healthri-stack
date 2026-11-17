@@ -155,10 +155,14 @@ the version string: `@playwright/mcp@<version>`'s `dependencies.playwright` (`np
 `playwright-core` whose `browsers.json` must list the same `chromium` revision as the installed
 `@playwright/test`'s. Bump both together.
 
-**In a cloud or root container** that can't download browsers, point the MCP server at a
-preinstalled Chromium and disable its sandbox (Chromium refuses to run as root with one) through
-environment variables, not the committed config: `PLAYWRIGHT_MCP_EXECUTABLE_PATH=<chromium>` and
-`PLAYWRIGHT_MCP_SANDBOX=false`. Its output (`/.playwright-mcp`) is gitignored; screenshots and
+**In a cloud or root container**, Chromium refuses to start with its sandbox on ("Running as root
+without --no-sandbox is not supported"). Set `PLAYWRIGHT_MCP_CONFIG=playwright-mcp.cloud.json` in
+that environment (for a Claude Code cloud session: the environment's variables), and start a new
+session: `.mcp.json` passes `--config ${PLAYWRIGHT_MCP_CONFIG:-playwright-mcp.config.json}`, so the
+variable picks the committed cloud config, which turns the sandbox off, and everyone else keeps
+the default with the sandbox on. The variable has to go through `.mcp.json` like this: the MCP
+server reads its own `PLAYWRIGHT_MCP_CONFIG` only when no `--config` is passed. If the container
+also can't find its browser, add `PLAYWRIGHT_MCP_EXECUTABLE_PATH=<preinstalled chromium>`. Its output (`/.playwright-mcp`) is gitignored; screenshots and
 snapshots never get committed. When checking a control's focus state, wait ~0.2s after focusing:
 `.btn` transitions its background.
 

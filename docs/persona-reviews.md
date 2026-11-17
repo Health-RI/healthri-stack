@@ -48,7 +48,8 @@ COVID-19 cohort, biobank registry, EHR linkage and genomics reference panel exam
 two personas running at once navigate each other's page and log each other in and out. Run the
 browser personas one after another (the integrator, which uses only `curl`, can run alongside),
 and have each close the browser when it is done. In a cloud or root container the browser will
-not start until its sandbox is turned off; see `docs/frontend-styling.md` (`PLAYWRIGHT_MCP_SANDBOX`).
+not start with its sandbox on: set `PLAYWRIGHT_MCP_CONFIG=playwright-mcp.cloud.json` in that
+environment before the session starts (see the `e2e-playwright-testing` skill).
 
 ## Ground rules for every persona
 
