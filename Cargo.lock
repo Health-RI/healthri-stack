@@ -1720,9 +1720,12 @@ dependencies = [
  "anyhow",
  "axum",
  "dotenvy",
+ "oxigraph",
+ "oxrdf",
  "reqwest 0.13.4",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "sqlx",
  "thiserror",
  "tokio",
@@ -1730,6 +1733,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "url",
+ "uuid",
 ]
 
 [[package]]

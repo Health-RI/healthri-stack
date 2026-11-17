@@ -8,8 +8,13 @@ publish = false
 anyhow = "=1.0.104"
 axum = "=0.8.9"
 dotenvy = "=0.15.7"
+oxigraph = { version = "=0.5.11", default-features = false }
+# Pinned to the version oxigraph itself depends on, for one shared copy; `rdfc-10` (RDF Dataset
+# Canonicalization, for the content hash) isn't re-exported through `oxigraph::model`.
+oxrdf = { version = "=0.3.4", features = ["rdfc-10"] }
 reqwest = { version = "=0.13.4", default-features = false, features = ["rustls", "http2", "json"] }
 serde = { version = "=1.0.229", features = ["derive"] }
+sha2 = "=0.10.9"
 sqlx = { version = "=0.9.0", features = ["postgres", "runtime-tokio", "tls-rustls", "macros", "migrate", "uuid", "chrono"] }
 thiserror = "=2.0.20"
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "signal", "time"] }
@@ -17,9 +22,11 @@ tower-http = { version = "=0.7.1", features = ["trace"] }
 tracing = "=0.1.44"
 tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
 url = "=2.5.8"
+uuid = { version = "=1.26.0", features = ["serde"] }
 
 [dev-dependencies]
 serde_json = "=1.0.151"
+uuid = { version = "=1.26.0", features = ["serde", "v4"] }
 
 [lints]
 workspace = true
