@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { type Route, Router } from '@angular/router';
 import { Catalogue } from './catalogue/catalogue';
 import { authGuard } from './core/auth.guard';
+import { Home } from './home/home';
 import { ResourceDetail } from './resources/resource-detail/resource-detail';
 import { ResourceEditor } from './resources/resource-editor/resource-editor';
 import { schemaCuratorGuard } from './schemas/schema-curator.guard';
@@ -17,8 +18,8 @@ import { SparqlPage } from './search/sparql-page/sparql-page';
 import { SCHEMA_QUERY_PARAM } from './search/search-builder/search-builder.service';
 
 export const appRoutes: Route[] = [
-  // The catalogue is the front door: what most people come to do is find a record.
-  { path: '', redirectTo: 'resources', pathMatch: 'full' },
+  // The front page is public: it needs no sign-in, and sends a person on to the catalogue.
+  { path: '', title: 'Home', component: Home, pathMatch: 'full' },
   { path: 'schemas', title: 'Schemas', component: SchemaList, canActivate: [authGuard] },
   // Must be registered before 'schemas/:id' below - same ordering reason as the resources
   // routes further down: ':id' is a param and would otherwise swallow the literal 'create'.

@@ -27,6 +27,12 @@ async function expectNoSidewaysScroll(page: import('@playwright/test').Page): Pr
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE });
 
+  test('the front page does not scroll sideways', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+  });
+
   test('a record, its edit form and its schema do not scroll sideways', async ({
     page,
     request,

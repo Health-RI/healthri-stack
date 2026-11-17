@@ -22,6 +22,9 @@ test('every page names its tab, and a record or schema names it after itself', a
 <urn:e2e:way:${suffix}> a ex:WayThing ; dct:title "Way record ${suffix}" .`,
   );
 
+  await page.goto('/');
+  await expect(page).toHaveTitle('Home · FAIR Data Point');
+
   await page.goto('/resources');
   await expect(page).toHaveTitle('Catalogue · FAIR Data Point');
 

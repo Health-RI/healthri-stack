@@ -59,7 +59,7 @@ export const UPDATED_BEFORE_QUERY_PARAM = 'updated_before';
 export const SORT_QUERY_PARAM = 'sort';
 
 /** The value of [`MINE_QUERY_PARAM`] and [`NO_SCHEMA_QUERY_PARAM`] that turns them on. */
-const FLAG_ON = 'true';
+export const FLAG_ON = 'true';
 
 /** A day as a date input and the server write it. */
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
