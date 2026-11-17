@@ -3,10 +3,10 @@ import { test as setup, expect } from '@playwright/test';
 const authFile = './e2e/.auth/user.json';
 
 setup('log in as the seeded testuser', async ({ page }) => {
-  // Every route is behind authGuard (see app.routes.ts), so visiting '/' — which redirects to
-  // '/schemas' — triggers the guard's own keycloak.login() immediately; there's no "Log in"
+  // The front page ('/') is public, but the catalogue is behind authGuard (see app.routes.ts), so
+  // visiting it triggers the guard's own keycloak.login() immediately; there's no "Log in"
   // button to click through first, unlike an unguarded page.
-  await page.goto('/');
+  await page.goto('/resources');
 
   await page.waitForURL(/\/realms\/healthri\/protocol\/openid-connect\/auth/);
   await page.locator('#username').fill('testuser');

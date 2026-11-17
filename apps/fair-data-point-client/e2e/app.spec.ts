@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-test('shows the authenticated user in the header and lands on the catalogue', async ({ page }) => {
+test('shows the authenticated user in the header on the front page', async ({ page }) => {
   await page.goto('/');
 
-  // '' redirects to 'resources' (see app.routes.ts); confirms the auth session from auth.setup.ts
-  // carried over (GET /api/me succeeded) and the default route landed where expected.
-  await expect(page).toHaveURL('/resources');
+  // Confirms the auth session from auth.setup.ts carried over (GET /api/me succeeded).
+  await expect(page).toHaveURL('/');
   await expect(page.getByText('testuser', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Catalogue' })).toBeVisible();
 });

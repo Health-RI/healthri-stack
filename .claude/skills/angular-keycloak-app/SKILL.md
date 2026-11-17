@@ -391,7 +391,17 @@ adding another way to do the same thing:
   searchable `fdp-schema-picker` (`SchemaService.list({ text })` for matches, `find(ids)` to name
   the chosen) rather than a `<select>` of all of them. In an e2e spec choose a schema with
   `chooseSchema` (`e2e/support/schema-picker.ts`) and reach one in the list with `/schemas?q=<label>`.
-- Wayfinding: the catalogue is the front door (`''` redirects to `resources`); every route has a
+- The front page (`''`, `home/`) is the one route with no `authGuard`: it reads the public
+  `GET /api/about` (the FDP's own description, deployment config) and `GET /api/summary` (the
+  commonest resource types with counts, and the schema count) and shows two doors, one to find data
+  (a search into the catalogue, a link per type) and one to maintain it (log in; once signed in,
+  New record, Your records, Schemas). `HomeService` builds every address and the developer `curl`
+  example; `Home` only lays them out. Anything that needs who is signed in asks `/api/me` only when
+  `keycloak.authenticated`, since an anonymous call is a 401 and a 401 reads as "session ended".
+  The catalogue and records are still behind sign-in, so a link from the front page into them
+  sends a visitor to log in. Its e2e spec (`home.spec.ts`) reads the server's own `/api/about`
+  rather than spelling out a title, because `reuseExistingServer` may be a server with its own config.
+- Wayfinding: every route has a
   `title` and `PageTitleStrategy` turns it into `<page> · FAIR Data Point` for the tab, while a page
   about one thing (a record, a schema) names itself with `PageTitleService.set` once it has
   loaded. `app.html` starts with a skip link that moves focus to `main#main`. A record opens with

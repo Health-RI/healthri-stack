@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Answers with the FAIR Data Point's own description. No sign-in is needed. */
+        get: operations["about"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -408,6 +425,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Answers with the counts a front page shows. No sign-in is needed. */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -428,6 +462,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description What this FAIR Data Point says about itself. */
+        About: {
+            /** @description A short text on what it describes and who it is for. */
+            description: string;
+            /** @description The organisation that runs it. */
+            publisher: string;
+            /** @description The name of this FAIR Data Point. */
+            title: string;
+        };
         /**
          * @description Every non-2xx JSON response from this server uses this shape, *except* a resource
          *     submission's `422`, which carries a structured [`shacl_validation::ValidationReport`] instead.
@@ -645,6 +688,19 @@ export interface components {
          * @enum {string}
          */
         Status: "ok" | "degraded";
+        /** @description What this FAIR Data Point holds. */
+        Summary: {
+            /**
+             * @description The most common resource types in use and how many published resources have each, most
+             *     common first. A bounded list (at most a dozen), so it is not paged.
+             */
+            resource_types: components["schemas"]["ResourceTypeCount"][];
+            /**
+             * Format: int64
+             * @description How many metadata schemas have a released version.
+             */
+            schema_count: number;
+        };
         ValidationReport: {
             conforms: boolean;
             violations: components["schemas"]["Violation"][];
@@ -692,6 +748,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    about: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The FAIR Data Point's description of itself */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["About"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -1580,6 +1656,35 @@ export interface operations {
             };
             /** @description The query ran past its time limit and was stopped */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What this FAIR Data Point holds */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description The counts could not be read */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
