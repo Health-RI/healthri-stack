@@ -1,0 +1,16 @@
+# Build context for apps/ncp-sync-server/Dockerfile (BuildKit reads this file instead of a
+# root .dockerignore). Allow-list: only what Cargo needs to load the workspace and build the
+# service. Every workspace member's manifest has to be there, so all Rust packages are included.
+*
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!apps/*-server/
+!crates/
+!tools/
+
+# Never secrets or build output, wherever they are.
+**/.env
+**/.env.*
+**/target/
+**/node_modules/

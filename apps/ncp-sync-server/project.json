@@ -52,6 +52,29 @@
         "command": "cargo fmt -p ncp-sync-server -- --check",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build -f apps/ncp-sync-server/Dockerfile -t ncp-sync-server .",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-tag": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-build"],
+      "options": {
+        "command": "docker tag ncp-sync-server \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/ncp-sync-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-tag"],
+      "options": {
+        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/ncp-sync-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
     }
   }
 }
