@@ -114,3 +114,28 @@ test('the API serves its own description, saying what needs a token', async ({ r
   expect(document.paths['/api/search/sparql']?.['get']?.security).toEqual([{}]);
   expect(document.paths['/health']?.['get']?.security).toEqual([{}]);
 });
+
+test.describe('the front page is readable without signing in', () => {
+  test('the FDP describes itself', async ({ request }) => {
+    const response = await callApi(request, '/about', { authenticated: false });
+    expect(response.status).toBe(200);
+    expect(response.contentType).toContain(JSON_TYPE);
+    const about = JSON.parse(response.text) as Record<string, unknown>;
+    expect(Object.keys(about).sort()).toEqual(['description', 'publisher', 'title']);
+    expect(about['title']).toEqual(expect.any(String));
+  });
+
+  test('the counts are aggregates only', async ({ request }) => {
+    const response = await callApi(request, '/summary', { authenticated: false });
+    expect(response.status).toBe(200);
+    const summary = JSON.parse(response.text) as {
+      resource_types: { iri: string; count: number }[];
+      schema_count: number;
+    };
+    expect(Object.keys(summary).sort()).toEqual(['resource_types', 'schema_count']);
+    expect(summary.schema_count).toEqual(expect.any(Number));
+    for (const type of summary.resource_types) {
+      expect(Object.keys(type).sort()).toEqual(['count', 'iri']);
+    }
+  });
+});

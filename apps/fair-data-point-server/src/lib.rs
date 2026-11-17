@@ -3,6 +3,7 @@
 //! `OpenAPI` document from it — without needing a database connection, Keycloak config, or any
 //! other piece of runtime state that only `main.rs` actually has.
 
+mod about;
 pub mod dto;
 pub mod error;
 mod health;
@@ -21,6 +22,7 @@ mod schema_drafts;
 mod schema_policy;
 mod schema_versions;
 mod sparql;
+mod summary;
 
 use std::sync::Arc;
 
@@ -31,6 +33,7 @@ use utoipa::{Modify, OpenApi};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+pub use about::About;
 pub use json_errors::json_errors;
 pub use resource_fields::backfill as backfill_field_values;
 pub use resources::backfill_summaries;
@@ -43,6 +46,8 @@ pub struct AppState {
     pub triple_store: Arc<TripleStore>,
     /// What one public SPARQL query may cost.
     pub sparql_limits: triple_store::QueryLimits,
+    /// What this deployment says about itself, served by `GET /api/about`.
+    pub about: Arc<About>,
 }
 
 /// The name of the bearer-token security scheme, referenced by every protected operation (the
@@ -135,10 +140,14 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
 /// The routes served under `/api` without authentication, kept apart from [`protected_router`]
 /// so `main.rs` never wraps them in the Keycloak middleware.
 ///
-/// Only the SPARQL endpoint is public: a federated catalog queries FDPs on its own behalf with no
+/// Only the FDP's description of itself (`about`, deployment config), its aggregate counts
+/// (`summary`, no record, owner or draft) and the SPARQL endpoint are public. SPARQL is open because a federated catalog queries FDPs on its own behalf with no
 /// user token to forward, and the triple store holds only published resources (drafts are never
 /// indexed — see `rdf_index`), so anonymous read access is exactly what an FDP publishes.
 /// Everything that reads or writes unpublished or owner-scoped data stays protected.
 pub fn public_router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new().routes(routes!(sparql::query_get, sparql::query_post))
+    OpenApiRouter::new()
+        .routes(routes!(about::get))
+        .routes(routes!(summary::get))
+        .routes(routes!(sparql::query_get, sparql::query_post))
 }

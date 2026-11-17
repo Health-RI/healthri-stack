@@ -4,7 +4,7 @@ use anyhow::Context;
 use axum::routing::get;
 use axum::{Json, middleware};
 use fair_data_point_server::{
-    AppState, backfill_field_values, backfill_summaries, health_router, json_errors,
+    About, AppState, backfill_field_values, backfill_summaries, health_router, json_errors,
     protected_router, public_router, rdf_index,
 };
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
@@ -68,10 +68,17 @@ async fn main() -> anyhow::Result<()> {
             .context("SPARQL_MAX_RESULTS must be a whole number")?,
     };
 
+    let about = About {
+        title: env::var("FDP_TITLE").context("FDP_TITLE must be set")?,
+        description: env::var("FDP_DESCRIPTION").context("FDP_DESCRIPTION must be set")?,
+        publisher: env::var("FDP_PUBLISHER").context("FDP_PUBLISHER must be set")?,
+    };
+
     let state = AppState {
         db,
         triple_store: Arc::new(triple_store),
         sparql_limits,
+        about: Arc::new(about),
     };
 
     // The auth layer is applied to the protected routes alone, before the public ones are merged in.
