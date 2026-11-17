@@ -221,6 +221,11 @@ configuration (`SPARQL_TIMEOUT_SECONDS`, `SPARQL_MAX_RESULTS`; required, no defa
 other setting). `triple_store::QueryLimits` is the example. A query that goes over is stopped
 (`503`) or refused (`400`) with a message saying what to change; it is never silently truncated.
 
+The other public endpoints (`/api/about`, `/api/summary`, for the front page) are cheap by
+construction: `about` is deployment configuration (`FDP_TITLE`, `FDP_DESCRIPTION`, `FDP_PUBLISHER`,
+required) and `summary` is two `COUNT` queries with a bounded result. They expose aggregates and
+nothing that names a record, owner or draft; keep any further public endpoint to that bar.
+
 ## Errors and content negotiation
 
 Every error body is JSON, `{ "error": "..." }`: handlers return `AppError`, and the `json_errors`

@@ -70,7 +70,7 @@ same role `.env.example` plays for a human) and the Angular dev server, both wit
 
 **Multi-instance topologies.** `federated-catalog-client` tests federation, which needs several
 servers at once. Its `playwright.config.mts` starts the same Rust binaries several times with
-different env (`PORT`, `DATABASE_URL`, `PUBLIC_BASE_URL`, and `TRIPLE_STORE_DIR`, `SPARQL_TIMEOUT_SECONDS` and `SPARQL_MAX_RESULTS` for FDPs) and
+different env (`PORT`, `DATABASE_URL`, `PUBLIC_BASE_URL`, and `TRIPLE_STORE_DIR`, `SPARQL_TIMEOUT_SECONDS`, `SPARQL_MAX_RESULTS` and the `FDP_TITLE`/`FDP_DESCRIPTION`/`FDP_PUBLISHER` self-description for FDPs) and
 documents the topology in a comment at the top. Each extra instance needs its own database, added to
 `tools/docker/postgres-init/01-create-databases.sql`; Postgres only runs that on a fresh volume, so
 an existing local one needs `docker compose down -v` once. `e2e/support/federation-api.ts` has the
