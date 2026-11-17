@@ -1,8 +1,12 @@
 use std::net::SocketAddr;
 
 use anyhow::Context;
+use ncp_sync_server::ckan::Ckan;
 use ncp_sync_server::config::Config;
+use ncp_sync_server::dispatcher::Dispatcher;
 use ncp_sync_server::health;
+use ncp_sync_server::store::PgStore;
+use ncp_sync_server::sync::{Engine, Settings};
 use sqlx::postgres::PgPoolOptions;
 use tokio::time::MissedTickBehavior;
 use tower_http::trace::TraceLayer;
@@ -25,14 +29,28 @@ async fn main() -> anyhow::Result<()> {
 
     let db = PgPoolOptions::new()
         .max_connections(MAX_DB_CONNECTIONS)
-        .connect(&config.database_url)
+        .connect(config.database_url.expose())
         .await
         .context("failed to connect to DATABASE_URL")?;
     sqlx::migrate!("./migrations").run(&db).await?;
 
+    let store = PgStore::new(db.clone());
+    let engine = Engine::new(
+        Ckan::new(config.ckan_base_url.clone(), config.http_timeout)?,
+        Dispatcher::new(
+            config.dispatcher_base_url.clone(),
+            config.dispatcher_api_key.expose(),
+            config.http_timeout,
+        )?,
+        store.clone(),
+        Settings {
+            pending_timeout: config.sync_pending_timeout,
+            max_deletes_per_run: config.sync_max_deletes_per_run,
+        },
+    );
+
     if once {
-        run_once();
-        return Ok(());
+        return run(&engine, &store).await;
     }
 
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
@@ -46,7 +64,10 @@ async fn main() -> anyhow::Result<()> {
     let sync_loop = async {
         loop {
             ticks.tick().await;
-            run_once();
+            // A failed run is logged and tried again on the next tick.
+            if let Err(error) = run(&engine, &store).await {
+                tracing::error!(error = format!("{error:#}"), "sync run failed");
+            }
         }
     };
 
@@ -61,7 +82,15 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// One sync run. Nothing to sync yet: the CKAN and Dispatcher clients come next.
-fn run_once() {
-    tracing::info!("sync run: nothing to do yet");
+/// One sync run, unless another instance is running one.
+async fn run(engine: &Engine<PgStore>, store: &PgStore) -> anyhow::Result<()> {
+    let Some(lock) = store.try_lock().await? else {
+        tracing::info!("another instance is syncing; skipping this run");
+        return Ok(());
+    };
+    let result = engine.run().await;
+    lock.release().await?;
+    let summary = result?;
+    tracing::info!(?summary, "sync run finished");
+    Ok(())
 }

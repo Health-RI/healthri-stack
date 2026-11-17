@@ -185,4 +185,5 @@ async fn an_unreachable_dispatcher_is_not_a_rejection() {
     let error = dispatcher.create(TURTLE.to_owned()).await.unwrap_err();
     assert!(matches!(error, Error::Transport(_)));
     assert!(!error.is_rejection());
+    assert!(error.was_not_sent());
 }
