@@ -7,6 +7,8 @@
 //! documents that already live durably elsewhere (e.g. in Postgres), keyed by a graph IRI per
 //! document, so it can always be rebuilt from scratch by reloading those documents.
 
+mod query_policy;
+
 use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -16,6 +18,10 @@ use oxigraph::model::{GraphName, NamedNode};
 use oxigraph::sparql::results::{QueryResultsFormat, QueryResultsSerializer};
 use oxigraph::sparql::{CancellationToken, QueryResults, SparqlEvaluator};
 use oxigraph::store::Store;
+use spargebra::SparqlParser;
+
+pub use query_policy::QueryRefusal;
+use query_policy::RefuseServices;
 
 #[derive(Debug, thiserror::Error)]
 pub enum TripleStoreError {
@@ -27,6 +33,9 @@ pub enum TripleStoreError {
     InvalidData(String),
     #[error("invalid SPARQL query: {0}")]
     InvalidQuery(String),
+    /// The query parses but asks for something this store does not do (see [`QueryRefusal`]).
+    #[error(transparent)]
+    Refused(#[from] QueryRefusal),
     #[error("query execution failed: {0}")]
     QueryFailed(String),
     /// The query ran for longer than [`QueryLimits::timeout`] and was stopped.
@@ -163,9 +172,15 @@ impl TripleStore {
     /// or while the answer is written out, so a query that spends its time inside one step (an
     /// `ORDER BY` over a very large intermediate result) runs that step to its end first.
     ///
+    /// The query is checked before it runs: one with a `SERVICE` clause, which would have the server
+    /// send requests elsewhere, or with `FROM`/`FROM NAMED`, which the union above would silently
+    /// ignore, is refused (see [`QueryRefusal`]). The evaluator has no way to make an outbound
+    /// request either: its service handler refuses every `SERVICE` in place of an HTTP client.
+    ///
     /// # Errors
     ///
     /// Returns [`TripleStoreError::InvalidQuery`] if `sparql` doesn't parse as a SPARQL query,
+    /// [`TripleStoreError::Refused`] if it asks for a federated query or a dataset of its own,
     /// [`TripleStoreError::NotAcceptable`] if the answer can't be written in any accepted media
     /// type, [`TripleStoreError::TimedOut`] or [`TripleStoreError::TooManyResults`] if it exceeds
     /// `limits`, or [`TripleStoreError::QueryFailed`] if evaluating or serializing it fails.
@@ -185,10 +200,13 @@ impl TripleStore {
             }
         };
 
-        let mut prepared = SparqlEvaluator::new()
-            .with_cancellation_token(token.clone())
+        let parsed = SparqlParser::new()
             .parse_query(sparql)
             .map_err(|error| TripleStoreError::InvalidQuery(error.to_string()))?;
+        if let Some(refusal) = query_policy::refusal(&parsed) {
+            return Err(refusal.into());
+        }
+        let mut prepared = evaluator(&token).for_query(parsed);
         prepared.dataset_mut().set_default_graph_as_union();
 
         let results = prepared
@@ -214,6 +232,14 @@ impl TripleStore {
             ),
         }
     }
+}
+
+/// The evaluator every query runs on: stopped by `token`, and with a service handler that refuses
+/// every `SERVICE` in place of oxigraph's HTTP client, so no query can make an outbound request.
+fn evaluator(token: &CancellationToken) -> SparqlEvaluator {
+    SparqlEvaluator::new()
+        .with_cancellation_token(token.clone())
+        .with_default_service_handler(RefuseServices)
 }
 
 /// Fails with [`TripleStoreError::TimedOut`] once the query's time is up. The evaluator itself
@@ -623,5 +649,81 @@ mod tests {
             )
             .expect("any format will do");
         assert_eq!(outcome.content_type, "application/sparql-results+json");
+    }
+
+    #[test]
+    fn a_federated_query_is_refused_before_it_runs() {
+        let (store, _dir) = temp_store();
+        load_people(&store, 1);
+        for sparql in [
+            "SELECT * WHERE { SERVICE <http://localhost:8080/realms/healthri> { ?s ?p ?o } }",
+            "SELECT * WHERE { SERVICE SILENT <http://localhost:8080/realms/healthri> { ?s ?p ?o } }",
+            "SELECT * WHERE { ?s ?p ?o FILTER NOT EXISTS { SERVICE <http://localhost:8080/> { ?s ?p ?o } } }",
+        ] {
+            assert!(
+                matches!(
+                    store.query(sparql, &[], LIMITS),
+                    Err(TripleStoreError::Refused(QueryRefusal::FederatedQuery))
+                ),
+                "{sparql}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_dataset_clause_is_refused_rather_than_ignored() {
+        let (store, _dir) = temp_store();
+        load_people(&store, 1);
+        assert!(matches!(
+            store.query(
+                "SELECT * FROM <http://example.org/graphs/people> WHERE { ?s ?p ?o }",
+                &[],
+                LIMITS
+            ),
+            Err(TripleStoreError::Refused(QueryRefusal::DatasetClause))
+        ));
+    }
+
+    /// Defence in depth: even a `SERVICE` that got past the check before evaluation never reaches
+    /// the network. The query goes to the evaluator `query` uses, aimed at a socket that is
+    /// listening, and the socket is never connected to.
+    #[test]
+    fn the_evaluator_makes_no_outbound_request() {
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind a local port");
+        listener
+            .set_nonblocking(true)
+            .expect("make the listener non-blocking");
+        let endpoint = format!(
+            "http://{}/sparql",
+            listener.local_addr().expect("the listener's address")
+        );
+        let (store, _dir) = temp_store();
+        let sparql = format!("SELECT * WHERE {{ SERVICE <{endpoint}> {{ ?s ?p ?o }} }}");
+
+        let result = evaluator(&CancellationToken::new())
+            .parse_query(&sparql)
+            .expect("the query parses")
+            .on_store(&store.store)
+            .execute()
+            .and_then(|results| match results {
+                QueryResults::Solutions(solutions) => {
+                    solutions.collect::<Result<Vec<_>, _>>().map(|_| ())
+                }
+                _ => Ok(()),
+            });
+
+        let error = result.expect_err("the SERVICE is refused");
+        assert!(
+            error
+                .to_string()
+                .contains("federated queries (SERVICE) are not accepted"),
+            "{error}"
+        );
+        assert!(
+            listener.accept().is_err(),
+            "nothing connected to the endpoint"
+        );
     }
 }
