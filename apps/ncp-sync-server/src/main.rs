@@ -2,10 +2,10 @@ use std::net::SocketAddr;
 use std::time::Instant;
 
 use anyhow::Context;
-use ncp_sync_server::ckan::Ckan;
 use ncp_sync_server::config::Config;
 use ncp_sync_server::dispatcher::Dispatcher;
 use ncp_sync_server::health;
+use ncp_sync_server::piveau::Piveau;
 use ncp_sync_server::store::PgStore;
 use ncp_sync_server::sync::{Engine, Settings};
 use sqlx::postgres::PgPoolOptions;
@@ -37,7 +37,11 @@ async fn main() -> anyhow::Result<()> {
 
     let store = PgStore::new(db.clone());
     let engine = Engine::new(
-        Ckan::new(config.ckan_base_url.clone(), config.http_timeout)?,
+        Piveau::new(
+            config.piveau_base_url.clone(),
+            config.piveau_catalogue_ids.clone(),
+            config.http_timeout,
+        )?,
         Dispatcher::new(
             config.dispatcher_base_url.clone(),
             config.dispatcher_api_key.expose(),
@@ -88,7 +92,7 @@ async fn main() -> anyhow::Result<()> {
 
 /// One sync run, unless another instance is running one. Logs the run's start and its totals;
 /// `Engine::run` logs each dataset's outcome.
-async fn run(engine: &Engine<PgStore>, store: &PgStore) -> anyhow::Result<()> {
+async fn run(engine: &Engine<Piveau, PgStore>, store: &PgStore) -> anyhow::Result<()> {
     let Some(lock) = store.try_lock().await? else {
         tracing::info!("another instance is syncing; skipping this run");
         return Ok(());

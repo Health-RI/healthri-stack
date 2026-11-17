@@ -16,7 +16,10 @@ pub struct Config {
     pub database_url: Secret,
     /// Port of the `/health` endpoint.
     pub port: u16,
-    pub ckan_base_url: Url,
+    /// The Piveau hub-repo API the datasets are read from.
+    pub piveau_base_url: Url,
+    /// The Piveau catalogues whose datasets go to the NCP.
+    pub piveau_catalogue_ids: Vec<String>,
     /// The host the Dispatcher's `/national-dispatcher/...` paths hang off.
     pub dispatcher_base_url: Url,
     pub dispatcher_api_key: Secret,
@@ -57,7 +60,8 @@ impl Config {
         Ok(Self {
             database_url: Secret(required("DATABASE_URL")?),
             port: parsed("PORT")?,
-            ckan_base_url: parsed("CKAN_BASE_URL")?,
+            piveau_base_url: parsed("PIVEAU_BASE_URL")?,
+            piveau_catalogue_ids: list("PIVEAU_CATALOGUE_IDS")?,
             dispatcher_base_url: parsed("DISPATCHER_BASE_URL")?,
             dispatcher_api_key: Secret(required("DISPATCHER_API_KEY")?),
             http_timeout: seconds("HTTP_TIMEOUT_SECS")?,
@@ -86,6 +90,27 @@ where
         .with_context(|| format!("{name} must be a valid {}", std::any::type_name::<T>()))
 }
 
+/// Separates the items of a list-valued variable.
+const LIST_SEPARATOR: char = ',';
+
+/// A required, comma-separated list of non-empty items (surrounding spaces trimmed).
+pub(crate) fn list(name: &str) -> anyhow::Result<Vec<String>> {
+    parse_list(name, &required(name)?)
+}
+
+/// `value` as a comma-separated list of non-empty items; `name` is for the error message.
+fn parse_list(name: &str, value: &str) -> anyhow::Result<Vec<String>> {
+    let items: Vec<String> = value
+        .split(LIST_SEPARATOR)
+        .map(|item| item.trim().to_owned())
+        .collect();
+    anyhow::ensure!(
+        items.iter().all(|item| !item.is_empty()),
+        "{name} must be a comma-separated list without empty items"
+    );
+    Ok(items)
+}
+
 /// A required, non-zero number of seconds.
 pub(crate) fn seconds(name: &str) -> anyhow::Result<Duration> {
     let secs: u64 = parsed(name)?;
@@ -95,11 +120,25 @@ pub(crate) fn seconds(name: &str) -> anyhow::Result<Duration> {
 
 #[cfg(test)]
 mod tests {
-    use super::Secret;
+    #![allow(clippy::unwrap_used)]
+
+    use super::{Secret, parse_list};
 
     #[test]
     fn a_secret_is_not_shown_by_debug() {
         let shown = format!("{:?}", Secret("api-key-value".to_owned()));
         assert!(!shown.contains("api-key-value"));
+    }
+
+    #[test]
+    fn a_list_is_split_on_commas_and_trimmed() {
+        assert_eq!(parse_list("X", "a, b ,c").unwrap(), ["a", "b", "c"]);
+        assert_eq!(parse_list("X", "only").unwrap(), ["only"]);
+    }
+
+    #[test]
+    fn a_list_with_an_empty_item_is_refused() {
+        assert!(parse_list("X", "a,,b").is_err());
+        assert!(parse_list("X", "a,").is_err());
     }
 }

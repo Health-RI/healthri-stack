@@ -1,4 +1,4 @@
-//! The service's state: one [`Record`] per CKAN dataset, and an append-only log of [`Event`]s.
+//! The service's state: one [`Record`] per source dataset, and an append-only log of [`Event`]s.
 //!
 //! [`Store`] is what the sync logic sees. [`PgStore`] is the real one; [`MemoryStore`] holds the
 //! same in memory so the sync logic is tested without a database. Neither stores a payload.
@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 use sqlx::pool::PoolConnection;
-use uuid::Uuid;
 
 /// A record's settled state, whatever is in flight for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
@@ -19,7 +18,7 @@ pub enum Status {
     Synced,
     /// The NCP doesn't have it (any more).
     Deleted,
-    /// The last create or update was refused, or the dataset couldn't be read from CKAN. If the
+    /// The last create or update was refused, or the dataset couldn't be read from the source. If the
     /// NCP still has an older version, `ncp_object_id` and `synced_hash` say so.
     Failed,
     /// The service can't tell what the NCP has. Left alone until someone resolves it.
@@ -91,10 +90,10 @@ pub struct Pending {
     pub since: DateTime<Utc>,
 }
 
-/// One CKAN dataset as far as the NCP is concerned.
+/// One source dataset as far as the NCP is concerned.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Record {
-    pub ckan_id: Uuid,
+    pub source_id: String,
     pub status: Status,
     /// The NCP's id for the dataset, while it has it.
     pub ncp_object_id: Option<String>,
@@ -110,9 +109,9 @@ pub struct Record {
 impl Record {
     /// A dataset the NCP has never had.
     #[must_use]
-    pub const fn new(ckan_id: Uuid, now: DateTime<Utc>) -> Self {
+    pub const fn new(source_id: String, now: DateTime<Utc>) -> Self {
         Self {
-            ckan_id,
+            source_id,
             status: Status::Deleted,
             ncp_object_id: None,
             synced_hash: None,
@@ -127,7 +126,7 @@ impl Record {
 /// One line of the audit log: a submission's outcome.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Event {
-    pub ckan_id: Uuid,
+    pub source_id: String,
     pub op: Op,
     pub outcome: Outcome,
     pub ncp_object_id: Option<String>,
@@ -206,7 +205,7 @@ impl PgStore {
 
 #[derive(sqlx::FromRow)]
 struct Row {
-    ckan_id: Uuid,
+    source_id: String,
     status: Status,
     ncp_object_id: Option<String>,
     synced_hash: Option<String>,
@@ -231,7 +230,7 @@ impl From<Row> for Record {
                 since,
             });
         Self {
-            ckan_id: row.ckan_id,
+            source_id: row.source_id,
             status: row.status,
             ncp_object_id: row.ncp_object_id,
             synced_hash: row.synced_hash,
@@ -245,7 +244,7 @@ impl From<Row> for Record {
 
 impl Store for PgStore {
     async fn records(&self) -> Result<Vec<Record>, StoreError> {
-        let rows: Vec<Row> = sqlx::query_as("SELECT * FROM sync_record ORDER BY ckan_id")
+        let rows: Vec<Row> = sqlx::query_as("SELECT * FROM sync_record ORDER BY source_id")
             .fetch_all(&self.db)
             .await?;
         Ok(rows.into_iter().map(Record::from).collect())
@@ -255,14 +254,14 @@ impl Store for PgStore {
         let pending = record.pending.as_ref();
         let mut tx = self.db.begin().await?;
         sqlx::query(
-            "INSERT INTO sync_record (ckan_id, status, ncp_object_id, synced_hash, attempted_hash, \
+            "INSERT INTO sync_record (source_id, status, ncp_object_id, synced_hash, attempted_hash, \
                  pending_op, pending_hash, pending_database_id, pending_since, last_error, updated_at) \
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) \
-             ON CONFLICT (ckan_id) DO UPDATE SET status = $2, ncp_object_id = $3, \
+             ON CONFLICT (source_id) DO UPDATE SET status = $2, ncp_object_id = $3, \
                  synced_hash = $4, attempted_hash = $5, pending_op = $6, pending_hash = $7, \
                  pending_database_id = $8, pending_since = $9, last_error = $10, updated_at = $11",
         )
-        .bind(record.ckan_id)
+        .bind(&record.source_id)
         .bind(record.status)
         .bind(&record.ncp_object_id)
         .bind(&record.synced_hash)
@@ -277,10 +276,10 @@ impl Store for PgStore {
         .await?;
         if let Some(event) = event {
             sqlx::query(
-                "INSERT INTO sync_event (ckan_id, op, outcome, ncp_object_id, database_id, \
+                "INSERT INTO sync_event (source_id, op, outcome, ncp_object_id, database_id, \
                      correlation_id, error, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
             )
-            .bind(event.ckan_id)
+            .bind(&event.source_id)
             .bind(event.op)
             .bind(event.outcome)
             .bind(&event.ncp_object_id)
@@ -304,7 +303,7 @@ pub struct MemoryStore {
 
 #[derive(Debug, Default)]
 struct MemoryInner {
-    records: BTreeMap<Uuid, Record>,
+    records: BTreeMap<String, Record>,
     events: Vec<Event>,
 }
 
@@ -317,8 +316,8 @@ impl MemoryStore {
 
     /// One record, if there is one.
     #[must_use]
-    pub fn record(&self, ckan_id: Uuid) -> Option<Record> {
-        self.lock().records.get(&ckan_id).cloned()
+    pub fn record(&self, source_id: &str) -> Option<Record> {
+        self.lock().records.get(source_id).cloned()
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, MemoryInner> {
@@ -338,7 +337,9 @@ impl Store for MemoryStore {
         event: Option<&Event>,
     ) -> impl Future<Output = Result<(), StoreError>> + Send {
         let mut inner = self.lock();
-        inner.records.insert(record.ckan_id, record.clone());
+        inner
+            .records
+            .insert(record.source_id.clone(), record.clone());
         inner.events.extend(event.cloned());
         drop(inner);
         std::future::ready(Ok(()))

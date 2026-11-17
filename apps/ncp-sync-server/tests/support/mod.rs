@@ -7,3 +7,4 @@
 
 pub mod fake_ckan;
 pub mod fake_dispatcher;
+pub mod fake_piveau;

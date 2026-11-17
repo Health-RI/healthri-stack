@@ -16,6 +16,7 @@ members = [
     "tools/ckan-mock",
     "tools/dataverse-mock",
     "tools/ncp-dispatcher-mock",
+    "tools/piveau-mock",
     "tools/seed-data",
 ]
 

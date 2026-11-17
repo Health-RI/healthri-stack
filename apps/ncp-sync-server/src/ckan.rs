@@ -1,7 +1,8 @@
 //! A client for the two CKAN calls this service needs: the ids of every public dataset, and one
 //! dataset as HealthDCAT-AP Turtle (rendered by ckanext-dcat's `euro_health_dcat_ap` profile).
 //!
-//! The listing is all-or-nothing: the caller reads a dataset missing from it as deleted, so a
+//! Kept as a [`Source`] but not wired into `main`: the service reads from Piveau
+//! ([`crate::piveau`]). The listing is all-or-nothing: the caller reads a dataset missing from it as deleted, so a
 //! listing that may be incomplete is an error, never a shorter list.
 
 use std::time::Duration;
@@ -10,6 +11,8 @@ use reqwest::StatusCode;
 use serde::Deserialize;
 use url::Url;
 use uuid::Uuid;
+
+use crate::source::{Source, SourceError};
 
 /// Datasets per `package_search` page; CKAN's own default maximum.
 const PAGE_SIZE: usize = 1000;
@@ -134,6 +137,21 @@ impl Ckan {
         } else {
             Err(Error::Status(response.status()))
         }
+    }
+}
+
+impl Source for Ckan {
+    async fn dataset_ids(&self) -> Result<Vec<String>, SourceError> {
+        let ids = Self::dataset_ids(self).await?;
+        Ok(ids.iter().map(Uuid::to_string).collect())
+    }
+
+    async fn dataset_turtle(&self, id: &str) -> Result<Option<String>, SourceError> {
+        // CKAN's ids are UUIDs, so anything else isn't one of its datasets.
+        let Ok(id) = id.parse() else {
+            return Ok(None);
+        };
+        Ok(Self::dataset_turtle(self, id).await?)
     }
 }
 

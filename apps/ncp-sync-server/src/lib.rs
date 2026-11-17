@@ -6,5 +6,7 @@ pub mod config;
 pub mod dispatcher;
 pub mod hash;
 pub mod health;
+pub mod piveau;
+pub mod source;
 pub mod store;
 pub mod sync;

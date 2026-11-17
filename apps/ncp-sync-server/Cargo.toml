@@ -28,6 +28,7 @@ uuid = { version = "=1.26.0", features = ["serde"] }
 [dev-dependencies]
 ckan-mock = { version = "=0.1.0", path = "../../tools/ckan-mock" }
 ncp-dispatcher-mock = { version = "=0.1.0", path = "../../tools/ncp-dispatcher-mock" }
+piveau-mock = { version = "=0.1.0", path = "../../tools/piveau-mock" }
 serde_json = "=1.0.151"
 url = "=2.5.8"
 uuid = { version = "=1.26.0", features = ["serde", "v4"] }
