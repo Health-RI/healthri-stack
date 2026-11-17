@@ -1,0 +1,277 @@
+# NCP sync: design decisions
+
+`ncp-sync-server` keeps the National Contact Point (NCP) catalogue in step with an organisation's
+CKAN catalogue. It reads every public dataset from CKAN, sends creates, updates and deletes to
+the NCP's National Dispatcher, and stores the identifier the NCP assigns to each one. Neither
+catalogue is changed.
+
+This document records the decisions and the plan for the MVP, so later work builds on them
+instead of deciding them again. It deliberately does much less than the earlier "event-driven
+integration pipeline" proposal. What it kept from that proposal, what it dropped, and why are
+covered in "What we left out" below. How to run and operate it is in the runbook at the end.
+
+## The problem in three facts
+
+These come from the CAT-412 identifier test against the HDAB-NL acceptance Dispatcher:
+
+1. **POST always creates a new record with a new NCP `objectId`.** It never deduplicates, even
+   for byte-identical content, and never returns `ERR_HD_0105`. Sending a dataset twice creates
+   a duplicate in the EU catalogue.
+2. **Updates and deletes are addressed by that `objectId`**, not by our own `dct:identifier`.
+3. **The `objectId` is only available asynchronously.** The POST/PUT/DELETE response is used for
+   its `databaseId` only. The `objectId` appears only after two polls:
+   `trackOutgoingMessage/byDbId/{databaseId}` gives the message's `domibusMessageId`s, and with
+   the `@domibus.eu` suffix removed each is a `correlationId` for
+   `incomingVerifications/{correlationId}`. That call eventually reports `SUCCESS` (with the
+   `objectId`), `FAILED` or `DISPATCHER_ERROR`.
+
+So someone has to remember, for each CKAN dataset, which `objectId` it has at the NCP and what was
+last sent, and has to keep an operation open until its result arrives. Neither catalogue does this,
+and we won't add it to CKAN. That is the whole job of this service.
+
+## No off-the-shelf tool fits
+
+These were checked and rejected:
+
+- **ckanext-harvest / ckanext-dcat harvesters** pull metadata _into_ CKAN. We need to push out
+  of it.
+- **piveau importers (consus)** feed a piveau hub. The Dispatcher is a different, eDelivery-backed
+  push API with its own two-step tracking.
+- **Integration platforms** (Apache Camel, n8n, Airbyte, Kafka Connect) would still need custom
+  code for the two-step tracking and still need our own mapping table. You run and configure a
+  platform and still write the hard part yourself.
+
+The service is therefore written from scratch, but small: one Rust binary, one Postgres database
+and two tables, on this repo's existing stack (axum, sqlx, Postgres). No frontend.
+
+## External contracts
+
+### CKAN (Health-RI test environment)
+
+Taken from `healthri-infra-as-code`'s `main` branch, `environments/test/main.tf`:
+`ckan-test.healthdata.nl`, image `ghcr.io/genomicdatainfrastructure/gdi-userportal-ckan-docker:1.5.3`
+(CKAN 2.11.4). That image installs the GDI fork of ckanext-dcat at `v2.5.2`, which registers the
+`euro_health_dcat_ap` profile, and enables the `dcat` plugin. Checked against the live test
+instance:
+
+- `GET /api/3/action/package_search?fq=dataset_type:dataset&fl=id&sort=id asc&rows=…&start=…`
+  lists public, active datasets (private, draft and deleted ones are left out by CKAN itself).
+  The filter on `dataset_type` leaves out the `dataset_series` records the
+  `dataset_series` plugin adds: they aren't `dcat:Dataset`s.
+- `GET /dataset/{id}.ttl?profiles=euro_health_dcat_ap` returns `text/turtle`, and `404` for an
+  unknown id.
+
+### National Dispatcher
+
+From the Dispatcher's own OpenAPI document (`openapi-national-dispatcher.yaml` in
+`hdeu-dispatcher/hdeu-national-dispatcher`), with every call authenticated by an `X-API-Key`
+header:
+
+| Call                                                                | Used for                                                                                                                                           |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /national-dispatcher/datasets` (body `text/turtle`)           | create; response `{ "databaseId", "operation" }`                                                                                                   |
+| `PUT /national-dispatcher/datasets/{objectId}`                      | update; response `{ "databaseId", "objectId", "operation" }`                                                                                       |
+| `DELETE /national-dispatcher/datasets/{objectId}`                   | delete; the spec documents no body, so a `databaseId` is used if present and the delete is otherwise settled on the `200`                          |
+| `GET /national-dispatcher/trackOutgoingMessage/byDbId/{databaseId}` | `domibusMessageId: string[]`; `404` or an empty list until the message has left                                                                    |
+| `GET /national-dispatcher/incomingVerifications/{correlationId}`    | an array of reports: `status`, `objectId`, `correlationId`, `BusinessError { errorCode, errorDescription, errorDetails }`; `404` until one arrives |
+
+The spec lists only `DELIVERED` and `FAILED` as report statuses, while CAT-412 observed `SUCCESS`
+as the final one. So: `SUCCESS` is success, `FAILED` and `DISPATCHER_ERROR` are failure, and
+anything else (`DELIVERED` included) means "not finished yet", which the pending timeout below
+eventually catches.
+
+## Decisions
+
+### CKAN generates the HealthDCAT-AP, not us
+
+The service fetches each dataset already serialised by ckanext-dcat's HealthDCAT-AP profile and
+sends that body to the Dispatcher unchanged.
+
+That removes the mapping, normally the biggest and least stable part of such a pipeline, from
+our code. When the profile's output changes, the content hashes change and the next run pushes
+the updates on its own, so no separate replay feature is needed. What ends up in the Turtle
+(today the test instance's output carries DCAT-AP but few HealthDCAT-AP-specific properties) is a
+matter for the CKAN schema and profile; the Dispatcher's validation tells us when it isn't enough.
+
+### Crawl and diff on a timer; no change feed, no message bus
+
+Each run (every `SYNC_INTERVAL_SECS`, or once with `--once`):
+
+1. **Advance in-flight operations.** For every row with a pending operation, make the tracking
+   calls. Only rows that reach a final result change.
+2. **List CKAN.** Page through `package_search`. Datasets are keyed by CKAN's package `id` (a UUID
+   that stays the same when the slug `name` changes). If the listing fails, the run stops here:
+   a partial listing must never be read as "everything else was deleted".
+3. **Diff.** For each listed dataset with no pending operation, fetch its Turtle and hash it (an
+   RDFC-1.0 canonical hash, so blank-node labels and triple order can't create false changes):
+   - not at the NCP (no row, deleted, or never successfully created) → **create** (POST)
+   - at the NCP and the hash differs from what it has → **update** (PUT `/datasets/{objectId}`)
+   - hash equal → nothing to do
+
+   A dataset whose Turtle can't be fetched is skipped this run, not treated as removed.
+
+4. **Deletes.** A dataset the NCP has but the listing no longer contains → **delete**
+   (DELETE `/datasets/{objectId}`). Absence from the listing is the only deletion signal CKAN
+   gives, and it covers deleted, private and draft alike.
+5. **Restore.** A dataset that comes back after a delete is treated as a create. Its old
+   `objectId` was deleted at the NCP, so it gets a new one, and the row stores it. The old one
+   stays in the event log.
+
+Hashing on every run is a deliberate choice over trusting CKAN's `metadata_modified`: it also picks
+up changes in how ckanext-dcat renders a dataset, which `metadata_modified` would miss. At
+catalogue scale (hundreds of datasets, an hourly run) the cost is a few hundred small GETs.
+
+A safety brake (`SYNC_MAX_DELETES_PER_RUN`) skips the whole delete step if a run would delete more
+than that many datasets. A CKAN that answers with an empty or short listing would otherwise
+delete the whole national entry.
+
+### One Postgres row per dataset tracks its state
+
+Durability comes from Postgres, not from a message log. Each run works out what to do from the
+database alone, so a restart loses nothing.
+
+```sql
+create table sync_record (
+    ckan_id             uuid primary key,  -- CKAN package id
+    status              text not null,     -- settled state: synced | deleted | failed | needs_attention
+    ncp_object_id       text,              -- set while the NCP has the dataset
+    synced_hash         text,              -- canonical hash of what the NCP has
+    attempted_hash      text,              -- hash of a create/update the NCP rejected
+    pending_op          text,              -- create | update | delete while one is in flight
+    pending_hash        text,              -- hash of the body being sent
+    pending_database_id text,              -- from the Dispatcher's response
+    pending_since       timestamptz,
+    last_error          text,              -- error code + description, never a payload
+    updated_at          timestamptz not null
+);
+
+create table sync_event (                  -- append-only: what did we send, and what became of it
+    id             bigint generated always as identity primary key,
+    ckan_id        uuid not null,
+    op             text not null,          -- create | update | delete
+    outcome        text not null,          -- succeeded | failed | needs_attention
+    ncp_object_id  text,
+    database_id    text,
+    correlation_id text,                   -- the key to the same message in ICTU's logs
+    error          text,
+    at             timestamptz not null
+);
+```
+
+`status` is the last settled state; a pending operation lives in the `pending_*` columns next to
+it, so whatever happens to the operation, the row still says what the NCP had before it.
+
+Lifecycle of one operation:
+
+```
+diff decides op ──► save pending_op + pending_hash + pending_since
+                ──► call the Dispatcher ──► save pending_database_id
+later runs      ──► trackOutgoingMessage → domibusMessageIds → incomingVerifications:
+                      SUCCESS            → synced (create/update: objectId, synced_hash)
+                                           deleted (delete: objectId and hash cleared)
+                      FAILED / DISP_ERR  → create/update: failed, attempted_hash, last_error
+                                           delete: needs_attention
+                      nothing final yet  → wait; after SYNC_PENDING_TIMEOUT_SECS: needs_attention
+                ──► clear pending_*, append a sync_event
+```
+
+- **One operation in flight per dataset.** The diff skips rows with a pending operation, so
+  "deleted in CKAN before its create finished" is handled on the run after the create
+  completes, once the row has an `objectId` to delete.
+- **A rejected create or update isn't retried until the dataset changes.** The row keeps the
+  rejected body's hash in `attempted_hash`; the next run only sends again when the hash differs.
+  `ERR_HD_0105` (contents identical) is treated as success. A failed delete goes straight to
+  `needs_attention`: retrying it every run would only repeat the error.
+- **An unclear submission is never repeated blindly.** If the Dispatcher call fails without a
+  clear rejection (a network error or a `5xx`), or the process dies after saving the intent but
+  before saving the `databaseId`, the service can't tell whether the Dispatcher accepted it.
+  For a create, where a repeat makes a duplicate (fact 1), the row goes to `needs_attention`. An
+  update or delete is simply retried on the next run. A `4xx` is a clear rejection and counts as
+  failed.
+- **`needs_attention` rows are left alone** until someone resolves them; see the runbook.
+- **One instance at a time.** Each run takes a Postgres advisory lock and skips if another
+  instance holds it, so two replicas can never both POST the same dataset.
+
+No payloads are stored: not in the tables, not in the logs. A HealthDCAT-AP record names contact
+people, and we can re-fetch the body from CKAN at any time. A `BusinessError`'s `errorDetails` (the
+ITB validation report) quotes field values too, so only its `errorCode` and `errorDescription`
+are kept. The event log is the audit trail and keeps identifiers and outcomes only.
+
+### Failures are rows to query, not notifications
+
+Failures appear in `sync_record` (`status in ('failed', 'needs_attention')`, with `last_error`),
+in `sync_event`, and in structured `tracing` logs (CKAN id, operation, identifiers, error code).
+There is no local SHACL validation (the Dispatcher validates anyway and its result is
+authoritative), no notification service and no HTTP API beyond `/health`.
+
+### Code layout
+
+One module per concern: `ckan.rs` (the source's two calls), `dispatcher.rs` (the Dispatcher's
+calls, the two-step tracking and the `@domibus.eu` stripping), `hash.rs`, `store.rs` (the two
+tables; plus an in-memory version so the sync logic is tested without Postgres in CI), and
+`sync.rs` (the decisions and state transitions above, knowing nothing about HTTP or SQL).
+`main.rs` reads the configuration and runs the loop.
+
+The server has no client and no JSON API, so it skips the `utoipa`/OpenAPI split and Keycloak the
+other servers have. Both come with the first protected endpoint, if one is ever needed.
+
+### Configuration
+
+All from env, none of it defaulted in code (see CLAUDE.md): `DATABASE_URL`, `PORT` (for
+`/health`; local dev `8086`), `CKAN_BASE_URL`, `DISPATCHER_BASE_URL`, `DISPATCHER_API_KEY`,
+`HTTP_TIMEOUT_SECS`, `SYNC_INTERVAL_SECS`, `SYNC_PENDING_TIMEOUT_SECS`,
+`SYNC_MAX_DELETES_PER_RUN`. The API key is a secret: env only, never logged, never in
+`.env.example`. There is one key; changing it is a restart, during which pending operations just
+wait for the next run.
+
+## What we left out of the earlier proposal, and why
+
+The earlier proposal's analysis of the problem was right and is used here: the asynchronous
+`objectId`, crawl-and-diff with deletion by absence, content hashing, treating delete as just as
+important as create, and payload-free telemetry. What it built on top of that is not needed for
+an MVP:
+
+| Proposal                            | Here                                       | Why                                                                                                  |
+| ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Kafka/Redpanda, 9 topics            | A pending operation on the row             | The only state that has to survive a restart is a dataset's pending operation, and one row holds it. |
+| Camel stage per step                | One loop in one binary                     | At this volume nothing runs at different rates.                                                      |
+| Separate transform stage + replay   | ckanext-dcat renders; hashes detect change | No mapping code of our own means nothing to replay.                                                  |
+| Self-hosted ITB SHACL validator     | Dispatcher validates                       | Its result is authoritative. Local validation only gives faster feedback, not needed at first.       |
+| Novu + notification service         | Status rows + logs                         | Who to notify (the proposal's §5.4) is still undecided, so nothing to build yet.                     |
+| Kafka Connect audit sinks           | `sync_event` table                         | Written in the same transaction as the state change, so it can't drift out of sync.                  |
+| Reusable blueprint for every source | One CKAN source module                     | Built for the source we actually have.                                                               |
+
+Two claims in that proposal's §3.8 don't match CAT-412 and shouldn't be relied on. The `objectId`
+a PUT may return is not used: CAT-412 found it only in the final report. And `ERR_HD_0105`
+("contents are identical") never triggered on a repeated POST, so the Dispatcher's duplicate check
+is not a second line of defence. Our content hash is the only one.
+
+## Plan
+
+One PR each, stacked, in this order:
+
+1. This document.
+2. **Scaffold `apps/ncp-sync-server`** per the `rust-axum-sqlx-service` skill: database + user in
+   `postgres-init`, migrations for the two tables, configuration, `/health`, the run loop and
+   `--once` (with nothing to do yet).
+3. **Dispatcher client** (`dispatcher.rs`): submit + two-step poll, typed outcomes, tested against
+   an in-test fake that copies the asynchronous flow, `DELIVERED` and `404`s included.
+4. **CKAN client and content hash** (`ckan.rs`, `hash.rs`), tested against a fake, plus a contract
+   test against the real test CKAN that runs only when `CKAN_CONTRACT_BASE_URL` is set.
+5. **Sync**: the store, the state machine, the delete brake and the advisory lock, wired into the
+   loop. Tested end to end with both fakes: create → objectId stored; edit → PUT; no change →
+   nothing sent; removal → DELETE; restore → new objectId; rejection → no retry until the content
+   changes; unclear create → `needs_attention`.
+6. **Runbook**: first run against acceptance, datasets already at the NCP, and resolving
+   `needs_attention` rows.
+
+Running it against the acceptance Dispatcher has to happen from the whitelisted network; the
+runbook says how, and the pending timeout and interval get real values from that run.
+
+## Decided questions
+
+- **Which CKAN:** the Health-RI test environment's, versions as above.
+- **Scope:** every public dataset.
+- **Datasets already at the NCP:** either deleted first or entered by hand; see the runbook.
+- **Future NCP API changes:** not planned for. If they come, `dispatcher.rs` is where they land.
+- **API key:** one key, no overlap during a change.
