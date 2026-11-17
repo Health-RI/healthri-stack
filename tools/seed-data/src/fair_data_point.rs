@@ -75,16 +75,9 @@ const FIXTURES: &[SchemaFixture] = &[
         abstract_schema: false,
         extends: &[],
         releases: &[
-            SchemaRelease {
-                version: "1.1.0",
-                shacl: include_str!("../fixtures/schemas/dcat-ap-1.1.ttl"),
-                resources: &[],
-            },
-            SchemaRelease {
-                version: "1.2.0",
-                shacl: include_str!("../fixtures/schemas/dcat-ap-1.2.ttl"),
-                resources: &[],
-            },
+            // 1.1 and 1.2 are not seeded: their shapes carry no sh:targetClass, and the server
+            // refuses a non-abstract schema that declares no shape a resource could be described
+            // with. Their vendored files are kept in fixtures/schemas, unchanged.
             SchemaRelease {
                 version: "2.0.0",
                 shacl: include_str!("../fixtures/schemas/dcat-ap-2.0.0.ttl"),
@@ -240,18 +233,30 @@ async fn ensure_success(
     anyhow::bail!("{what} failed with {status}: {body}");
 }
 
+/// One page of `GET /metadata-schemas`; the seed asks for the largest page the server allows.
+#[derive(Debug, Deserialize)]
+struct SchemaPage {
+    items: Vec<SchemaSummary>,
+}
+
 #[derive(Debug, Deserialize)]
 struct SchemaSummary {
     id: Uuid,
     label: String,
 }
 
+/// The largest `page_size` `GET /metadata-schemas` accepts; the seed's few schemas fit in one page.
+const MAX_SCHEMA_PAGE_SIZE: u32 = 100;
+
 async fn list_schemas(
     client: &reqwest::Client,
     config: &Config,
     token: &str,
 ) -> anyhow::Result<Vec<SchemaSummary>> {
-    let url = format!("{}/api/metadata-schemas", config.fdp_base_url);
+    let url = format!(
+        "{}/api/metadata-schemas?page_size={MAX_SCHEMA_PAGE_SIZE}",
+        config.fdp_base_url
+    );
     let response = client
         .get(&url)
         .bearer_auth(token)
@@ -260,8 +265,9 @@ async fn list_schemas(
         .with_context(|| format!("failed to reach {url}"))?;
     let response = ensure_success(response, "listing metadata schemas").await?;
     response
-        .json::<Vec<SchemaSummary>>()
+        .json::<SchemaPage>()
         .await
+        .map(|page| page.items)
         .context("unexpected response shape from GET /metadata-schemas")
 }
 
