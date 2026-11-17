@@ -36,6 +36,9 @@
 // A checkbox's native rendering follows the page's `color-scheme` on its own; this only swaps
 // the browser/OS default checkbox tint for this theme's accent color.
 .field-checkbox {
+  // 24px: a tap target a finger can hit (WCAG 2.5.8); the native 13px is not.
+  width: 1.5rem;
+  height: 1.5rem;
   accent-color: var(--color-accent);
 }
 
@@ -70,6 +73,8 @@
 // A radio's native rendering follows the page's `color-scheme` like a checkbox's does; this only
 // swaps the default tint for this theme's accent color (see `.field-checkbox`).
 .field-radio {
+  width: 1.5rem;
+  height: 1.5rem;
   accent-color: var(--color-accent);
 }
 

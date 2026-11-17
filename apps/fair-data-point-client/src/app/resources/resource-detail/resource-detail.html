@@ -53,6 +53,7 @@
         @if (rdfDocument.error()) {
           <p>Unable to load this resource's content.</p>
         } @else if (view(); as overview) {
+          <fdp-key-facts [view]="overview" />
           <fdp-resource-overview [view]="overview" />
         } @else if (view() === null) {
           <p>
