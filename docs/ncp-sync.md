@@ -195,7 +195,8 @@ later runs      ──► trackOutgoingMessage → domibusMessageIds → incomin
   before saving the `databaseId`, the service can't tell whether the Dispatcher accepted it.
   For a create, where a repeat makes a duplicate (fact 1), the row goes to `needs_attention`. An
   update or delete is simply retried on the next run. A `4xx` is a clear rejection and counts as
-  failed.
+  failed. A connection that couldn't even be opened (the Dispatcher is down or unreachable)
+  certainly sent nothing, so any operation is just tried again next run.
 - **`needs_attention` rows are left alone** until someone resolves them; see the runbook.
 - **One instance at a time.** Each run takes a Postgres advisory lock and skips if another
   instance holds it, so two replicas can never both POST the same dataset.
@@ -258,6 +259,8 @@ is not a second line of defence. Our content hash is the only one.
 
 One PR each, stacked, in this order:
 
+All six are done.
+
 1. This document.
 2. **Scaffold `apps/ncp-sync-server`** per the `rust-axum-sqlx-service` skill: database + user in
    `postgres-init`, migrations for the two tables, configuration, `/health`, the run loop and
@@ -273,8 +276,8 @@ One PR each, stacked, in this order:
 6. **Runbook**: first run against acceptance, datasets already at the NCP, and resolving
    `needs_attention` rows.
 
-Running it against the acceptance Dispatcher has to happen from the whitelisted network; the
-runbook says how, and the pending timeout and interval get real values from that run.
+Still to do: the first run against the acceptance Dispatcher, from the whitelisted network (see
+the runbook), which also gives `SYNC_PENDING_TIMEOUT_SECS` and `SYNC_INTERVAL_SECS` real values.
 
 ## Decided questions
 
@@ -283,3 +286,97 @@ runbook says how, and the pending timeout and interval get real values from that
 - **Datasets already at the NCP:** either deleted first or entered by hand; see the runbook.
 - **Future NCP API changes:** not planned for. If they come, `dispatcher.rs` is where they land.
 - **API key:** one key, no overlap during a change.
+
+## Runbook
+
+### Running it
+
+The service needs its own Postgres database (`ncp_sync`, created by
+`tools/docker/postgres-init`; an existing local volume needs `docker compose down -v` once to
+pick it up) and outbound HTTPS to CKAN and the Dispatcher. It needs no inbound traffic but
+`/health`.
+
+```bash
+docker compose up -d postgres
+cp apps/ncp-sync-server/.env.example apps/ncp-sync-server/.env   # then add DISPATCHER_API_KEY
+cargo run -p ncp-sync-server -- --once    # one run, then exit
+pnpm nx serve ncp-sync-server             # /health on :8086, a run every SYNC_INTERVAL_SECS
+```
+
+Each run ends with one log line, `sync run finished`, counting what it listed, sent, settled,
+skipped and held back. A failed run (store or CKAN listing down) logs `sync run failed` and is
+tried again on the next tick. Only one instance runs at a time; a second one logs `another
+instance is syncing` and waits for its next tick.
+
+The acceptance Dispatcher (`https://ap.hdab-nl.eu`) only answers from Health-RI's whitelisted
+network, so a run against it has to happen from there. The tests never need it: they run
+against in-process fakes of both services.
+
+### The first run against an NCP
+
+1. **Datasets the NCP already has** (published some other way) would be created a second time.
+   Either delete them at the NCP first, or tell the service about them before the first run:
+
+   ```sql
+   -- One row per dataset: its CKAN id and the objectId the NCP gave it. A synced_hash that
+   -- can't match makes the first run send the current version as an update, not a create.
+   INSERT INTO sync_record (ckan_id, status, ncp_object_id, synced_hash, updated_at)
+   VALUES ('<ckan id>', 'synced', '<objectId>', 'seeded', now());
+   ```
+
+2. Start with a small `SYNC_MAX_DELETES_PER_RUN` (the example's 10). The first run creates
+   everything valid. Each submission then takes several runs to settle, depending on the
+   Dispatcher; follow them with the queries below.
+3. Measure how long a submission takes to reach its final report, and set
+   `SYNC_PENDING_TIMEOUT_SECS` well above that (the example's 48 hours is a placeholder) and
+   `SYNC_INTERVAL_SECS` to taste.
+
+### What to look at
+
+```sql
+-- Everything that needs a person, with the reason.
+SELECT ckan_id, status, ncp_object_id, last_error, updated_at
+FROM sync_record WHERE status IN ('failed', 'needs_attention') ORDER BY updated_at;
+
+-- What is in flight, and since when.
+SELECT ckan_id, pending_op, pending_database_id, pending_since
+FROM sync_record WHERE pending_op IS NOT NULL ORDER BY pending_since;
+
+-- One dataset's history. correlation_id finds the same message in ICTU's logs.
+SELECT op, outcome, ncp_object_id, database_id, correlation_id, error, at
+FROM sync_event WHERE ckan_id = '<ckan id>' ORDER BY id;
+```
+
+`failed` rows fix themselves: they are sent again as soon as the dataset changes in CKAN (for
+invalid Turtle, as soon as CKAN renders it validly). The fix belongs in the dataset or in CKAN.
+
+### Resolving `needs_attention`
+
+The service leaves these rows alone, because it can't tell what the NCP has. Find out first:
+`GET /national-dispatcher/trackOutgoingMessage/byDbId/{database_id}` (the row's
+`pending_database_id`, or the last event's `database_id`) and the NCP catalogue itself. Then
+set the row to what is true, and the next run carries on from there:
+
+```sql
+-- The NCP has the dataset as <objectId>: the next run sends the current version as an update.
+UPDATE sync_record SET status = 'synced', ncp_object_id = '<objectId>', synced_hash = 'resolved',
+    attempted_hash = NULL, pending_op = NULL, pending_hash = NULL, pending_database_id = NULL,
+    pending_since = NULL, last_error = NULL, updated_at = now()
+WHERE ckan_id = '<ckan id>';
+
+-- The NCP doesn't have it: the next run creates it (or does nothing, if CKAN no longer lists it).
+UPDATE sync_record SET status = 'deleted', ncp_object_id = NULL, synced_hash = NULL,
+    attempted_hash = NULL, pending_op = NULL, pending_hash = NULL, pending_database_id = NULL,
+    pending_since = NULL, last_error = NULL, updated_at = now()
+WHERE ckan_id = '<ckan id>';
+```
+
+A duplicate the NCP got from an unclear create is deleted at the NCP by hand
+(`DELETE /national-dispatcher/datasets/{objectId}`), keeping the one the row points at.
+
+### Retention
+
+`sync_record` holds one row per dataset ever seen, `sync_event` a few rows per change. Neither
+holds a payload, a name or an address: only CKAN ids, NCP identifiers, hashes and error codes.
+Nothing is pruned for now; if the event log ever needs it, deleting rows older than the audit
+period is safe, since no decision reads `sync_event`.
