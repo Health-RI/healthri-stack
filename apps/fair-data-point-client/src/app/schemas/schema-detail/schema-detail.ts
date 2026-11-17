@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Banner, Button } from '@health-ri/ui';
+import { Button } from '@health-ri/ui';
 import { of } from 'rxjs';
 import { isNotFoundError } from '../../core/http-error';
 import { ErrorState } from '../../shared/error-state/error-state';
@@ -30,7 +30,7 @@ const TABS: readonly Tab[] = [
 
 @Component({
   selector: 'fdp-schema-detail',
-  imports: [RouterLink, DatePipe, Banner, Breadcrumbs, Button, ErrorState, FlashMessage, Tabs],
+  imports: [RouterLink, DatePipe, Breadcrumbs, Button, ErrorState, FlashMessage, Tabs],
   templateUrl: './schema-detail.html',
   styleUrl: './schema-detail.scss',
 })
