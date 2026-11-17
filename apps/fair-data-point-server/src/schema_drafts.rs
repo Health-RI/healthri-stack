@@ -1,3 +1,4 @@
+use auth_core::Principal;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
@@ -10,8 +11,9 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::error::AppError;
+use crate::error::{ApiErrorBody, AppError};
 use crate::schema_composition;
+use crate::schema_policy;
 
 #[derive(sqlx::FromRow, Clone)]
 pub struct DraftRow {
@@ -96,13 +98,15 @@ pub async fn get_one(
     path = "/metadata-schemas/{schema_id}/draft",
     operation_id = "create_metadata_schema_draft",
     request_body = DraftRequest,
-    responses((status = StatusCode::CREATED))
+    responses((status = StatusCode::CREATED), (status = StatusCode::FORBIDDEN, description = "Only schema curators and admins change schemas", body = ApiErrorBody))
 )]
 pub async fn create(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
+    principal: Principal,
     Json(request): Json<DraftRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    schema_policy::require_curator(&principal)?;
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
     schema_composition::require_shapes(
         &request.shacl_document,
@@ -153,13 +157,15 @@ pub async fn create(
     path = "/metadata-schemas/{schema_id}/draft",
     operation_id = "update_metadata_schema_draft",
     request_body = DraftRequest,
-    responses((status = StatusCode::NO_CONTENT))
+    responses((status = StatusCode::NO_CONTENT), (status = StatusCode::FORBIDDEN, description = "Only schema curators and admins change schemas", body = ApiErrorBody))
 )]
 pub async fn update(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
+    principal: Principal,
     Json(request): Json<DraftRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    schema_policy::require_curator(&principal)?;
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
     schema_composition::require_shapes(
         &request.shacl_document,
@@ -195,12 +201,14 @@ pub async fn update(
     delete,
     path = "/metadata-schemas/{schema_id}/draft",
     operation_id = "delete_metadata_schema_draft",
-    responses((status = StatusCode::NO_CONTENT))
+    responses((status = StatusCode::NO_CONTENT), (status = StatusCode::FORBIDDEN, description = "Only schema curators and admins change schemas", body = ApiErrorBody))
 )]
 pub async fn delete(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
+    principal: Principal,
 ) -> Result<impl IntoResponse, AppError> {
+    schema_policy::require_curator(&principal)?;
     let result = sqlx::query("DELETE FROM metadata_schema_drafts WHERE schema_id = $1")
         .bind(schema_id)
         .execute(&state.db)

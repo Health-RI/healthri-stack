@@ -1,5 +1,7 @@
+import { SchemaPermissions } from '../schema-permissions';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -35,11 +37,19 @@ function summary(overrides: Record<string, unknown> = {}) {
 
 describe('SchemaDetail', () => {
   let httpMock: HttpTestingController;
+  const canChangeSchemas = signal(true);
+  const canChange = (): boolean => canChangeSchemas();
 
   beforeEach(async () => {
+    canChangeSchemas.set(true);
     await TestBed.configureTestingModule({
       imports: [SchemaDetail],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: SchemaPermissions, useValue: { canChange } },
+      ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -88,6 +98,35 @@ describe('SchemaDetail', () => {
     const create = root(fixture).querySelector(`a[href="/schemas/${schemaId}/resources/create"]`);
     expect(create?.textContent).toContain('Create resource');
     expect(root(fixture).textContent).toContain('View 3 resources');
+  });
+
+  it('offers to manage the draft to someone who may change schemas', async () => {
+    const fixture = await open();
+
+    expect(
+      root(fixture).querySelector(`a[href="/schemas/${schemaId}/draft"]`)?.textContent,
+    ).toContain('Manage draft');
+  });
+
+  it('offers no draft management to someone who may not change schemas', async () => {
+    canChangeSchemas.set(false);
+    const fixture = await open();
+
+    expect(root(fixture).querySelector(`a[href="/schemas/${schemaId}/draft"]`)).toBeNull();
+    expect(root(fixture).textContent).not.toContain('Manage draft');
+  });
+
+  it('names who created the schema when it is known', async () => {
+    const fixture = await open({ created_by: 'Ada Curator' });
+
+    expect(root(fixture).textContent?.replace(/\s+/g, ' ')).toMatch(/Created .* by Ada Curator/);
+  });
+
+  it('names no creator when it is not known', async () => {
+    const fixture = await open({ created_by: null });
+
+    expect(root(fixture).textContent).toContain('Created');
+    expect(root(fixture).textContent).not.toMatch(/\sby\s/);
   });
 
   it('lists the classes with their field counts, and what has no fields of its own', async () => {

@@ -155,9 +155,7 @@ export class ResourceService {
       }>(`${this.config.apiBaseUrl}/api/resources/facets/bounds`, {
         params: scopeParams(scope).set('field', field),
       })
-      .pipe(
-        map(({ min, max }) => (min === null || max === null ? null : { min, max })),
-      );
+      .pipe(map(({ min, max }) => (min === null || max === null ? null : { min, max })));
   }
 
   /** The properties the resources `scope` draws on have values for: the fields a facet can find something with. */

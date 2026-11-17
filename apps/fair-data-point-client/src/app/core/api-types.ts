@@ -522,6 +522,8 @@ export interface components {
             abstract_schema: boolean;
             /** Format: date-time */
             created_at: string;
+            /** @description Who created the schema; absent for one that predates the record of it. */
+            created_by?: string | null;
             /** @description The schemas this one extends, so a new draft can start from the same composition. */
             extend_schema_ids: string[];
             /** Format: uuid */
@@ -660,6 +662,8 @@ export interface components {
             id: string;
             label: string;
             latest: boolean;
+            /** @description Who released this version; absent for one that predates the record of it. */
+            released_by?: string | null;
             /** Format: uuid */
             schema_id: string;
             target_classes: string[];
@@ -755,6 +759,15 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedId"];
                 };
             };
+            /** @description Only schema curators and admins create schemas */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
     };
     get_metadata_schema: {
@@ -814,6 +827,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Only schema curators and admins change schemas */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
     };
     create_metadata_schema_draft: {
@@ -835,6 +857,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Only schema curators and admins change schemas */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
     };
     delete_metadata_schema_draft: {
@@ -851,6 +882,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Only schema curators and admins change schemas */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
             };
         };
     };
@@ -916,6 +956,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleasedVersion"];
+                };
+            };
+            /** @description Only schema curators and admins change schemas */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
         };

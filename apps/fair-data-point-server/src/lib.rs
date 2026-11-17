@@ -17,6 +17,7 @@ mod resource_summary;
 mod resources;
 mod schema_composition;
 mod schema_drafts;
+mod schema_policy;
 mod schema_versions;
 mod sparql;
 

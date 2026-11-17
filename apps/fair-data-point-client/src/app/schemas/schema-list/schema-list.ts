@@ -3,8 +3,10 @@ import { Component, ElementRef, inject, linkedSignal, viewChild } from '@angular
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Banner, Button, PageSize, Pagination, Select, TextField } from '@health-ri/ui';
 import { FIRST_PAGE, type ListPaging, PAGINATION_LABELS, PAGE_SIZES } from '../../core/list-paging';
+import { FlashMessage } from '../../shared/flash-message/flash-message';
 import { TargetClassPills } from '../../shared/target-class-pills/target-class-pills';
 import { SCHEMA_SORT_OPTIONS, type SchemaSortOption, schemaSortFromKey } from './schema-list-sort';
+import { SchemaPermissions } from '../schema-permissions';
 import { SchemaListService } from './schema-list.service';
 
 /**
@@ -18,6 +20,7 @@ import { SchemaListService } from './schema-list.service';
     DatePipe,
     Banner,
     Button,
+    FlashMessage,
     PageSize,
     Pagination,
     Select,
@@ -29,6 +32,7 @@ import { SchemaListService } from './schema-list.service';
 })
 export class SchemaList {
   protected readonly service = inject(SchemaListService);
+  protected readonly permissions = inject(SchemaPermissions);
   protected readonly sortOptions = SCHEMA_SORT_OPTIONS;
   protected readonly pageSizes = PAGE_SIZES;
   protected readonly paginationLabels = PAGINATION_LABELS;

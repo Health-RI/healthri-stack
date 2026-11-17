@@ -1,3 +1,4 @@
+use auth_core::Principal;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
@@ -11,11 +12,12 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::dto::ReleasedVersion;
-use crate::error::AppError;
+use crate::error::{ApiErrorBody, AppError};
 use crate::paging::PageQuery;
 use crate::rdf_index;
 use crate::schema_composition::{self, SchemaVersionRow};
 use crate::schema_drafts;
+use crate::schema_policy;
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct VersionSummary {
@@ -27,6 +29,8 @@ pub struct VersionSummary {
     content_hash: String,
     abstract_schema: bool,
     latest: bool,
+    /// Who released this version; absent for one that predates the record of it.
+    released_by: Option<String>,
     created_at: DateTime<Utc>,
 }
 
@@ -41,6 +45,7 @@ impl From<&SchemaVersionRow> for VersionSummary {
             content_hash: row.content_hash.clone(),
             abstract_schema: row.abstract_schema,
             latest: row.latest,
+            released_by: row.released_by.clone(),
             created_at: row.created_at,
         }
     }
@@ -48,7 +53,7 @@ impl From<&SchemaVersionRow> for VersionSummary {
 
 const VERSION_ROW_COLUMNS: &str = "id, schema_id, version, label, shacl_document, \
      target_classes, content_hash, abstract_schema, extend_schema_ids, \
-     resolved_extend_version_ids, latest, created_at";
+     resolved_extend_version_ids, latest, released_by, created_at";
 
 /// One page of a schema's versions, and how many it has in all.
 #[derive(Debug, Serialize, ToSchema)]
@@ -166,13 +171,15 @@ pub struct ReleaseRequest {
     path = "/metadata-schemas/{schema_id}/versions",
     operation_id = "release_metadata_schema_version",
     request_body = ReleaseRequest,
-    responses((status = StatusCode::CREATED, body = ReleasedVersion))
+    responses((status = StatusCode::CREATED, body = ReleasedVersion), (status = StatusCode::FORBIDDEN, description = "Only schema curators and admins change schemas", body = ApiErrorBody))
 )]
 pub async fn release(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
+    principal: Principal,
     Json(request): Json<ReleaseRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    schema_policy::require_curator(&principal)?;
     let new_version = semver::Version::parse(&request.version)
         .map_err(|error| AppError::InvalidRequest(format!("invalid version: {error}")))?;
 
@@ -227,8 +234,8 @@ pub async fn release(
     let new_version_id: Uuid = sqlx::query_scalar(
         "INSERT INTO metadata_schema_versions \
          (schema_id, version, label, shacl_document, target_classes, content_hash, \
-          abstract_schema, extend_schema_ids, resolved_extend_version_ids) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id",
+          abstract_schema, extend_schema_ids, resolved_extend_version_ids, released_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id",
     )
     .bind(schema_id)
     .bind(new_version.to_string())
@@ -239,6 +246,7 @@ pub async fn release(
     .bind(draft.abstract_schema)
     .bind(&draft.extend_schema_ids)
     .bind(&resolved_extend_version_ids)
+    .bind(&principal.display_name)
     .fetch_one(&mut *tx)
     .await?;
 

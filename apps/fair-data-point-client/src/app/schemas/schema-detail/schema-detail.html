@@ -43,8 +43,14 @@
     &middot;
     <a [routerLink]="['/schemas', data.id, 'versions']">Versions</a>
     &middot;
-    <a [routerLink]="['/schemas', data.id, 'draft']">Manage draft</a>
-    &middot; Created {{ data.created_at | date: 'mediumDate' }}
+    @if (permissions.canChange()) {
+      <a [routerLink]="['/schemas', data.id, 'draft']">Manage draft</a>
+      &middot;
+    }
+    Created {{ data.created_at | date: 'mediumDate' }}
+    @if (data.created_by) {
+      by {{ data.created_by }}
+    }
   </p>
 
   <fdp-tabs
