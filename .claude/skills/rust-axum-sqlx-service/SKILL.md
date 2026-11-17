@@ -263,6 +263,15 @@ configuration (`SPARQL_TIMEOUT_SECONDS`, `SPARQL_MAX_RESULTS`; required, no defa
 other setting). `triple_store::QueryLimits` is the example. A query that goes over is stopped
 (`503`) or refused (`400`) with a message saying what to change; it is never silently truncated.
 
+A public endpoint never makes the server send a request on a caller's behalf. SPARQL's `SERVICE`
+does exactly that (anonymous SSRF to anything the server can reach, its reply echoed back), so
+`triple_store::TripleStore::query` refuses it before evaluation (`QueryRefusal`, a `400`) and runs
+every query with a service handler that refuses in place of oxigraph's HTTP client. Turning off
+oxigraph's `http-client` feature instead does not work: `shacl-validation`'s `rudof_rdf` enables it
+and Cargo unifies features across the workspace. A `500` answers with a generic message and keeps
+its cause in the log (`AppError::into_response`): a driver's or evaluator's error text is not for
+an anonymous caller.
+
 The other public endpoints (`/api/about`, `/api/summary`, for the front page) are cheap by
 construction: `about` is deployment configuration (`FDP_TITLE`, `FDP_DESCRIPTION`, `FDP_PUBLISHER`,
 required) and `summary` is two `COUNT` queries with a bounded result. They expose aggregates and

@@ -6,6 +6,11 @@ publish = false
 
 [dependencies]
 oxigraph = "=0.5.11"
+# Both pinned to the exact versions oxigraph itself depends on (see its own Cargo.toml), so Cargo
+# keeps one copy of each: oxigraph doesn't re-export the parsed query's algebra (needed to check a
+# query before it runs) or the `Iri` type its service-handler trait takes.
+oxiri = "=0.2.11"
+spargebra = { version = "=0.4.7", features = ["sep-0002", "sep-0006"] }
 thiserror = "=2.0.20"
 
 [lints]

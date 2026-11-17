@@ -1279,7 +1279,7 @@
     "/api/search/sparql": {
       "get": {
         "summary": "Answers a SPARQL query over every published resource and every released schema, in the format\nthe `Accept` header asks for. No sign-in is needed: this is what the FAIR Data Point publishes,\nand a federated catalog queries it with no token to forward.",
-        "description": "A query may run for a limited time and give a limited number of rows, both set by the server;\none that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and\n`OFFSET`, ordered by something stable. SPARQL Update is not accepted.",
+        "description": "A query may run for a limited time and give a limited number of rows, both set by the server;\none that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and\n`OFFSET`, ordered by something stable. SPARQL Update is not accepted, and neither is a\nfederated query (`SERVICE`): this server never sends a request elsewhere on a caller's behalf.\nEvery query runs over all published graphs together, so `FROM` and `FROM NAMED` are refused\nrather than ignored.",
         "operationId": "sparql_query_get",
         "parameters": [
           {
@@ -1339,7 +1339,7 @@
             }
           },
           "400": {
-            "description": "The query cannot be read, or its answer has too many results",
+            "description": "The query cannot be read, uses SERVICE, FROM or FROM NAMED, or its answer has too many results",
             "content": {
               "application/json": {
                 "schema": {
@@ -1438,7 +1438,7 @@
             }
           },
           "400": {
-            "description": "The query cannot be read, or its answer has too many results",
+            "description": "The query cannot be read, uses SERVICE, FROM or FROM NAMED, or its answer has too many results",
             "content": {
               "application/json": {
                 "schema": {
