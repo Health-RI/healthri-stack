@@ -46,6 +46,12 @@ export const MINE_QUERY_PARAM = 'mine';
 /** The URL query parameter that, when `true`, narrows a search to resources with no schema. */
 export const NO_SCHEMA_QUERY_PARAM = 'no_schema';
 
+/** The URL query parameter that, when `true`, narrows a search to resources with no description. */
+export const NO_DESCRIPTION_QUERY_PARAM = 'no_description';
+
+/** The URL query parameter that, when `true`, narrows a search to resources on an outdated schema. */
+export const OUTDATED_SCHEMA_QUERY_PARAM = 'outdated_schema';
+
 /** The URL query parameter holding the day (`YYYY-MM-DD`) a search is narrowed to resources last updated before. */
 export const UPDATED_BEFORE_QUERY_PARAM = 'updated_before';
 
@@ -66,6 +72,10 @@ export interface CatalogueFilters {
   readonly mine: boolean;
   /** Only resources with no schema: it replaces `schemaIds`, which would match none of them. */
   readonly noSchema: boolean;
+  /** Only resources with no description. */
+  readonly noDescription: boolean;
+  /** Only resources linked to a schema version that a newer release has replaced. */
+  readonly outdatedSchema: boolean;
   /** A day (`YYYY-MM-DD`): only resources last updated before it. */
   readonly updatedBefore: string | null;
   readonly sort: CatalogueSortOption;
@@ -106,6 +116,12 @@ export class SearchBuilderService implements FacetValueSource {
   readonly resourceType = computed(() => this.query().get(TYPE_QUERY_PARAM));
   readonly mineOnly = computed(() => this.query().get(MINE_QUERY_PARAM) === FLAG_ON);
   readonly noSchemaOnly = computed(() => this.query().get(NO_SCHEMA_QUERY_PARAM) === FLAG_ON);
+  readonly noDescriptionOnly = computed(
+    () => this.query().get(NO_DESCRIPTION_QUERY_PARAM) === FLAG_ON,
+  );
+  readonly outdatedSchemaOnly = computed(
+    () => this.query().get(OUTDATED_SCHEMA_QUERY_PARAM) === FLAG_ON,
+  );
   readonly updatedBefore = computed(() => {
     const day = this.query().get(UPDATED_BEFORE_QUERY_PARAM);
     return day !== null && DAY.test(day) ? day : null;
@@ -118,6 +134,8 @@ export class SearchBuilderService implements FacetValueSource {
     type: this.resourceType(),
     mine: this.mineOnly(),
     noSchema: this.noSchemaOnly(),
+    noDescription: this.noDescriptionOnly(),
+    outdatedSchema: this.outdatedSchemaOnly(),
     updatedBefore: this.updatedBefore(),
     sort: this.sort(),
   }));
@@ -190,6 +208,10 @@ export class SearchBuilderService implements FacetValueSource {
       type: this.resourceType() ?? undefined,
       mine: this.mineOnly(),
       noSchema: this.noSchemaOnly(),
+      noDescription: this.noDescriptionOnly(),
+      // The server refuses "no schema" together with "outdated schema", as it does with a list of
+      // schemas, so a hand-edited URL naming both asks for the first alone.
+      outdatedSchema: this.outdatedSchemaOnly() && !this.noSchemaOnly(),
       updatedBefore: this.updatedBefore() ?? undefined,
     }),
     { equal: sameValue },
@@ -252,6 +274,8 @@ export class SearchBuilderService implements FacetValueSource {
       [TYPE_QUERY_PARAM]: filters.type ?? undefined,
       [MINE_QUERY_PARAM]: filters.mine ? FLAG_ON : undefined,
       [NO_SCHEMA_QUERY_PARAM]: filters.noSchema ? FLAG_ON : undefined,
+      [NO_DESCRIPTION_QUERY_PARAM]: filters.noDescription ? FLAG_ON : undefined,
+      [OUTDATED_SCHEMA_QUERY_PARAM]: filters.outdatedSchema ? FLAG_ON : undefined,
       [UPDATED_BEFORE_QUERY_PARAM]: filters.updatedBefore ?? undefined,
       [SORT_QUERY_PARAM]:
         filters.sort.key === DEFAULT_CATALOGUE_SORT.key ? undefined : filters.sort.key,

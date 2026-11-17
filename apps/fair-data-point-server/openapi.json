@@ -424,6 +424,24 @@
             }
           },
           {
+            "name": "no_description",
+            "in": "query",
+            "description": "Only resources with no description.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "outdated_schema",
+            "in": "query",
+            "description": "Only resources linked to a schema version that a newer release has replaced.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "updated_before",
             "in": "query",
             "description": "Only resources last updated before this day (UTC): what has gone stale.",
@@ -431,6 +449,16 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only resources changed after this moment (an RFC 3339 timestamp): what a client that keeps\na copy has still to fetch. Pair it with `sort=updated`, the default, and read on from the\nlast `updated_at` it saw.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -704,6 +732,24 @@
             }
           },
           {
+            "name": "no_description",
+            "in": "query",
+            "description": "Only resources with no description.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "outdated_schema",
+            "in": "query",
+            "description": "Only resources linked to a schema version that a newer release has replaced.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "updated_before",
             "in": "query",
             "description": "Only resources last updated before this day (UTC).",
@@ -711,6 +757,16 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only resources changed after this moment (an RFC 3339 timestamp).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         ],
@@ -779,6 +835,24 @@
             }
           },
           {
+            "name": "no_description",
+            "in": "query",
+            "description": "Only resources with no description.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "outdated_schema",
+            "in": "query",
+            "description": "Only resources linked to a schema version that a newer release has replaced.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "updated_before",
             "in": "query",
             "description": "Only resources last updated before this day (UTC).",
@@ -786,6 +860,16 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only resources changed after this moment (an RFC 3339 timestamp).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         ],
@@ -875,6 +959,24 @@
             }
           },
           {
+            "name": "no_description",
+            "in": "query",
+            "description": "Only resources with no description.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "outdated_schema",
+            "in": "query",
+            "description": "Only resources linked to a schema version that a newer release has replaced.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "updated_before",
             "in": "query",
             "description": "Only resources last updated before this day (UTC).",
@@ -882,6 +984,16 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only resources changed after this moment (an RFC 3339 timestamp).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         ],
@@ -975,7 +1087,7 @@
         "operationId": "get_resource",
         "responses": {
           "200": {
-            "description": "",
+            "description": "The resource, with `ETag` and `Last-Modified` that change whenever it is saved",
             "content": {
               "application/json": {
                 "schema": {
@@ -983,6 +1095,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The `If-None-Match` the client sent names the current version: nothing to fetch again"
           }
         }
       },
@@ -1814,7 +1929,7 @@
         "type": "object",
         "required": [
           "id",
-          "owner_subject",
+          "owned_by_me",
           "state",
           "types",
           "created_at",
@@ -1843,15 +1958,16 @@
             ],
             "description": "Set only on a text search: an excerpt of where the term matched, when that was somewhere\nother than the title or description."
           },
+          "owned_by_me": {
+            "type": "boolean",
+            "description": "Whether the person asking submitted this resource. The owner's identity itself is not\npart of the answer."
+          },
           "owner_name": {
             "type": [
               "string",
               "null"
             ],
             "description": "The owner's `preferred_username` when the resource was submitted; absent for resources that\npredate it being stored."
-          },
-          "owner_subject": {
-            "type": "string"
           },
           "schema_links": {
             "type": "array",
@@ -1925,7 +2041,8 @@
           "schema_id",
           "metadata_schema_version_id",
           "version",
-          "label"
+          "label",
+          "outdated"
         ],
         "properties": {
           "label": {
@@ -1934,6 +2051,10 @@
           "metadata_schema_version_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "outdated": {
+            "type": "boolean",
+            "description": "Whether a newer version of this schema has been released since the link was made: the\nresource conforms to this one, and has not been checked against the newer."
           },
           "schema_id": {
             "type": "string",

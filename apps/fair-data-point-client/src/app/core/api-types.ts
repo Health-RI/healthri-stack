@@ -579,11 +579,15 @@ export interface components {
              */
             match_snippet?: string | null;
             /**
+             * @description Whether the person asking submitted this resource. The owner's identity itself is not
+             *     part of the answer.
+             */
+            owned_by_me: boolean;
+            /**
              * @description The owner's `preferred_username` when the resource was submitted; absent for resources that
              *     predate it being stored.
              */
             owner_name?: string | null;
-            owner_subject: string;
             schema_links: components["schemas"]["SchemaLink"][];
             state: string;
             /**
@@ -616,6 +620,11 @@ export interface components {
             label: string;
             /** Format: uuid */
             metadata_schema_version_id: string;
+            /**
+             * @description Whether a newer version of this schema has been released since the link was made: the
+             *     resource conforms to this one, and has not been checked against the newer.
+             */
+            outdated: boolean;
             /** Format: uuid */
             schema_id: string;
             version: string;
@@ -1004,8 +1013,18 @@ export interface operations {
                 mine?: boolean;
                 /** @description Only resources linked to no schema. Cannot be combined with `schema_ids`. */
                 no_schema?: boolean;
+                /** @description Only resources with no description. */
+                no_description?: boolean;
+                /** @description Only resources linked to a schema version that a newer release has replaced. */
+                outdated_schema?: boolean;
                 /** @description Only resources last updated before this day (UTC): what has gone stale. */
                 updated_before?: string;
+                /**
+                 * @description Only resources changed after this moment (an RFC 3339 timestamp): what a client that keeps
+                 *     a copy has still to fetch. Pair it with `sort=updated`, the default, and read on from the
+                 *     last `updated_at` it saw.
+                 */
+                updated_since?: string;
                 /** @description What the list is ordered by. Absent means `updated`. */
                 sort?: "updated" | "created" | "title";
                 /** @description Which way `sort` runs. Absent means newest first, or A to Z for `title`. */
@@ -1135,8 +1154,14 @@ export interface operations {
                 mine?: boolean;
                 /** @description Only resources linked to no schema. Cannot be combined with `schema_ids`. */
                 no_schema?: boolean;
+                /** @description Only resources with no description. */
+                no_description?: boolean;
+                /** @description Only resources linked to a schema version that a newer release has replaced. */
+                outdated_schema?: boolean;
                 /** @description Only resources last updated before this day (UTC). */
                 updated_before?: string;
+                /** @description Only resources changed after this moment (an RFC 3339 timestamp). */
+                updated_since?: string;
             };
             header?: never;
             path?: never;
@@ -1167,8 +1192,14 @@ export interface operations {
                 mine?: boolean;
                 /** @description Only resources linked to no schema. Cannot be combined with `schema_ids`. */
                 no_schema?: boolean;
+                /** @description Only resources with no description. */
+                no_description?: boolean;
+                /** @description Only resources linked to a schema version that a newer release has replaced. */
+                outdated_schema?: boolean;
                 /** @description Only resources last updated before this day (UTC). */
                 updated_before?: string;
+                /** @description Only resources changed after this moment (an RFC 3339 timestamp). */
+                updated_since?: string;
             };
             header?: never;
             path?: never;
@@ -1203,8 +1234,14 @@ export interface operations {
                 mine?: boolean;
                 /** @description Only resources linked to no schema. Cannot be combined with `schema_ids`. */
                 no_schema?: boolean;
+                /** @description Only resources with no description. */
+                no_description?: boolean;
+                /** @description Only resources linked to a schema version that a newer release has replaced. */
+                outdated_schema?: boolean;
                 /** @description Only resources last updated before this day (UTC). */
                 updated_before?: string;
+                /** @description Only resources changed after this moment (an RFC 3339 timestamp). */
+                updated_since?: string;
             };
             header?: never;
             path?: never;
@@ -1281,6 +1318,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The resource, with `ETag` and `Last-Modified` that change whenever it is saved */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1288,6 +1326,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResourceSummary"];
                 };
+            };
+            /** @description The `If-None-Match` the client sent names the current version: nothing to fetch again */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

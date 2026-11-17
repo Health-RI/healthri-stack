@@ -1,13 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { Me } from '../../core/me.model';
 import type { ResourceSummary } from '../resource.model';
 import { ResourceCardList } from './resource-card-list';
 
 function summary(overrides: Partial<ResourceSummary> = {}): ResourceSummary {
   return {
     id: 'r1',
-    owner_subject: 'sub-1',
+    owned_by_me: false,
     owner_name: 'alice',
     state: 'published',
     title: 'COVID-19 Cohort',
@@ -17,23 +16,23 @@ function summary(overrides: Partial<ResourceSummary> = {}): ResourceSummary {
     created_at: '2026-11-01T10:00:00Z',
     updated_at: '2026-11-12T10:00:00Z',
     schema_links: [
-      { schema_id: 's1', metadata_schema_version_id: 'v1', version: '3.0.0', label: 'DCAT-AP' },
+      {
+        schema_id: 's1',
+        metadata_schema_version_id: 'v1',
+        version: '3.0.0',
+        label: 'DCAT-AP',
+        outdated: false,
+      },
     ],
     ...overrides,
   };
 }
 
-function render(
-  resources: ResourceSummary[],
-  inputs: { searchTerm?: string; me?: Pick<Me, 'sub'> } = {},
-): HTMLElement {
+function render(resources: ResourceSummary[], inputs: { searchTerm?: string } = {}): HTMLElement {
   const fixture = TestBed.createComponent(ResourceCardList);
   fixture.componentRef.setInput('resources', resources);
   if (inputs.searchTerm !== undefined) {
     fixture.componentRef.setInput('searchTerm', inputs.searchTerm);
-  }
-  if (inputs.me !== undefined) {
-    fixture.componentRef.setInput('me', inputs.me);
   }
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
@@ -87,8 +86,31 @@ describe('ResourceCardList', () => {
   });
 
   it('labels the current user\'s own resources "You"', () => {
-    const element = render([summary()], { me: { sub: 'sub-1' } });
+    const element = render([summary({ owned_by_me: true })]);
 
     expect(element.querySelector('.resource-card-list__meta')?.textContent).toContain('You ·');
+  });
+
+  describe('the newer-version badge', () => {
+    const badgeText = 'a newer version is out';
+    const link = (outdated: boolean) => ({
+      schema_id: 's1',
+      metadata_schema_version_id: 'v1',
+      version: '3.0.0',
+      label: 'DCAT-AP',
+      outdated,
+    });
+
+    it('is shown next to a link whose schema has a newer version', () => {
+      const element = render([summary({ schema_links: [link(true)] })]);
+
+      expect(element.querySelector('.badge--attention')?.textContent?.trim()).toBe(badgeText);
+    });
+
+    it('is not shown otherwise', () => {
+      const element = render([summary({ schema_links: [link(false)] })]);
+
+      expect(element.textContent).not.toContain(badgeText);
+    });
   });
 });

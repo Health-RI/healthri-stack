@@ -1,6 +1,5 @@
 import { Service } from '@angular/core';
 import { readableName } from '@health-ri/shacl-form';
-import type { Me } from '../core/me.model';
 import { shortTargetClassLabel } from '../shared/target-class-pills/target-class-pills';
 import type { ResourceSummary } from './resource.model';
 
@@ -59,14 +58,9 @@ export class ResourceDisplayService {
     return resource.types.map((iri) => this.typeLabel(iri));
   }
 
-  ownerLabel(
-    resource: Pick<ResourceSummary, 'owner_subject' | 'owner_name'>,
-    me: Pick<Me, 'sub'> | undefined,
-  ): string {
-    if (me !== undefined && me.sub === resource.owner_subject) {
-      return OWN_RESOURCE_OWNER;
-    }
-    return resource.owner_name ?? UNKNOWN_OWNER;
+  /** Who the resource belongs to as the reader sees it: "You", or the name it was submitted under. */
+  ownerLabel(resource: Pick<ResourceSummary, 'owned_by_me' | 'owner_name'>): string {
+    return resource.owned_by_me ? OWN_RESOURCE_OWNER : (resource.owner_name ?? UNKNOWN_OWNER);
   }
 
   /**

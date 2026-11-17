@@ -50,6 +50,25 @@
     />
     Without a schema
   </label>
+  <label class="catalogue__filter">
+    <input
+      uiCheckbox
+      type="checkbox"
+      [checked]="service.noDescriptionOnly()"
+      (change)="onNoDescriptionChange($event)"
+    />
+    Without a description
+  </label>
+  <label class="catalogue__filter">
+    <input
+      uiCheckbox
+      type="checkbox"
+      [checked]="service.outdatedSchemaOnly()"
+      [disabled]="service.noSchemaOnly()"
+      (change)="onOutdatedSchemaChange($event)"
+    />
+    On an older schema version
+  </label>
   <div class="catalogue__filter">
     <label for="catalogue-updated-before">Last updated before</label>
     <input
@@ -132,7 +151,6 @@
         <fdp-resource-card-list
           [resources]="service.pageResources()"
           [searchTerm]="service.facetSearch().text"
-          [me]="me.value()"
         />
         <ui-pagination
           ariaLabel="Pages of resources"

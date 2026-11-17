@@ -32,6 +32,10 @@ export interface ResourceScope {
   readonly mine?: boolean;
   /** Only resources linked to no schema; not to be combined with `schemaIds`. */
   readonly noSchema?: boolean;
+  /** Only resources with no description. */
+  readonly noDescription?: boolean;
+  /** Only resources linked to a schema version that a newer release has replaced. */
+  readonly outdatedSchema?: boolean;
   /** Only resources last updated before this day, as `YYYY-MM-DD`. */
   readonly updatedBefore?: string;
 }
@@ -67,6 +71,12 @@ function scopeParams(scope: ResourceScope): HttpParams {
   }
   if (scope.noSchema === true) {
     params = params.set('no_schema', 'true');
+  }
+  if (scope.noDescription === true) {
+    params = params.set('no_description', 'true');
+  }
+  if (scope.outdatedSchema === true) {
+    params = params.set('outdated_schema', 'true');
   }
   if (scope.updatedBefore) {
     params = params.set('updated_before', scope.updatedBefore);

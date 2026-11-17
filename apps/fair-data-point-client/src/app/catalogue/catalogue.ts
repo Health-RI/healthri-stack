@@ -1,5 +1,4 @@
 import { Component, ElementRef, computed, inject, linkedSignal, viewChild } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   type FacetSearch,
@@ -10,7 +9,6 @@ import {
 import { type CountNoun, FacetPanel, SearchSummary } from '@health-ri/search-builder-ui';
 import { Banner, Button, Checkbox, PageSize, Pagination, Select, TextField } from '@health-ri/ui';
 import { FIRST_PAGE, PAGINATION_LABELS, PAGE_SIZES } from '../core/list-paging';
-import { MeService } from '../core/me.service';
 import { ResourceCardList } from '../resources/resource-card-list/resource-card-list';
 import { ResourceDisplayService } from '../resources/resource-display.service';
 import { SchemaPicker } from '../shared/schema-picker/schema-picker';
@@ -30,6 +28,8 @@ const NO_FILTERS: Omit<CatalogueFilters, 'sort'> = {
   type: null,
   mine: false,
   noSchema: false,
+  noDescription: false,
+  outdatedSchema: false,
   updatedBefore: null,
 };
 
@@ -66,11 +66,8 @@ export class Catalogue {
   protected readonly pageSizes = PAGE_SIZES;
   protected readonly paginationLabels = PAGINATION_LABELS;
 
-  private readonly meService = inject(MeService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-
-  protected readonly me = rxResource({ stream: () => this.meService.get() });
 
   private readonly resultsRegion = viewChild<ElementRef<HTMLElement>>('results');
 
@@ -89,6 +86,8 @@ export class Catalogue {
       filters.type !== null ||
       filters.mine ||
       filters.noSchema ||
+      filters.noDescription ||
+      filters.outdatedSchema ||
       filters.updatedBefore !== null
     );
   }
@@ -118,7 +117,17 @@ export class Catalogue {
   /** "No schema" and a list of schemas exclude each other, so turning it on empties the list. */
   protected onNoSchemaChange(event: Event): void {
     const noSchema = (event.target as HTMLInputElement).checked;
-    this.navigate(noSchema ? { noSchema, schemaIds: [] } : { noSchema });
+    this.navigate(noSchema ? { noSchema, schemaIds: [], outdatedSchema: false } : { noSchema });
+  }
+
+  protected onNoDescriptionChange(event: Event): void {
+    this.navigate({ noDescription: (event.target as HTMLInputElement).checked });
+  }
+
+  /** An outdated schema means there is one, so it cannot be combined with "no schema". */
+  protected onOutdatedSchemaChange(event: Event): void {
+    const outdatedSchema = (event.target as HTMLInputElement).checked;
+    this.navigate(outdatedSchema ? { outdatedSchema, noSchema: false } : { outdatedSchema });
   }
 
   protected onUpdatedBeforeChange(event: Event): void {

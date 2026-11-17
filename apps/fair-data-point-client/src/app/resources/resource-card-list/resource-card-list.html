@@ -13,6 +13,9 @@
         }
         @for (link of resource.schema_links; track link.schema_id) {
           <span class="badge">{{ link.label }} v{{ link.version }}</span>
+          @if (link.outdated) {
+            <span class="badge badge--attention">a newer version is out</span>
+          }
         } @empty {
           <span class="resource-card-list__no-schema">No schema</span>
         }
@@ -32,7 +35,7 @@
       }
 
       <p class="resource-card-list__meta">
-        {{ display.ownerLabel(resource, me()) }} · Updated
+        {{ display.ownerLabel(resource) }} · Updated
         {{ resource.updated_at | date: 'mediumDate' }}
       </p>
     </li>

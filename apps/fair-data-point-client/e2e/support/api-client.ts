@@ -59,6 +59,7 @@ export async function sendAs(
     status: response.status(),
     contentType: response.headers()['content-type'] ?? null,
     text: await response.text(),
+    headers: response.headers(),
   };
 }
 
@@ -193,6 +194,8 @@ export interface ApiResponse {
   status: number;
   contentType: string | null;
   text: string;
+  /** The response headers, names in lower case. */
+  headers: Record<string, string>;
 }
 
 /**
@@ -203,19 +206,55 @@ export interface ApiResponse {
 export async function callApi(
   request: APIRequestContext,
   path: string,
-  options: { accept?: string; authenticated?: boolean } = {},
+  options: {
+    accept?: string;
+    authenticated?: boolean;
+    /** A seeded user to sign in as instead of the test user. */
+    as?: { username: string; password: string };
+    /** Further request headers, such as `If-None-Match`. */
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<ApiResponse> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...options.headers };
   if (options.accept !== undefined) {
     headers['Accept'] = options.accept;
   }
   if (options.authenticated !== false) {
-    headers['Authorization'] = `Bearer ${await fetchTestUserToken(request)}`;
+    const user = options.as ?? { username: 'testuser', password: 'testuser' };
+    headers['Authorization'] = `Bearer ${await fetchToken(request, user.username, user.password)}`;
   }
   const response = await request.get(`${API_BASE_URL}${path}`, { headers });
   return {
     status: response.status(),
     contentType: response.headers()['content-type'] ?? null,
     text: await response.text(),
+    headers: response.headers(),
   };
+}
+
+/**
+ * Releases `version` of an existing schema family through the API, as a curator: opens a draft with
+ * `shacl` and releases it. For arranging a family with more than one version.
+ */
+export async function releaseNextVersion(
+  request: APIRequestContext,
+  schemaId: string,
+  version: string,
+  shacl: string,
+): Promise<void> {
+  const draft = {
+    label: `Released ${version}`,
+    shacl_document: shacl,
+    abstract_schema: false,
+    extend_schema_ids: [],
+  };
+  const opened = await sendAs(request, 'POST', `/metadata-schemas/${schemaId}/draft`, {
+    json: draft,
+  });
+  const released = await sendAs(request, 'POST', `/metadata-schemas/${schemaId}/versions`, {
+    json: { version },
+  });
+  if (opened.status >= 300 || released.status >= 300) {
+    throw new Error(`Releasing ${version} failed: ${opened.text} ${released.text}`);
+  }
 }

@@ -32,6 +32,9 @@
     }
     @for (link of data.schema_links; track link.schema_id) {
       <span class="badge">Conforms to {{ link.label }} v{{ link.version }}</span>
+      @if (link.outdated) {
+        <span class="badge badge--attention">a newer version is out</span>
+      }
     } @empty {
       <span class="resource-detail__no-schema">Not linked to a schema</span>
     }
@@ -132,7 +135,7 @@
   }
 
   <p class="resource-detail__footer">
-    {{ display.ownerLabel(data, me.value()) }} · Created {{ data.created_at | date: 'medium' }} ·
-    Updated {{ data.updated_at | date: 'medium' }} · <code>{{ data.id }}</code>
+    {{ display.ownerLabel(data) }} · Created {{ data.created_at | date: 'medium' }} · Updated
+    {{ data.updated_at | date: 'medium' }} · <code>{{ data.id }}</code>
   </p>
 }
