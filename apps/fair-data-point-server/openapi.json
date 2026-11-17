@@ -2194,7 +2194,7 @@
             "items": {
               "$ref": "#/components/schemas/ResourceTypeCount"
             },
-            "description": "The resource types in use and how many published resources have each, most common first.\nA bounded list (one entry per type), so it is not paged."
+            "description": "The most common resource types in use and how many published resources have each, most\ncommon first. A bounded list (at most a dozen), so it is not paged."
           },
           "schema_count": {
             "type": "integer",

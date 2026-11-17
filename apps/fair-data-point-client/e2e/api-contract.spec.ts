@@ -134,6 +134,8 @@ test.describe('the front page is readable without signing in', () => {
     };
     expect(Object.keys(summary).sort()).toEqual(['resource_types', 'schema_count']);
     expect(summary.schema_count).toEqual(expect.any(Number));
+    // The most common types only, however many are in use.
+    expect(summary.resource_types.length).toBeLessThanOrEqual(12);
     for (const type of summary.resource_types) {
       expect(Object.keys(type).sort()).toEqual(['count', 'iri']);
     }

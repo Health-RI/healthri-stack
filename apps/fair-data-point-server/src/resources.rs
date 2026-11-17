@@ -1234,18 +1234,23 @@ pub struct ResourceTypeCount {
     pub count: i64,
 }
 
-/// The resource types in use, most common first, counting published resources only.
+/// The resource types in use, most common first, counting published resources only; at most
+/// `limit` of them, or all of them for `None`.
 ///
 /// # Errors
 /// Returns an error if the query fails.
 pub async fn published_type_counts(
     db: &sqlx::PgPool,
+    limit: Option<i64>,
 ) -> Result<Vec<ResourceTypeCount>, sqlx::Error> {
+    // `LIMIT NULL` is no limit at all.
     sqlx::query_as(
         "SELECT resource_type AS iri, COUNT(*) AS count \
          FROM resources, unnest(types) AS resource_type \
-         WHERE state = 'published' GROUP BY resource_type ORDER BY count DESC, resource_type",
+         WHERE state = 'published' GROUP BY resource_type ORDER BY count DESC, resource_type \
+         LIMIT $1",
     )
+    .bind(limit)
     .fetch_all(db)
     .await
 }
@@ -1260,7 +1265,7 @@ pub async fn published_type_counts(
 pub async fn list_types(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<ResourceTypeCount>>, AppError> {
-    Ok(Json(published_type_counts(&state.db).await?))
+    Ok(Json(published_type_counts(&state.db, None).await?))
 }
 
 /// Derives the summary columns of every resource that predates them.
