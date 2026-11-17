@@ -1,0 +1,27 @@
+[package]
+name = "ckan-mock"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[lib]
+name = "ckan_mock"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ckan-mock"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "=1.0.104"
+axum = "=0.8.9"
+dotenvy = "=0.15.7"
+serde_json = "=1.0.151"
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "signal", "fs"] }
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
+url = "=2.5.8"
+uuid = { version = "=1.26.0", features = ["serde"] }
+
+[lints]
+workspace = true

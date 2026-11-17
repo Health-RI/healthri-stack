@@ -348,6 +348,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "ckan-mock"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "dotenvy",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "uuid",
+]
+
+[[package]]
 name = "clang-sys"
 version = "1.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1714,13 +1729,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ncp-dispatcher-mock"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "dotenvy",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
 name = "ncp-sync-server"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "ckan-mock",
  "dotenvy",
+ "ncp-dispatcher-mock",
  "oxigraph",
  "oxrdf",
  "reqwest 0.13.4",

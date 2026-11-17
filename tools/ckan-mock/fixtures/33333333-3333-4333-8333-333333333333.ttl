@@ -1,0 +1,11 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+
+# Synthetic example of the invalid Turtle the Health-RI test CKAN renders for most datasets
+# (2026-11-10): a list value stringified into an IRI. The sync records it as failed and sends
+# nothing.
+<https://example.org/dataset/survey-c> a dcat:Dataset ;
+    dct:title "Example survey C"@en ;
+    dcat:contactPoint [ a vcard:Kind ; vcard:fn "Data desk" ;
+        vcard:hasURL <['https://example.org/contact']> ] .

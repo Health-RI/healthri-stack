@@ -100,7 +100,7 @@ async fn a_delete_answered_without_a_body_has_nothing_to_follow() {
 async fn a_failed_report_carries_its_error_code_but_not_its_details() {
     let fake = FakeDispatcher::start().await;
     let dispatcher = client(&fake, API_KEY);
-    fake.set_outcome(Outcome::Fail("ERR_HD_0101"));
+    fake.set_outcome(Outcome::Fail("ERR_HD_0101".to_owned()));
 
     let submitted = dispatcher.create(TURTLE.to_owned()).await.unwrap();
     let Verification::Failed {
@@ -112,7 +112,7 @@ async fn a_failed_report_carries_its_error_code_but_not_its_details() {
         panic!("expected a failure");
     };
     assert_eq!(error_code.as_deref(), Some("ERR_HD_0101"));
-    assert_eq!(error_description.as_deref(), Some("rejected by the fake"));
+    assert_eq!(error_description.as_deref(), Some("rejected by the mock"));
     assert!(fake.datasets().is_empty());
 }
 

@@ -13,7 +13,9 @@ members = [
     "crates/shacl-validation",
     "crates/sparql-text",
     "crates/triple-store",
+    "tools/ckan-mock",
     "tools/dataverse-mock",
+    "tools/ncp-dispatcher-mock",
     "tools/seed-data",
 ]
 

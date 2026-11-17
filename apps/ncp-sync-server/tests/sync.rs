@@ -199,7 +199,8 @@ async fn a_refused_version_is_not_resent_until_it_changes() {
     let h = Harness::new().await;
     let id = Uuid::new_v4();
     h.ckan.put(id, V1);
-    h.ncp.set_outcome(NcpOutcome::Fail("ERR_HD_0101"));
+    h.ncp
+        .set_outcome(NcpOutcome::Fail("ERR_HD_0101".to_owned()));
     h.run_until_settled().await;
 
     let record = h.record(id);
@@ -229,7 +230,8 @@ async fn a_refused_update_keeps_what_the_ncp_still_has() {
     h.run_until_settled().await;
     let synced = h.record(id);
 
-    h.ncp.set_outcome(NcpOutcome::Fail("ERR_HD_0101"));
+    h.ncp
+        .set_outcome(NcpOutcome::Fail("ERR_HD_0101".to_owned()));
     h.ckan.put(id, V2);
     h.run_until_settled().await;
 
@@ -252,7 +254,8 @@ async fn identical_contents_count_as_success() {
     h.ckan.put(id, V1);
     h.run_until_settled().await;
 
-    h.ncp.set_outcome(NcpOutcome::Fail("ERR_HD_0105"));
+    h.ncp
+        .set_outcome(NcpOutcome::Fail("ERR_HD_0105".to_owned()));
     h.ckan.put(id, V2);
     h.run_until_settled().await;
 

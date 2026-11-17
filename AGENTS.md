@@ -125,7 +125,9 @@ library another crate depends on (`crates/`) — currently `tools/seed-data`, wh
 authenticated client (see that tool's `main.rs` module doc for the full design and
 `pnpm nx run seed-data:run` to use it), and `tools/dataverse-mock`, an in-memory stand-in for the
 slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
-what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors). A `crates/`-vs-`apps/`-vs-`tools/` placement question
+what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors), and
+`tools/ckan-mock` and `tools/ncp-dispatcher-mock`, the same kind of stand-ins for the CKAN and
+National Dispatcher APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 
@@ -434,5 +436,5 @@ checks — not a bigger `Principal`.
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
 `fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
 `data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`, `portal-client` `4203`,
-`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`). The federated catalog's e2e
+`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`. The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).
