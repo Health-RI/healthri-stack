@@ -145,10 +145,10 @@ impl<S: Store + Sync> Engine<S> {
             Ok(Verification::Failed {
                 correlation_id,
                 error_code,
-                error_description,
+                error_description: _,
             }) if error_code.as_deref() == Some(ERR_IDENTICAL) => {
-                tracing::info!(ckan_id = %record.ckan_id, %correlation_id, ?error_description,
-                    "the NCP already has this version");
+                tracing::info!(ckan_id = %record.ckan_id, op = %pending.op, %correlation_id,
+                    "the NCP already had this version (ERR_HD_0105); counted as succeeded");
                 let object_id = record.ncp_object_id.clone();
                 self.succeeded(record, &pending, object_id, Some(correlation_id), summary)
                     .await
@@ -162,9 +162,14 @@ impl<S: Store + Sync> Engine<S> {
                 self.refused(record, &pending, &error, Some(correlation_id), summary)
                     .await
             }
-            Ok(Verification::Pending) => self.check_timeout(record, &pending, summary).await,
+            Ok(Verification::Pending) => {
+                tracing::debug!(ckan_id = %record.ckan_id, op = %pending.op, %database_id,
+                    since = %pending.since, "submission still waiting for its final report");
+                self.check_timeout(record, &pending, summary).await
+            }
             Err(error) => {
-                tracing::warn!(ckan_id = %record.ckan_id, %error, "could not follow up a submission");
+                tracing::warn!(ckan_id = %record.ckan_id, op = %pending.op, %database_id, %error,
+                    "could not follow up a submission; trying again next run");
                 self.check_timeout(record, &pending, summary).await
             }
         }
@@ -184,7 +189,6 @@ impl<S: Store + Sync> Engine<S> {
             return Ok(());
         }
         let error = "no final report from the Dispatcher in time";
-        tracing::warn!(ckan_id = %record.ckan_id, op = ?pending.op, "{error}");
         record.status = Status::NeedsAttention;
         record.last_error = Some(error.to_owned());
         self.settle(record, pending, Outcome::NeedsAttention, None, summary)
@@ -202,7 +206,8 @@ impl<S: Store + Sync> Engine<S> {
             // Gone since the listing: the next run's listing will say so.
             Ok(None) => return Ok(()),
             Err(error) => {
-                tracing::warn!(ckan_id = %record.ckan_id, %error, "could not read the dataset from CKAN");
+                tracing::warn!(ckan_id = %record.ckan_id, %error,
+                    "could not read the dataset from CKAN; trying again next run");
                 summary.unreadable += 1;
                 return Ok(());
             }
@@ -216,6 +221,7 @@ impl<S: Store + Sync> Engine<S> {
         };
 
         if record.ncp_object_id.is_some() && record.synced_hash.as_deref() == Some(&hash) {
+            tracing::debug!(ckan_id = %record.ckan_id, "unchanged");
             summary.unchanged += 1;
             if record.status != Status::Synced {
                 // A refused or unreadable version was reverted to what the NCP has.
@@ -229,6 +235,7 @@ impl<S: Store + Sync> Engine<S> {
         }
         if record.status == Status::Failed && record.attempted_hash.as_deref() == Some(&hash) {
             // The NCP refused exactly this version already.
+            tracing::debug!(ckan_id = %record.ckan_id, "unchanged since the NCP refused it");
             summary.unchanged += 1;
             return Ok(());
         }
@@ -247,7 +254,8 @@ impl<S: Store + Sync> Engine<S> {
         if record.status == Status::Failed && record.last_error.as_deref() == Some(&error) {
             return Ok(());
         }
-        tracing::warn!(ckan_id = %record.ckan_id, "CKAN's Turtle for this dataset is invalid");
+        tracing::warn!(ckan_id = %record.ckan_id, %error,
+            "not sent: CKAN's Turtle for this dataset is invalid (logged once, until it changes)");
         record.status = Status::Failed;
         record.attempted_hash = None;
         record.last_error = Some(error);
@@ -328,8 +336,9 @@ impl<S: Store + Sync> Engine<S> {
         };
         match answer {
             Ok(Some(submitted)) => {
-                tracing::info!(ckan_id = %record.ckan_id, ?op, database_id = %submitted.database_id,
-                    "submitted to the Dispatcher");
+                tracing::info!(ckan_id = %record.ckan_id, %op,
+                    ncp_object_id = record.ncp_object_id.as_deref().unwrap_or_default(),
+                    database_id = %submitted.database_id, "submitted to the Dispatcher");
                 pending.database_id = Some(submitted.database_id);
                 record.pending = Some(pending);
                 record.updated_at = Utc::now();
@@ -355,7 +364,8 @@ impl<S: Store + Sync> Engine<S> {
 
     /// The submission never reached the Dispatcher: forget it and try again next run.
     async fn not_sent(&self, record: &mut Record, error: &str) -> Result<(), StoreError> {
-        tracing::warn!(ckan_id = %record.ckan_id, %error, "could not reach the Dispatcher");
+        tracing::warn!(ckan_id = %record.ckan_id, op = %record.pending.as_ref().map_or("", |p| p.op.as_str()),
+            %error, "could not reach the Dispatcher; trying again next run");
         record.pending = None;
         record.last_error = Some(error.to_owned());
         record.updated_at = Utc::now();
@@ -430,7 +440,6 @@ impl<S: Store + Sync> Engine<S> {
         correlation_id: Option<String>,
         summary: &mut Summary,
     ) -> Result<(), StoreError> {
-        tracing::warn!(ckan_id = %record.ckan_id, op = ?pending.op, %error, "submission refused");
         record.last_error = Some(error.to_owned());
         let outcome = if pending.op == Op::Delete {
             // Repeating a refused delete every run would only repeat the refusal.
@@ -454,7 +463,6 @@ impl<S: Store + Sync> Engine<S> {
         error: &str,
         summary: &mut Summary,
     ) -> Result<(), StoreError> {
-        tracing::warn!(ckan_id = %record.ckan_id, op = ?pending.op, %error, "submission outcome unknown");
         record.last_error = Some(error.to_owned());
         if pending.op == Op::Create {
             record.status = Status::NeedsAttention;
@@ -462,6 +470,9 @@ impl<S: Store + Sync> Engine<S> {
                 .settle(record, pending, Outcome::NeedsAttention, None, summary)
                 .await;
         }
+        tracing::warn!(ckan_id = %record.ckan_id, op = %pending.op,
+            database_id = pending.database_id.as_deref().unwrap_or_default(), %error,
+            "submission outcome unknown; trying again next run");
         record.pending = None;
         record.updated_at = Utc::now();
         self.store.save(record, None).await
@@ -498,6 +509,13 @@ impl<S: Store + Sync> Engine<S> {
         let now = Utc::now();
         record.pending = None;
         record.updated_at = now;
+        log_outcome(
+            record,
+            pending,
+            outcome,
+            correlation_id.as_deref(),
+            deleted_object_id.as_deref(),
+        );
         let event = Event {
             ckan_id: record.ckan_id,
             op: pending.op,
@@ -512,6 +530,40 @@ impl<S: Store + Sync> Engine<S> {
             at: now,
         };
         self.store.save(record, Some(&event)).await
+    }
+}
+
+/// The one log line for every settled submission, matching the `sync_event` row written with it:
+/// `info` for a success, `warn` for a refusal, `error` for anything a person has to resolve.
+fn log_outcome(
+    record: &Record,
+    pending: &Pending,
+    outcome: Outcome,
+    correlation_id: Option<&str>,
+    deleted_object_id: Option<&str>,
+) {
+    macro_rules! log_at {
+        ($level:ident, $message:literal) => {
+            tracing::$level!(
+                ckan_id = %record.ckan_id,
+                op = %pending.op,
+                %outcome,
+                status = ?record.status,
+                ncp_object_id = record.ncp_object_id.as_deref().or(deleted_object_id).unwrap_or_default(),
+                database_id = pending.database_id.as_deref().unwrap_or_default(),
+                correlation_id = correlation_id.unwrap_or_default(),
+                error = record.last_error.as_deref().unwrap_or_default(),
+                $message
+            )
+        };
+    }
+    match outcome {
+        Outcome::Succeeded => log_at!(info, "NCP sync succeeded"),
+        Outcome::Failed => log_at!(
+            warn,
+            "NCP sync refused; not resent until the dataset changes"
+        ),
+        Outcome::NeedsAttention => log_at!(error, "NCP sync needs attention; see the runbook"),
     }
 }
 

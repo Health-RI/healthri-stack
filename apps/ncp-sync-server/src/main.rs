@@ -1,4 +1,5 @@
 use std::net::SocketAddr;
+use std::time::Instant;
 
 use anyhow::Context;
 use ncp_sync_server::ckan::Ckan;
@@ -66,7 +67,10 @@ async fn main() -> anyhow::Result<()> {
             ticks.tick().await;
             // A failed run is logged and tried again on the next tick.
             if let Err(error) = run(&engine, &store).await {
-                tracing::error!(error = format!("{error:#}"), "sync run failed");
+                tracing::error!(
+                    error = format!("{error:#}"),
+                    "sync run failed; trying again next run"
+                );
             }
         }
     };
@@ -82,15 +86,30 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// One sync run, unless another instance is running one.
+/// One sync run, unless another instance is running one. Logs the run's start and its totals;
+/// `Engine::run` logs each dataset's outcome.
 async fn run(engine: &Engine<PgStore>, store: &PgStore) -> anyhow::Result<()> {
     let Some(lock) = store.try_lock().await? else {
         tracing::info!("another instance is syncing; skipping this run");
         return Ok(());
     };
+    tracing::info!("sync run started");
+    let started = Instant::now();
     let result = engine.run().await;
     lock.release().await?;
     let summary = result?;
-    tracing::info!(?summary, "sync run finished");
+    tracing::info!(
+        listed = summary.listed,
+        unchanged = summary.unchanged,
+        submitted = summary.submitted,
+        succeeded = summary.succeeded,
+        failed = summary.failed,
+        needs_attention = summary.needs_attention,
+        unreadable = summary.unreadable,
+        invalid = summary.invalid,
+        deletes_held = summary.deletes_held,
+        duration_ms = started.elapsed().as_millis(),
+        "sync run finished"
+    );
     Ok(())
 }

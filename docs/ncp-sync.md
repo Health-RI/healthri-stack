@@ -331,6 +331,28 @@ against in-process fakes of both services.
    `SYNC_PENDING_TIMEOUT_SECS` well above that (the example's 48 hours is a placeholder) and
    `SYNC_INTERVAL_SECS` to taste.
 
+### Reading the logs
+
+Every log line carries its facts as fields (`ckan_id`, `op`, `outcome`, `ncp_object_id`,
+`database_id`, `correlation_id`, `error`), never a dataset's content. The lines that matter:
+
+| Level   | Message                                      | When                                                                            |
+| ------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `info`  | `sync run started` / `sync run finished`     | Each run; the second has the run's totals and `duration_ms`.                    |
+| `info`  | `submitted to the Dispatcher`                | A create, update or delete was accepted for processing, with its `database_id`. |
+| `info`  | `NCP sync succeeded`                         | The NCP applied it, with its `ncp_object_id` and `correlation_id`.              |
+| `warn`  | `NCP sync refused; …`                        | The Dispatcher or the NCP refused it; `error` has the code.                     |
+| `error` | `NCP sync needs attention; …`                | The service can't tell what the NCP has (see below); `error` says why.          |
+| `warn`  | `not sent: CKAN's Turtle … is invalid`       | Once per dataset, until CKAN's output for it changes.                           |
+| `warn`  | `… trying again next run`                    | A transient problem (CKAN or the Dispatcher unreachable, an unclear update).    |
+| `error` | `more datasets disappeared from CKAN than …` | The delete cap held back every delete this run.                                 |
+| `error` | `sync run failed; …`                         | The run stopped (database or CKAN listing down).                                |
+
+Each `NCP sync …` line is written together with a `sync_event` row, so the two always agree.
+`RUST_LOG=ncp_sync_server=debug` adds a line per unchanged dataset and per submission still
+waiting for its report. To follow one dataset, filter on its `ckan_id`; to follow it into
+ICTU's logs, use the `correlation_id`.
+
 ### What to look at
 
 ```sql
