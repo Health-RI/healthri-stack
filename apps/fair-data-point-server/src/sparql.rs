@@ -33,7 +33,10 @@ pub struct SparqlQueryParams {
 ///
 /// A query may run for a limited time and give a limited number of rows, both set by the server;
 /// one that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and
-/// `OFFSET`, ordered by something stable. SPARQL Update is not accepted.
+/// `OFFSET`, ordered by something stable. SPARQL Update is not accepted, and neither is a
+/// federated query (`SERVICE`): this server never sends a request elsewhere on a caller's behalf.
+/// Every query runs over all published graphs together, so `FROM` and `FROM NAMED` are refused
+/// rather than ignored.
 #[utoipa::path(
     get,
     path = "/search/sparql",
@@ -52,7 +55,7 @@ pub struct SparqlQueryParams {
                 (String = "application/ld+json"),
                 (String = "application/n-triples"),
             )),
-        (status = 400, description = "The query cannot be read, or its answer has too many results", body = ApiErrorBody),
+        (status = 400, description = "The query cannot be read, uses SERVICE, FROM or FROM NAMED, or its answer has too many results", body = ApiErrorBody),
         (status = 406, description = "The answer cannot be written in any requested media type", body = ApiErrorBody),
         (status = 503, description = "The query ran past its time limit and was stopped", body = ApiErrorBody),
     )
@@ -89,7 +92,7 @@ pub async fn query_get(
                 (String = "application/ld+json"),
                 (String = "application/n-triples"),
             )),
-        (status = 400, description = "The query cannot be read, or its answer has too many results", body = ApiErrorBody),
+        (status = 400, description = "The query cannot be read, uses SERVICE, FROM or FROM NAMED, or its answer has too many results", body = ApiErrorBody),
         (status = 406, description = "The answer cannot be written in any requested media type", body = ApiErrorBody),
         (status = 415, description = "The body is neither a raw query nor a form", body = ApiErrorBody),
         (status = 503, description = "The query ran past its time limit and was stopped", body = ApiErrorBody),

@@ -68,6 +68,7 @@ impl IntoResponse for AppError {
             | Self::CorruptSearchIndex(_) => StatusCode::INTERNAL_SERVER_ERROR,
             Self::TripleStore(inner) => match inner {
                 triple_store::TripleStoreError::InvalidQuery(_)
+                | triple_store::TripleStoreError::Refused(_)
                 | triple_store::TripleStoreError::TooManyResults(_) => StatusCode::BAD_REQUEST,
                 triple_store::TripleStoreError::NotAcceptable => StatusCode::NOT_ACCEPTABLE,
                 triple_store::TripleStoreError::TimedOut(_) => StatusCode::SERVICE_UNAVAILABLE,
@@ -82,12 +83,70 @@ impl IntoResponse for AppError {
             Self::Conflict(_) => StatusCode::CONFLICT,
         };
         tracing::warn!(error = %self, "request failed");
-        (
-            status,
-            Json(ApiErrorBody {
-                error: self.to_string(),
-            }),
-        )
-            .into_response()
+        // A server-side failure's detail stays in the log: it can carry text from a database
+        // driver or the SPARQL evaluator that a caller (the SPARQL endpoint is anonymous) has no
+        // business reading. Anything the caller can act on is a 4xx and keeps its message.
+        let error = if status.is_server_error() && status != StatusCode::SERVICE_UNAVAILABLE {
+            INTERNAL_ERROR_MESSAGE.to_owned()
+        } else {
+            self.to_string()
+        };
+        (status, Json(ApiErrorBody { error })).into_response()
+    }
+}
+
+/// What a caller is told when the server itself failed; the cause goes to the log only.
+const INTERNAL_ERROR_MESSAGE: &str = "internal server error";
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+    use axum::body::to_bytes;
+
+    use super::*;
+
+    async fn answer(error: AppError) -> (StatusCode, String) {
+        let response = error.into_response();
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("a body");
+        let body: serde_json::Value = serde_json::from_slice(&bytes).expect("a JSON body");
+        let message = body["error"].as_str().expect("an error message").to_owned();
+        (status, message)
+    }
+
+    #[tokio::test]
+    async fn an_internal_failure_does_not_echo_its_cause() {
+        let upstream = "Error 405 Method Not Allowed returned by http://keycloak with payload";
+        let (status, message) = answer(AppError::TripleStore(
+            triple_store::TripleStoreError::QueryFailed(upstream.to_owned()),
+        ))
+        .await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(message, INTERNAL_ERROR_MESSAGE);
+    }
+
+    #[tokio::test]
+    async fn a_refused_query_says_why() {
+        let (status, message) = answer(AppError::TripleStore(
+            triple_store::TripleStoreError::Refused(triple_store::QueryRefusal::FederatedQuery),
+        ))
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert!(
+            message.ends_with(&triple_store::QueryRefusal::FederatedQuery.to_string()),
+            "{message}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_timed_out_query_keeps_its_advice() {
+        let (status, message) = answer(AppError::TripleStore(
+            triple_store::TripleStoreError::TimedOut(std::time::Duration::from_secs(1)),
+        ))
+        .await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert!(message.contains("more selective"), "{message}");
     }
 }

@@ -433,7 +433,10 @@ export interface paths {
          *     and a federated catalog queries it with no token to forward.
          * @description A query may run for a limited time and give a limited number of rows, both set by the server;
          *     one that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and
-         *     `OFFSET`, ordered by something stable. SPARQL Update is not accepted.
+         *     `OFFSET`, ordered by something stable. SPARQL Update is not accepted, and neither is a
+         *     federated query (`SERVICE`): this server never sends a request elsewhere on a caller's behalf.
+         *     Every query runs over all published graphs together, so `FROM` and `FROM NAMED` are refused
+         *     rather than ignored.
          */
         get: operations["sparql_query_get"];
         put?: never;
@@ -1633,7 +1636,7 @@ export interface operations {
                     "application/n-triples": string;
                 };
             };
-            /** @description The query cannot be read, or its answer has too many results */
+            /** @description The query cannot be read, uses SERVICE, FROM or FROM NAMED, or its answer has too many results */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1692,7 +1695,7 @@ export interface operations {
                     "application/n-triples": string;
                 };
             };
-            /** @description The query cannot be read, or its answer has too many results */
+            /** @description The query cannot be read, uses SERVICE, FROM or FROM NAMED, or its answer has too many results */
             400: {
                 headers: {
                     [name: string]: unknown;

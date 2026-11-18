@@ -156,12 +156,12 @@ describe('SchemaDraftEditor', () => {
     const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const flashSpy = jest.spyOn(TestBed.inject(FlashMessageService), 'show');
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Start a new draft');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Start a draft');
 
     setLabel(fixture, 'My Draft');
     setShaclDocument(fixture, '@prefix sh: <http://www.w3.org/ns/shacl#> . [] a sh:NodeShape .');
     fixture.detectChanges();
-    clickButton(fixture, 'Open draft');
+    clickButton(fixture, 'Start draft');
 
     const request = httpMock.expectOne(draftUrl);
     expect(request.request.method).toBe('POST');
@@ -246,7 +246,7 @@ describe('SchemaDraftEditor', () => {
 
     await fixture.whenStable();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Start a new draft');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Start a draft');
   });
 
   it("shows the server's own error message for an invalid SHACL document", async () => {
@@ -255,7 +255,7 @@ describe('SchemaDraftEditor', () => {
     setLabel(fixture, 'Broken Draft');
     setShaclDocument(fixture, 'not valid turtle at all');
     fixture.detectChanges();
-    clickButton(fixture, 'Open draft');
+    clickButton(fixture, 'Start draft');
 
     httpMock
       .expectOne(draftUrl)
@@ -280,7 +280,7 @@ describe('SchemaDraftEditor', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'starts from the current released version',
     );
-    clickButton(fixture, 'Open draft');
+    clickButton(fixture, 'Start draft');
 
     const request = httpMock.expectOne(draftUrl);
     expect(request.request.body).toEqual({
@@ -301,7 +301,7 @@ describe('SchemaDraftEditor', () => {
     setShaclDocument(fixture, '');
     fixture.detectChanges();
 
-    clickButton(fixture, 'Open draft');
+    clickButton(fixture, 'Start draft');
     fixture.detectChanges();
 
     httpMock.expectNone(draftUrl);

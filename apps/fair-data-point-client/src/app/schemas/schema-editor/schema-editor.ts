@@ -3,19 +3,34 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Banner, Button, Checkbox, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
+import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
 import { SchemaService } from '../schema.service';
 
 @Component({
   selector: 'fdp-schema-editor',
-  imports: [RouterLink, Banner, SchemaPicker, ShaclDocumentField, Button, Checkbox, TextField],
+  imports: [
+    RouterLink,
+    Banner,
+    Breadcrumbs,
+    SchemaPicker,
+    ShaclDocumentField,
+    Button,
+    Checkbox,
+    TextField,
+  ],
   templateUrl: './schema-editor.html',
   styleUrl: './schema-editor.scss',
 })
 export class SchemaEditor {
   private readonly schemaService = inject(SchemaService);
   private readonly router = inject(Router);
+
+  protected readonly breadcrumbs: readonly Breadcrumb[] = [
+    { label: 'Schemas', link: ['/schemas'] },
+    { label: 'New schema' },
+  ];
 
   protected readonly label = signal('');
   protected readonly shaclDocument = signal('');

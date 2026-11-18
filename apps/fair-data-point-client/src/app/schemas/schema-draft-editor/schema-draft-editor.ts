@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Banner, Button, Checkbox, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
+import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
@@ -15,7 +16,16 @@ const DRAFT_OPENED_MESSAGE =
 
 @Component({
   selector: 'fdp-schema-draft-editor',
-  imports: [RouterLink, Banner, SchemaPicker, ShaclDocumentField, Button, Checkbox, TextField],
+  imports: [
+    RouterLink,
+    Banner,
+    Breadcrumbs,
+    SchemaPicker,
+    ShaclDocumentField,
+    Button,
+    Checkbox,
+    TextField,
+  ],
   templateUrl: './schema-draft-editor.html',
   styleUrl: './schema-draft-editor.scss',
 })
@@ -65,6 +75,15 @@ export class SchemaDraftEditor {
     () => this.prefill()?.summary.extend_schema_ids ?? [],
   );
 
+  protected readonly heading = computed(() => (this.isEditMode() ? 'Edit draft' : 'Start a draft'));
+
+  /** Schemas, then the schema by name (the draft's, or the released one it starts from). */
+  protected readonly breadcrumbs = computed((): Breadcrumb[] => [
+    { label: 'Schemas', link: ['/schemas'] },
+    { label: this.prefill()?.summary.label ?? 'Schema', link: ['/schemas', this.schemaId()] },
+    { label: this.heading() },
+  ]);
+
   protected readonly isSubmitting = signal(false);
   protected readonly isDeleting = signal(false);
   protected readonly submitError = signal<string | null>(null);
@@ -106,7 +125,7 @@ export class SchemaDraftEditor {
       next: () => {
         this.isSubmitting.set(false);
         // Editing an already-open draft reloads in place; creating a brand-new one navigates to
-        // schema-detail instead (see schema-versions.spec.ts's "Open draft" flow, which depends on
+        // schema-detail instead (see schema-versions.spec.ts's "Start draft" flow, which depends on
         // landing back on schema-detail rather than staying on this now-edit-mode editor).
         if (wasEditMode) {
           this.existingDraft.reload();

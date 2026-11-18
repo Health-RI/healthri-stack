@@ -7,7 +7,7 @@ test('creates a schema draft through the UI and navigates to its draft editor', 
   const label = `E2E Created Schema ${suffix}`;
 
   await page.goto('/schemas');
-  await page.getByRole('link', { name: 'Create schema' }).click();
+  await page.getByRole('link', { name: 'New schema' }).click();
   await expect(page).toHaveURL('/schemas/create');
 
   await page.getByLabel('Label').fill(label);

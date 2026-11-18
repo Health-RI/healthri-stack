@@ -49,6 +49,6 @@ test('deletes the open draft and returns to the empty create state', async ({ pa
 
   await page.getByRole('button', { name: 'Delete draft' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Start a new draft' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Start a draft' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delete draft' })).toHaveCount(0);
 });

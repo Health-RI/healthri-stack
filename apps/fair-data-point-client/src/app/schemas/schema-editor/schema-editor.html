@@ -1,6 +1,6 @@
-<p><a routerLink="/schemas">&laquo; All schemas</a></p>
+<fdp-breadcrumbs [items]="breadcrumbs" />
 
-<h1>Create schema</h1>
+<h1>New schema</h1>
 
 @if (submitError(); as message) {
   <ui-banner>{{ message }}</ui-banner>
@@ -33,5 +33,5 @@
   <fdp-shacl-document-field [(value)]="shaclDocument" />
 </div>
 
-<button uiButton type="button" [disabled]="isSubmitting()" (click)="submit()">Create</button>
+<button uiButton type="button" [disabled]="isSubmitting()" (click)="submit()">Create schema</button>
 <a uiButton variant="outline" routerLink="/schemas">Cancel</a>

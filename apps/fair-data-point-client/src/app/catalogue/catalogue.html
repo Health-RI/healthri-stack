@@ -1,11 +1,10 @@
-<h1>Catalogue</h1>
-
-<p class="catalogue__actions">
-  <a uiButton routerLink="/resources/create">New resource</a>
-  <a uiButton variant="outline" routerLink="/resources/sparql" queryParamsHandling="preserve">
-    Advanced (SPARQL)
-  </a>
-</p>
+<!-- Finding comes first: the search box, then the type, and only then the controls for keeping
+     records in order, folded away unless one of them is on. "New resource" sits beside the heading
+     so it adds no height before the results. -->
+<header class="catalogue__header">
+  <h1>Catalogue</h1>
+  <a uiButton variant="outline" routerLink="/resources/create">New resource</a>
+</header>
 
 <form class="catalogue__search" role="search" (submit)="submitText($event)">
   <label class="visually-hidden" for="catalogue-search">Search resources</label>
@@ -21,9 +20,9 @@
 </form>
 
 <div class="catalogue__filters">
-  <label class="catalogue__filter">
-    Type
-    <select uiSelect (change)="onTypeChange($event)">
+  <div class="catalogue__filter">
+    <label for="catalogue-type">Type</label>
+    <select uiSelect id="catalogue-type" (change)="onTypeChange($event)">
       <option value="" [selected]="service.resourceType() === null">All types</option>
       @for (type of service.resourceTypes.value() ?? []; track type.iri) {
         <option [value]="type.iri" [selected]="type.iri === service.resourceType()">
@@ -31,55 +30,66 @@
         </option>
       }
     </select>
-  </label>
-  <label class="catalogue__filter">
-    <input
-      uiCheckbox
-      type="checkbox"
-      [checked]="service.mineOnly()"
-      (change)="onMineChange($event)"
-    />
-    My resources
-  </label>
-  <label class="catalogue__filter">
-    <input
-      uiCheckbox
-      type="checkbox"
-      [checked]="service.noSchemaOnly()"
-      (change)="onNoSchemaChange($event)"
-    />
-    Without a schema
-  </label>
-  <label class="catalogue__filter">
-    <input
-      uiCheckbox
-      type="checkbox"
-      [checked]="service.noDescriptionOnly()"
-      (change)="onNoDescriptionChange($event)"
-    />
-    Without a description
-  </label>
-  <label class="catalogue__filter">
-    <input
-      uiCheckbox
-      type="checkbox"
-      [checked]="service.outdatedSchemaOnly()"
-      [disabled]="service.noSchemaOnly()"
-      (change)="onOutdatedSchemaChange($event)"
-    />
-    On an older schema version
-  </label>
-  <div class="catalogue__filter">
-    <label for="catalogue-updated-before">Last updated before</label>
-    <input
-      uiTextField
-      id="catalogue-updated-before"
-      type="date"
-      [value]="service.updatedBefore() ?? ''"
-      (change)="onUpdatedBeforeChange($event)"
-    />
   </div>
+  <a routerLink="/resources/sparql" queryParamsHandling="preserve">Advanced (SPARQL)</a>
 </div>
+
+<details
+  class="catalogue__record-keeping"
+  [open]="recordKeepingOpen()"
+  (toggle)="onRecordKeepingToggle($event)"
+>
+  <summary>Record keeping</summary>
+  <div class="catalogue__filters">
+    <label class="catalogue__filter">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [checked]="service.mineOnly()"
+        (change)="onMineChange($event)"
+      />
+      My resources
+    </label>
+    <label class="catalogue__filter">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [checked]="service.noSchemaOnly()"
+        (change)="onNoSchemaChange($event)"
+      />
+      Without a schema
+    </label>
+    <label class="catalogue__filter">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [checked]="service.noDescriptionOnly()"
+        (change)="onNoDescriptionChange($event)"
+      />
+      Without a description
+    </label>
+    <label class="catalogue__filter">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [checked]="service.outdatedSchemaOnly()"
+        [disabled]="service.noSchemaOnly()"
+        (change)="onOutdatedSchemaChange($event)"
+      />
+      On an older schema version
+    </label>
+    <div class="catalogue__filter">
+      <label for="catalogue-updated-before">Last updated before</label>
+      <input
+        uiTextField
+        id="catalogue-updated-before"
+        type="date"
+        [value]="service.updatedBefore() ?? ''"
+        (change)="onUpdatedBeforeChange($event)"
+      />
+    </div>
+  </div>
+</details>
 
 <div class="sidebar-layout">
   <aside class="catalogue__sidebar">
