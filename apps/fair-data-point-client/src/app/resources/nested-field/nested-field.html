@@ -1,0 +1,89 @@
+<fieldset
+  class="nested-field"
+  [class.nested-field--invalid]="hasViolations()"
+  [attr.aria-describedby]="hasViolations() ? id + '-errors' : null"
+>
+  <legend class="nested-field__label">{{ label() }}</legend>
+
+  <ng-template #fields let-entry let-index="index" let-shapes="shapes">
+    @for (field of shapes; track field.path) {
+      <fdp-property-field
+        [shape]="field"
+        [values]="entry.values[field.path] ?? ['']"
+        (valuesChange)="onFieldValuesChange(index, field.path, $event)"
+      />
+    }
+  </ng-template>
+
+  <ng-template #address let-entry let-index="index">
+    @if (canHaveAddress()) {
+      <div class="nested-field__address">
+        <label [for]="id + '-address-' + index">
+          Its own persistent web address, if it has one (such as a ROR id)
+        </label>
+        <input
+          uiTextField
+          type="url"
+          [id]="id + '-address-' + index"
+          [value]="entry.iri"
+          (input)="onAddressInput(index, $event)"
+        />
+      </div>
+    }
+  </ng-template>
+
+  @for (entry of rows(); track $index) {
+    <div class="nested-field__record">
+      @if (foldOptional()) {
+        <ng-container
+          [ngTemplateOutlet]="fields"
+          [ngTemplateOutletContext]="{ $implicit: entry, index: $index, shapes: groups().required }"
+        />
+        <details class="nested-field__more" [open]="hasOptionalContent(entry)">
+          <summary>More about this {{ label() }}</summary>
+          <ng-container
+            [ngTemplateOutlet]="address"
+            [ngTemplateOutletContext]="{ $implicit: entry, index: $index }"
+          />
+          <ng-container
+            [ngTemplateOutlet]="fields"
+            [ngTemplateOutletContext]="{
+              $implicit: entry,
+              index: $index,
+              shapes: groups().optional,
+            }"
+          />
+        </details>
+      } @else {
+        <ng-container
+          [ngTemplateOutlet]="address"
+          [ngTemplateOutletContext]="{ $implicit: entry, index: $index }"
+        />
+        <ng-container
+          [ngTemplateOutlet]="fields"
+          [ngTemplateOutletContext]="{ $implicit: entry, index: $index, shapes: nested().shapes }"
+        />
+      }
+
+      @if (multiple() || rows().length > 1) {
+        <button uiButton variant="outline" type="button" (click)="removeRecord($index)">
+          Remove this {{ label() }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (multiple()) {
+    <button uiButton variant="outline" type="button" (click)="addRecord()">
+      Add another {{ label() }}
+    </button>
+  }
+
+  @if (hasViolations()) {
+    <ul class="nested-field__errors" [id]="id + '-errors'">
+      @for (violation of violations(); track $index) {
+        <li>{{ violation.message ?? 'Constraint violated' }}</li>
+      }
+    </ul>
+  }
+</fieldset>

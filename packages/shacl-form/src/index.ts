@@ -14,3 +14,12 @@ export { detectResourceType, valuesFromRdf, valuesToRdf } from './lib/resource-f
 export type { ResourceView, ViewRow, ViewValue } from './lib/resource-view';
 export { buildResourceView, nestedLabels } from './lib/resource-view';
 export { readableName } from './lib/readable-name';
+export type { NestedShape } from './lib/nested-shape';
+export { parseNestedShapes } from './lib/nested-shape';
+export type { NestedEntry, NestedValues } from './lib/nested-form-data';
+export {
+  emptyEntry,
+  filledRecords,
+  isEmptyEntry,
+  nestedValuesFromRdf,
+} from './lib/nested-form-data';

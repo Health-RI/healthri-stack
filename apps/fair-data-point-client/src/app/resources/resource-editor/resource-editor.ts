@@ -15,13 +15,16 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import type { PropertyValues } from '@health-ri/shacl-form';
+import type { NestedEntry, NestedShape, NestedValues, PropertyValues } from '@health-ri/shacl-form';
 import {
   countMissingRequired,
   describeTargetClasses,
   detectResourceType,
+  filledRecords,
   groupShapes,
   nestedLabels,
+  nestedValuesFromRdf,
+  parseNestedShapes,
   parsePropertyShapes,
   valuesFromRdf,
   valuesToRdf,
@@ -35,6 +38,7 @@ import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrum
 import { ErrorState } from '../../shared/error-state/error-state';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { ResourceDisplayService } from '../resource-display.service';
+import { NestedField } from '../nested-field/nested-field';
 import { PropertyField } from '../property-field/property-field';
 import { ViolationTextService } from '../violation-text.service';
 import { ResourceService } from '../resource.service';
@@ -64,6 +68,7 @@ type EditorStep = (typeof EditorStep)[keyof typeof EditorStep];
     Breadcrumbs,
     Button,
     ErrorState,
+    NestedField,
     NgTemplateOutlet,
     PropertyField,
     RouterLink,
@@ -268,6 +273,24 @@ export class ResourceEditor {
 
   protected readonly groups = computed(() => groupShapes(this.propertyShapes() ?? []));
 
+  /**
+   * The properties whose value is a record with fields of its own (a publisher, a contact
+   * point), and the shape of that record: the form renders these as nested records, not as one
+   * text field. See `parseNestedShapes`.
+   */
+  protected readonly nestedShapes = computed((): ReadonlyMap<string, NestedShape> => {
+    const shacl = this.shaclDocument.value();
+    const shapes = this.propertyShapes();
+    return shacl === undefined || shacl === null || shapes === undefined
+      ? new Map()
+      : parseNestedShapes(shacl, shapes);
+  });
+
+  /** The properties entered as plain fields: every one without a record shape. */
+  private readonly flatShapes = computed(() =>
+    (this.propertyShapes() ?? []).filter((shape) => !this.nestedShapes().has(shape.path)),
+  );
+
   // Prefilled below, once `values` exists.
   // Minted once per component instance, not inside a computed - a new resource's identity must
   // stay stable across re-renders, not get re-minted every time a dependency happens to change.
@@ -289,12 +312,22 @@ export class ResourceEditor {
     // `undefined` (no form) rather than a freshly minted subject when the resource has no node of
     // this class: saving that would replace the stored document with a different identity
     // holding only what the form knows about.
-    return valuesFromRdf(turtle, targetClass, shapes) ?? undefined;
+    return valuesFromRdf(turtle, targetClass, this.flatShapes()) ?? undefined;
   });
 
   // Prefills once from the loaded resource (or starts empty in create mode), then stays writable
   // for the user's own edits - same `linkedSignal` pattern as the previous plain-textarea version.
   protected readonly values = linkedSignal<PropertyValues>(() => this.prefill()?.values ?? {});
+
+  /** The nested records, read from the stored resource when editing; edited in place after. */
+  protected readonly nestedValues = linkedSignal<NestedValues>(() => {
+    const prefill = this.prefill();
+    const turtle = this.existingResourceTurtle.value();
+    if (!this.isEditMode() || prefill === undefined || !turtle) {
+      return {};
+    }
+    return nestedValuesFromRdf(turtle, prefill.subject, this.nestedShapes());
+  });
 
   /**
    * The nested records (publisher, contact point) the stored resource already holds, by property:
@@ -306,12 +339,15 @@ export class ResourceEditor {
     if (!this.isEditMode() || turtle === undefined || turtle === null || shapes === undefined) {
       return {};
     }
-    return nestedLabels(turtle, shapes, this.targetClass(), LINKED_RECORD_LABEL);
+    return nestedLabels(turtle, this.flatShapes(), this.targetClass(), LINKED_RECORD_LABEL);
   });
 
   /** How many required fields are still empty, live as the form is filled in. */
   protected readonly missingRequiredCount = computed(() =>
-    countMissingRequired(this.propertyShapes() ?? [], this.values(), this.linkedRecords()),
+    countMissingRequired(this.propertyShapes() ?? [], this.values(), {
+      ...this.linkedRecords(),
+      ...filledRecords(this.nestedValues()),
+    }),
   );
 
   protected readonly breadcrumbs = computed((): Breadcrumb[] => {
@@ -382,6 +418,7 @@ export class ResourceEditor {
   // clicked error-sidebar entry - a live signal query, not a one-off lookup, since which fields
   // exist changes whenever `propertyShapes()` does.
   protected readonly propertyFields = viewChildren(PropertyField);
+  protected readonly nestedFields = viewChildren(NestedField);
 
   protected readonly isSubmitting = signal(false);
   protected readonly isValidating = signal(false);
@@ -448,6 +485,7 @@ export class ResourceEditor {
       (shape) =>
         (this.values()[shape.path] ?? []).some((value) => value.trim().length > 0) ||
         (this.linkedRecords()[shape.path] ?? []).length > 0 ||
+        (filledRecords(this.nestedValues())[shape.path] ?? []).length > 0 ||
         this.violationsByPath().has(shape.path),
     ),
   );
@@ -486,9 +524,10 @@ export class ResourceEditor {
     if (!path) {
       return;
     }
-    this.propertyFields()
-      .find((field) => field.shape().path === path)
-      ?.focusAndScrollIntoView();
+    const field =
+      this.propertyFields().find((candidate) => candidate.shape().path === path) ??
+      this.nestedFields().find((candidate) => candidate.shape().path === path);
+    field?.focusAndScrollIntoView();
   }
 
   /** A violation's matching property's human-readable name, for the sidebar entry's heading. */
@@ -504,6 +543,13 @@ export class ResourceEditor {
 
   protected onFieldValuesChange(path: string, next: string[]): void {
     this.values.set({ ...this.values(), [path]: next });
+    this.validationReport.set(null);
+    this.submitError.set(null);
+    this.canOverride.set(false);
+  }
+
+  protected onNestedEntriesChange(path: string, entries: readonly NestedEntry[]): void {
+    this.nestedValues.set({ ...this.nestedValues(), [path]: entries });
     this.validationReport.set(null);
     this.submitError.set(null);
     this.canOverride.set(false);
@@ -572,6 +618,7 @@ export class ResourceEditor {
       shapes,
       this.values(),
       this.isEditMode() ? (this.existingResourceTurtle.value() ?? undefined) : undefined,
+      { shapes: this.nestedShapes(), values: this.nestedValues() },
     );
   }
 

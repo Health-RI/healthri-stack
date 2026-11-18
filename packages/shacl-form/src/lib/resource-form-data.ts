@@ -1,9 +1,11 @@
 import { DataFactory, Store, Writer } from 'n3';
-import type { Literal, NamedNode } from 'n3';
+import type { NestedShape } from './nested-shape';
+import type { NestedValues } from './nested-form-data';
+import { applyNestedValues, writeFields } from './nested-form-data';
 import type { PropertyShape } from './property-shape';
 import { RDF_TYPE, isReferenced, parseDocument, subjectsOfClass } from './rdf-document';
 
-const { namedNode, literal, quad } = DataFactory;
+const { namedNode, quad } = DataFactory;
 
 /**
  * One property path's current value(s), keyed by `PropertyShape.path`. `Partial` because a path
@@ -71,13 +73,6 @@ export function detectResourceType(
   );
 }
 
-function toObjectTerm(value: string, shape: PropertyShape): NamedNode | Literal {
-  if (shape.nodeKind === 'IRI') {
-    return namedNode(value);
-  }
-  return shape.datatype !== null ? literal(value, namedNode(shape.datatype)) : literal(value);
-}
-
 /**
  * Serializes the form's current values into a Turtle document: the `rdf:type` triple plus one
  * triple per non-empty value. `subjectIri` is minted fresh (`urn:uuid:...`, see
@@ -89,6 +84,11 @@ function toObjectTerm(value: string, shape: PropertyShape): NamedNode | Literal 
  * nodes (publisher, licence, ...), nested blank nodes, properties the schema has no shape for,
  * extra `rdf:type`s, and the prefixes - is carried through unchanged. A value the user did not
  * change also keeps its original term, so a language tag (`"..."@en`) survives a round trip.
+ *
+ * `nested` carries the form's nested records (a publisher, a contact point) for the properties
+ * `parseNestedShapes` found a record shape for; those properties are written from it (see
+ * `applyNestedValues`) and are not among the flat `shapes`' values. A value of a property whose
+ * values are instances of a class (`sh:class`) is a web address typed as that class.
  */
 export function valuesToRdf(
   subjectIri: string,
@@ -96,6 +96,7 @@ export function valuesToRdf(
   shapes: readonly PropertyShape[],
   values: PropertyValues,
   existingTurtle?: string,
+  nested?: { readonly shapes: ReadonlyMap<string, NestedShape>; readonly values: NestedValues },
 ): string {
   const { store, prefixes } =
     existingTurtle === undefined
@@ -107,23 +108,11 @@ export function valuesToRdf(
     store.addQuad(quad(subject, namedNode(RDF_TYPE), namedNode(targetClass)));
   }
 
-  for (const shape of shapes) {
-    const predicate = namedNode(shape.path);
-    const previous = store
-      .getQuads(subject, predicate, null, null)
-      .filter((existing) => existing.object.termType !== 'BlankNode');
-    const originalTerms = new Map(previous.map((existing) => [existing.object.value, existing]));
-    store.removeQuads(previous);
-
-    for (const value of values[shape.path] ?? []) {
-      if (value.trim().length === 0) {
-        continue;
-      }
-      const original = originalTerms.get(value);
-      store.addQuad(
-        original === undefined ? quad(subject, predicate, toObjectTerm(value, shape)) : original,
-      );
-    }
+  const flatShapes =
+    nested === undefined ? shapes : shapes.filter((shape) => !nested.shapes.has(shape.path));
+  writeFields(store, subject, flatShapes, values);
+  if (nested !== undefined) {
+    applyNestedValues(store, subject, nested.shapes, nested.values);
   }
 
   const writer = new Writer({ format: 'text/turtle', prefixes });

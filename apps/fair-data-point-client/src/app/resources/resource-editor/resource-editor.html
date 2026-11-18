@@ -77,13 +77,23 @@
 
   <ng-template #fieldList let-shapes>
     @for (shape of shapes; track shape.path) {
-      <fdp-property-field
-        [shape]="shape"
-        [values]="values()[shape.path] ?? ['']"
-        [violations]="violationsByPath().get(shape.path) ?? []"
-        [linked]="linkedRecords()[shape.path] ?? []"
-        (valuesChange)="onFieldValuesChange(shape.path, $event)"
-      />
+      @if (nestedShapes().get(shape.path); as nested) {
+        <fdp-nested-field
+          [shape]="shape"
+          [nested]="nested"
+          [entries]="nestedValues()[shape.path] ?? []"
+          [violations]="violationsByPath().get(shape.path) ?? []"
+          (entriesChange)="onNestedEntriesChange(shape.path, $event)"
+        />
+      } @else {
+        <fdp-property-field
+          [shape]="shape"
+          [values]="values()[shape.path] ?? ['']"
+          [violations]="violationsByPath().get(shape.path) ?? []"
+          [linked]="linkedRecords()[shape.path] ?? []"
+          (valuesChange)="onFieldValuesChange(shape.path, $event)"
+        />
+      }
     }
   </ng-template>
 
