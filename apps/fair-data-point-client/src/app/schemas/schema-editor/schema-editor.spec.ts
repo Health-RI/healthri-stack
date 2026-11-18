@@ -23,7 +23,9 @@ function fillShaclDocument(fixture: { nativeElement: HTMLElement }, value: strin
 // precedes this one in the DOM.
 function click(fixture: { nativeElement: HTMLElement }): void {
   const buttons = Array.from(fixture.nativeElement.querySelectorAll('button'));
-  const submitButton = buttons.find((candidate) => candidate.textContent?.trim() === 'Create');
+  const submitButton = buttons.find(
+    (candidate) => candidate.textContent?.trim() === 'Create schema',
+  );
   (submitButton as HTMLButtonElement).click();
 }
 

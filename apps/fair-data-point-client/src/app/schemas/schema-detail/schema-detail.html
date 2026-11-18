@@ -32,7 +32,7 @@
       <span class="badge">v{{ data.version }}</span>
     </h1>
     @if (!data.abstract_schema) {
-      <a uiButton [routerLink]="['/schemas', data.id, 'resources', 'create']">Create resource</a>
+      <a uiButton [routerLink]="['/schemas', data.id, 'resources', 'create']">New resource</a>
     }
   </header>
 
@@ -44,7 +44,9 @@
     <a [routerLink]="['/schemas', data.id, 'versions']">Versions</a>
     &middot;
     @if (permissions.canChange()) {
-      <a [routerLink]="['/schemas', data.id, 'draft']">Manage draft</a>
+      <a [routerLink]="['/schemas', data.id, 'draft']">
+        {{ hasDraft() ? 'Edit draft' : 'Start a draft' }}
+      </a>
       &middot;
     }
     Created {{ data.created_at | date: 'mediumDate' }}

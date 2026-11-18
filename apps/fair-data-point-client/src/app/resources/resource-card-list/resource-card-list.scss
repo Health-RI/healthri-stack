@@ -40,9 +40,12 @@
 
 .resource-card-list__type {
   padding: 0.1rem 0.5rem;
-  border: 1px solid var(--color-accent);
+
+  // --color-link rather than --color-accent: the dark palette's accent is a fill colour, only
+  // 2.84:1 as text on the page, where the link blue is >= 6:1 in both palettes.
+  border: 1px solid var(--color-link);
   border-radius: var(--radius-pill);
-  color: var(--color-accent);
+  color: var(--color-link);
   font-size: var(--font-size-xs);
   line-height: var(--line-height-xs);
   font-weight: var(--font-weight-bold);

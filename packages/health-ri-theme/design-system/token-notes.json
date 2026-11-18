@@ -16,6 +16,7 @@
     "color-text": "Body text on every surface (17.4:1 on white; 14.58:1 dark); outer ring of the focus indicator.",
     "color-text-muted": "Secondary text and badge text, on surface, surface-muted and surface-alt (>= 6.24:1 dark).",
     "color-text-on-primary": "Text on `color-primary` (header) and `color-accent` (primary button).",
+    "color-text-on-highlight": "Text on a `color-highlight` fill, such as a search match's mark; stays dark in both themes (9.22:1).",
     "color-danger-bg": "Danger banner background.",
     "color-danger-border": "Danger banner border; source for danger tints via color-mix at the point of use.",
     "color-danger-text": "Danger banner text, on `color-danger-bg` (>= 9:1 dark).",

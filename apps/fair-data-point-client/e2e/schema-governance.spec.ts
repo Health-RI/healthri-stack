@@ -72,7 +72,7 @@ test('a schema records who created it and who released each version', async ({ r
   // The curator sees both on the pages, and the controls that change the schema.
   await page.goto(`/schemas/${schema.id}`);
   await expect(page.getByText('by testuser')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Manage draft' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start a draft' })).toBeVisible();
 
   await page.goto(`/schemas/${schema.id}/versions`);
   await expect(page.getByRole('columnheader', { name: 'Released by' })).toBeVisible();
@@ -80,5 +80,5 @@ test('a schema records who created it and who released each version', async ({ r
   await expect(page.getByRole('heading', { name: 'Release a new version' })).toBeVisible();
 
   await page.goto('/schemas');
-  await expect(page.getByRole('link', { name: 'Create schema' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'New schema' })).toBeVisible();
 });

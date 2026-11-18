@@ -76,6 +76,20 @@ export class Catalogue {
     this.display.typeLabelsAmong((this.service.resourceTypes.value() ?? []).map((t) => t.iri)),
   );
 
+  /**
+   * Whether the record-keeping filters are unfolded: open while one of them is on, and once open
+   * kept open (turning the last one off should not fold the box away under the reader's hand)
+   * until the reader closes it.
+   */
+  protected readonly recordKeepingOpen = linkedSignal<boolean, boolean>({
+    source: this.service.recordKeepingActive,
+    computation: (active, previous) => active || (previous?.value ?? false),
+  });
+
+  protected onRecordKeepingToggle(event: Event): void {
+    this.recordKeepingOpen.set((event.target as HTMLDetailsElement).open);
+  }
+
   /** What is typed in the search box, until it is submitted. */
   protected readonly textDraft = linkedSignal(() => this.service.filters().search.text);
 

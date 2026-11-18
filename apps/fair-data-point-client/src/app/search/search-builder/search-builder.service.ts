@@ -128,6 +128,20 @@ export class SearchBuilderService implements FacetValueSource {
   });
   readonly sort = computed(() => catalogueSortFromKey(this.query().get(SORT_QUERY_PARAM)));
 
+  /**
+   * Whether any of the filters for keeping records in order (mine, without a schema or a
+   * description, on an older schema version, last updated before a day) narrows the list. A
+   * reader looking for data never needs them, so the catalogue folds them away unless one is on.
+   */
+  readonly recordKeepingActive = computed(
+    () =>
+      this.mineOnly() ||
+      this.noSchemaOnly() ||
+      this.noDescriptionOnly() ||
+      this.outdatedSchemaOnly() ||
+      this.updatedBefore() !== null,
+  );
+
   readonly filters = computed((): CatalogueFilters => ({
     search: this.facetSearch(),
     schemaIds: this.selectedSchemaIds(),

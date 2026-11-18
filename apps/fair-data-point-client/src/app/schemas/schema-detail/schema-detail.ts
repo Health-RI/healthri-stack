@@ -69,6 +69,19 @@ export class SchemaDetail {
     stream: ({ params }) => this.schemaService.getEffectiveShaclDocument(params.id),
   });
 
+  /**
+   * Whether a draft is open, so the link to it says what it will do. Only asked for someone who may
+   * change schemas, the only person the link is shown to.
+   */
+  private readonly draft = rxResource({
+    params: () => (this.permissions.canChange() ? { id: this.id() } : undefined),
+    stream: ({ params }) => this.schemaService.getDraftSummary(params.id),
+  });
+
+  protected readonly hasDraft = computed(
+    () => this.draft.hasValue() && this.draft.value() !== null,
+  );
+
   protected readonly notFound = computed(() => isNotFoundError(this.schema.error()));
 
   protected readonly classes = computed(() => {
