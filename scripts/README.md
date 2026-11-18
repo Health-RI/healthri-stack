@@ -1,0 +1,21 @@
+# scripts
+
+Small Node and shell scripts that support the workspace: a check or generator that an Nx target
+runs, a one-off migration, a developer convenience. Each script's header comment describes its
+design in full; this page is the index.
+
+A script belongs here when it is a single file with no dependencies of its own beyond the
+workspace's. A Rust dev tool goes in `tools/` (see AGENTS.md); logic that an app or library imports
+goes in `packages/` or `crates/`. When a script runs as part of the build, call it through an Nx
+target, not by hand, so it is cached and `nx affected` knows about it.
+
+| Script                    | What it does                                                                                                                                                                                                | How it runs                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `start-fdp-dev.sh`        | Starts the FAIR Data Point locally: brings up Postgres and Keycloak if they aren't running, creates `apps/fair-data-point-server/.env` from `.env.example` on first use, then serves the server and client. | `scripts/start-fdp-dev.sh`, from any directory                                                  |
+| `check-ui-imports.mjs`    | Fails when a component template uses an `@health-ri/ui` primitive that the component doesn't import, which Angular itself compiles without complaint.                                                       | Each client's and `search-builder-ui`'s `ui-imports` target, which their `lint` depends on      |
+| `build-design-system.mjs` | Generates the Health-RI design system artifact's files from `packages/health-ri-theme`, deterministically.                                                                                                  | `pnpm nx run health-ri-theme:design-system` (publishing is separate, see that package's README) |
+| `crawl-healthdata.mjs`    | One-off migration: crawls healthdata.nl into the static content files `portal-server` serves. Not part of any build; delete it once the portal is the system of record.                                     | `node scripts/crawl-healthdata.mjs [outputDir]` (see `docs/portal.md`)                          |
+
+`start-fdp-dev.sh` only creates `.env` when it is missing; it never overwrites one. Ports, the
+seeded `testuser`/`testuser` login and the other apps' `serve` targets are in AGENTS.md's
+"Commands" section.

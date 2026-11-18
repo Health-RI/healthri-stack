@@ -341,10 +341,11 @@ describe('SchemaVersions', () => {
     fixture.detectChanges();
 
     expectVersionsRequest().flush(versionPage([versionSummary('1.0.0', true)]));
-    httpMock.match(draftUrl).forEach((request) => {
-      request.flush('not found', { status: 404, statusText: 'Not Found' });
-    });
     await fixture.whenStable();
+    // The draft is never asked for: for anyone else that endpoint answers 401 or 403, and a 401
+    // would end in "Your session has ended" for a visitor who never had one.
+    httpMock.expectNone(draftUrl);
+    httpMock.expectNone(compatibilityUrl);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;

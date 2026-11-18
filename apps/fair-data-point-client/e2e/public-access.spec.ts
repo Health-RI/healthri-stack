@@ -124,6 +124,33 @@ test.describe('a visitor who is not signed in', () => {
     await expect(page.getByRole('button', { name: 'Log in' }).first()).toBeVisible();
   });
 
+  test("reads a schema's versions without being told a session ended", async ({
+    page,
+    request,
+  }) => {
+    const schemas = await callApi(request, '/metadata-schemas?page_size=1', {
+      authenticated: false,
+    });
+    const [schema] = (JSON.parse(schemas.text) as { items: { id: string }[] }).items;
+    expect(schema).toBeDefined();
+
+    // Nothing on this page may ask for the draft: that is for schema curators, and its 401 would
+    // be taken for an ended session.
+    const draftRequests: string[] = [];
+    page.on('request', (sent) => {
+      if (sent.url().includes(`/metadata-schemas/${schema.id}/draft`)) {
+        draftRequests.push(sent.url());
+      }
+    });
+
+    await page.goto(`/schemas/${schema.id}/versions`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Versions' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Released versions' })).toBeVisible();
+    await expect(page.getByText('Release a new version')).toHaveCount(0);
+    await expect(page.getByText('Your session has ended')).toHaveCount(0);
+    expect(draftRequests).toEqual([]);
+  });
+
   test('is asked to log in only when going to change something', async ({ page }) => {
     await page.goto('/resources/create');
     await expect(page).toHaveURL(/\/realms\/healthri\/protocol\/openid-connect\/auth/);
