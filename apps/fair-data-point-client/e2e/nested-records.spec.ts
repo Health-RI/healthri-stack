@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createReleasedSchema } from './support/api-client';
+import { createReleasedSchema, createResourceLinkedTo } from './support/api-client';
 import { openRdfTab, openSchemasTab } from './support/resource-page';
 import { chooseSchema } from './support/schema-picker';
 
@@ -111,4 +111,63 @@ test('editing a publisher changes its record in place and keeps one publisher', 
   // Still one publisher: the stored record was changed, not joined by a second one.
   const text = (await document.textContent()) ?? '';
   expect(text.match(/publisher/g)).toHaveLength(1);
+});
+
+// A record carrying two profiles is edited against both: Health-RI's way says a theme is a web
+// address, DCAT-AP's way that it is a concept with a label. The form asks for both (the address
+// first and required), and saving keeps both links.
+const THEMED_NODE_PROFILE = NODE_PROFILE.replace(
+  '    sh:property [ sh:path dct:title ; sh:name "Title" ; sh:minCount 1 ] ;',
+  `    sh:property [ sh:path dct:title ; sh:name "Title" ; sh:minCount 1 ] ;
+    sh:property [ sh:path dcat:theme ; sh:name "theme" ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;`,
+);
+const THEMED_CLASS_PROFILE = `${CLASS_PROFILE}
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+ex:DatasetThemeShape a sh:NodeShape ;
+    sh:targetClass dcat:Dataset ;
+    sh:property [ sh:path dcat:theme ; sh:class skos:Concept ] .
+ex:ConceptShape a sh:NodeShape ;
+    sh:targetClass skos:Concept ;
+    sh:property [ sh:path skos:prefLabel ; sh:name "label" ; sh:minCount 1 ] .
+`;
+
+test('an edit of a record linked to two profiles asks for both and keeps both links', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const nodeProfile = await createReleasedSchema(
+    request,
+    `E2E Themed Node ${suffix}`,
+    THEMED_NODE_PROFILE,
+  );
+  const classProfile = await createReleasedSchema(
+    request,
+    `E2E Themed Class ${suffix}`,
+    THEMED_CLASS_PROFILE,
+  );
+  const theme = 'http://publications.europa.eu/resource/authority/data-theme/HEAL';
+  const id = await createResourceLinkedTo(
+    request,
+    [nodeProfile.id, classProfile.id],
+    `@prefix dct: <http://purl.org/dc/terms/> . @prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> . @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+<urn:e2e:nested:dataset:${suffix}> a dcat:Dataset ; dct:title "E2E Two profiles ${suffix}" ;
+  dcat:theme <${theme}> ;
+  dct:publisher [ a foaf:Agent ; foaf:name "Org ${suffix}" ] .
+<${theme}> a skos:Concept ; skos:prefLabel "Health"@en .`,
+  );
+
+  await page.goto(`/resources/${id}/edit`);
+  await expect(page.getByText('Checked against')).toContainText(nodeProfile.label);
+  await expect(page.getByText('Checked against')).toContainText(classProfile.label);
+  const themeRecord = page.getByRole('group', { name: 'theme' });
+  await expect(themeRecord.getByLabel('Web address', { exact: true })).toHaveValue(theme);
+  await expect(themeRecord.getByLabel('label').first()).toHaveValue('Health');
+
+  await page.getByLabel('Title').first().fill(`E2E Two profiles, edited ${suffix}`);
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Your changes are saved.')).toBeVisible();
+  await expect(page.getByText(`Conforms to ${nodeProfile.label}`)).toBeVisible();
+  await expect(page.getByText(`Conforms to ${classProfile.label}`)).toBeVisible();
 });

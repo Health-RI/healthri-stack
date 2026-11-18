@@ -156,7 +156,7 @@ test('saving an edit keeps a record on its schema version when a newer version r
 
   // Through the form: it is built from 1.0.0, so it asks for no description, and saving keeps 1.0.0.
   await page.goto(`/resources/${id}/edit`);
-  await expect(page.getByLabel('Form based on')).toHaveText(/v1\.0\.0/);
+  await expect(page.getByText('Checked against')).toContainText('v1.0.0');
   await expect(page.getByLabel('Title').first()).toBeVisible();
   await expect(page.getByLabel('Description')).toHaveCount(0);
   await page.getByLabel('Title').first().fill(`E2E Pinned Record ${suffix} (form edit)`);

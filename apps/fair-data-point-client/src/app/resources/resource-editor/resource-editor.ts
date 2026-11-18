@@ -131,6 +131,11 @@ export class ResourceEditor {
     this.isEditMode() ? (this.existingResourceSummary.value()?.schema_links ?? []) : [],
   );
 
+  /** What the check's result speaks of: one schema, or every one an edit is checked against. */
+  protected readonly schemaNoun = computed(() =>
+    this.editLinks().length > 1 ? 'every schema it is checked against' : 'the schema',
+  );
+
   protected readonly editLinkNames = computed(() =>
     this.editLinks()
       .map((link) => `${link.label} v${link.version}`)

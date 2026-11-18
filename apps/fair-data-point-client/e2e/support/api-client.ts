@@ -165,6 +165,15 @@ export async function tryCreateResource(
   return { status: response.status(), error: typeof body.error === 'string' ? body.error : '' };
 }
 
+/** Submits a resource directly via the API, linked to every one of several released schemas. */
+export function createResourceLinkedTo(
+  request: APIRequestContext,
+  schemaIds: readonly string[],
+  turtle: string,
+): Promise<string> {
+  return postResource(request, `/resources?schema_ids=${schemaIds.join(',')}`, turtle);
+}
+
 /** Submits a resource directly via the API with no schema to conform to, so it is linked to none. */
 export function createUnlinkedResource(
   request: APIRequestContext,
