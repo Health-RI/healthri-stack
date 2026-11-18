@@ -18,9 +18,11 @@ import { SparqlPage } from './search/sparql-page/sparql-page';
 import { SCHEMA_QUERY_PARAM } from './search/search-builder/search-builder.service';
 
 export const appRoutes: Route[] = [
-  // The front page is public: it needs no sign-in, and sends a person on to the catalogue.
+  // Reading needs no sign-in: the front page, the catalogue, records, schemas and their versions
+  // are open to anyone, as the server's open routes are. Only the pages that change something
+  // (creating, editing, drafting) carry `authGuard`.
   { path: '', title: 'Home', component: Home, pathMatch: 'full' },
-  { path: 'schemas', title: 'Schemas', component: SchemaList, canActivate: [authGuard] },
+  { path: 'schemas', title: 'Schemas', component: SchemaList },
   // Must be registered before 'schemas/:id' below - same ordering reason as the resources
   // routes further down: ':id' is a param and would otherwise swallow the literal 'create'.
   {
@@ -29,7 +31,7 @@ export const appRoutes: Route[] = [
     component: SchemaEditor,
     canActivate: [authGuard, schemaCuratorGuard],
   },
-  { path: 'schemas/:id', title: 'Schema', component: SchemaDetail, canActivate: [authGuard] },
+  { path: 'schemas/:id', title: 'Schema', component: SchemaDetail },
   {
     path: 'schemas/:schemaId/draft',
     title: 'Edit schema draft',
@@ -40,7 +42,6 @@ export const appRoutes: Route[] = [
     path: 'schemas/:schemaId/versions',
     title: 'Schema versions',
     component: SchemaVersions,
-    canActivate: [authGuard],
   },
   // Must be registered before 'schemas/:schemaId/versions/:version' below - same ordering reason
   // as 'schemas/create' above: ':version' is a param and would otherwise swallow the literal
@@ -49,13 +50,11 @@ export const appRoutes: Route[] = [
     path: 'schemas/:schemaId/versions/compare',
     title: 'Compare schema versions',
     component: SchemaVersionCompare,
-    canActivate: [authGuard],
   },
   {
     path: 'schemas/:schemaId/versions/:version',
     title: 'Schema version',
     component: SchemaVersionDetail,
-    canActivate: [authGuard],
   },
   // A schema's resources are the catalogue narrowed to that schema; there is no separate list.
   {
@@ -79,18 +78,16 @@ export const appRoutes: Route[] = [
     path: 'schemas/:schemaId/resources/:id',
     title: 'Resource',
     component: ResourceDetail,
-    canActivate: [authGuard],
   },
   // Resources are a top-level concept (a resource may conform to zero, one, or several schemas,
   // not just the one it happens to be browsed under) - these routes are the primary way to
   // reach one directly; the schema-scoped routes above are a filtered view over the same data.
-  { path: 'resources', title: 'Catalogue', component: Catalogue, canActivate: [authGuard] },
+  { path: 'resources', title: 'Catalogue', component: Catalogue },
   // Registered before 'resources/:id' below, which would otherwise take 'sparql' for an id.
   {
     path: 'resources/sparql',
     title: 'Advanced search (SPARQL)',
     component: SparqlPage,
-    canActivate: [authGuard],
   },
   {
     path: 'resources/create',
@@ -104,7 +101,7 @@ export const appRoutes: Route[] = [
     component: ResourceEditor,
     canActivate: [authGuard],
   },
-  { path: 'resources/:id', title: 'Resource', component: ResourceDetail, canActivate: [authGuard] },
+  { path: 'resources/:id', title: 'Resource', component: ResourceDetail },
   // The old search page: its text and facet parameters are the catalogue's, so they carry over.
   { path: 'search', pathMatch: 'full', redirectTo: 'resources' },
   // Anything else: say so, rather than leaving a blank page.

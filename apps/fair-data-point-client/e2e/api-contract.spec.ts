@@ -31,8 +31,9 @@ test.describe('the API answers every refusal in the same JSON shape', () => {
     expect(errorOf(response.text)).toBe('not found');
   });
 
-  test('a request with no token', async ({ request }) => {
-    const response = await callApi(request, '/resources', { authenticated: false });
+  test('a request with no token, to a route that needs one', async ({ request }) => {
+    // Reading published records needs no token; who is signed in does.
+    const response = await callApi(request, '/me', { authenticated: false });
     expect(response.status).toBe(401);
     expect(response.contentType).toContain(JSON_TYPE);
     expect(errorOf(response.text)).toEqual(expect.any(String));

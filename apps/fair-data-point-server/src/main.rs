@@ -5,9 +5,9 @@ use axum::routing::get;
 use axum::{Json, middleware};
 use fair_data_point_server::{
     About, AppState, backfill_field_values, backfill_summaries, health_router, json_errors,
-    protected_router, public_router, rdf_index,
+    open_router, protected_router, public_router, rdf_index,
 };
-use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
+use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware, optional_auth_middleware};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use triple_store::{QueryLimits, TripleStore};
@@ -81,9 +81,18 @@ async fn main() -> anyhow::Result<()> {
         about: Arc::new(about),
     };
 
-    // The auth layer is applied to the protected routes alone, before the public ones are merged in.
+    // Each auth layer wraps its own routes before they are merged: the protected ones refuse a
+    // request without a valid token, the open ones serve it as an anonymous caller (and still
+    // refuse a token that is sent but invalid), and the public ones never look at one.
     let api = protected_router()
-        .route_layer(middleware::from_fn_with_state(keycloak, auth_middleware))
+        .route_layer(middleware::from_fn_with_state(
+            keycloak.clone(),
+            auth_middleware,
+        ))
+        .merge(open_router().route_layer(middleware::from_fn_with_state(
+            keycloak,
+            optional_auth_middleware,
+        )))
         .merge(public_router());
 
     let (router, openapi) = health_router()

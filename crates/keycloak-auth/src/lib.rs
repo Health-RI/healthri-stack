@@ -207,6 +207,33 @@ pub async fn auth_middleware(
     Ok(next.run(request).await)
 }
 
+/// Axum middleware for routes where signing in is optional.
+///
+/// A request with no bearer token goes through without a [`auth_core::Principal`], served as an
+/// anonymous caller; one with a token is validated exactly as [`auth_middleware`] does and gets
+/// its principal.
+///
+/// A token that is sent but fails validation (expired, wrong audience, forged) is refused, not
+/// downgraded to anonymous: the caller meant to be someone, and serving them the anonymous answer
+/// would hide that their session has ended.
+///
+/// # Errors
+///
+/// Returns [`AuthError`] if a bearer token is present and fails validation.
+pub async fn optional_auth_middleware(
+    State(auth): State<KeycloakAuth>,
+    mut request: Request,
+    next: Next,
+) -> Result<Response, AuthError> {
+    let (mut parts, body) = request.into_parts();
+    if let Some(token) = bearer_token(&parts) {
+        let claims = auth.validate(token).await?;
+        parts.extensions.insert(Principal::from(claims));
+    }
+    request = Request::from_parts(parts, body);
+    Ok(next.run(request).await)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Claims, Principal, RealmAccess};

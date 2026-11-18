@@ -62,12 +62,13 @@ test.describe('a visitor who is not signed in', () => {
     }
   });
 
-  test('is asked to log in when the search reaches the catalogue', async ({ page }) => {
+  test('searches the catalogue from the front page without logging in', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('searchbox', { name: 'Search the catalogue' }).fill('anything');
     await page.getByRole('button', { name: 'Search' }).click();
 
-    await expect(page).toHaveURL(/\/realms\/healthri\/protocol\/openid-connect\/auth/);
+    await expect(page).toHaveURL(/\/resources\?q=anything/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Catalogue' })).toBeVisible();
   });
 });
 

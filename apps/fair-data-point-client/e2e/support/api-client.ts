@@ -165,6 +165,11 @@ export async function tryCreateResource(
   return { status: response.status(), error: typeof body.error === 'string' ? body.error : '' };
 }
 
+/** Saves a resource as a draft (not published, linked to no schema) as the test user. */
+export function createDraftResource(request: APIRequestContext, turtle: string): Promise<string> {
+  return postResource(request, '/resources/draft', turtle);
+}
+
 /** Submits a resource directly via the API, linked to every one of several released schemas. */
 export function createResourceLinkedTo(
   request: APIRequestContext,

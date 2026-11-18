@@ -167,7 +167,7 @@ truth; the columns are rebuilt, never edited. Build a filtered list with `sqlx::
 `push_bind` (never string-built values), and escape `LIKE` wildcards in user text
 (`resource_summary::like_pattern`).
 
-The same goes for filtering on what a document *says about a field* (the catalogue's field filters,
+The same goes for filtering on what a document _says about a field_ (the catalogue's field filters,
 "facets"): `resource_fields.rs` derives one `resource_field_values` row per distinct (field, value)
 when a resource is saved — inside the saving transaction, via `resource_fields::replace` — with a
 typed date or number where the value is one, and `resource_facets.rs` turns each filter into an
@@ -274,8 +274,29 @@ an anonymous caller.
 
 The other public endpoints (`/api/about`, `/api/summary`, for the front page) are cheap by
 construction: `about` is deployment configuration (`FDP_TITLE`, `FDP_DESCRIPTION`, `FDP_PUBLISHER`,
-required) and `summary` is two `COUNT` queries with a bounded result. They expose aggregates and
-nothing that names a record, owner or draft; keep any further public endpoint to that bar.
+required) and `summary` is two `COUNT` queries with a bounded result.
+
+## Three kinds of route: protected, open, public
+
+`fair-data-point-server` splits `/api` into three routers, each wrapped in its own layer in
+`main.rs` before they are merged:
+
+- `protected_router`, behind `keycloak_auth::auth_middleware`: no valid token, no answer. Anything
+  that changes something, runs a check on input the caller sends (`POST /resources/validate`,
+  `POST /metadata-schemas/preview`), shows unreleased work (schema drafts) or is about the caller
+  (`/me`).
+- `open_router`, behind `keycloak_auth::optional_auth_middleware`: what the FDP publishes, readable
+  by anyone. Handlers take `Option<Principal>` (`auth_core` implements `OptionalFromRequestParts`):
+  `None` is a caller who sent no token. A token that is sent but invalid is still a 401, never
+  served as a visitor. Only published records and released schemas, never a draft (a draft record
+  is a 404 to all but whoever may edit it, `resources::may_read`), never a username to a caller
+  who is not signed in (`visibility::person_for`: `owner_name`, `created_by`, `released_by`), and
+  `mine=true` without a caller is a 400 that says so. Its operations declare
+  `security((), ("bearerAuth" = []))` in the `OpenAPI` document.
+- `public_router`, with no auth layer at all: the SPARQL endpoint, `about` and `summary`.
+
+Two routers may serve the same path with different methods (`GET /resources/{id}` is open, `PUT`
+protected): axum merges them, each keeping its own layer.
 
 ## Errors and content negotiation
 
@@ -296,4 +317,3 @@ that keeps a copy, a resource answers with a weak `ETag` and `Last-Modified` mad
 (`http_cache.rs`), `If-None-Match` gets a bodyless `304`, and `GET /resources?updated_since=` lists
 what changed after a moment (read on from the last `updated_at` seen). Resources are never deleted
 through the API yet; when they can be, a client that syncs will need a record of what is gone.
-

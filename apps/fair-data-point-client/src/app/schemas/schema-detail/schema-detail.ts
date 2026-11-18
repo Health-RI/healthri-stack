@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { MeService } from '../../core/me.service';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -36,6 +37,9 @@ const TABS: readonly Tab[] = [
   styleUrl: './schema-detail.scss',
 })
 export class SchemaDetail {
+  /** Whether someone is signed in: creating, and keeping records in order, need an account. */
+  protected readonly signedIn = inject(MeService).signedIn;
+
   // Bound from the `:id` route param via `withComponentInputBinding()` (see app.config.ts) —
   // no ActivatedRoute injection needed.
   readonly id = input.required<string>();

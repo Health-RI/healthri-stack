@@ -377,7 +377,7 @@ adding another way to do the same thing:
   `.table-scroll`; an e2e spec at 360px (`phone-layout.spec.ts`) guards against sideways scroll.
 - A list that can grow is paged by the server (see `AGENTS.md`), never sliced in the browser:
   `ResourceService.list` takes the page, page size and order and returns `{ items, total, page,
-  page_size }`; `SearchBuilderService` keeps them in the URL and holds only that one page; the page
+page_size }`; `SearchBuilderService` keeps them in the URL and holds only that one page; the page
   renders `@health-ri/ui`'s `Pagination` + `PageSize` from `total`. Narrowing or reordering returns
   to page 1. The catalogue's field filters are not computed in the browser either: they travel as
   `facet_value`/`facet_range` parameters and the server applies them in the same SQL query that
@@ -391,16 +391,23 @@ adding another way to do the same thing:
   searchable `fdp-schema-picker` (`SchemaService.list({ text })` for matches, `find(ids)` to name
   the chosen) rather than a `<select>` of all of them. In an e2e spec choose a schema with
   `chooseSchema` (`e2e/support/schema-picker.ts`) and reach one in the list with `/schemas?q=<label>`.
-- The front page (`''`, `home/`) is the one route with no `authGuard`: it reads the public
+- Reading needs no sign-in: the front page, the catalogue, records, schemas and their versions and
+  the SPARQL page have no `authGuard`, matching the server's open routes. Only pages that change
+  something (create, edit, draft) carry it. The front page (`''`, `home/`) reads the public
   `GET /api/about` (the FDP's own description, deployment config) and `GET /api/summary` (the
   commonest resource types with counts, and the schema count) and shows two doors, one to find data
   (a search into the catalogue, a link per type) and one to maintain it (log in; once signed in,
   New record, Your records, Schemas). `HomeService` builds every address and the developer `curl`
-  example; `Home` only lays them out. Anything that needs who is signed in asks `/api/me` only when
-  `keycloak.authenticated`, since an anonymous call is a 401 and a 401 reads as "session ended".
-  The catalogue and records are still behind sign-in, so a link from the front page into them
-  sends a visitor to log in. Its e2e spec (`home.spec.ts`) reads the server's own `/api/about`
-  rather than spelling out a title, because `reuseExistingServer` may be a server with its own config.
+  example; `Home` only lays them out. `MeService` is the one place that tells a visitor from a
+  signed-in person: `signedIn`, and `get()` answers `null` without asking `/api/me` when no one is
+  signed in (an anonymous call is a 401, and a 401 reads as "session ended"). A control that needs
+  an account (New resource, the catalogue's Record keeping) is shown only when `signedIn`; one that
+  needs a role or ownership already follows from `get()`. A component spec that uses `MeService`
+  provides `{ provide: Keycloak, useValue: { authenticated: true } }`. Its e2e spec
+  (`home.spec.ts`) reads the server's own `/api/about` rather than spelling out a title, because
+  `reuseExistingServer` may be a server with its own config; `public-access.spec.ts` walks the app
+  as a visitor (`test.use({ storageState: { cookies: [], origins: [] } })`), and `auth.setup.ts`
+  logs in through a guarded page (`/resources/create`).
 - Wayfinding: every route has a
   `title` and `PageTitleStrategy` turns it into `<page> · FAIR Data Point` for the tab, while a page
   about one thing (a record, a schema) names itself with `PageTitleService.set` once it has
