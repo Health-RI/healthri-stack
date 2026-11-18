@@ -20,7 +20,7 @@ ex:Shape a sh:NodeShape ;
     sh:targetClass ex:CreatedThing ;
     sh:property [ sh:path dct:title ; sh:minCount 1 ] .
 `);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
 
   // Milestone 6: creating a schema now lands on its draft editor, not an inline success message.
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
@@ -38,7 +38,7 @@ test('shows the server error inline for an invalid SHACL document, without navig
 
   await page.getByLabel('Label').fill(`E2E Invalid Schema ${Date.now()}`);
   await page.getByLabel('SHACL document').fill('this is not valid turtle at all {{{');
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
 
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL('/schemas/create');
@@ -48,7 +48,7 @@ test('refuses valid Turtle that declares no shape with a target class', async ({
   await page.goto('/schemas/create');
   await page.getByLabel('Label').fill(`E2E Empty Schema ${Date.now()}`);
   await page.getByLabel('SHACL document').fill('<urn:e2e:x> <urn:e2e:p> "hello" .');
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
 
   await expect(page.getByText('declares no shape with an sh:targetClass')).toBeVisible();
   await expect(page).toHaveURL(/\/schemas\/create$/);

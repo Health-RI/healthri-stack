@@ -17,7 +17,7 @@ async function createSchemaAndLandOnItsDraft(
 ex:Shape a sh:NodeShape ;
     sh:targetClass ex:${targetClass} .
 `);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
   await expect(page.getByRole('heading', { name: 'Edit draft' })).toBeVisible();
 }

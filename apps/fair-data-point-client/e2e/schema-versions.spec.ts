@@ -16,7 +16,7 @@ test('shows a compatibility preview and releases the open draft as a new version
 ex:Shape a sh:NodeShape ;
     sh:targetClass ex:VersionedThing .
 `);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
 
   await page.getByRole('link', { name: 'View versions' }).click();
@@ -56,7 +56,7 @@ ex:Shape a sh:NodeShape ;
     sh:targetClass ex:DiffedThing ;
     sh:property [ sh:path dct:title ; sh:minCount 1 ] .
 `);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
 
   await page.getByRole('link', { name: 'View versions' }).click();
@@ -106,7 +106,7 @@ ex:Shape a sh:NodeShape ;
     sh:targetClass ex:InspectedThing ;
     sh:property [ sh:path dct:title ; sh:name "Title" ] .
 `);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
 
   await page.getByRole('link', { name: 'View versions' }).click();
@@ -168,7 +168,7 @@ ex:Shape a sh:NodeShape ;
     sh:targetClass ex:ComparableThing ;
     sh:property [ sh:path dct:title ; sh:minCount 1 ] .
 `);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
 
   await page.getByRole('link', { name: 'View versions' }).click();
@@ -223,7 +223,7 @@ ex:Shape a sh:NodeShape ;
     sh:targetClass ex:EvolvingThing ;
     sh:property [ sh:path dct:title ; sh:minCount 1 ] .
 `);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await page.getByRole('link', { name: 'View versions' }).click();
   await page.getByLabel('New version').fill('1.0.0');
   await page.getByRole('button', { name: 'Release version' }).click();
