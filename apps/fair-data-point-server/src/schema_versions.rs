@@ -132,6 +132,30 @@ pub async fn get_one(
     )
 }
 
+/// The shapes a resource linked to this released version is checked against: the version's own
+/// shapes merged with what it extended when it was released. The version-pinned counterpart of
+/// `metadata_schemas::get_effective_shacl` (which is always the latest): the edit form of a
+/// resource still on an older version builds its fields from this, so it asks for what that
+/// version requires, not for what a newer one added. A plain route for the same reason as
+/// `get_effective_shacl`: there is no fixed JSON body for arbitrary merged shapes.
+pub async fn get_effective_shacl(
+    State(state): State<AppState>,
+    Path((schema_id, version)): Path<(Uuid, String)>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    let version_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM metadata_schema_versions WHERE schema_id = $1 AND version = $2",
+    )
+    .bind(schema_id)
+    .bind(&version)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    let merged =
+        schema_composition::resolve_version_validation_shacl(&state, schema_id, version_id).await?;
+    rdf_negotiation::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
+}
+
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct DiffQuery {

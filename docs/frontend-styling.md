@@ -241,10 +241,11 @@ Setup notes:
 - **Pin `@playwright/mcp`** to a release built on the same Playwright minor as `@playwright/test`,
   so both use the one installed Chromium. Check with
   `npm view @playwright/mcp@<version> dependencies.playwright`.
-- **Cloud or root containers** that can't download browsers need
-  `PLAYWRIGHT_MCP_EXECUTABLE_PATH=<preinstalled chromium>` and `PLAYWRIGHT_MCP_SANDBOX=false`
-  (Chromium's sandbox refuses to run as root). Set these as environment variables rather than in
-  the committed MCP config.
+- **Cloud or root containers**: Chromium's sandbox refuses to run as root. Set
+  `PLAYWRIGHT_MCP_CONFIG=playwright-mcp.cloud.json` in that environment and start a new session;
+  `.mcp.json` picks the config file from that variable and defaults to `playwright-mcp.config.json`
+  (sandbox on). A container that can't find its browser also needs
+  `PLAYWRIGHT_MCP_EXECUTABLE_PATH=<preinstalled chromium>`. See the `e2e-playwright-testing` skill.
 - **Gitignore MCP output**: screenshots and snapshots should never be committed.
 - **Wait out transitions**: if a control transitions `box-shadow`, wait ~0.2s before
   screenshotting its focus state.

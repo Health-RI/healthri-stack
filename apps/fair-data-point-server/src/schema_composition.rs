@@ -28,7 +28,7 @@ pub struct SchemaVersionRow {
     pub abstract_schema: bool,
     pub extend_schema_ids: Vec<Uuid>,
     pub resolved_extend_version_ids: Vec<Uuid>,
-    #[allow(dead_code)] // every row fetched via these helpers already satisfies `latest = true`
+    #[allow(dead_code)] // not read yet: callers ask for the latest version, or for one by id
     pub latest: bool,
     pub released_by: Option<String>,
     pub created_at: DateTime<Utc>,
@@ -177,10 +177,44 @@ pub async fn resolve_validation_shacl(
     let latest = fetch_latest_version(state, schema_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let mut version_ids = vec![latest.id];
-    version_ids.extend(latest.resolved_extend_version_ids.iter().copied());
-    let merged = merge_versions(state, &version_ids).await?;
+    let merged = merge_with_extends(state, &latest).await?;
     Ok((latest.id, merged))
+}
+
+/// The merged shapes of one specific released version of `schema_id`, merged with what *that*
+/// version extended when it was released (its frozen `resolved_extend_version_ids`), not with
+/// whatever is latest now. What a resource already linked to `version_id` is re-checked against
+/// when its content is edited: the record stays on the version it conforms to, and moving it to a
+/// newer one is a separate, explicit step (`resources::link_schema`).
+///
+/// # Errors
+///
+/// Returns [`AppError::NotFound`] if `version_id` is not a released version of `schema_id`.
+pub async fn resolve_version_validation_shacl(
+    state: &AppState,
+    schema_id: Uuid,
+    version_id: Uuid,
+) -> Result<String, AppError> {
+    let query = format!(
+        "SELECT {VERSION_COLUMNS} FROM metadata_schema_versions WHERE schema_id = $1 AND id = $2"
+    );
+    let version: SchemaVersionRow = sqlx::query_as(sqlx::AssertSqlSafe(query))
+        .bind(schema_id)
+        .bind(version_id)
+        .fetch_optional(&state.db)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    merge_with_extends(state, &version).await
+}
+
+/// `version`'s own shapes merged with the versions it was frozen to extend at release.
+async fn merge_with_extends(
+    state: &AppState,
+    version: &SchemaVersionRow,
+) -> Result<String, AppError> {
+    let mut version_ids = vec![version.id];
+    version_ids.extend(version.resolved_extend_version_ids.iter().copied());
+    merge_versions(state, &version_ids).await
 }
 
 #[cfg(test)]

@@ -9,11 +9,11 @@ const DASH = 'http://datashapes.org/dash#';
 /**
  * One SHACL `sh:property` block, flattened for form rendering.
  *
- * Deliberately flat — this does not represent `sh:node`/`sh:class` sub-shapes, `sh:group`
- * grouping, `sh:and` composition, or language-tagged literals. A property using one of those
- * constructs still gets a row here (with `datatype`/`nodeKind` left `null`), so a form built
- * from it falls back to a plain text field for that property rather than dropping it — see
- * this package's README for why these are deferred rather than unsupported by omission.
+ * Flat itself: a property pointing at a sub-shape keeps only the reference (`node`, `class`), and
+ * `parseNestedShapes` resolves it to the fields of the record it describes. `sh:group` grouping,
+ * `sh:and` composition and language-tagged literals are not represented; a property using one of
+ * those still gets a row here, so a form built from it falls back to a plain field for that
+ * property rather than dropping it — see this package's README.
  */
 export interface PropertyShape {
   path: string;
@@ -28,6 +28,10 @@ export interface PropertyShape {
   order: number | null;
   /** The `dash:editor` hint's local name (e.g. `"TextFieldEditor"`), if present. */
   editor: string | null;
+  /** The `sh:node` shape a value must conform to (a publisher's `AgentShape`), if present. */
+  node?: string | null;
+  /** The `sh:class` a value must be an instance of (`foaf:Agent`), if present. */
+  class?: string | null;
 }
 
 function localName(iri: string): string {
@@ -72,6 +76,8 @@ function parseOnePropertyShape(
     maxCount: parseIntOrNull(singleValue(store, property, `${SH}maxCount`)),
     order: parseIntOrNull(singleValue(store, property, `${SH}order`)),
     editor: editorIri ? localName(editorIri) : null,
+    node: singleValue(store, property, `${SH}node`),
+    class: singleValue(store, property, `${SH}class`),
   };
 }
 
@@ -87,14 +93,21 @@ export function parsePropertyShapes(
   targetClasses: readonly string[],
 ): PropertyShape[] {
   const store = new Store(new Parser().parse(shaclTurtle));
-  const lists = store.extractLists();
-  const targetSet = new Set(targetClasses);
+  return propertiesOfShapes(store, shapesTargeting(store, targetClasses));
+}
 
-  const shapeSubjects = store
+/** The node shapes in `store` whose `sh:targetClass` is one of `targetClasses`. */
+export function shapesTargeting(store: Store, targetClasses: readonly string[]): Term[] {
+  const targetSet = new Set(targetClasses);
+  return store
     .getQuads(null, namedNode(`${SH}targetClass`), null, null)
     .filter((candidate) => targetSet.has(candidate.object.value))
     .map((candidate) => candidate.subject);
+}
 
+/** The `sh:property` blocks of `shapeSubjects`, one per path, in `sh:order`. */
+export function propertiesOfShapes(store: Store, shapeSubjects: readonly Term[]): PropertyShape[] {
+  const lists = store.extractLists();
   const shapes: PropertyShape[] = [];
   for (const shapeSubject of shapeSubjects) {
     for (const propertyQuad of store.getQuads(
@@ -138,6 +151,8 @@ function mergeByPath(shapes: readonly PropertyShape[]): PropertyShape[] {
       maxCount: minOfPresent(existing.maxCount, shape.maxCount),
       order: existing.order ?? shape.order,
       editor: existing.editor ?? shape.editor,
+      node: existing.node ?? shape.node ?? null,
+      class: existing.class ?? shape.class ?? null,
     });
   }
   return [...merged.values()];

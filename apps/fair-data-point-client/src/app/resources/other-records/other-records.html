@@ -1,0 +1,29 @@
+@if (others.value(); as page) {
+  @if (page.total > 0) {
+    <aside class="callout other-records" aria-labelledby="other-records-heading">
+      <h2 id="other-records-heading" class="other-records__heading">
+        {{ page.total === 1 ? 'Another record describes' : page.total + ' other records describe' }}
+        this dataset
+      </h2>
+      <p>
+        They describe the same dataset (<code>{{ resource().subject_iri }}</code
+        >) and may say different things about it. Compare them, and keep one.
+      </p>
+      <ul class="other-records__list">
+        @for (other of page.items; track other.id) {
+          <li>
+            <a [routerLink]="['/resources', other.id]">{{ display.title(other) }}</a>
+            @for (link of other.schema_links; track link.schema_id) {
+              <span class="other-records__schema">{{ link.label }} v{{ link.version }}</span>
+            } @empty {
+              <span class="other-records__schema">not linked to a schema</span>
+            }
+          </li>
+        }
+      </ul>
+      @if (unnamed() > 0) {
+        <p>and {{ unnamed() }} more.</p>
+      }
+    </aside>
+  }
+}

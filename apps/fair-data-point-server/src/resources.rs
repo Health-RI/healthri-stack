@@ -34,12 +34,13 @@ struct ResourceRow {
     description: Option<String>,
     types: Vec<String>,
     search_text: String,
+    subject_iri: Option<String>,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
 }
 
 const RESOURCE_COLUMNS: &str = "id, owner_subject, owner_name, rdf_document, state, title, \
-     description, types, search_text, created_at, updated_at";
+     description, types, search_text, subject_iri, created_at, updated_at";
 
 /// One schema family a resource is currently linked to — only ever present here because the
 /// resource's document conformed to `metadata_schema_version_id` the moment the link was made
@@ -81,6 +82,9 @@ pub struct ResourceSummary {
     description: Option<String>,
     /// The `rdf:type` IRIs of the resource's own node.
     types: Vec<String>,
+    /// The IRI of the node the resource describes (the dataset, in a dataset's record); absent
+    /// when that node is a blank node. Published records never share one (see `create`).
+    subject_iri: Option<String>,
     /// Set only on a text search: an excerpt of where the term matched, when that was somewhere
     /// other than the title or description.
     match_snippet: Option<String>,
@@ -102,6 +106,7 @@ fn to_summary(
         title: row.title.clone(),
         description: row.description.clone(),
         types: row.types.clone(),
+        subject_iri: row.subject_iri.clone(),
         match_snippet: None,
         created_at: row.created_at,
         updated_at: row.updated_at,
@@ -205,6 +210,14 @@ pub struct ResourceWriteResult {
     results: Vec<SchemaValidationResult>,
 }
 
+/// One schema family a document is checked against, and which of its versions: a specific one
+/// (the version an existing resource is already linked to) or, when `None`, the latest.
+#[derive(Debug, Clone, Copy)]
+struct SchemaTarget {
+    schema_id: Uuid,
+    version_id: Option<Uuid>,
+}
+
 /// Validates `rdf_document` against every one of `schema_ids`' current-latest version. Returns
 /// one result per requested schema, alongside the version id a conforming result pins to.
 async fn validate_against(
@@ -212,10 +225,37 @@ async fn validate_against(
     schema_ids: &[Uuid],
     rdf_document: &str,
 ) -> Result<Vec<(Uuid, SchemaValidationResult)>, AppError> {
-    let mut results = Vec::with_capacity(schema_ids.len());
-    for &schema_id in schema_ids {
-        let (version_id, shacl_document) =
-            schema_composition::resolve_validation_shacl(state, schema_id).await?;
+    let targets: Vec<SchemaTarget> = schema_ids
+        .iter()
+        .map(|&schema_id| SchemaTarget {
+            schema_id,
+            version_id: None,
+        })
+        .collect();
+    validate_targets(state, &targets, rdf_document).await
+}
+
+/// Validates `rdf_document` against each target's version (its latest where none is given).
+/// Returns one result per target, alongside the version id a conforming result pins to.
+async fn validate_targets(
+    state: &AppState,
+    targets: &[SchemaTarget],
+    rdf_document: &str,
+) -> Result<Vec<(Uuid, SchemaValidationResult)>, AppError> {
+    let mut results = Vec::with_capacity(targets.len());
+    for &SchemaTarget {
+        schema_id,
+        version_id,
+    } in targets
+    {
+        let (version_id, shacl_document) = match version_id {
+            Some(version_id) => (
+                version_id,
+                schema_composition::resolve_version_validation_shacl(state, schema_id, version_id)
+                    .await?,
+            ),
+            None => schema_composition::resolve_validation_shacl(state, schema_id).await?,
+        };
         let validator =
             ShaclValidator::from_turtle(&shacl_document).map_err(AppError::CorruptStoredSchema)?;
         let report = validator
@@ -232,6 +272,80 @@ async fn validate_against(
         ));
     }
     Ok(results)
+}
+
+/// Refuses to publish a record for `subject_iri` when another published record (other than
+/// `except`) already describes it: two records for one dataset are two answers that can disagree,
+/// and a catalogue that merges records by IRI (as a federation does) would blend them into one.
+/// The existing record is named by its title so the person can find and edit that one instead. A blank-node subject
+/// (`None`) has no identity to share and is never refused. Takes a transaction-scoped advisory
+/// lock on the IRI first, so two concurrent saves of the same IRI cannot both pass the check.
+///
+/// # Errors
+///
+/// Returns [`AppError::Conflict`] naming (by title) the record that already describes
+/// `subject_iri`.
+async fn ensure_subject_unclaimed(
+    tx: &mut sqlx::PgConnection,
+    subject_iri: Option<&str>,
+    except: Option<Uuid>,
+) -> Result<(), AppError> {
+    let Some(subject_iri) = subject_iri else {
+        return Ok(());
+    };
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(subject_iri)
+        .execute(&mut *tx)
+        .await?;
+    let claimed: Option<Option<String>> = sqlx::query_scalar(
+        "SELECT title FROM resources WHERE subject_iri = $1 AND state = 'published' \
+         AND id IS DISTINCT FROM $2 ORDER BY created_at, id LIMIT 1",
+    )
+    .bind(subject_iri)
+    .bind(except)
+    .fetch_optional(&mut *tx)
+    .await?;
+    claimed.map_or(Ok(()), |title| {
+        Err(AppError::Conflict(format!(
+            "Another published record, \"{}\", already describes {subject_iri}. Edit that \
+             record instead, or give this one a web address (IRI) of its own.",
+            title.as_deref().unwrap_or("untitled")
+        )))
+    })
+}
+
+/// What an edit to resource `id` is checked against. `requested` absent means the schemas it is
+/// linked to now; present (even empty) replaces that set. Either way a schema the resource is
+/// already linked to is checked against the version it is linked to, not the latest: editing
+/// content never moves a record to a newer version (that is `link_schema`'s job, asked for on its
+/// own), and a requirement added in a later version can't block, or silently unlink, an edit to
+/// a record that still meets its own version. A newly requested schema is checked against its
+/// latest version, as when creating.
+async fn edit_targets(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+    requested: Option<&str>,
+) -> Result<Vec<SchemaTarget>, AppError> {
+    let linked: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT msv.schema_id, msv.id FROM resource_metadata_schemas rms \
+         JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
+         WHERE rms.resource_id = $1 ORDER BY msv.schema_id",
+    )
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let schema_ids = match requested {
+        Some(raw) => dedup(parse_schema_ids(raw)?),
+        None => linked.iter().map(|&(schema_id, _)| schema_id).collect(),
+    };
+    let pinned: HashMap<Uuid, Uuid> = linked.into_iter().collect();
+    Ok(schema_ids
+        .into_iter()
+        .map(|schema_id| SchemaTarget {
+            schema_id,
+            version_id: pinned.get(&schema_id).copied(),
+        })
+        .collect())
 }
 
 fn dedup(mut ids: Vec<Uuid>) -> Vec<Uuid> {
@@ -333,10 +447,13 @@ async fn create_with_state(
 
     let mut tx = state.db.begin().await?;
     let summary = resource_summary::derive(&rdf_document);
+    if resource_state == "published" {
+        ensure_subject_unclaimed(&mut tx, summary.subject_iri.as_deref(), None).await?;
+    }
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO resources (rdf_document, owner_subject, owner_name, state, title, \
-         description, types, search_text, summary_derived) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true) RETURNING id",
+         description, types, search_text, subject_iri, summary_derived) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true) RETURNING id",
     )
     .bind(&rdf_document)
     .bind(&principal.subject)
@@ -346,6 +463,7 @@ async fn create_with_state(
     .bind(&summary.description)
     .bind(&summary.types)
     .bind(&summary.search_text)
+    .bind(&summary.subject_iri)
     .fetch_one(&mut *tx)
     .await?;
 
@@ -418,6 +536,7 @@ pub async fn publish(
             "resource {id} is already published and does not need to be released"
         )));
     }
+    ensure_subject_unclaimed(&mut tx, resource.subject_iri.as_deref(), Some(id)).await?;
 
     let linked_families: Vec<Uuid> = sqlx::query_scalar(
         "SELECT DISTINCT msv.schema_id FROM resource_metadata_schemas rms \
@@ -480,12 +599,49 @@ pub async fn validate(
     Ok(Json(results.into_iter().map(|(_, r)| r).collect()))
 }
 
+/// A dry run of [`update`]'s own checks on an edit to resource `id`, with no side effect: the
+/// same schemas, each at the version `update` would check (the version the resource is linked
+/// to, for a schema it is already linked to). Lets the edit form say whether saving would keep
+/// the record matching its schemas before anything is saved.
+#[utoipa::path(
+    post,
+    path = "/resources/{id}/validate",
+    operation_id = "validate_resource_edit",
+    params(SchemaIdsQuery),
+    request_body(content = String, content_type = "text/turtle"),
+    responses((status = StatusCode::OK, body = Vec<SchemaValidationResult>))
+)]
+pub async fn validate_edit(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Query(query): Query<SchemaIdsQuery>,
+    principal: Principal,
+    rdf_document: String,
+) -> Result<Json<Vec<SchemaValidationResult>>, AppError> {
+    let targets = {
+        let mut conn = state.db.acquire().await?;
+        let existing: ResourceRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT {RESOURCE_COLUMNS} FROM resources WHERE id = $1"
+        )))
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AppError::NotFound)?;
+        authorize_edit(&principal, &existing)?;
+        edit_targets(&mut conn, id, query.schema_ids.as_deref()).await?
+    };
+    let results = validate_targets(&state, &targets, &rdf_document).await?;
+    Ok(Json(results.into_iter().map(|(_, r)| r).collect()))
+}
+
 /// Replaces an existing resource's raw Turtle body. `schema_ids` absent means "re-check exactly
 /// the schemas currently linked" (an edit shouldn't silently touch associations nobody asked
 /// about); `schema_ids` present (even as an empty string) replaces the linked set outright — an
 /// explicitly empty set is a normal, valid "this resource has no schema" state, not an error.
-/// Without `force`, any schema that would stop conforming blocks the whole edit; with `force`,
-/// the edit is saved and the broken link is simply dropped.
+/// A schema the resource is already linked to is re-checked against the version it is linked to,
+/// so an edit keeps the record on that version (see [`edit_targets`]). Without `force`, any
+/// schema that would stop conforming blocks the whole edit; with `force`, the edit is saved and
+/// the broken link is dropped (the client names the links it will drop before asking for this).
 #[utoipa::path(
     put,
     path = "/resources/{id}",
@@ -518,21 +674,8 @@ pub async fn update(
 
     authorize_edit(&principal, &existing)?;
 
-    let schema_ids = match &query.schema_ids {
-        Some(raw) => dedup(parse_schema_ids(raw)?),
-        None => {
-            sqlx::query_scalar(
-                "SELECT DISTINCT msv.schema_id FROM resource_metadata_schemas rms \
-                 JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
-                 WHERE rms.resource_id = $1",
-            )
-            .bind(id)
-            .fetch_all(&mut *tx)
-            .await?
-        }
-    };
-
-    let results = validate_against(&state, &schema_ids, &rdf_document).await?;
+    let targets = edit_targets(&mut tx, id, query.schema_ids.as_deref()).await?;
+    let results = validate_targets(&state, &targets, &rdf_document).await?;
     if !query.force && results.iter().any(|(_, result)| !result.conforms) {
         tx.rollback().await?;
         let reports: Vec<SchemaValidationResult> = results.into_iter().map(|(_, r)| r).collect();
@@ -540,15 +683,22 @@ pub async fn update(
     }
 
     let summary = resource_summary::derive(&rdf_document);
+    // Checked only when the edit changes which node the record describes, so two records that
+    // already describe one IRI (from before this check) can still be edited apart or fixed.
+    if existing.state == "published" && summary.subject_iri != existing.subject_iri {
+        ensure_subject_unclaimed(&mut tx, summary.subject_iri.as_deref(), Some(id)).await?;
+    }
     sqlx::query(
         "UPDATE resources SET rdf_document = $1, title = $2, description = $3, types = $4, \
-         search_text = $5, summary_derived = true, updated_at = now() WHERE id = $6",
+         search_text = $5, subject_iri = $6, summary_derived = true, updated_at = now() \
+         WHERE id = $7",
     )
     .bind(&rdf_document)
     .bind(&summary.title)
     .bind(&summary.description)
     .bind(&summary.types)
     .bind(&summary.search_text)
+    .bind(&summary.subject_iri)
     .bind(id)
     .execute(&mut *tx)
     .await?;
@@ -734,6 +884,8 @@ struct ScopeFilter {
     outdated_schema: bool,
     updated_before: Option<NaiveDate>,
     updated_since: Option<DateTime<Utc>>,
+    /// Only a list offers this (not the facet endpoints), so it is set after [`ScopeFilter::new`].
+    subject_iri: Option<String>,
 }
 
 /// The narrowing parameters as a request carries them, before they are checked.
@@ -783,6 +935,7 @@ impl ScopeFilter {
             outdated_schema: params.outdated_schema,
             updated_before: params.updated_before,
             updated_since: params.updated_since,
+            subject_iri: None,
         })
     }
 }
@@ -814,6 +967,9 @@ pub struct ListQuery {
     outdated_schema: bool,
     /// Only resources last updated before this day (UTC): what has gone stale.
     updated_before: Option<NaiveDate>,
+    /// Only resources describing this IRI (their `subject_iri`): the other records of one
+    /// dataset.
+    subject_iri: Option<String>,
     /// Only resources changed after this moment (an RFC 3339 timestamp): what a client that keeps
     /// a copy has still to fetch. Pair it with `sort=updated`, the default, and read on from the
     /// last `updated_at` it saw.
@@ -957,7 +1113,10 @@ pub async fn list(
         &principal,
     )?;
     let filter = ListFilter {
-        scope,
+        scope: ScopeFilter {
+            subject_iri: query.subject_iri.filter(|iri| !iri.is_empty()),
+            ..scope
+        },
         sort: query.sort.unwrap_or_default(),
         direction: query.direction,
         facets: resource_facets::parse(&query_pairs(raw.as_deref())?)?,
@@ -1043,6 +1202,10 @@ fn push_conditions(query: &mut QueryBuilder<Postgres>, scope: &ScopeFilter) {
     if let Some(owner) = &scope.owner_subject {
         query.push(" AND r.owner_subject = ");
         query.push_bind(owner.clone());
+    }
+    if let Some(subject_iri) = &scope.subject_iri {
+        query.push(" AND r.subject_iri = ");
+        query.push_bind(subject_iri.clone());
     }
 }
 
@@ -1286,15 +1449,17 @@ pub async fn backfill_summaries(db: &sqlx::PgPool) -> Result<usize, sqlx::Error>
             description,
             types,
             search_text,
+            subject_iri,
         } = resource_summary::derive(rdf_document);
         sqlx::query(
             "UPDATE resources SET title = $1, description = $2, types = $3, search_text = $4, \
-             summary_derived = true WHERE id = $5",
+             subject_iri = $5, summary_derived = true WHERE id = $6",
         )
         .bind(title)
         .bind(description)
         .bind(types)
         .bind(search_text)
+        .bind(subject_iri)
         .bind(id)
         .execute(db)
         .await?;
@@ -1393,6 +1558,7 @@ mod tests {
             description: None,
             types: Vec::new(),
             search_text: String::new(),
+            subject_iri: None,
             created_at: DateTime::<Utc>::MIN_UTC,
             updated_at: DateTime::<Utc>::MIN_UTC,
         }

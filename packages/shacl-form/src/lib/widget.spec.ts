@@ -56,6 +56,13 @@ describe('deriveWidget', () => {
     expect(deriveWidget(shapeOf({ nodeKind: 'IRI' }))).toBe('uri');
   });
 
+  it('enters a blank-node-or-IRI value, or an instance of a class, as a web address', () => {
+    expect(deriveWidget(shapeOf({ nodeKind: 'BlankNodeOrIRI' }))).toBe('uri');
+    expect(deriveWidget(shapeOf({ class: 'http://www.w3.org/2004/02/skos/core#Concept' }))).toBe(
+      'uri',
+    );
+  });
+
   it('falls back to text when nothing else matches (e.g. sh:node only)', () => {
     expect(deriveWidget(shapeOf({}))).toBe('text');
   });

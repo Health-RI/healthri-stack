@@ -148,6 +148,23 @@ export function createResource(
   return postResource(request, `/resources?schema_ids=${schemaId}`, turtle);
 }
 
+/**
+ * Posts `turtle` as a new published resource with no schema, as the test user, and returns what
+ * the server answered whatever the status: for specs where a refusal is the point.
+ */
+export async function tryCreateResource(
+  request: APIRequestContext,
+  turtle: string,
+): Promise<{ status: number; error: string }> {
+  const token = await fetchTestUserToken(request);
+  const response = await request.post(`${API_BASE_URL}/resources`, {
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'text/turtle' },
+    data: turtle,
+  });
+  const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+  return { status: response.status(), error: typeof body.error === 'string' ? body.error : '' };
+}
+
 /** Submits a resource directly via the API with no schema to conform to, so it is linked to none. */
 export function createUnlinkedResource(
   request: APIRequestContext,

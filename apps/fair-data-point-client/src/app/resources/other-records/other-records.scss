@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+
+.other-records {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.other-records p,
+.other-records__heading {
+  margin: 0;
+}
+
+.other-records__heading {
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+}
+
+.other-records__list {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.other-records__schema {
+  margin-left: 0.5rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+}

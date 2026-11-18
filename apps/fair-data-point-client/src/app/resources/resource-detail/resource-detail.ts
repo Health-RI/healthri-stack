@@ -16,6 +16,7 @@ import { type Tab, Tabs } from '../../shared/tabs/tabs';
 import { ResourceDisplayService } from '../resource-display.service';
 import { PageTitleService } from '../../shared/page-title/page-title.service';
 import { KeyFactsPanel } from '../key-facts/key-facts-panel';
+import { OtherRecords } from '../other-records/other-records';
 import { ResourceOverview } from '../resource-overview/resource-overview';
 import { ResourceSchemaLink } from '../resource-schema-link/resource-schema-link';
 import { ResourceViewService, type ViewSchema } from '../resource-view.service';
@@ -52,6 +53,7 @@ const TAB_ID_PREFIX = 'resource-tab';
     ErrorState,
     FlashMessage,
     KeyFactsPanel,
+    OtherRecords,
     ResourceOverview,
     ResourceSchemaLink,
     SchemaPicker,

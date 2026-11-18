@@ -37,6 +37,8 @@ describe('parsePropertyShapes', () => {
         maxCount: 1,
         order: 0,
         editor: null,
+        node: null,
+        class: null,
       },
     ]);
   });

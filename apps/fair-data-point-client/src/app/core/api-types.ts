@@ -315,8 +315,10 @@ export interface paths {
          *     the schemas currently linked" (an edit shouldn't silently touch associations nobody asked
          *     about); `schema_ids` present (even as an empty string) replaces the linked set outright — an
          *     explicitly empty set is a normal, valid "this resource has no schema" state, not an error.
-         *     Without `force`, any schema that would stop conforming blocks the whole edit; with `force`,
-         *     the edit is saved and the broken link is simply dropped.
+         *     A schema the resource is already linked to is re-checked against the version it is linked to,
+         *     so an edit keeps the record on that version (see [`edit_targets`]). Without `force`, any
+         *     schema that would stop conforming blocks the whole edit; with `force`, the edit is saved and
+         *     the broken link is dropped (the client names the links it will drop before asking for this).
          */
         put: operations["update_resource"];
         post?: never;
@@ -369,6 +371,28 @@ export interface paths {
          *     (idempotent) — a resource not linked to that schema is already the state being asked for.
          */
         delete: operations["unlink_resource_schema"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resources/{id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A dry run of [`update`]'s own checks on an edit to resource `id`, with no side effect: the
+         *     same schemas, each at the version `update` would check (the version the resource is linked
+         *     to, for a schema it is already linked to). Lets the edit form say whether saving would keep
+         *     the record matching its schemas before anything is saved.
+         */
+        post: operations["validate_resource_edit"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -636,6 +660,11 @@ export interface components {
             owner_name?: string | null;
             schema_links: components["schemas"]["SchemaLink"][];
             state: string;
+            /**
+             * @description The IRI of the node the resource describes (the dataset, in a dataset's record); absent
+             *     when that node is a blank node. Published records never share one (see `create`).
+             */
+            subject_iri?: string | null;
             /**
              * @description What the resource is called, read from its own node (see `resource_summary`); absent when
              *     the document has no label-like property.
@@ -1099,6 +1128,11 @@ export interface operations {
                 /** @description Only resources last updated before this day (UTC): what has gone stale. */
                 updated_before?: string;
                 /**
+                 * @description Only resources describing this IRI (their `subject_iri`): the other records of one
+                 *     dataset.
+                 */
+                subject_iri?: string;
+                /**
                  * @description Only resources changed after this moment (an RFC 3339 timestamp): what a client that keeps
                  *     a copy has still to fetch. Pair it with `sort=updated`, the default, and read on from the
                  *     last `updated_at` it saw.
@@ -1518,6 +1552,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    validate_resource_edit: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and
+                 *     present-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its
+                 *     own doc comment.
+                 */
+                schema_ids?: string;
+                force?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaValidationResult"][];
+                };
             };
         };
     };
