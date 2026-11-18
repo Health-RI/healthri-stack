@@ -282,8 +282,8 @@
     },
     "/api/metadata-schemas/{schema_id}/draft/compatibility": {
       "get": {
-        "summary": "Pure read-only impact preview: if the open draft were released right now, which of the\nfamily's resources currently pinned to its current-latest version would stop conforming?\nComputed fresh on every call, nothing cached or persisted, no effect on release itself.",
-        "description": "Deliberately scoped to resources *directly* under this family, pinned to the *current* latest\nversion only — not resources already stale from an earlier release (a different, existing\nconcern), and not other families that transitively extend this one (would need a\nreverse-dependency index this server doesn't have).",
+        "summary": "Pure read-only impact preview: if the open draft were released right now, which of the\nfamily's records would not conform to it? Computed fresh on every call, nothing cached or\npersisted, no effect on release itself (releasing moves no record).",
+        "description": "Every record linked to *any* released version of this family is checked, with the version it\nis on: a record still on an older version is exactly the one a curator needs to know about,\nand leaving it out made the preview say \"0 of 0\" while records existed. Not checked: records\nunder other families that extend this one (that needs a reverse-dependency index this server\ndoes not have).",
         "operationId": "get_metadata_schema_draft_compatibility",
         "responses": {
           "200": {
@@ -1636,7 +1636,8 @@
         "required": [
           "total_checked",
           "still_conforming",
-          "regressions"
+          "regressions",
+          "per_version"
         ],
         "properties": {
           "checked_against_version_id": {
@@ -1657,6 +1658,13 @@
               }
             ]
           },
+          "per_version": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionImpact"
+            },
+            "description": "The same counts per released version the records are on, newest version first."
+          },
           "regressions": {
             "type": "array",
             "items": {
@@ -1665,10 +1673,12 @@
           },
           "still_conforming": {
             "type": "integer",
+            "description": "How many of those the draft would accept as they are.",
             "minimum": 0
           },
           "total_checked": {
             "type": "integer",
+            "description": "Every record linked to any released version of this schema.",
             "minimum": 0
           }
         }
@@ -1976,9 +1986,14 @@
         "type": "object",
         "required": [
           "resource_id",
+          "linked_version",
           "violations"
         ],
         "properties": {
+          "linked_version": {
+            "type": "string",
+            "description": "The version of this schema the record is linked to now, which releasing does not change."
+          },
           "resource_id": {
             "type": "string",
             "format": "uuid"
@@ -2284,6 +2299,28 @@
             "items": {
               "$ref": "#/components/schemas/Violation"
             }
+          }
+        }
+      },
+      "VersionImpact": {
+        "type": "object",
+        "description": "How the records linked to one released version would fare against the draft.",
+        "required": [
+          "version",
+          "checked",
+          "would_conform"
+        ],
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "version": {
+            "type": "string"
+          },
+          "would_conform": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },

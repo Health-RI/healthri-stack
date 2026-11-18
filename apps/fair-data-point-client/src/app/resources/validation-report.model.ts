@@ -33,20 +33,27 @@ export function isSchemaValidationResults(value: unknown): value is SchemaValida
 }
 
 /**
- * Which of several results a form about one schema shows: the one for `schemaId` when there is
- * one, otherwise the first that does not conform (the one that needs attention), otherwise the
- * first. An edit is checked against every schema the resource is linked to, not only the one
- * the form was built from.
+ * One report for the form from the results of every schema it was checked against: it matches
+ * when every schema matches, and lists each problem once. An edit is checked against every schema
+ * the resource is linked to, and two profiles often say the same thing (both require a title), so
+ * the same violation from both is shown a single time.
  */
-export function resultToShow(
+export function combinedReport(
   results: readonly SchemaValidationResult[],
-  schemaId: string | undefined,
-): SchemaValidationResult | undefined {
-  return (
-    results.find((result) => result.schema_id === schemaId) ??
-    results.find((result) => !result.conforms) ??
-    results[0]
-  );
+): ValidationReport | null {
+  if (results.length === 0) {
+    return null;
+  }
+  const seen = new Set<string>();
+  const violations: ResourceViolation[] = [];
+  for (const violation of results.flatMap((result) => result.report.violations)) {
+    const key = JSON.stringify([violation.focus_node, violation.result_path, violation.message]);
+    if (!seen.has(key)) {
+      seen.add(key);
+      violations.push(violation);
+    }
+  }
+  return { conforms: results.every((result) => result.conforms), violations };
 }
 
 /**

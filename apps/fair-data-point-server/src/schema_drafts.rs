@@ -220,22 +220,37 @@ pub async fn delete(
 }
 
 /// A resource's id, title and stored document, as read for the compatibility check.
-type CheckedResource = (Uuid, Option<String>, String);
+/// A record checked by the preview: its id, title, document, and the version it is linked to.
+type CheckedResource = (Uuid, Option<String>, String, String);
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Regression {
     resource_id: Uuid,
     /// The record's own title, so a person can recognise it without opening it.
     resource_title: Option<String>,
+    /// The version of this schema the record is linked to now, which releasing does not change.
+    linked_version: String,
     violations: Vec<shacl_validation::Violation>,
+}
+
+/// How the records linked to one released version would fare against the draft.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct VersionImpact {
+    version: String,
+    checked: usize,
+    would_conform: usize,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct CompatibilityReport {
     checked_against_version_id: Option<Uuid>,
+    /// Every record linked to any released version of this schema.
     total_checked: usize,
+    /// How many of those the draft would accept as they are.
     still_conforming: usize,
     regressions: Vec<Regression>,
+    /// The same counts per released version the records are on, newest version first.
+    per_version: Vec<VersionImpact>,
     /// What would change in the family's *own* shapes (not the merged composition validation
     /// above runs against) if this draft were released now, relative to the current latest
     /// version — `None` when there is no latest version yet to diff against (this family's first
@@ -245,13 +260,14 @@ pub struct CompatibilityReport {
 }
 
 /// Pure read-only impact preview: if the open draft were released right now, which of the
-/// family's resources currently pinned to its current-latest version would stop conforming?
-/// Computed fresh on every call, nothing cached or persisted, no effect on release itself.
+/// family's records would not conform to it? Computed fresh on every call, nothing cached or
+/// persisted, no effect on release itself (releasing moves no record).
 ///
-/// Deliberately scoped to resources *directly* under this family, pinned to the *current* latest
-/// version only — not resources already stale from an earlier release (a different, existing
-/// concern), and not other families that transitively extend this one (would need a
-/// reverse-dependency index this server doesn't have).
+/// Every record linked to *any* released version of this family is checked, with the version it
+/// is on: a record still on an older version is exactly the one a curator needs to know about,
+/// and leaving it out made the preview say "0 of 0" while records existed. Not checked: records
+/// under other families that extend this one (that needs a reverse-dependency index this server
+/// does not have).
 #[utoipa::path(
     get,
     path = "/metadata-schemas/{schema_id}/draft/compatibility",
@@ -284,11 +300,14 @@ pub async fn compatibility(
     ) = match latest {
         Some(version) => {
             let rows = sqlx::query_as(
-                "SELECT r.id, r.title, r.rdf_document FROM resources r \
+                "SELECT r.id, r.title, r.rdf_document, msv.version FROM resources r \
                      JOIN resource_metadata_schemas rms ON rms.resource_id = r.id \
-                     WHERE rms.metadata_schema_version_id = $1",
+                     JOIN metadata_schema_versions msv \
+                       ON msv.id = rms.metadata_schema_version_id \
+                     WHERE msv.schema_id = $1 \
+                     ORDER BY msv.created_at DESC, r.title, r.id",
             )
-            .bind(version.id)
+            .bind(schema_id)
             .fetch_all(&state.db)
             .await?;
             let diff = shacl_validation::diff(&version.shacl_document, &documents[0])
@@ -300,16 +319,35 @@ pub async fn compatibility(
 
     let mut still_conforming = 0;
     let mut regressions = Vec::new();
-    for (resource_id, resource_title, rdf_document) in &resources {
+    let mut per_version: Vec<VersionImpact> = Vec::new();
+    for (resource_id, resource_title, rdf_document, linked_version) in &resources {
         let report = validator
             .validate_turtle(rdf_document)
             .map_err(AppError::CorruptStoredResource)?;
+        // Rows arrive grouped by version (newest first), so a new group starts a new entry.
+        if per_version
+            .last()
+            .is_none_or(|impact| &impact.version != linked_version)
+        {
+            per_version.push(VersionImpact {
+                version: linked_version.clone(),
+                checked: 0,
+                would_conform: 0,
+            });
+        }
+        if let Some(impact) = per_version.last_mut() {
+            impact.checked += 1;
+            if report.conforms {
+                impact.would_conform += 1;
+            }
+        }
         if report.conforms {
             still_conforming += 1;
         } else {
             regressions.push(Regression {
                 resource_id: *resource_id,
                 resource_title: resource_title.clone(),
+                linked_version: linked_version.clone(),
                 violations: report.violations,
             });
         }
@@ -320,6 +358,7 @@ pub async fn compatibility(
         total_checked: resources.len(),
         still_conforming,
         regressions,
+        per_version,
         diff,
     }))
 }

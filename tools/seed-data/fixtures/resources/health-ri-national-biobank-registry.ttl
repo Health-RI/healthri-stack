@@ -4,6 +4,8 @@
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
 @prefix eu: <http://publications.europa.eu/resource/authority/access-right/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix eli: <http://data.europa.eu/eli/ontology#> .
 
 <https://data.health-ri.example/datasets/national-biobank-sample-registry>
     a dcat:Dataset ;
@@ -34,3 +36,11 @@
         foaf:mbox <mailto:info@health-ri.example> ;
         foaf:homepage <https://www.health-ri.example/>
     ] .
+
+# The terms the dataset refers to, typed as the classes DCAT-AP 3.0.0 expects them to be (and the
+# theme labelled, as DCAT-AP requires of a skos:Concept), so this one record conforms to both
+# DCAT-AP 3.0.0 and Health-RI 2.0.0 and is seeded linked to both.
+<http://publications.europa.eu/resource/authority/data-theme/HEAL> a skos:Concept ;
+    skos:prefLabel "Health"@en .
+eu:PUBLIC a dct:RightsStatement .
+<http://data.europa.eu/eli/reg/2025/327/oj> a eli:LegalResource .

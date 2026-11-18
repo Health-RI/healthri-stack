@@ -16,7 +16,19 @@
   </ng-template>
 
   <ng-template #address let-entry let-index="index">
-    @if (canHaveAddress()) {
+    @if (addressRequired()) {
+      <div class="nested-field__address nested-field__address--required">
+        <label [for]="id + '-address-' + index">Web address</label>
+        <input
+          uiTextField
+          type="url"
+          aria-required="true"
+          [id]="id + '-address-' + index"
+          [value]="entry.iri"
+          (input)="onAddressInput(index, $event)"
+        />
+      </div>
+    } @else if (canHaveAddress()) {
       <div class="nested-field__address">
         <label [for]="id + '-address-' + index">
           Its own persistent web address, if it has one (such as a ROR id)
@@ -35,16 +47,24 @@
   @for (entry of rows(); track $index) {
     <div class="nested-field__record">
       @if (foldOptional()) {
+        @if (addressRequired()) {
+          <ng-container
+            [ngTemplateOutlet]="address"
+            [ngTemplateOutletContext]="{ $implicit: entry, index: $index }"
+          />
+        }
         <ng-container
           [ngTemplateOutlet]="fields"
           [ngTemplateOutletContext]="{ $implicit: entry, index: $index, shapes: groups().required }"
         />
         <details class="nested-field__more" [open]="hasOptionalContent(entry)">
           <summary>More about this {{ label() }}</summary>
-          <ng-container
-            [ngTemplateOutlet]="address"
-            [ngTemplateOutletContext]="{ $implicit: entry, index: $index }"
-          />
+          @if (!addressRequired()) {
+            <ng-container
+              [ngTemplateOutlet]="address"
+              [ngTemplateOutletContext]="{ $implicit: entry, index: $index }"
+            />
+          }
           <ng-container
             [ngTemplateOutlet]="fields"
             [ngTemplateOutletContext]="{

@@ -225,21 +225,6 @@ export class SchemaService {
   }
 
   /**
-   * Fetches the shapes a resource linked to this released version is checked against: the
-   * version's own shapes merged with what it extended when it was released (server-side:
-   * `schema_composition::resolve_version_validation_shacl`). The version-pinned counterpart of
-   * `getEffectiveShaclDocument`: `resource-editor` builds the edit form of a resource still on an
-   * older version from this, so the form asks for what that version requires, not for what a
-   * newer version added.
-   */
-  getVersionEffectiveShaclDocument(schemaId: string, version: string): Observable<string> {
-    return this.http.get(`${this.baseUrl}/${schemaId}/versions/${version}/effective-shacl`, {
-      headers: { Accept: RdfMediaType.turtle },
-      responseType: 'text',
-    });
-  }
-
-  /**
    * Fetches that same version's raw SHACL shapes graph via the same content-negotiation trick
    * as `getShaclDocument` — this version's own declared shape as it was at release time, not
    * the family's current one (which may have since moved on to a newer version).

@@ -79,9 +79,19 @@
       } @else if (compatibility.value(); as report) {
         <div class="callout" role="status">
           <p>
-            {{ report.still_conforming }} of {{ report.total_checked }} existing resources would
-            still conform if this draft were released now.
+            {{ report.still_conforming }} of {{ report.total_checked }}
+            {{ report.total_checked === 1 ? 'record' : 'records' }} on any version of this schema
+            would conform to it if this draft were released now.
           </p>
+          @if (report.per_version.length > 1) {
+            <ul class="schema-versions__per-version">
+              @for (impact of report.per_version; track impact.version) {
+                <li>
+                  On v{{ impact.version }}: {{ impact.would_conform }} of {{ impact.checked }}
+                </li>
+              }
+            </ul>
+          }
           @if (report.diff; as diff) {
             <h3>Changes since the current latest version</h3>
             <fdp-graph-diff-view [diff]="diff" />
@@ -101,6 +111,7 @@
                   <a [routerLink]="['/resources', regression.resource_id]">{{
                     regression.resource_title ?? 'Untitled record'
                   }}</a>
+                  (on v{{ regression.linked_version }})
                   <ul>
                     @for (violation of regression.violations; track $index) {
                       <li>{{ violation.message ?? 'Constraint violated' }}</li>

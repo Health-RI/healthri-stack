@@ -145,7 +145,7 @@ function mergeByPath(shapes: readonly PropertyShape[]): PropertyShape[] {
       path: existing.path,
       name: existing.name ?? shape.name,
       datatype: existing.datatype ?? shape.datatype,
-      nodeKind: existing.nodeKind ?? shape.nodeKind,
+      nodeKind: strictestNodeKind(existing.nodeKind, shape.nodeKind),
       in: existing.in ?? shape.in,
       minCount: maxOfPresent(existing.minCount, shape.minCount),
       maxCount: minOfPresent(existing.maxCount, shape.maxCount),
@@ -156,6 +156,38 @@ function mergeByPath(shapes: readonly PropertyShape[]): PropertyShape[] {
     });
   }
   return [...merged.values()];
+}
+
+/** The kinds of node each `sh:nodeKind` allows. */
+const NODE_KIND_MEMBERS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['BlankNode', ['BlankNode']],
+  ['IRI', ['IRI']],
+  ['Literal', ['Literal']],
+  ['BlankNodeOrIRI', ['BlankNode', 'IRI']],
+  ['BlankNodeOrLiteral', ['BlankNode', 'Literal']],
+  ['IRIOrLiteral', ['IRI', 'Literal']],
+]);
+
+/**
+ * The node kind a value must have to meet both `a` and `b`: what both allow. Health-RI says a
+ * theme is an `sh:IRI`, DCAT-AP that it is an `sh:BlankNodeOrIRI`; together it must be an IRI.
+ * Falls back to `a` for a kind this does not know, or two that allow nothing in common (the
+ * schemas then contradict each other, which validation will report).
+ */
+function strictestNodeKind(a: string | null, b: string | null): string | null {
+  if (a === null || b === null || a === b) {
+    return a ?? b;
+  }
+  const allowedByA = NODE_KIND_MEMBERS.get(a);
+  const allowedByB = NODE_KIND_MEMBERS.get(b);
+  if (allowedByA === undefined || allowedByB === undefined) {
+    return a;
+  }
+  const both = allowedByA.filter((kind) => allowedByB.includes(kind));
+  const match = [...NODE_KIND_MEMBERS].find(
+    ([, members]) => members.length === both.length && members.every((kind) => both.includes(kind)),
+  );
+  return match?.[0] ?? a;
 }
 
 function maxOfPresent(a: number | null, b: number | null): number | null {
@@ -203,6 +235,22 @@ export function describeTargetClasses(
       fieldCount,
       requiredCount,
     }));
+}
+
+/**
+ * Every class a shapes graph has a node shape for (its `sh:targetClass` values), in document
+ * order: the candidates `describeTargetClasses` ranks, for a graph merged from several schemas,
+ * where no one schema's own list of classes covers them all.
+ */
+export function targetClassesOf(shaclTurtle: string): string[] {
+  const store = new Store(new Parser().parse(shaclTurtle));
+  return [
+    ...new Set(
+      store
+        .getQuads(null, namedNode(`${SH}targetClass`), null, null)
+        .map((quad) => quad.object.value),
+    ),
+  ];
 }
 
 /** [`describeTargetClasses`]'s order, as just the class IRIs. */

@@ -108,6 +108,17 @@ describe('NestedField', () => {
     expect(fixture.componentInstance.entries()).toEqual([{ origin: null, iri: '', values: {} }]);
   });
 
+  it('asks for the web address first, and required, when the value must be one', () => {
+    const element = render([], { nodeKind: 'IRI' }).nativeElement as HTMLElement;
+    const record = element.querySelector('.nested-field__record') as HTMLElement;
+
+    const address = record.querySelector('input[type="url"]') as HTMLInputElement;
+    expect(address.getAttribute('aria-required')).toBe('true');
+    expect(record.querySelector('label')?.textContent?.trim()).toBe('Web address');
+    // Not folded away with the optional fields.
+    expect(address.closest('details')).toBeNull();
+  });
+
   it('lists the violations about the property itself', () => {
     const fixture = TestBed.createComponent(NestedField);
     fixture.componentRef.setInput('shape', shapeOf({}));

@@ -108,12 +108,13 @@ export interface paths {
         };
         /**
          * Pure read-only impact preview: if the open draft were released right now, which of the
-         *     family's resources currently pinned to its current-latest version would stop conforming?
-         *     Computed fresh on every call, nothing cached or persisted, no effect on release itself.
-         * @description Deliberately scoped to resources *directly* under this family, pinned to the *current* latest
-         *     version only — not resources already stale from an earlier release (a different, existing
-         *     concern), and not other families that transitively extend this one (would need a
-         *     reverse-dependency index this server doesn't have).
+         *     family's records would not conform to it? Computed fresh on every call, nothing cached or
+         *     persisted, no effect on release itself (releasing moves no record).
+         * @description Every record linked to *any* released version of this family is checked, with the version it
+         *     is on: a record still on an older version is exactly the one a curator needs to know about,
+         *     and leaving it out made the preview say "0 of 0" while records existed. Not checked: records
+         *     under other families that extend this one (that needs a reverse-dependency index this server
+         *     does not have).
          */
         get: operations["get_metadata_schema_draft_compatibility"];
         put?: never;
@@ -509,8 +510,12 @@ export interface components {
             /** Format: uuid */
             checked_against_version_id?: string | null;
             diff?: null | components["schemas"]["GraphDiff"];
+            /** @description The same counts per released version the records are on, newest version first. */
+            per_version: components["schemas"]["VersionImpact"][];
             regressions: components["schemas"]["Regression"][];
+            /** @description How many of those the draft would accept as they are. */
             still_conforming: number;
+            /** @description Every record linked to any released version of this schema. */
             total_checked: number;
         };
         CreateMetadataSchemaRequest: {
@@ -609,6 +614,8 @@ export interface components {
             version: string;
         };
         Regression: {
+            /** @description The version of this schema the record is linked to now, which releasing does not change. */
+            linked_version: string;
             /** Format: uuid */
             resource_id: string;
             /** @description The record's own title, so a person can recognise it without opening it. */
@@ -736,6 +743,12 @@ export interface components {
         ValidationReport: {
             conforms: boolean;
             violations: components["schemas"]["Violation"][];
+        };
+        /** @description How the records linked to one released version would fare against the draft. */
+        VersionImpact: {
+            checked: number;
+            version: string;
+            would_conform: number;
         };
         /** @description One page of a schema's versions, and how many it has in all. */
         VersionPage: {

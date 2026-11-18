@@ -4,6 +4,7 @@ export {
   describeTargetClasses,
   parsePropertyShapes,
   rankTargetClasses,
+  targetClassesOf,
 } from './lib/property-shape';
 export type { ShapeGroups, ShapeValues } from './lib/shape-groups';
 export { countMissingRequired, groupShapes, isRequired } from './lib/shape-groups';

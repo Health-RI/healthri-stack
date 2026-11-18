@@ -138,6 +138,10 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
             get(resources::list_for_schema),
         )
         .routes(routes!(resources::get_one, resources::update))
+        .route(
+            "/resources/{id}/effective-shacl",
+            get(resources::get_effective_shacl),
+        )
         .routes(routes!(resources::publish))
         .routes(routes!(resources::link_schema, resources::unlink_schema))
 }

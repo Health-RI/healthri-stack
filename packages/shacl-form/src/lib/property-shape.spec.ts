@@ -1,4 +1,9 @@
-import { describeTargetClasses, parsePropertyShapes, rankTargetClasses } from './property-shape';
+import {
+  describeTargetClasses,
+  parsePropertyShapes,
+  rankTargetClasses,
+  targetClassesOf,
+} from './property-shape';
 
 const TARGET_CLASS = 'http://www.w3.org/ns/dcat#Dataset';
 
@@ -193,5 +198,31 @@ describe('describeTargetClasses', () => {
       { targetClass: 'urn:ex:Big', fieldCount: 3, requiredCount: 2 },
       { targetClass: 'urn:ex:Small', fieldCount: 1, requiredCount: 0 },
     ]);
+  });
+});
+
+describe('targetClassesOf', () => {
+  it('lists every class a node shape targets, once, in document order', () => {
+    expect(
+      targetClassesOf(`
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        <urn:a> sh:targetClass <urn:Dataset> .
+        <urn:b> sh:targetClass <urn:Agent> .
+        <urn:c> sh:targetClass <urn:Dataset> .`),
+    ).toEqual(['urn:Dataset', 'urn:Agent']);
+  });
+});
+
+describe('merging shapes of one path', () => {
+  it('keeps the node kind both shapes allow', () => {
+    const [theme] = parsePropertyShapes(
+      `@prefix sh: <http://www.w3.org/ns/shacl#> .
+       <urn:a> sh:targetClass <urn:Dataset> ;
+         sh:property [ sh:path <urn:theme> ; sh:nodeKind sh:BlankNodeOrIRI ] .
+       <urn:b> sh:targetClass <urn:Dataset> ;
+         sh:property [ sh:path <urn:theme> ; sh:nodeKind sh:IRI ] .`,
+      ['urn:Dataset'],
+    );
+    expect(theme?.nodeKind).toBe('IRI');
   });
 });

@@ -147,8 +147,13 @@ describe('SchemaVersions', () => {
         {
           resource_id: '33333333-3333-3333-3333-333333333333',
           resource_title: 'Cohort A',
+          linked_version: '1.0.0',
           violations: [],
         },
+      ],
+      per_version: [
+        { version: '1.1.0', checked: 1, would_conform: 1 },
+        { version: '1.0.0', checked: 1, would_conform: 0 },
       ],
       diff: { added: ['<urn:a> <urn:p> "new" .'], removed: ['<urn:a> <urn:p> "old" .'] },
     });
@@ -157,9 +162,12 @@ describe('SchemaVersions', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('1 of 2 existing resources would still conform');
+    expect(text).toContain('1 of 2 records on any version of this schema would conform to it');
+    expect(text).toContain('On v1.1.0: 1 of 1');
+    expect(text).toContain('On v1.0.0: 0 of 1');
     expect(text).toContain('1 record would stop conforming');
     expect(text).toContain('Cohort A');
+    expect(text).toContain('(on v1.0.0)');
     expect(text).toContain('Releasing changes no record');
     expect(text).toContain('Changes since the current latest version');
     expect(text).toContain('"new"');
@@ -219,6 +227,7 @@ describe('SchemaVersions', () => {
       checked_against_version_id: null,
       total_checked: 0,
       still_conforming: 0,
+      per_version: [],
       regressions: [],
     });
     await fixture.whenStable();
@@ -258,6 +267,7 @@ describe('SchemaVersions', () => {
       checked_against_version_id: null,
       total_checked: 0,
       still_conforming: 0,
+      per_version: [],
       regressions: [],
     });
     await fixture.whenStable();

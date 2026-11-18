@@ -45,7 +45,7 @@ export class NestedField {
   /** Whether a record already has something in a folded-away field, so it opens unfolded. */
   protected hasOptionalContent(entry: NestedEntry): boolean {
     return (
-      entry.iri.trim().length > 0 ||
+      (!this.addressRequired() && entry.iri.trim().length > 0) ||
       this.groups().optional.some((field) =>
         (entry.values[field.path] ?? []).some((value) => value.trim().length > 0),
       )
@@ -54,6 +54,11 @@ export class NestedField {
 
   /** A record may carry a web address unless the schema says it is always a blank node. */
   protected readonly canHaveAddress = computed(() => this.shape().nodeKind !== 'BlankNode');
+  /**
+   * The schema says the value is always a web address (`sh:nodeKind sh:IRI`, as Health-RI says of
+   * a theme): the address is the record's main field, asked for first, and not folded away.
+   */
+  protected readonly addressRequired = computed(() => this.shape().nodeKind === 'IRI');
 
   /** At least one record is shown, so an empty property still offers its fields. */
   protected readonly rows = computed(() =>
