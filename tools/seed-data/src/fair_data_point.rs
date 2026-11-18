@@ -153,11 +153,10 @@ pub async fn seed(client: &reqwest::Client, config: &Config) -> anyhow::Result<(
     .await
     .context("failed to authenticate against fair-data-point-server's Keycloak client")?;
 
-    let existing = list_schemas(client, config, &token).await?;
     let mut schema_ids: HashMap<&'static str, Uuid> = HashMap::new();
 
     for fixture in FIXTURES {
-        if let Some(found) = existing.iter().find(|s| s.label == fixture.label) {
+        if let Some(found) = find_schema(client, config, &token, fixture.label).await? {
             tracing::info!(label = fixture.label, id = %found.id, "schema already exists, skipping");
             schema_ids.insert(fixture.label, found.id);
             continue;
@@ -246,23 +245,56 @@ struct SchemaSummary {
     label: String,
 }
 
-async fn list_schemas(
+/// One page of `GET /metadata-schemas` (the server pages every list).
+#[derive(Debug, Deserialize)]
+struct SchemaPage {
+    items: Vec<SchemaSummary>,
+    total: u64,
+}
+
+/// The most schemas the server lets a page hold.
+const SCHEMA_PAGE_SIZE: u64 = 100;
+
+/// Finds the schema whose label is exactly `label`, if any.
+///
+/// The server's `q` is a case-insensitive substring match over labels and target classes, so it
+/// narrows the candidates but can return more than one; this pages through them and keeps the
+/// exact label match.
+async fn find_schema(
     client: &reqwest::Client,
     config: &Config,
     token: &str,
-) -> anyhow::Result<Vec<SchemaSummary>> {
-    let url = format!("{}/api/metadata-schemas", config.fdp_base_url);
-    let response = client
-        .get(&url)
-        .bearer_auth(token)
-        .send()
-        .await
-        .with_context(|| format!("failed to reach {url}"))?;
-    let response = ensure_success(response, "listing metadata schemas").await?;
-    response
-        .json::<Vec<SchemaSummary>>()
-        .await
-        .context("unexpected response shape from GET /metadata-schemas")
+    label: &str,
+) -> anyhow::Result<Option<SchemaSummary>> {
+    let mut seen: u64 = 0;
+    for page in 1_u64.. {
+        let mut url = reqwest::Url::parse(&format!("{}/api/metadata-schemas", config.fdp_base_url))
+            .context("fdp_base_url is not a valid URL")?;
+        url.query_pairs_mut()
+            .append_pair("q", label)
+            .append_pair("page", &page.to_string())
+            .append_pair("page_size", &SCHEMA_PAGE_SIZE.to_string());
+        let response = client
+            .get(url.clone())
+            .bearer_auth(token)
+            .send()
+            .await
+            .with_context(|| format!("failed to reach {url}"))?;
+        let response = ensure_success(response, "listing metadata schemas").await?;
+        let result = response
+            .json::<SchemaPage>()
+            .await
+            .context("unexpected response shape from GET /metadata-schemas")?;
+        seen += result.items.len() as u64;
+        let exhausted = result.items.is_empty() || seen >= result.total;
+        if let Some(found) = result.items.into_iter().find(|s| s.label == label) {
+            return Ok(Some(found));
+        }
+        if exhausted {
+            return Ok(None);
+        }
+    }
+    unreachable!("the page counter is unbounded")
 }
 
 #[derive(Debug, Serialize)]
