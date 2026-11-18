@@ -188,6 +188,26 @@ describe('ResourceEditor', () => {
     }
   }
 
+  /**
+   * The edit form of a resource linked to `version` is built from that version, not the latest:
+   * its summary (for the classes) and its merged shapes.
+   */
+  async function flushVersionSchemaAndShacl(
+    fixture: ComponentFixture<ResourceEditor>,
+    version: string,
+    summary: unknown = schemaSummaryFixture,
+    shacl: string = shaclFixture,
+  ): Promise<void> {
+    await Promise.resolve();
+    fixture.detectChanges();
+    httpMock.expectOne(`${schemaUrl}/versions/${version}`).flush(summary);
+    httpMock
+      .expectOne(`${schemaUrl}/versions/${version}/effective-shacl`)
+      .flush(shacl, { headers: { 'Content-Type': RdfMediaType.turtle } });
+    await Promise.resolve();
+    fixture.detectChanges();
+  }
+
   async function createComponentForCreate(): Promise<ComponentFixture<ResourceEditor>> {
     const fixture = TestBed.createComponent(ResourceEditor);
     fixture.componentRef.setInput('schemaId', schemaId);
@@ -316,7 +336,7 @@ describe('ResourceEditor', () => {
     expect(text).toContain('Title is required: add a value.');
     expect(text).not.toContain('MinCount');
     expect(text).toContain('1 point needs attention');
-    expect(text).toContain('will not count as matching the schema');
+    expect(text).toContain('will not be linked to the schema until these points are fixed');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[aria-invalid="true"]'),
     ).not.toBeNull();
@@ -354,7 +374,6 @@ describe('ResourceEditor', () => {
     fixture.componentRef.setInput('id', resourceId);
     fixture.detectChanges();
 
-    await flushSchemaAndShacl(fixture, { creating: false });
     httpMock
       .expectOne(
         (request) =>
@@ -375,6 +394,7 @@ describe('ResourceEditor', () => {
           },
         ],
       });
+    await flushVersionSchemaAndShacl(fixture, '1.0.0');
     httpMock
       .expectOne(
         (request) =>
@@ -403,6 +423,95 @@ describe('ResourceEditor', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/resources', resourceId]);
   });
 
+  /** Opens the edit form of a resource linked to `Thing Schema v1.0.0`, its title filled in. */
+  async function openLinkedEdit(): Promise<ComponentFixture<ResourceEditor>> {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('schemaId', schemaId);
+    fixture.componentRef.setInput('id', resourceId);
+    fixture.detectChanges();
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === resourceUrl && request.headers.get('Accept') !== RdfMediaType.turtle,
+      )
+      .flush({
+        id: resourceId,
+        owned_by_me: true,
+        state: 'published',
+        created_at: '2026-01-01T00:00:00Z',
+        schema_links: [
+          {
+            schema_id: schemaId,
+            metadata_schema_version_id: 'v1',
+            version: '1.0.0',
+            label: 'Thing Schema',
+            outdated: true,
+          },
+        ],
+      });
+    await flushVersionSchemaAndShacl(fixture, '1.0.0');
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+      )
+      .flush(
+        '@prefix dct: <http://purl.org/dc/terms/> . @prefix ex: <urn:e2e:> . ' +
+          '<urn:test:existing> a ex:Thing ; dct:title "Existing Title" .',
+      );
+    await Promise.resolve();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('checks an edit the way saving it would, against the version the resource is linked to', async () => {
+    const fixture = await openLinkedEdit();
+
+    clickButton(fixture, 'Check');
+
+    const request = httpMock.expectOne(`${resourceUrl}/validate`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.params.has('schema_ids')).toBe(false);
+    request.flush([
+      { schema_id: schemaId, conforms: true, report: { conforms: true, violations: [] } },
+    ]);
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Everything checks out');
+  });
+
+  it('names the schema link saving an edit anyway would remove', async () => {
+    const fixture = await openLinkedEdit();
+
+    clickButton(fixture, 'Save changes');
+    httpMock.expectOne(resourceUrl).flush(
+      [
+        {
+          schema_id: schemaId,
+          conforms: false,
+          report: {
+            conforms: false,
+            violations: [
+              {
+                focus_node: 'urn:test:existing',
+                result_path: 'http://purl.org/dc/terms/title',
+                message: 'MinCount(1) not satisfied',
+              },
+            ],
+          },
+        },
+      ],
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('removes this record’s link to');
+    expect(text).toContain('Thing Schema v1.0.0');
+  });
+
   it('shows a nested record the stored resource holds as filled, not as an empty required field', async () => {
     const fixture = TestBed.createComponent(ResourceEditor);
     fixture.componentRef.setInput('schemaId', schemaId);
@@ -410,7 +519,6 @@ describe('ResourceEditor', () => {
     fixture.componentRef.setInput('type', TARGET_CLASS);
     fixture.detectChanges();
 
-    await flushSchemaAndShacl(fixture, { creating: false });
     httpMock
       .expectOne(
         (request) =>
@@ -423,6 +531,9 @@ describe('ResourceEditor', () => {
         created_at: '2026-01-01T00:00:00Z',
         schema_links: [],
       });
+    await Promise.resolve();
+    fixture.detectChanges();
+    await flushSchemaAndShacl(fixture, { creating: false });
     httpMock
       .expectOne(
         (request) =>
@@ -834,15 +945,6 @@ describe('ResourceEditor', () => {
     // "Thing" is listed first, but the resource itself is an "Other" - the picker (and its
     // prefilled values) must follow the resource's own rdf:type, not list order.
     httpMock
-      .expectOne(schemaUrl)
-      .flush(multiTargetClassSchemaSummaryFixture([TARGET_CLASS, OTHER_CLASS]));
-    httpMock
-      .expectOne(effectiveShaclUrl)
-      .flush(multiTargetClassShaclFixture, { headers: { 'Content-Type': RdfMediaType.turtle } });
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    httpMock
       .expectOne(
         (request) =>
           request.url === resourceUrl && request.headers.get('Accept') !== RdfMediaType.turtle,
@@ -862,6 +964,12 @@ describe('ResourceEditor', () => {
           },
         ],
       });
+    await flushVersionSchemaAndShacl(
+      fixture,
+      '1.0.0',
+      multiTargetClassSchemaSummaryFixture([TARGET_CLASS, OTHER_CLASS]),
+      multiTargetClassShaclFixture,
+    );
     httpMock
       .expectOne(
         (request) =>

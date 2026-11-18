@@ -27,7 +27,7 @@ import {
   valuesToRdf,
 } from '@health-ri/shacl-form';
 import { Banner, Button, Select, TextField } from '@health-ri/ui';
-import { of } from 'rxjs';
+import { type Observable, of } from 'rxjs';
 import { SchemaService } from '../../schemas/schema.service';
 import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
@@ -37,10 +37,13 @@ import { ResourceDisplayService } from '../resource-display.service';
 import { PropertyField } from '../property-field/property-field';
 import { ViolationTextService } from '../violation-text.service';
 import { ResourceService } from '../resource.service';
+import type { SchemaLink } from '../resource.model';
 import {
   type ResourceViolation,
   type ValidationReport,
   isSchemaValidationResults,
+  linksDroppedBy,
+  resultToShow,
 } from '../validation-report.model';
 
 /** What a nested record without a name of its own is called in the form. */
@@ -120,21 +123,51 @@ export class ResourceEditor {
     return schemaId === undefined ? [] : [schemaId];
   });
 
+  /**
+   * The edited resource's link to the chosen schema, if it has one. Its version is what the form
+   * is built from and what saving re-checks the edit against: an edit keeps the record on the
+   * version it is on, and moving to a newer version is a separate step on its Schemas tab.
+   */
+  protected readonly pinnedLink = computed(() => {
+    const schemaId = this.selectedSchemaId();
+    return this.existingResourceSummary
+      .value()
+      ?.schema_links.find((link) => link.schema_id === schemaId);
+  });
+
+  /** The chosen schema, at the version the form is for: the linked one, otherwise the latest. */
+  // Waits for the edited resource first, so the form is fetched once, for the right version.
+  private readonly formSchema = computed(() => {
+    const schemaId = this.selectedSchemaId();
+    if (schemaId === undefined || (this.isEditMode() && !this.existingResourceSummary.value())) {
+      return null;
+    }
+    return { schemaId, version: this.pinnedLink()?.version };
+  });
+
+  // Only its `target_classes` are read, which a version summary and a schema summary share.
   protected readonly schemaSummary = rxResource({
-    params: () => {
-      const schemaId = this.selectedSchemaId();
-      return schemaId === undefined ? null : { schemaId };
+    params: () => this.formSchema(),
+    stream: ({ params }): Observable<{ readonly target_classes: readonly string[] } | null> => {
+      if (params === null) {
+        return of(null);
+      }
+      return params.version === undefined
+        ? this.schemaService.get(params.schemaId)
+        : this.schemaService.getVersion(params.schemaId, params.version);
     },
-    stream: ({ params }) => (params === null ? of(null) : this.schemaService.get(params.schemaId)),
   });
 
   protected readonly shaclDocument = rxResource({
-    params: () => {
-      const schemaId = this.selectedSchemaId();
-      return schemaId === undefined ? null : { schemaId };
+    params: () => this.formSchema(),
+    stream: ({ params }) => {
+      if (params === null) {
+        return of(null);
+      }
+      return params.version === undefined
+        ? this.schemaService.getEffectiveShaclDocument(params.schemaId)
+        : this.schemaService.getVersionEffectiveShaclDocument(params.schemaId, params.version);
     },
-    stream: ({ params }) =>
-      params === null ? of(null) : this.schemaService.getEffectiveShaclDocument(params.schemaId),
   });
 
   protected readonly existingResourceTurtle = rxResource({
@@ -356,6 +389,16 @@ export class ResourceEditor {
   // Set once a submit is rejected for non-conformance without `force` - offers a "save anyway"
   // action rather than silently making that the only path forward.
   protected readonly canOverride = signal(false);
+  /**
+   * When editing: the schema links saving anyway would remove, named on the page before the
+   * person chooses to, since the server only keeps a link while the record matches it.
+   */
+  protected readonly droppedLinks = signal<SchemaLink[]>([]);
+  protected readonly droppedLinkNames = computed(() =>
+    this.droppedLinks()
+      .map((link) => `${link.label} v${link.version}`)
+      .join(', '),
+  );
 
   /**
    * The current report's problems as sentences a person can act on, in the order the form lists
@@ -590,10 +633,17 @@ export class ResourceEditor {
     }
 
     this.isValidating.set(true);
-    this.resourceService.validate(schemaIds, turtle).subscribe({
+    // An edit to a schema the resource is linked to is checked as saving would check it: at the
+    // linked version. Any other choice is checked against that schema's latest version.
+    const existingId = this.id();
+    const check =
+      existingId !== undefined && this.pinnedLink() !== undefined
+        ? this.resourceService.validateEdit(existingId, turtle)
+        : this.resourceService.validate(schemaIds, turtle);
+    check.subscribe({
       next: (results) => {
         this.isValidating.set(false);
-        this.validationReport.set(results[0]?.report ?? null);
+        this.validationReport.set(resultToShow(results, this.selectedSchemaId())?.report ?? null);
         this.focusSummary();
       },
       error: () => {
@@ -650,7 +700,10 @@ export class ResourceEditor {
   private onSubmitError(error: HttpErrorResponse, fallbackMessage: string): void {
     this.isSubmitting.set(false);
     if (error.status === 422 && isSchemaValidationResults(error.error)) {
-      this.validationReport.set(error.error[0]?.report ?? null);
+      this.validationReport.set(resultToShow(error.error, this.selectedSchemaId())?.report ?? null);
+      this.droppedLinks.set(
+        linksDroppedBy(error.error, this.existingResourceSummary.value()?.schema_links ?? []),
+      );
       this.canOverride.set(true);
       this.focusSummary();
     } else {

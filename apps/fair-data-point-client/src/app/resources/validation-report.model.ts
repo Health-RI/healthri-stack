@@ -31,3 +31,34 @@ export function isSchemaValidationResults(value: unknown): value is SchemaValida
     )
   );
 }
+
+/**
+ * Which of several results a form about one schema shows: the one for `schemaId` when there is
+ * one, otherwise the first that does not conform (the one that needs attention), otherwise the
+ * first. An edit is checked against every schema the resource is linked to, not only the one
+ * the form was built from.
+ */
+export function resultToShow(
+  results: readonly SchemaValidationResult[],
+  schemaId: string | undefined,
+): SchemaValidationResult | undefined {
+  return (
+    results.find((result) => result.schema_id === schemaId) ??
+    results.find((result) => !result.conforms) ??
+    results[0]
+  );
+}
+
+/**
+ * The links saving an edit anyway would remove: those to a schema the edited content no longer
+ * matches. The server keeps a link only while the resource conforms to it.
+ */
+export function linksDroppedBy<Link extends { readonly schema_id: string }>(
+  results: readonly SchemaValidationResult[],
+  links: readonly Link[],
+): Link[] {
+  const failing = new Set(
+    results.filter((result) => !result.conforms).map((result) => result.schema_id),
+  );
+  return links.filter((link) => failing.has(link.schema_id));
+}

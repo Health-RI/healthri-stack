@@ -259,6 +259,20 @@ export class ResourceService {
   }
 
   /**
+   * Dry-runs `update`'s own SHACL checks on an edit to resource `id`, with no side effect: the
+   * schemas it is linked to, each at the version it is linked to (not the latest), exactly as
+   * saving the edit would check them. Resolves with one `SchemaValidationResult` per linked
+   * schema, like `validate`.
+   */
+  validateEdit(id: string, turtle: string): Observable<SchemaValidationResult[]> {
+    return this.http.post<SchemaValidationResult[]>(
+      `${this.config.apiBaseUrl}/api/resources/${id}/validate`,
+      turtle,
+      { headers: { 'Content-Type': RdfMediaType.turtle } },
+    );
+  }
+
+  /**
    * Attempts to link `resourceId` to `schemaId`'s current-latest version. Only ever succeeds when
    * the resource's stored document actually conforms — there's no `force` here, unlike
    * `submit`/`update`'s override of a resource's own persistence.

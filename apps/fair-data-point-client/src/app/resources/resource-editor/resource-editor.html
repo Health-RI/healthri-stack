@@ -152,11 +152,19 @@
                       Save anyway
                     </button>
                   </p>
-                  <p>
-                    Saving anyway keeps what you entered, but the resource will not count as
-                    matching the schema until these points are fixed. You can edit it again at any
-                    time.
-                  </p>
+                  @if (droppedLinks().length > 0) {
+                    <p>
+                      Saving anyway keeps what you entered and removes this record’s link to
+                      <strong>{{ droppedLinkNames() }}</strong
+                      >, because it no longer matches. Once these points are fixed, link it again
+                      from the record’s Schemas tab.
+                    </p>
+                  } @else {
+                    <p>
+                      Saving anyway keeps what you entered, but it will not be linked to the schema
+                      until these points are fixed. You can edit it again at any time.
+                    </p>
+                  }
                 }
               </ui-banner>
             }

@@ -119,10 +119,15 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(schema_drafts::compatibility))
         .routes(routes!(schema_versions::list, schema_versions::release))
         .routes(routes!(schema_versions::get_one))
+        .route(
+            "/metadata-schemas/{schema_id}/versions/{version}/effective-shacl",
+            get(schema_versions::get_effective_shacl),
+        )
         .routes(routes!(schema_versions::diff))
         .routes(routes!(resources::create))
         .routes(routes!(resources::create_draft))
         .routes(routes!(resources::validate))
+        .routes(routes!(resources::validate_edit))
         .routes(routes!(resources::list))
         .routes(routes!(resources::list_types))
         .routes(routes!(resources::facet_values))

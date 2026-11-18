@@ -205,6 +205,14 @@ pub struct ResourceWriteResult {
     results: Vec<SchemaValidationResult>,
 }
 
+/// One schema family a document is checked against, and which of its versions: a specific one
+/// (the version an existing resource is already linked to) or, when `None`, the latest.
+#[derive(Debug, Clone, Copy)]
+struct SchemaTarget {
+    schema_id: Uuid,
+    version_id: Option<Uuid>,
+}
+
 /// Validates `rdf_document` against every one of `schema_ids`' current-latest version. Returns
 /// one result per requested schema, alongside the version id a conforming result pins to.
 async fn validate_against(
@@ -212,10 +220,37 @@ async fn validate_against(
     schema_ids: &[Uuid],
     rdf_document: &str,
 ) -> Result<Vec<(Uuid, SchemaValidationResult)>, AppError> {
-    let mut results = Vec::with_capacity(schema_ids.len());
-    for &schema_id in schema_ids {
-        let (version_id, shacl_document) =
-            schema_composition::resolve_validation_shacl(state, schema_id).await?;
+    let targets: Vec<SchemaTarget> = schema_ids
+        .iter()
+        .map(|&schema_id| SchemaTarget {
+            schema_id,
+            version_id: None,
+        })
+        .collect();
+    validate_targets(state, &targets, rdf_document).await
+}
+
+/// Validates `rdf_document` against each target's version (its latest where none is given).
+/// Returns one result per target, alongside the version id a conforming result pins to.
+async fn validate_targets(
+    state: &AppState,
+    targets: &[SchemaTarget],
+    rdf_document: &str,
+) -> Result<Vec<(Uuid, SchemaValidationResult)>, AppError> {
+    let mut results = Vec::with_capacity(targets.len());
+    for &SchemaTarget {
+        schema_id,
+        version_id,
+    } in targets
+    {
+        let (version_id, shacl_document) = match version_id {
+            Some(version_id) => (
+                version_id,
+                schema_composition::resolve_version_validation_shacl(state, schema_id, version_id)
+                    .await?,
+            ),
+            None => schema_composition::resolve_validation_shacl(state, schema_id).await?,
+        };
         let validator =
             ShaclValidator::from_turtle(&shacl_document).map_err(AppError::CorruptStoredSchema)?;
         let report = validator
@@ -232,6 +267,40 @@ async fn validate_against(
         ));
     }
     Ok(results)
+}
+
+/// What an edit to resource `id` is checked against. `requested` absent means the schemas it is
+/// linked to now; present (even empty) replaces that set. Either way a schema the resource is
+/// already linked to is checked against the version it is linked to, not the latest: editing
+/// content never moves a record to a newer version (that is `link_schema`'s job, asked for on its
+/// own), and a requirement added in a later version can't block, or silently unlink, an edit to
+/// a record that still meets its own version. A newly requested schema is checked against its
+/// latest version, as when creating.
+async fn edit_targets(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+    requested: Option<&str>,
+) -> Result<Vec<SchemaTarget>, AppError> {
+    let linked: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT msv.schema_id, msv.id FROM resource_metadata_schemas rms \
+         JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
+         WHERE rms.resource_id = $1 ORDER BY msv.schema_id",
+    )
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let schema_ids = match requested {
+        Some(raw) => dedup(parse_schema_ids(raw)?),
+        None => linked.iter().map(|&(schema_id, _)| schema_id).collect(),
+    };
+    let pinned: HashMap<Uuid, Uuid> = linked.into_iter().collect();
+    Ok(schema_ids
+        .into_iter()
+        .map(|schema_id| SchemaTarget {
+            schema_id,
+            version_id: pinned.get(&schema_id).copied(),
+        })
+        .collect())
 }
 
 fn dedup(mut ids: Vec<Uuid>) -> Vec<Uuid> {
@@ -480,12 +549,49 @@ pub async fn validate(
     Ok(Json(results.into_iter().map(|(_, r)| r).collect()))
 }
 
+/// A dry run of [`update`]'s own checks on an edit to resource `id`, with no side effect: the
+/// same schemas, each at the version `update` would check (the version the resource is linked
+/// to, for a schema it is already linked to). Lets the edit form say whether saving would keep
+/// the record matching its schemas before anything is saved.
+#[utoipa::path(
+    post,
+    path = "/resources/{id}/validate",
+    operation_id = "validate_resource_edit",
+    params(SchemaIdsQuery),
+    request_body(content = String, content_type = "text/turtle"),
+    responses((status = StatusCode::OK, body = Vec<SchemaValidationResult>))
+)]
+pub async fn validate_edit(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Query(query): Query<SchemaIdsQuery>,
+    principal: Principal,
+    rdf_document: String,
+) -> Result<Json<Vec<SchemaValidationResult>>, AppError> {
+    let targets = {
+        let mut conn = state.db.acquire().await?;
+        let existing: ResourceRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT {RESOURCE_COLUMNS} FROM resources WHERE id = $1"
+        )))
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AppError::NotFound)?;
+        authorize_edit(&principal, &existing)?;
+        edit_targets(&mut conn, id, query.schema_ids.as_deref()).await?
+    };
+    let results = validate_targets(&state, &targets, &rdf_document).await?;
+    Ok(Json(results.into_iter().map(|(_, r)| r).collect()))
+}
+
 /// Replaces an existing resource's raw Turtle body. `schema_ids` absent means "re-check exactly
 /// the schemas currently linked" (an edit shouldn't silently touch associations nobody asked
 /// about); `schema_ids` present (even as an empty string) replaces the linked set outright — an
 /// explicitly empty set is a normal, valid "this resource has no schema" state, not an error.
-/// Without `force`, any schema that would stop conforming blocks the whole edit; with `force`,
-/// the edit is saved and the broken link is simply dropped.
+/// A schema the resource is already linked to is re-checked against the version it is linked to,
+/// so an edit keeps the record on that version (see [`edit_targets`]). Without `force`, any
+/// schema that would stop conforming blocks the whole edit; with `force`, the edit is saved and
+/// the broken link is dropped (the client names the links it will drop before asking for this).
 #[utoipa::path(
     put,
     path = "/resources/{id}",
@@ -518,21 +624,8 @@ pub async fn update(
 
     authorize_edit(&principal, &existing)?;
 
-    let schema_ids = match &query.schema_ids {
-        Some(raw) => dedup(parse_schema_ids(raw)?),
-        None => {
-            sqlx::query_scalar(
-                "SELECT DISTINCT msv.schema_id FROM resource_metadata_schemas rms \
-                 JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
-                 WHERE rms.resource_id = $1",
-            )
-            .bind(id)
-            .fetch_all(&mut *tx)
-            .await?
-        }
-    };
-
-    let results = validate_against(&state, &schema_ids, &rdf_document).await?;
+    let targets = edit_targets(&mut tx, id, query.schema_ids.as_deref()).await?;
+    let results = validate_targets(&state, &targets, &rdf_document).await?;
     if !query.force && results.iter().any(|(_, result)| !result.conforms) {
         tx.rollback().await?;
         let reports: Vec<SchemaValidationResult> = results.into_iter().map(|(_, r)| r).collect();
