@@ -1,3 +1,4 @@
+import Keycloak from 'keycloak-js';
 import { SchemaPermissions } from '../schema-permissions';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -45,6 +46,8 @@ describe('SchemaDetail', () => {
     await TestBed.configureTestingModule({
       imports: [SchemaDetail],
       providers: [
+        // Signed in: who the person is comes from `GET /me`, which these specs answer.
+        { provide: Keycloak, useValue: { authenticated: true } },
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),

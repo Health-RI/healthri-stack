@@ -25,5 +25,5 @@ export class SchemaPermissions {
   private readonly me = rxResource({ stream: () => this.meService.get() });
 
   /** False until who is signed in is known, so a control never appears and then goes away. */
-  readonly canChange = computed(() => mayChangeSchemas(this.me.value()));
+  readonly canChange = computed(() => mayChangeSchemas(this.me.value() ?? undefined));
 }

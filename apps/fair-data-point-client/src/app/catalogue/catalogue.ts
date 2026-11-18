@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, linkedSignal, viewChild } from '@angular/core';
+import { MeService } from '../core/me.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   type FacetSearch,
@@ -59,6 +60,9 @@ const NO_FILTERS: Omit<CatalogueFilters, 'sort'> = {
   styleUrl: './catalogue.scss',
 })
 export class Catalogue {
+  /** Whether someone is signed in: creating, and keeping records in order, need an account. */
+  protected readonly signedIn = inject(MeService).signedIn;
+
   protected readonly service = inject(SearchBuilderService);
   protected readonly display = inject(ResourceDisplayService);
   protected readonly resources = RESOURCES;

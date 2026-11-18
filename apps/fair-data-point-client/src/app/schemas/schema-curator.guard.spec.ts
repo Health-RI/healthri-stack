@@ -1,3 +1,4 @@
+import Keycloak from 'keycloak-js';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -19,7 +20,13 @@ const me = (roles: string[]): Me =>
 describe('schemaCuratorGuard', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        // Signed in: who the person is comes from `GET /me`, which these specs answer.
+        { provide: Keycloak, useValue: { authenticated: true } },
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
   });
 

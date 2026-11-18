@@ -23,6 +23,7 @@ mod schema_policy;
 mod schema_versions;
 mod sparql;
 mod summary;
+mod visibility;
 
 use std::sync::Arc;
 
@@ -103,13 +104,8 @@ pub fn health_router() -> OpenApiRouter<AppState> {
 pub fn protected_router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(me::get))
-        .routes(routes!(metadata_schemas::create, metadata_schemas::list))
-        .routes(routes!(metadata_schemas::get_one))
+        .routes(routes!(metadata_schemas::create))
         .route("/metadata-schemas/preview", post(metadata_schemas::preview))
-        .route(
-            "/metadata-schemas/{id}/effective-shacl",
-            get(metadata_schemas::get_effective_shacl),
-        )
         .routes(routes!(
             schema_drafts::get_one,
             schema_drafts::create,
@@ -117,17 +113,41 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
             schema_drafts::delete
         ))
         .routes(routes!(schema_drafts::compatibility))
-        .routes(routes!(schema_versions::list, schema_versions::release))
+        .routes(routes!(schema_versions::release))
+        .routes(routes!(resources::create))
+        .routes(routes!(resources::create_draft))
+        .routes(routes!(resources::validate))
+        .routes(routes!(resources::validate_edit))
+        .routes(routes!(resources::update))
+        .routes(routes!(resources::publish))
+        .routes(routes!(resources::link_schema, resources::unlink_schema))
+}
+
+/// The routes anyone may read, signed in or not: what this FDP publishes.
+///
+/// Published records and released schemas, never a draft of either, and never who wrote them to
+/// someone not signed in (see `visibility`). `main.rs` wraps these in the optional auth middleware, so a request with
+/// a token is still served as that user (their own draft record, `mine=true`, the names of
+/// owners), while one without is served as an anonymous caller.
+///
+/// Kept apart from [`protected_router`] (which refuses a request without a valid token) and
+/// [`public_router`] (which never looks at one). Everything that changes something, runs a check
+/// on input the caller sends, or shows work that is not released stays protected.
+pub fn open_router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(metadata_schemas::list))
+        .routes(routes!(metadata_schemas::get_one))
+        .route(
+            "/metadata-schemas/{id}/effective-shacl",
+            get(metadata_schemas::get_effective_shacl),
+        )
+        .routes(routes!(schema_versions::list))
         .routes(routes!(schema_versions::get_one))
         .route(
             "/metadata-schemas/{schema_id}/versions/{version}/effective-shacl",
             get(schema_versions::get_effective_shacl),
         )
         .routes(routes!(schema_versions::diff))
-        .routes(routes!(resources::create))
-        .routes(routes!(resources::create_draft))
-        .routes(routes!(resources::validate))
-        .routes(routes!(resources::validate_edit))
         .routes(routes!(resources::list))
         .routes(routes!(resources::list_types))
         .routes(routes!(resources::facet_values))
@@ -137,13 +157,11 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
             "/metadata-schemas/{schema_id}/resources",
             get(resources::list_for_schema),
         )
-        .routes(routes!(resources::get_one, resources::update))
+        .routes(routes!(resources::get_one))
         .route(
             "/resources/{id}/effective-shacl",
             get(resources::get_effective_shacl),
         )
-        .routes(routes!(resources::publish))
-        .routes(routes!(resources::link_schema, resources::unlink_schema))
 }
 
 /// The routes served under `/api` without authentication, kept apart from [`protected_router`]

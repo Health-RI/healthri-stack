@@ -31,7 +31,7 @@
       }
       <span class="badge">v{{ data.version }}</span>
     </h1>
-    @if (!data.abstract_schema) {
+    @if (!data.abstract_schema && signedIn) {
       <a uiButton [routerLink]="['/schemas', data.id, 'resources', 'create']">New resource</a>
     }
   </header>

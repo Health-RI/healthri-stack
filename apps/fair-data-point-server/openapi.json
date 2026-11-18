@@ -132,7 +132,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Creates a new schema family with its initial open draft. Unlike every other endpoint in this\nserver, this takes a JSON body rather than a raw-Turtle body plus query params — there are now\nmore structured fields than a single label, and the reference implementation's own equivalent\nendpoint is JSON-in too.",
@@ -185,7 +191,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/metadata-schemas/{schema_id}/draft": {
@@ -338,7 +350,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Releases the family's open draft as a new immutable version.",
@@ -391,7 +409,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/resources": {
@@ -581,7 +605,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Creates a resource, optionally checked against zero or more metadata schemas at once. The\nresource is always persisted (even with zero schemas, or with `force` overriding failures) —\nonly schemas the document actually conforms to are ever linked; a non-conforming schema is\nsimply left unlinked rather than stored as a false claim. Without `force`, any requested\nschema failing to conform blocks the whole request (nothing persisted, `422`).",
@@ -811,7 +841,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/resources/facets/used-fields": {
@@ -917,7 +953,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/resources/facets/values": {
@@ -1038,7 +1080,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/resources/types": {
@@ -1059,7 +1107,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/resources/validate": {
@@ -1129,7 +1183,13 @@
           "304": {
             "description": "The `If-None-Match` the client sent names the current version: nothing to fetch again"
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Replaces an existing resource's raw Turtle body. `schema_ids` absent means \"re-check exactly\nthe schemas currently linked\" (an edit shouldn't silently touch associations nobody asked\nabout); `schema_ids` present (even as an empty string) replaces the linked set outright — an\nexplicitly empty set is a normal, valid \"this resource has no schema\" state, not an error.\nA schema the resource is already linked to is re-checked against the version it is linked to,\nso an edit keeps the record on that version (see [`edit_targets`]). Without `force`, any\nschema that would stop conforming blocks the whole edit; with `force`, the edit is saved and\nthe broken link is dropped (the client names the links it will drop before asking for this).",
@@ -1332,7 +1392,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/search/sparql": {
@@ -1949,7 +2015,7 @@
               "string",
               "null"
             ],
-            "description": "Who created the schema; absent for one that predates the record of it."
+            "description": "Who created the schema: absent for one that predates the record of it, and for a caller who\nis not signed in (a username is personal data)."
           },
           "extend_schema_ids": {
             "type": "array",
@@ -2109,14 +2175,14 @@
           },
           "owned_by_me": {
             "type": "boolean",
-            "description": "Whether the person asking submitted this resource. The owner's identity itself is not\npart of the answer."
+            "description": "Whether the person asking submitted this resource; false for a caller who is not signed in."
           },
           "owner_name": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The owner's `preferred_username` when the resource was submitted; absent for resources that\npredate it being stored."
+            "description": "The owner's `preferred_username` when the resource was submitted, shown only to someone\nsigned in (a username is personal data); absent otherwise, and for resources that predate\nit being stored. The owner's stable identity (`sub`) is never part of the answer."
           },
           "schema_links": {
             "type": "array",
@@ -2396,7 +2462,7 @@
               "string",
               "null"
             ],
-            "description": "Who released this version; absent for one that predates the record of it."
+            "description": "Who released this version: absent for one that predates the record of it, and for a caller\nwho is not signed in (a username is personal data)."
           },
           "schema_id": {
             "type": "string",

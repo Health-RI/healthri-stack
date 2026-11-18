@@ -402,7 +402,10 @@ references — see https://github.com/angular/angular/issues/37276). Don't reint
 paired API (scoped via `INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG`'s `urlPattern`), never
 broadly. Rust servers validate that token via `crates/keycloak-auth`, which fetches and caches
 the realm's JWKS and exposes an axum middleware + a `Claims` extractor — see that crate's
-`lib.rs` for the whole implementation, it's small. Keycloak clients are public + PKCE (no
+`lib.rs` for the whole implementation, it's small. Its `optional_auth_middleware` serves routes
+where signing in is optional: `fair-data-point-server` publishes its records and schemas to anyone
+(its open router; see the `rust-axum-sqlx-service` skill's "Three kinds of route"), and the client
+needs no login to read them. Keycloak clients are public + PKCE (no
 client secret in the Angular apps), configured per-app in
 `tools/docker/keycloak/healthri-realm.json`, which also carries the `oidc-audience-mapper`
 each client needs so its tokens' `aud` claim matches what the paired server expects.
@@ -420,8 +423,8 @@ diverge on role names later — and composes them in a resource-local authorizat
 to the resource" split `auth-core`'s doc comment already argues for. Schema changes are the
 second example: `fair-data-point-server`'s `schema_policy.rs` gates creating a schema, editing or discarding a draft and releasing a version on the `schema-curator`
 role (or `admin`), and the client's `schema-permissions.ts` and `schemaCuratorGuard` only decide
-what is *shown*; reading stays open to anyone signed in, and a schema records who created it and
-who released each version (`created_by`, `released_by`). A realm change in
+what is *shown*; reading stays open to anyone, signed in or not, and a schema records who created it
+and who released each version (`created_by`, `released_by`, shown only to someone signed in). A realm change in
 `tools/docker/keycloak/healthri-realm.json` reaches a running Keycloak with `docker compose up -d
 --force-recreate keycloak` (it keeps no data of its own, so nothing is lost). Adding a new role is
 entirely local: add the realm role in `tools/docker/keycloak/healthri-realm.json`, define a

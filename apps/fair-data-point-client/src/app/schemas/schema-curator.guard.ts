@@ -20,7 +20,7 @@ export const schemaCuratorGuard: CanActivateFn = () => {
     .get()
     .pipe(
       map((me) => {
-        if (mayChangeSchemas(me)) {
+        if (mayChangeSchemas(me ?? undefined)) {
           return true;
         }
         flash.show(NOT_A_CURATOR_MESSAGE);

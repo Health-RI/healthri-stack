@@ -1,3 +1,4 @@
+import Keycloak from 'keycloak-js';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
@@ -72,7 +73,13 @@ describe('ResourceDetail', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ResourceDetail],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        // Signed in: who the person is comes from `GET /me`, which these specs answer.
+        { provide: Keycloak, useValue: { authenticated: true } },
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
   });

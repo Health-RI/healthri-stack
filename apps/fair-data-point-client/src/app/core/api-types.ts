@@ -597,7 +597,10 @@ export interface components {
             abstract_schema: boolean;
             /** Format: date-time */
             created_at: string;
-            /** @description Who created the schema; absent for one that predates the record of it. */
+            /**
+             * @description Who created the schema: absent for one that predates the record of it, and for a caller who
+             *     is not signed in (a username is personal data).
+             */
             created_by?: string | null;
             /** @description The schemas this one extends, so a new draft can start from the same composition. */
             extend_schema_ids: string[];
@@ -655,14 +658,12 @@ export interface components {
              *     other than the title or description.
              */
             match_snippet?: string | null;
-            /**
-             * @description Whether the person asking submitted this resource. The owner's identity itself is not
-             *     part of the answer.
-             */
+            /** @description Whether the person asking submitted this resource; false for a caller who is not signed in. */
             owned_by_me: boolean;
             /**
-             * @description The owner's `preferred_username` when the resource was submitted; absent for resources that
-             *     predate it being stored.
+             * @description The owner's `preferred_username` when the resource was submitted, shown only to someone
+             *     signed in (a username is personal data); absent otherwise, and for resources that predate
+             *     it being stored. The owner's stable identity (`sub`) is never part of the answer.
              */
             owner_name?: string | null;
             schema_links: components["schemas"]["SchemaLink"][];
@@ -772,7 +773,10 @@ export interface components {
             id: string;
             label: string;
             latest: boolean;
-            /** @description Who released this version; absent for one that predates the record of it. */
+            /**
+             * @description Who released this version: absent for one that predates the record of it, and for a caller
+             *     who is not signed in (a username is personal data).
+             */
             released_by?: string | null;
             /** Format: uuid */
             schema_id: string;

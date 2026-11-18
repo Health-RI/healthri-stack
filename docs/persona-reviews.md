@@ -38,9 +38,9 @@ to use and have it say, per finding, who it was logged in as:
 | `otheruser` / `otheruser` | none             | A plain signed-in user who owns nothing (data user, reader) |
 | `adminuser` / `adminuser` | `admin`          | What an administrator can do to other people's records      |
 
-The FDP's front page, its description of itself and its counts are public, so a persona can start as
-an anonymous visitor; the rest of the client needs a login. The SPARQL endpoint
-(`/api/search/sparql`) is public. A development database that has also run the Playwright suite
+Everything the FDP publishes can be read without an account: the front page, the catalogue, records,
+schemas and their versions, and the SPARQL endpoint (`/api/search/sparql`). A persona can start as an
+anonymous visitor; creating or changing anything needs a login. A development database that has also run the Playwright suite
 holds its records too, so it is bigger and messier than a fresh seed; the seeded ones are the
 COVID-19 cohort, biobank registry, EHR linkage and genomics reference panel examples.
 

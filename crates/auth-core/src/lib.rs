@@ -67,6 +67,26 @@ where
     }
 }
 
+/// Extracts the [`Principal`] if there is one, for routes where signing in is optional: a request
+/// without a token is served as an anonymous caller (`None`) instead of being refused. The adapter's
+/// optional middleware still refuses a token that is present but invalid, so `None` always means
+/// "no token was sent", never "the token was bad".
+impl<S> axum::extract::OptionalFromRequestParts<S> for Principal
+where
+    S: Send + Sync,
+{
+    type Rejection = std::convert::Infallible;
+
+    // Kept as `async fn` to match the trait's shape, as for the required extractor above.
+    #[allow(clippy::unused_async_trait_impl)]
+    async fn from_request_parts(
+        parts: &mut Parts,
+        _state: &S,
+    ) -> Result<Option<Self>, Self::Rejection> {
+        Ok(parts.extensions.get::<Self>().cloned())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

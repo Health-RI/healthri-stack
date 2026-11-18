@@ -22,6 +22,7 @@ use crate::resource_facets::{self, Facet};
 use crate::resource_fields;
 use crate::resource_summary::{self, DerivedSummary};
 use crate::schema_composition;
+use crate::visibility;
 
 #[derive(sqlx::FromRow, Clone)]
 struct ResourceRow {
@@ -69,11 +70,11 @@ struct SchemaLinkRow {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ResourceSummary {
     id: Uuid,
-    /// Whether the person asking submitted this resource. The owner's identity itself is not
-    /// part of the answer.
+    /// Whether the person asking submitted this resource; false for a caller who is not signed in.
     owned_by_me: bool,
-    /// The owner's `preferred_username` when the resource was submitted; absent for resources that
-    /// predate it being stored.
+    /// The owner's `preferred_username` when the resource was submitted, shown only to someone
+    /// signed in (a username is personal data); absent otherwise, and for resources that predate
+    /// it being stored. The owner's stable identity (`sub`) is never part of the answer.
     owner_name: Option<String>,
     state: String,
     /// What the resource is called, read from its own node (see `resource_summary`); absent when
@@ -96,12 +97,12 @@ pub struct ResourceSummary {
 fn to_summary(
     row: &ResourceRow,
     schema_links: Vec<SchemaLink>,
-    viewer: &Principal,
+    viewer: Option<&Principal>,
 ) -> ResourceSummary {
     ResourceSummary {
         id: row.id,
-        owned_by_me: row.owner_subject == viewer.subject,
-        owner_name: row.owner_name.clone(),
+        owned_by_me: viewer.is_some_and(|viewer| row.owner_subject == viewer.subject),
+        owner_name: visibility::person_for(viewer, row.owner_name.as_ref()),
         state: row.state.clone(),
         title: row.title.clone(),
         description: row.description.clone(),
@@ -167,6 +168,14 @@ const ROLE_ADMIN: &str = "admin";
 /// otherwise. Kept as a free function taking the resource row, not a method on `Principal` —
 /// this is business policy for one resource kind, not an identity concept, so it belongs here
 /// rather than bolted onto the IdP-agnostic identity type.
+/// Whether `viewer` may read `resource` at all. A published record is open to anyone, signed in
+/// or not; a draft only to whoever may edit it (its owner, or an admin). Anyone else is told it
+/// does not exist, not that it is forbidden: a draft's existence is not theirs to learn either.
+fn may_read(viewer: Option<&Principal>, resource: &ResourceRow) -> bool {
+    resource.state == "published"
+        || viewer.is_some_and(|viewer| authorize_edit(viewer, resource).is_ok())
+}
+
 fn authorize_edit(principal: &Principal, resource: &ResourceRow) -> Result<(), AuthzError> {
     if principal.subject == resource.owner_subject || principal.has_role(ROLE_ADMIN) {
         Ok(())
@@ -907,10 +916,20 @@ impl ScopeFilter {
     ///
     /// # Errors
     ///
-    /// Returns [`AppError::InvalidRequest`] for a malformed schema id, or `no_schema` combined with
-    /// `schema_ids` or `outdated_schema` (a resource cannot be linked to a schema and to none).
-    fn new(params: ScopeParams<'_>, principal: &Principal) -> Result<Self, AppError> {
+    /// Returns [`AppError::InvalidRequest`] for a malformed schema id, `no_schema` combined with
+    /// `schema_ids` or `outdated_schema` (a resource cannot be linked to a schema and to none), or
+    /// `mine` asked for by a caller who is not signed in (there is no one whose records to list).
+    fn new(params: ScopeParams<'_>, viewer: Option<&Principal>) -> Result<Self, AppError> {
         let schema_ids = requested_schema_ids(params.schema_ids)?;
+        let owner_subject = match (params.mine, viewer) {
+            (false, _) => None,
+            (true, Some(viewer)) => Some(viewer.subject.clone()),
+            (true, None) => {
+                return Err(AppError::InvalidRequest(
+                    "mine lists the records of whoever is signed in; sign in to use it".to_owned(),
+                ));
+            }
+        };
         if params.no_schema && !schema_ids.is_empty() {
             return Err(AppError::InvalidRequest(
                 "no_schema cannot be combined with schema_ids".to_owned(),
@@ -929,7 +948,7 @@ impl ScopeFilter {
                 .filter(|term| !term.is_empty())
                 .map(str::to_owned),
             resource_type: params.resource_type.filter(|iri| !iri.is_empty()),
-            owner_subject: params.mine.then(|| principal.subject.clone()),
+            owner_subject,
             no_schema: params.no_schema,
             no_description: params.no_description,
             outdated_schema: params.outdated_schema,
@@ -1019,7 +1038,7 @@ pub struct ScopeQuery {
 }
 
 impl ScopeQuery {
-    fn into_filter(self, principal: &Principal) -> Result<ScopeFilter, AppError> {
+    fn into_filter(self, viewer: Option<&Principal>) -> Result<ScopeFilter, AppError> {
         ScopeFilter::new(
             ScopeParams {
                 schema_ids: self.schema_ids.as_deref(),
@@ -1032,7 +1051,7 @@ impl ScopeQuery {
                 updated_before: self.updated_before,
                 updated_since: self.updated_since,
             },
-            principal,
+            viewer,
         )
     }
 }
@@ -1089,13 +1108,14 @@ fn query_pairs(raw: Option<&str>) -> Result<Vec<(String, String)>, AppError> {
     path = "/resources",
     operation_id = "list_resources",
     params(ListQuery, FacetQuery),
-    responses((status = StatusCode::OK, body = ResourcePage))
+    responses((status = StatusCode::OK, body = ResourcePage)),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn list(
     State(state): State<AppState>,
     Query(query): Query<ListQuery>,
     RawQuery(raw): RawQuery,
-    principal: Principal,
+    viewer: Option<Principal>,
 ) -> Result<Json<ResourcePage>, AppError> {
     let page = PageRequest::new(query.page, query.page_size)?;
     let scope = ScopeFilter::new(
@@ -1110,7 +1130,7 @@ pub async fn list(
             updated_before: query.updated_before,
             updated_since: query.updated_since,
         },
-        &principal,
+        viewer.as_ref(),
     )?;
     let filter = ListFilter {
         scope: ScopeFilter {
@@ -1121,7 +1141,7 @@ pub async fn list(
         direction: query.direction,
         facets: resource_facets::parse(&query_pairs(raw.as_deref())?)?,
     };
-    list_resources(&state, &filter, page, &principal).await
+    list_resources(&state, &filter, page, viewer.as_ref()).await
 }
 
 /// Lists every published resource currently linked to `schema_id` (any released version of that
@@ -1138,7 +1158,7 @@ pub async fn list_for_schema(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
     Query(query): Query<PageQuery>,
-    principal: Principal,
+    viewer: Option<Principal>,
 ) -> Result<Json<ResourcePage>, AppError> {
     let page = query.request()?;
     let filter = ListFilter {
@@ -1150,7 +1170,7 @@ pub async fn list_for_schema(
         direction: None,
         facets: Vec::new(),
     };
-    list_resources(&state, &filter, page, &principal).await
+    list_resources(&state, &filter, page, viewer.as_ref()).await
 }
 
 /// Appends the conditions of `filter` to a query over `resources r` that already holds a `WHERE`.
@@ -1213,7 +1233,7 @@ async fn list_resources(
     state: &AppState,
     filter: &ListFilter,
     page: PageRequest,
-    viewer: &Principal,
+    viewer: Option<&Principal>,
 ) -> Result<Json<ResourcePage>, AppError> {
     let mut count: QueryBuilder<Postgres> =
         QueryBuilder::new("SELECT COUNT(*) FROM resources r WHERE r.state = 'published'");
@@ -1296,17 +1316,18 @@ pub struct FacetValues {
     path = "/resources/facets/values",
     operation_id = "list_facet_values",
     params(FacetValuesQuery, ScopeQuery),
-    responses((status = StatusCode::OK, body = FacetValues))
+    responses((status = StatusCode::OK, body = FacetValues)),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn facet_values(
     State(state): State<AppState>,
     Query(facet): Query<FacetValuesQuery>,
     Query(scope): Query<ScopeQuery>,
-    principal: Principal,
+    viewer: Option<Principal>,
 ) -> Result<Json<FacetValues>, AppError> {
     resource_facets::checked_field(&facet.field)?;
     let contains = resource_facets::checked_contains(facet.contains.as_deref())?;
-    let scope = scope.into_filter(&principal)?;
+    let scope = scope.into_filter(viewer.as_ref())?;
 
     let mut query = scoped_field_query("DISTINCT f.value", &scope);
     query.push(" AND f.field = ");
@@ -1348,16 +1369,17 @@ pub struct FacetBounds {
     path = "/resources/facets/bounds",
     operation_id = "get_facet_bounds",
     params(FacetFieldQuery, ScopeQuery),
-    responses((status = StatusCode::OK, body = FacetBounds))
+    responses((status = StatusCode::OK, body = FacetBounds)),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn facet_bounds(
     State(state): State<AppState>,
     Query(facet): Query<FacetFieldQuery>,
     Query(scope): Query<ScopeQuery>,
-    principal: Principal,
+    viewer: Option<Principal>,
 ) -> Result<Json<FacetBounds>, AppError> {
     resource_facets::checked_field(&facet.field)?;
-    let scope = scope.into_filter(&principal)?;
+    let scope = scope.into_filter(viewer.as_ref())?;
 
     let mut query = scoped_field_query(
         "CAST(MIN(f.value_number) AS float8), CAST(MAX(f.value_number) AS float8)",
@@ -1377,14 +1399,15 @@ pub async fn facet_bounds(
     path = "/resources/facets/used-fields",
     operation_id = "list_used_fields",
     params(ScopeQuery),
-    responses((status = StatusCode::OK, body = Vec<String>))
+    responses((status = StatusCode::OK, body = Vec<String>)),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn used_fields(
     State(state): State<AppState>,
     Query(scope): Query<ScopeQuery>,
-    principal: Principal,
+    viewer: Option<Principal>,
 ) -> Result<Json<Vec<String>>, AppError> {
-    let scope = scope.into_filter(&principal)?;
+    let scope = scope.into_filter(viewer.as_ref())?;
     let mut query = scoped_field_query("DISTINCT f.field", &scope);
     query.push(" ORDER BY f.field");
     Ok(Json(query.build_query_scalar().fetch_all(&state.db).await?))
@@ -1423,7 +1446,8 @@ pub async fn published_type_counts(
     get,
     path = "/resources/types",
     operation_id = "list_resource_types",
-    responses((status = StatusCode::OK, body = Vec<ResourceTypeCount>))
+    responses((status = StatusCode::OK, body = Vec<ResourceTypeCount>)),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn list_types(
     State(state): State<AppState>,
@@ -1469,12 +1493,14 @@ pub async fn backfill_summaries(db: &sqlx::PgPool) -> Result<usize, sqlx::Error>
 
 /// Everything besides the record that its answer depends on, as one piece of text for the
 /// validator: the representation asked for, who asks, and the schema links as they stand.
-fn answer_key(accept: &str, viewer: &Principal, links: &[SchemaLink]) -> String {
+fn answer_key(accept: &str, viewer: Option<&Principal>, links: &[SchemaLink]) -> String {
     let links: Vec<String> = links
         .iter()
         .map(|link| format!("{}:{}", link.metadata_schema_version_id, link.outdated))
         .collect();
-    format!("{accept}|{}|{}", viewer.subject, links.join(","))
+    // An anonymous caller has no subject; a real one is never empty, so the two never collide.
+    let viewer = viewer.map_or("", |viewer| viewer.subject.as_str());
+    format!("{accept}|{viewer}|{}", links.join(","))
 }
 
 #[utoipa::path(
@@ -1486,13 +1512,14 @@ fn answer_key(accept: &str, viewer: &Principal, links: &[SchemaLink]) -> String 
             description = "The resource, with `ETag` and `Last-Modified` that change whenever it is saved"),
         (status = StatusCode::NOT_MODIFIED,
             description = "The `If-None-Match` the client sent names the current version: nothing to fetch again"),
-    )
+    ),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn get_one(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     headers: HeaderMap,
-    principal: Principal,
+    viewer: Option<Principal>,
 ) -> Result<Response, AppError> {
     let row: ResourceRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {RESOURCE_COLUMNS} FROM resources WHERE id = $1"
@@ -1500,6 +1527,7 @@ pub async fn get_one(
     .bind(id)
     .fetch_optional(&state.db)
     .await?
+    .filter(|row| may_read(viewer.as_ref(), row))
     .ok_or(AppError::NotFound)?;
 
     let links = fetch_links_for_one(&state, id).await?;
@@ -1510,7 +1538,7 @@ pub async fn get_one(
     // depends on who asks. The validator names all of that, and the representation asked for.
     let etag = http_cache::weak_etag(
         row.updated_at,
-        &answer_key(http_cache::accept_of(&headers), &principal, &links),
+        &answer_key(http_cache::accept_of(&headers), viewer.as_ref(), &links),
     );
     if http_cache::client_copy_is_current(&headers, &etag) {
         return Ok(http_cache::not_modified(&etag, row.updated_at));
@@ -1519,7 +1547,7 @@ pub async fn get_one(
     let response = rdf_negotiation::negotiate(
         &headers,
         &row.rdf_document,
-        || to_summary(&row, links, &principal),
+        || to_summary(&row, links, viewer.as_ref()),
         AppError::CorruptStoredResource,
     )?;
     Ok(http_cache::with_validators(response, &etag, row.updated_at))
@@ -1536,12 +1564,16 @@ pub async fn get_effective_shacl(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     headers: HeaderMap,
+    viewer: Option<Principal>,
 ) -> Result<Response, AppError> {
-    let exists: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM resources WHERE id = $1)")
-        .bind(id)
-        .fetch_one(&state.db)
-        .await?;
-    if !exists {
+    let readable = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {RESOURCE_COLUMNS} FROM resources WHERE id = $1"
+    )))
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .is_some_and(|row: ResourceRow| may_read(viewer.as_ref(), &row));
+    if !readable {
         return Err(AppError::NotFound);
     }
     let version_ids: Vec<Uuid> = sqlx::query_scalar(
@@ -1560,8 +1592,8 @@ pub async fn get_effective_shacl(
 mod tests {
     use super::{
         AuthzError, DateTime, Postgres, Principal, QueryBuilder, ResourceRow, ResourceSort,
-        ScopeFilter, ScopeParams, SortDirection, Utc, Uuid, authorize_edit, push_conditions,
-        to_summary,
+        ScopeFilter, ScopeParams, SortDirection, Utc, Uuid, authorize_edit, may_read,
+        push_conditions, to_summary,
     };
     use std::collections::HashSet;
 
@@ -1700,7 +1732,7 @@ mod tests {
                     schema_ids: Some(&id),
                     ..params()
                 },
-                &someone
+                Some(&someone)
             )
             .is_err()
         );
@@ -1711,7 +1743,7 @@ mod tests {
                     outdated_schema: true,
                     ..params()
                 },
-                &someone
+                Some(&someone)
             )
             .is_err()
         );
@@ -1733,7 +1765,7 @@ mod tests {
                 outdated_schema: true,
                 ..params()
             },
-            &someone,
+            Some(&someone),
         )
         .expect("valid");
         let sql = sql_for(&scope);
@@ -1752,7 +1784,7 @@ mod tests {
                 updated_since: Some(moment),
                 ..params()
             },
-            &someone,
+            Some(&someone),
         )
         .expect("valid");
         let sql = sql_for(&scope);
@@ -1763,11 +1795,60 @@ mod tests {
     #[test]
     fn a_summary_says_whether_the_viewer_owns_it_and_never_who_does() {
         let row = resource("owner-sub");
-        let mine = to_summary(&row, Vec::new(), &principal("owner-sub", &[]));
-        let theirs = to_summary(&row, Vec::new(), &principal("someone-else", &[]));
+        let mine = to_summary(&row, Vec::new(), Some(&principal("owner-sub", &[])));
+        let theirs = to_summary(&row, Vec::new(), Some(&principal("someone-else", &[])));
         assert!(mine.owned_by_me);
         assert!(!theirs.owned_by_me);
         let json = serde_json::to_string(&theirs).expect("serializes");
         assert!(!json.contains("owner-sub"));
+    }
+
+    #[test]
+    fn an_anonymous_viewer_owns_nothing_and_is_not_told_who_does() {
+        let mut row = resource("owner-sub");
+        row.owner_name = Some("testuser".to_owned());
+        let anonymous = to_summary(&row, Vec::new(), None);
+        assert!(!anonymous.owned_by_me);
+        let json = serde_json::to_string(&anonymous).expect("serializes");
+        assert!(!json.contains("testuser"));
+        let signed_in = to_summary(&row, Vec::new(), Some(&principal("someone", &[])));
+        let json = serde_json::to_string(&signed_in).expect("serializes");
+        assert!(json.contains("testuser"));
+    }
+
+    #[test]
+    fn a_published_record_is_open_to_anyone_and_a_draft_only_to_who_may_edit_it() {
+        let published = resource("owner-sub");
+        assert!(may_read(None, &published));
+        let mut draft = resource("owner-sub");
+        draft.state = "draft".to_owned();
+        assert!(!may_read(None, &draft));
+        assert!(!may_read(Some(&principal("someone-else", &[])), &draft));
+        assert!(may_read(Some(&principal("owner-sub", &[])), &draft));
+        assert!(may_read(Some(&principal("an-admin", &["admin"])), &draft));
+    }
+
+    #[test]
+    fn mine_needs_someone_signed_in() {
+        assert!(
+            ScopeFilter::new(
+                ScopeParams {
+                    mine: true,
+                    ..params()
+                },
+                None
+            )
+            .is_err()
+        );
+        assert!(
+            ScopeFilter::new(
+                ScopeParams {
+                    mine: true,
+                    ..params()
+                },
+                Some(&principal("someone", &[]))
+            )
+            .is_ok()
+        );
     }
 }

@@ -18,6 +18,7 @@ use crate::rdf_index;
 use crate::schema_composition::{self, SchemaVersionRow};
 use crate::schema_drafts;
 use crate::schema_policy;
+use crate::visibility;
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct VersionSummary {
@@ -29,13 +30,16 @@ pub struct VersionSummary {
     content_hash: String,
     abstract_schema: bool,
     latest: bool,
-    /// Who released this version; absent for one that predates the record of it.
+    /// Who released this version: absent for one that predates the record of it, and for a caller
+    /// who is not signed in (a username is personal data).
     released_by: Option<String>,
     created_at: DateTime<Utc>,
 }
 
-impl From<&SchemaVersionRow> for VersionSummary {
-    fn from(row: &SchemaVersionRow) -> Self {
+impl VersionSummary {
+    /// The summary of `row` as `viewer` may see it: who released it only for someone signed in
+    /// (see [`visibility`]).
+    fn of(row: &SchemaVersionRow, viewer: Option<&Principal>) -> Self {
         Self {
             id: row.id,
             schema_id: row.schema_id,
@@ -45,7 +49,7 @@ impl From<&SchemaVersionRow> for VersionSummary {
             content_hash: row.content_hash.clone(),
             abstract_schema: row.abstract_schema,
             latest: row.latest,
-            released_by: row.released_by.clone(),
+            released_by: visibility::person_for(viewer, row.released_by.as_ref()),
             created_at: row.created_at,
         }
     }
@@ -71,12 +75,14 @@ pub struct VersionPage {
     path = "/metadata-schemas/{schema_id}/versions",
     operation_id = "list_metadata_schema_versions",
     params(PageQuery),
-    responses((status = StatusCode::OK, body = VersionPage))
+    responses((status = StatusCode::OK, body = VersionPage)),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn list(
     State(state): State<AppState>,
     Path(schema_id): Path<Uuid>,
     Query(query): Query<PageQuery>,
+    viewer: Option<Principal>,
 ) -> Result<Json<VersionPage>, AppError> {
     let page = query.request()?;
     let total: i64 =
@@ -95,7 +101,10 @@ pub async fn list(
         .fetch_all(&state.db)
         .await?;
     Ok(Json(VersionPage {
-        items: rows.iter().map(VersionSummary::from).collect(),
+        items: rows
+            .iter()
+            .map(|row| VersionSummary::of(row, viewer.as_ref()))
+            .collect(),
         total,
         page: page.page(),
         page_size: page.page_size(),
@@ -106,12 +115,14 @@ pub async fn list(
     get,
     path = "/metadata-schemas/{schema_id}/versions/{version}",
     operation_id = "get_metadata_schema_version",
-    responses((status = StatusCode::OK, body = VersionSummary, content_type = "application/json"))
+    responses((status = StatusCode::OK, body = VersionSummary, content_type = "application/json")),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn get_one(
     State(state): State<AppState>,
     Path((schema_id, version)): Path<(Uuid, String)>,
     headers: HeaderMap,
+    viewer: Option<Principal>,
 ) -> Result<Response, AppError> {
     let query = format!(
         "SELECT {VERSION_ROW_COLUMNS} FROM metadata_schema_versions \
@@ -127,7 +138,7 @@ pub async fn get_one(
     rdf_negotiation::negotiate(
         &headers,
         &row.shacl_document,
-        || VersionSummary::from(&row),
+        || VersionSummary::of(&row, viewer.as_ref()),
         AppError::CorruptStoredSchema,
     )
 }
@@ -172,7 +183,8 @@ pub struct DiffQuery {
     path = "/schema-version-diff",
     operation_id = "diff_metadata_schema_versions",
     params(DiffQuery),
-    responses((status = StatusCode::OK, body = shacl_validation::GraphDiff))
+    responses((status = StatusCode::OK, body = shacl_validation::GraphDiff)),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn diff(
     State(state): State<AppState>,

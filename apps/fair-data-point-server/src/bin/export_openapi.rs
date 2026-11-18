@@ -7,7 +7,7 @@
 use std::{env, fs};
 
 use anyhow::Context;
-use fair_data_point_server::{health_router, protected_router, public_router};
+use fair_data_point_server::{health_router, open_router, protected_router, public_router};
 
 fn main() -> anyhow::Result<()> {
     let output_path = env::args()
@@ -15,7 +15,12 @@ fn main() -> anyhow::Result<()> {
         .context("usage: export_openapi <output-path>")?;
 
     let (_, openapi) = health_router()
-        .nest("/api", protected_router().merge(public_router()))
+        .nest(
+            "/api",
+            protected_router()
+                .merge(open_router())
+                .merge(public_router()),
+        )
         .split_for_parts();
     let json = openapi
         .to_pretty_json()

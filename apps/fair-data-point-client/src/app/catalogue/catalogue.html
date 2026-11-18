@@ -3,7 +3,9 @@
      so it adds no height before the results. -->
 <header class="catalogue__header">
   <h1>Catalogue</h1>
-  <a uiButton variant="outline" routerLink="/resources/create">New resource</a>
+  @if (signedIn) {
+    <a uiButton variant="outline" routerLink="/resources/create">New resource</a>
+  }
 </header>
 
 <form class="catalogue__search" role="search" (submit)="submitText($event)">
@@ -34,62 +36,66 @@
   <a routerLink="/resources/sparql" queryParamsHandling="preserve">Advanced (SPARQL)</a>
 </div>
 
-<details
-  class="catalogue__record-keeping"
-  [open]="recordKeepingOpen()"
-  (toggle)="onRecordKeepingToggle($event)"
->
-  <summary>Record keeping</summary>
-  <div class="catalogue__filters">
-    <label class="catalogue__filter">
-      <input
-        uiCheckbox
-        type="checkbox"
-        [checked]="service.mineOnly()"
-        (change)="onMineChange($event)"
-      />
-      My resources
-    </label>
-    <label class="catalogue__filter">
-      <input
-        uiCheckbox
-        type="checkbox"
-        [checked]="service.noSchemaOnly()"
-        (change)="onNoSchemaChange($event)"
-      />
-      Without a schema
-    </label>
-    <label class="catalogue__filter">
-      <input
-        uiCheckbox
-        type="checkbox"
-        [checked]="service.noDescriptionOnly()"
-        (change)="onNoDescriptionChange($event)"
-      />
-      Without a description
-    </label>
-    <label class="catalogue__filter">
-      <input
-        uiCheckbox
-        type="checkbox"
-        [checked]="service.outdatedSchemaOnly()"
-        [disabled]="service.noSchemaOnly()"
-        (change)="onOutdatedSchemaChange($event)"
-      />
-      On an older schema version
-    </label>
-    <div class="catalogue__filter">
-      <label for="catalogue-updated-before">Last updated before</label>
-      <input
-        uiTextField
-        id="catalogue-updated-before"
-        type="date"
-        [value]="service.updatedBefore() ?? ''"
-        (change)="onUpdatedBeforeChange($event)"
-      />
+<!-- Keeping records in order is for the people who keep them: a visitor reading the catalogue
+     does not see these controls. -->
+@if (signedIn) {
+  <details
+    class="catalogue__record-keeping"
+    [open]="recordKeepingOpen()"
+    (toggle)="onRecordKeepingToggle($event)"
+  >
+    <summary>Record keeping</summary>
+    <div class="catalogue__filters">
+      <label class="catalogue__filter">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [checked]="service.mineOnly()"
+          (change)="onMineChange($event)"
+        />
+        My resources
+      </label>
+      <label class="catalogue__filter">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [checked]="service.noSchemaOnly()"
+          (change)="onNoSchemaChange($event)"
+        />
+        Without a schema
+      </label>
+      <label class="catalogue__filter">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [checked]="service.noDescriptionOnly()"
+          (change)="onNoDescriptionChange($event)"
+        />
+        Without a description
+      </label>
+      <label class="catalogue__filter">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [checked]="service.outdatedSchemaOnly()"
+          [disabled]="service.noSchemaOnly()"
+          (change)="onOutdatedSchemaChange($event)"
+        />
+        On an older schema version
+      </label>
+      <div class="catalogue__filter">
+        <label for="catalogue-updated-before">Last updated before</label>
+        <input
+          uiTextField
+          id="catalogue-updated-before"
+          type="date"
+          [value]="service.updatedBefore() ?? ''"
+          (change)="onUpdatedBeforeChange($event)"
+        />
+      </div>
     </div>
-  </div>
-</details>
+  </details>
+}
 
 <div class="sidebar-layout">
   <aside class="catalogue__sidebar">

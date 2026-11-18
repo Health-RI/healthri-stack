@@ -18,6 +18,7 @@ use crate::resource_summary::like_pattern;
 use crate::resources::SortDirection;
 use crate::schema_composition;
 use crate::schema_policy;
+use crate::visibility;
 
 #[derive(sqlx::FromRow)]
 struct MetadataSchemaRow {
@@ -46,12 +47,15 @@ pub struct MetadataSchemaSummary {
     /// How many resources have ever been submitted against this schema family (any of its
     /// released versions) — not just its current-latest one.
     resource_count: i64,
-    /// Who created the schema; absent for one that predates the record of it.
+    /// Who created the schema: absent for one that predates the record of it, and for a caller who
+    /// is not signed in (a username is personal data).
     created_by: Option<String>,
 }
 
-impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
-    fn from(row: &MetadataSchemaRow) -> Self {
+impl MetadataSchemaSummary {
+    /// The summary of `row` as `viewer` may see it: who created it only for someone signed in
+    /// (see [`visibility`]).
+    fn of(row: &MetadataSchemaRow, viewer: Option<&Principal>) -> Self {
         Self {
             id: row.id,
             label: row.label.clone(),
@@ -61,7 +65,7 @@ impl From<&MetadataSchemaRow> for MetadataSchemaSummary {
             extend_schema_ids: row.extend_schema_ids.clone(),
             created_at: row.created_at,
             resource_count: row.resource_count,
-            created_by: row.created_by.clone(),
+            created_by: visibility::person_for(viewer, row.created_by.as_ref()),
         }
     }
 }
@@ -299,11 +303,13 @@ impl SchemaFilter {
     path = "/metadata-schemas",
     operation_id = "list_metadata_schemas",
     params(ListQuery),
-    responses((status = StatusCode::OK, body = MetadataSchemaPage))
+    responses((status = StatusCode::OK, body = MetadataSchemaPage)),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn list(
     State(state): State<AppState>,
     Query(query): Query<ListQuery>,
+    viewer: Option<Principal>,
 ) -> Result<Json<MetadataSchemaPage>, AppError> {
     let page = PageRequest::new(query.page, query.page_size)?;
     let filter = SchemaFilter::new(query.q.as_deref(), query.ids.as_deref())?;
@@ -327,7 +333,10 @@ pub async fn list(
     let rows: Vec<MetadataSchemaRow> = rows_query.build_query_as().fetch_all(&state.db).await?;
 
     Ok(Json(MetadataSchemaPage {
-        items: rows.iter().map(MetadataSchemaSummary::from).collect(),
+        items: rows
+            .iter()
+            .map(|row| MetadataSchemaSummary::of(row, viewer.as_ref()))
+            .collect(),
         total,
         page: page.page(),
         page_size: page.page_size(),
@@ -338,12 +347,14 @@ pub async fn list(
     get,
     path = "/metadata-schemas/{id}",
     operation_id = "get_metadata_schema",
-    responses((status = StatusCode::OK, body = MetadataSchemaSummary, content_type = "application/json"))
+    responses((status = StatusCode::OK, body = MetadataSchemaSummary, content_type = "application/json")),
+    security((), ("bearerAuth" = []))
 )]
 pub async fn get_one(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     headers: axum::http::HeaderMap,
+    viewer: Option<Principal>,
 ) -> Result<Response, AppError> {
     let query = format!("{LATEST_VERSION_JOIN} WHERE ms.id = $1{GROUP_BY}");
     let row: MetadataSchemaRow = sqlx::query_as(sqlx::AssertSqlSafe(query))
@@ -355,7 +366,7 @@ pub async fn get_one(
     rdf_negotiation::negotiate(
         &headers,
         &row.shacl_document,
-        || MetadataSchemaSummary::from(&row),
+        || MetadataSchemaSummary::of(&row, viewer.as_ref()),
         AppError::CorruptStoredSchema,
     )
 }
