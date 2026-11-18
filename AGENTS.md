@@ -131,6 +131,11 @@ for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` us
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 
+`scripts/` holds single-file Node and shell scripts: the checks and generators some Nx targets run
+(`check-ui-imports.mjs`, `build-design-system.mjs`), the portal's one-off crawler, and
+`start-fdp-dev.sh`, which starts the FAIR Data Point with its infrastructure in one command. Its
+`README.md` lists each one, what runs it, and when something belongs there instead of `tools/`.
+
 For the details of how to extend either half of a pair (scaffolding steps, dependency gotchas,
 the Keycloak wiring), use the `angular-keycloak-app` and `rust-axum-sqlx-service` skills in
 `.claude/skills/` rather than re-deriving them — they capture conventions and mistakes already
