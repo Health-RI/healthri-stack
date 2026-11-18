@@ -71,8 +71,13 @@ export class SchemaVersions {
     });
   }
 
+  /**
+   * The open draft, for the release section. Only asked for someone who may change schemas, the
+   * only person that section is shown to: for anyone else (a visitor most of all) the draft
+   * endpoint answers 401 or 403, and a 401 would be taken for a session that has ended.
+   */
   protected readonly existingDraft = rxResource({
-    params: () => ({ schemaId: this.schemaId() }),
+    params: () => (this.permissions.canChange() ? { schemaId: this.schemaId() } : undefined),
     stream: ({ params }) => this.schemaService.getDraft(params.schemaId),
   });
 
