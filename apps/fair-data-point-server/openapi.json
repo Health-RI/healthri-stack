@@ -473,6 +473,15 @@
             }
           },
           {
+            "name": "subject_iri",
+            "in": "query",
+            "description": "Only resources describing this IRI (their `subject_iri`): the other records of one\ndataset.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "updated_since",
             "in": "query",
             "description": "Only resources changed after this moment (an RFC 3339 timestamp): what a client that keeps\na copy has still to fetch. Pair it with `sort=updated`, the default, and read on from the\nlast `updated_at` it saw.",
@@ -2102,6 +2111,13 @@
           },
           "state": {
             "type": "string"
+          },
+          "subject_iri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The IRI of the node the resource describes (the dataset, in a dataset's record); absent\nwhen that node is a blank node. Published records never share one (see `create`)."
           },
           "title": {
             "type": [

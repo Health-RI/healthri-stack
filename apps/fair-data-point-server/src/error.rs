@@ -36,7 +36,10 @@ pub enum AppError {
     /// specifically about SHACL/RDF parse failures.
     #[error("invalid request: {0}")]
     InvalidRequest(String),
-    #[error("conflict: {0}")]
+    /// A request that is understood but clashes with what is already stored. Its message is the
+    /// whole answer, with no category in front (the `409` already says "conflict"): the client
+    /// shows it as it is, since it names what to do instead.
+    #[error("{0}")]
     Conflict(String),
     /// A previously-accepted (therefore already-validated) stored resource document failed to
     /// reparse when re-checked against a candidate schema — a server-side invariant violation,

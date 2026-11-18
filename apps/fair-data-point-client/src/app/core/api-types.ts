@@ -658,6 +658,11 @@ export interface components {
             schema_links: components["schemas"]["SchemaLink"][];
             state: string;
             /**
+             * @description The IRI of the node the resource describes (the dataset, in a dataset's record); absent
+             *     when that node is a blank node. Published records never share one (see `create`).
+             */
+            subject_iri?: string | null;
+            /**
              * @description What the resource is called, read from its own node (see `resource_summary`); absent when
              *     the document has no label-like property.
              */
@@ -1119,6 +1124,11 @@ export interface operations {
                 outdated_schema?: boolean;
                 /** @description Only resources last updated before this day (UTC): what has gone stale. */
                 updated_before?: string;
+                /**
+                 * @description Only resources describing this IRI (their `subject_iri`): the other records of one
+                 *     dataset.
+                 */
+                subject_iri?: string;
                 /**
                  * @description Only resources changed after this moment (an RFC 3339 timestamp): what a client that keeps
                  *     a copy has still to fetch. Pair it with `sort=updated`, the default, and read on from the

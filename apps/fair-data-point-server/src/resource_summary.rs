@@ -42,6 +42,9 @@ pub struct DerivedSummary {
     pub description: Option<String>,
     pub types: Vec<String>,
     pub search_text: String,
+    /// The IRI of the node the document is about, when that node has one (not a blank node):
+    /// what tells two records describing the same dataset apart from two different datasets.
+    pub subject_iri: Option<String>,
 }
 
 /// A literal read from the document, with the language it was written in.
@@ -83,6 +86,10 @@ pub fn derive(turtle: &str) -> DerivedSummary {
         description: first_label(&triples, &root, DESCRIPTION_PREDICATES),
         types: types_of(&triples, &root),
         search_text,
+        subject_iri: match &root {
+            NamedOrBlankNode::NamedNode(node) => Some(node.as_str().to_owned()),
+            NamedOrBlankNode::BlankNode(_) => None,
+        },
     }
 }
 
@@ -229,6 +236,18 @@ mod tests {
             Some("A longitudinal cohort.")
         );
         assert_eq!(summary.types, vec!["http://www.w3.org/ns/dcat#Dataset"]);
+    }
+
+    #[test]
+    fn reads_the_iri_of_the_node_the_document_describes() {
+        assert_eq!(derive(DATASET).subject_iri.as_deref(), Some("urn:dataset"));
+    }
+
+    #[test]
+    fn a_blank_node_has_no_iri_to_share() {
+        let summary = derive(r#"[] a <urn:Thing> ; <http://purl.org/dc/terms/title> "Anon" ."#);
+        assert_eq!(summary.title.as_deref(), Some("Anon"));
+        assert_eq!(summary.subject_iri, None);
     }
 
     #[test]

@@ -28,6 +28,7 @@ import {
 } from '@health-ri/shacl-form';
 import { Banner, Button, Select, TextField } from '@health-ri/ui';
 import { type Observable, of } from 'rxjs';
+import { conflictMessage } from '../../core/http-error';
 import { SchemaService } from '../../schemas/schema.service';
 import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
@@ -707,7 +708,7 @@ export class ResourceEditor {
       this.canOverride.set(true);
       this.focusSummary();
     } else {
-      this.submitError.set(fallbackMessage);
+      this.submitError.set(conflictMessage(error) ?? fallbackMessage);
     }
   }
 }

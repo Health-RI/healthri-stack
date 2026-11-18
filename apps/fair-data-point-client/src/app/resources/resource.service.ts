@@ -49,6 +49,9 @@ export interface ResourcePaging {
   readonly direction?: ResourceSortDirection;
 }
 
+/** How many other records of one dataset the record page names; the rest it counts. */
+const OTHER_RECORDS_PAGE_SIZE = 10;
+
 /** The server's parameters for the field filters, which repeat once per value or range. */
 const FACET_VALUE_PARAM = 'facet_value';
 const FACET_RANGE_PARAM = 'facet_range';
@@ -144,6 +147,25 @@ export class ResourceService {
       params = params.set('direction', paging.direction);
     }
     return this.http.get<ResourcePage>(`${this.config.apiBaseUrl}/api/resources`, { params });
+  }
+
+  /**
+   * The other published records that describe `subjectIri` (the same dataset), besides the record
+   * `exceptId`: the first page of them, and how many there are in all. Records created since the
+   * server refuses a second record for one IRI never share one, so this finds the duplicates made
+   * before that, for the record page to point at.
+   */
+  otherRecordsOf(subjectIri: string, exceptId: string): Observable<ResourcePage> {
+    const params = new HttpParams()
+      .set('subject_iri', subjectIri)
+      .set('page', '1')
+      .set('page_size', String(OTHER_RECORDS_PAGE_SIZE));
+    return this.http.get<ResourcePage>(`${this.config.apiBaseUrl}/api/resources`, { params }).pipe(
+      map((page) => {
+        const items = page.items.filter((item) => item.id !== exceptId);
+        return { ...page, items, total: page.total - (page.items.length - items.length) };
+      }),
+    );
   }
 
   /**

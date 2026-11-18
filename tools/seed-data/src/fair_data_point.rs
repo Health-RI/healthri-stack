@@ -25,9 +25,14 @@
 //! multi-class documents, and `resource-editor` currently only ever builds a form for a schema's
 //! *first* `target_classes` entry, so there's no single instance document representative of a
 //! whole release the way there would be for a single-class schema) — four `dcat:Dataset`
-//! instances per family, hand-authored to satisfy that release's actual mandatory-property and
+//! instances, hand-authored to satisfy that release's actual mandatory-property and
 //! `sh:class`/`sh:node` constraints (verified against the real server via
 //! `POST /resources/validate` while writing them, not just eyeballed against the SHACL).
+//!
+//! Each example dataset is seeded once, as its Health-RI record; DCAT-AP is seeded as a schema
+//! with no records. The server refuses a second published record for a dataset IRI another
+//! record already describes, and the Health-RI records don't conform to DCAT-AP 3.0.0, so one
+//! record linked to both is not possible either.
 
 use std::collections::HashMap;
 
@@ -91,12 +96,10 @@ const FIXTURES: &[SchemaFixture] = &[
             SchemaRelease {
                 version: "3.0.0",
                 shacl: include_str!("../fixtures/schemas/dcat-ap-3.0.0.ttl"),
-                resources: &[
-                    include_str!("../fixtures/resources/dcat-ap-covid19-cohort.ttl"),
-                    include_str!("../fixtures/resources/dcat-ap-national-biobank-registry.ttl"),
-                    include_str!("../fixtures/resources/dcat-ap-ehr-linkage-dataset.ttl"),
-                    include_str!("../fixtures/resources/dcat-ap-genomics-reference-panel.ttl"),
-                ],
+                // No records: each example dataset is seeded once, as its Health-RI record below.
+                // A second record for the same dataset IRI would be refused, and the Health-RI
+                // records do not conform to DCAT-AP 3.0.0, so they cannot be linked to both.
+                resources: &[],
             },
         ],
     },

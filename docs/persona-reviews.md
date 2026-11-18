@@ -23,7 +23,7 @@ The stack must be up and seeded. From the repository root:
 docker compose up -d
 pnpm nx serve fair-data-point-server     # :8081, needs apps/fair-data-point-server/.env
 pnpm nx serve fair-data-point-client     # :4200
-pnpm nx run seed-data:run                # two schemas and eight resources
+pnpm nx run seed-data:run                # two schemas and four dataset records
 ```
 
 `seed-data:run` reads its settings from the environment; copy `tools/seed-data/.env.example` to
