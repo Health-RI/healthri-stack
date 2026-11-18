@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createReleasedSchema, createResource } from './support/api-client';
+import { createReleasedSchema, createResource, releaseNextVersion } from './support/api-client';
 
 test('shows a compatibility preview and releases the open draft as a new version', async ({
   page,
@@ -25,7 +25,9 @@ ex:Shape a sh:NodeShape ;
   // The compatibility check is surfaced before a release is possible - a brand new draft has no
   // resources pinned to any prior version yet, so it trivially reports 0 of 0.
   await expect(
-    page.getByText('existing resources would still conform if this draft were released now.'),
+    page.getByText(
+      'on any version of this schema would conform to it if this draft were released now.',
+    ),
   ).toBeVisible();
 
   await page.getByLabel('New version').fill('1.0.0');
@@ -279,4 +281,50 @@ ex:Shape a sh:NodeShape ;
   await expect(page.getByText('1 record would stop conforming')).toBeVisible();
   await expect(page.getByRole('link', { name: `Affected record ${suffix}` })).toBeVisible();
   await expect(page.getByText('Releasing changes no record')).toBeVisible();
+});
+
+// The schema curator's finding: with a record still on 1.0.0 after 1.1.0 was released, the next
+// draft's preview said "0 of 0", because only records on the latest version were checked.
+test('checks the records still on an older version too, saying which version each is on', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const shape = (extra: string) => `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ex: <urn:e2e:> .
+
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:LaggingThing ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] ${extra} .
+`;
+  const schema = await createReleasedSchema(request, `E2E Lagging Schema ${suffix}`, shape(''));
+  await createResource(
+    request,
+    schema.id,
+    `@prefix dct: <http://purl.org/dc/terms/> . @prefix ex: <urn:e2e:> .
+<urn:e2e:lagging:${suffix}> a ex:LaggingThing ; dct:title "Record on 1.0.0 ${suffix}" .`,
+  );
+  // 1.1.0 adds an optional field; the record stays on 1.0.0.
+  await releaseNextVersion(
+    request,
+    schema.id,
+    '1.1.0',
+    shape('; sh:property [ sh:path dct:subject ]'),
+  );
+
+  await page.goto(`/schemas/${schema.id}/draft`);
+  await page
+    .getByLabel('SHACL document')
+    .fill(shape('; sh:property [ sh:path dct:description ; sh:minCount 1 ]'));
+  await page.getByRole('button', { name: 'Start draft' }).click();
+  await expect(page.getByText('Draft opened.')).toBeVisible();
+  await page.goto(`/schemas/${schema.id}/versions`);
+
+  await expect(
+    page.getByText('0 of 1 record on any version of this schema would conform to it'),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: `Record on 1.0.0 ${suffix}` })).toBeVisible();
+  await expect(page.getByText('(on v1.0.0)')).toBeVisible();
 });

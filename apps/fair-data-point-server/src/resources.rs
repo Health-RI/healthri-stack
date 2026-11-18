@@ -1525,6 +1525,36 @@ pub async fn get_one(
     Ok(http_cache::with_validators(response, &etag, row.updated_at))
 }
 
+/// The shapes resource `id` is checked against when it is edited: every schema version it is
+/// linked to, each as released (with what it extended then), merged into one shapes graph. The
+/// edit form is built from this, so it asks for what every profile the record meets requires (a
+/// DCAT-AP theme typed as a concept, say, which Health-RI does not ask for) and an edit made
+/// through it keeps every link. `update` checks the same versions, each on its own. An empty
+/// graph for a record linked to no schema. A plain route, like the schemas' own effective
+/// shapes: there is no fixed JSON body for arbitrary merged shapes.
+pub async fn get_effective_shacl(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    let exists: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM resources WHERE id = $1)")
+        .bind(id)
+        .fetch_one(&state.db)
+        .await?;
+    if !exists {
+        return Err(AppError::NotFound);
+    }
+    let version_ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT metadata_schema_version_id FROM resource_metadata_schemas WHERE resource_id = $1 \
+         ORDER BY metadata_schema_version_id",
+    )
+    .bind(id)
+    .fetch_all(&state.db)
+    .await?;
+    let merged = schema_composition::merge_released_versions(&state, &version_ids).await?;
+    rdf_negotiation::negotiate_rdf_only(&headers, &merged, AppError::CorruptStoredSchema)
+}
+
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {

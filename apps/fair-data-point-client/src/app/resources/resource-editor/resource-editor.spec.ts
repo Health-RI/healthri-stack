@@ -189,20 +189,18 @@ describe('ResourceEditor', () => {
   }
 
   /**
-   * The edit form of a resource linked to `version` is built from that version, not the latest:
-   * its summary (for the classes) and its merged shapes.
+   * The edit form of a resource linked to schemas is built from the record's own merged shapes:
+   * every linked schema at its linked version (`GET /resources/{id}/effective-shacl`). Its classes
+   * are read from those shapes, so no schema summary is asked for.
    */
-  async function flushVersionSchemaAndShacl(
+  async function flushRecordShacl(
     fixture: ComponentFixture<ResourceEditor>,
-    version: string,
-    summary: unknown = schemaSummaryFixture,
     shacl: string = shaclFixture,
   ): Promise<void> {
     await Promise.resolve();
     fixture.detectChanges();
-    httpMock.expectOne(`${schemaUrl}/versions/${version}`).flush(summary);
     httpMock
-      .expectOne(`${schemaUrl}/versions/${version}/effective-shacl`)
+      .expectOne(`${resourceUrl}/effective-shacl`)
       .flush(shacl, { headers: { 'Content-Type': RdfMediaType.turtle } });
     await Promise.resolve();
     fixture.detectChanges();
@@ -394,7 +392,7 @@ describe('ResourceEditor', () => {
           },
         ],
       });
-    await flushVersionSchemaAndShacl(fixture, '1.0.0');
+    await flushRecordShacl(fixture);
     httpMock
       .expectOne(
         (request) =>
@@ -449,7 +447,7 @@ describe('ResourceEditor', () => {
           },
         ],
       });
-    await flushVersionSchemaAndShacl(fixture, '1.0.0');
+    await flushRecordShacl(fixture);
     httpMock
       .expectOne(
         (request) =>
@@ -479,6 +477,77 @@ describe('ResourceEditor', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Everything checks out');
+  });
+
+  it('builds an edit of a record linked to two schemas from both, and reports each problem once', async () => {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('id', resourceId);
+    fixture.detectChanges();
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === resourceUrl && request.headers.get('Accept') !== RdfMediaType.turtle,
+      )
+      .flush({
+        id: resourceId,
+        owned_by_me: true,
+        state: 'published',
+        created_at: '2026-01-01T00:00:00Z',
+        schema_links: [
+          {
+            schema_id: 'hri',
+            metadata_schema_version_id: 'v1',
+            version: '2.0.0',
+            label: 'Health-RI',
+            outdated: false,
+          },
+          {
+            schema_id: 'dcat',
+            metadata_schema_version_id: 'v2',
+            version: '3.0.0',
+            label: 'DCAT-AP',
+            outdated: false,
+          },
+        ],
+      });
+    await flushRecordShacl(fixture);
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === resourceUrl && request.headers.get('Accept') === RdfMediaType.turtle,
+      )
+      .flush(
+        '@prefix dct: <http://purl.org/dc/terms/> . @prefix ex: <urn:e2e:> . ' +
+          '<urn:test:existing> a ex:Thing ; dct:title "Existing Title" .',
+      );
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Checked against Health-RI v2.0.0, DCAT-AP v3.0.0.');
+
+    clickButton(fixture, 'Check');
+    const titleMissing = {
+      focus_node: 'urn:test:existing',
+      result_path: 'http://purl.org/dc/terms/title',
+      message: 'MinCount(1) not satisfied',
+    };
+    httpMock.expectOne(`${resourceUrl}/validate`).flush([
+      {
+        schema_id: 'hri',
+        conforms: false,
+        report: { conforms: false, violations: [titleMissing] },
+      },
+      {
+        schema_id: 'dcat',
+        conforms: false,
+        report: { conforms: false, violations: [titleMissing] },
+      },
+    ]);
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('1 point needs attention');
   });
 
   it('names the schema link saving an edit anyway would remove', async () => {
@@ -964,12 +1033,7 @@ describe('ResourceEditor', () => {
           },
         ],
       });
-    await flushVersionSchemaAndShacl(
-      fixture,
-      '1.0.0',
-      multiTargetClassSchemaSummaryFixture([TARGET_CLASS, OTHER_CLASS]),
-      multiTargetClassShaclFixture,
-    );
+    await flushRecordShacl(fixture, multiTargetClassShaclFixture);
     httpMock
       .expectOne(
         (request) =>

@@ -29,10 +29,11 @@
 //! `sh:class`/`sh:node` constraints (verified against the real server via
 //! `POST /resources/validate` while writing them, not just eyeballed against the SHACL).
 //!
-//! Each example dataset is seeded once, as its Health-RI record; DCAT-AP is seeded as a schema
-//! with no records. The server refuses a second published record for a dataset IRI another
-//! record already describes, and the Health-RI records don't conform to DCAT-AP 3.0.0, so one
-//! record linked to both is not possible either.
+//! Each example dataset is seeded once, linked to both Health-RI 2.0.0 and DCAT-AP 3.0.0 (see
+//! [`SchemaRelease::also_conforms_to`]): the server refuses a second published record for a
+//! dataset IRI another record already describes, so one record carries both profiles. The
+//! records type the terms they refer to (theme, access rights, legislation) as DCAT-AP expects,
+//! which Health-RI does not ask for; the schemas themselves are vendored as released.
 
 use std::collections::HashMap;
 
@@ -50,6 +51,12 @@ struct SchemaRelease {
     version: &'static str,
     shacl: &'static str,
     resources: &'static [&'static str],
+    /// Other fixtures, by `label`, whose latest release every one of `resources` also conforms
+    /// to: each record is submitted linked to all of them at once, so one record of a dataset
+    /// carries every profile it meets instead of one record per profile. The server refuses a
+    /// record that does not conform to every schema it is submitted with, so a fixture that
+    /// stops conforming fails the seed rather than being linked to fewer schemas.
+    also_conforms_to: &'static [&'static str],
 }
 
 /// One metadata schema family to ensure exists, released through [`releases`](Self::releases) in
@@ -87,19 +94,21 @@ const FIXTURES: &[SchemaFixture] = &[
                 version: "2.0.0",
                 shacl: include_str!("../fixtures/schemas/dcat-ap-2.0.0.ttl"),
                 resources: &[],
+                also_conforms_to: &[],
             },
             SchemaRelease {
                 version: "2.1.0",
                 shacl: include_str!("../fixtures/schemas/dcat-ap-2.1.0.ttl"),
                 resources: &[],
+                also_conforms_to: &[],
             },
             SchemaRelease {
                 version: "3.0.0",
                 shacl: include_str!("../fixtures/schemas/dcat-ap-3.0.0.ttl"),
-                // No records: each example dataset is seeded once, as its Health-RI record below.
-                // A second record for the same dataset IRI would be refused, and the Health-RI
-                // records do not conform to DCAT-AP 3.0.0, so they cannot be linked to both.
+                // No records of its own: the example datasets are seeded once each, with the
+                // Health-RI release below, linked to this release as well.
                 resources: &[],
+                also_conforms_to: &[],
             },
         ],
     },
@@ -123,6 +132,7 @@ const FIXTURES: &[SchemaFixture] = &[
                 include_str!("../fixtures/resources/health-ri-ehr-linkage-dataset.ttl"),
                 include_str!("../fixtures/resources/health-ri-genomics-reference-panel.ttl"),
             ],
+            also_conforms_to: &["DCAT-AP"],
         }],
     },
 ];
@@ -179,7 +189,8 @@ pub async fn seed(client: &reqwest::Client, config: &Config) -> anyhow::Result<(
         let id = create_schema(client, config, &token, fixture, first, &extend_schema_ids).await?;
         release_version(client, config, &token, id, first.version).await?;
         tracing::info!(label = fixture.label, version = first.version, %id, "created and released schema");
-        submit_resources(client, config, &token, fixture.label, id, first).await?;
+        let also = also_conforming_ids(&schema_ids, fixture.label, first)?;
+        submit_resources(client, config, &token, fixture.label, id, first, &also).await?;
 
         for release in rest {
             open_draft(
@@ -194,13 +205,35 @@ pub async fn seed(client: &reqwest::Client, config: &Config) -> anyhow::Result<(
             .await?;
             release_version(client, config, &token, id, release.version).await?;
             tracing::info!(label = fixture.label, version = release.version, %id, "released additional version");
-            submit_resources(client, config, &token, fixture.label, id, release).await?;
+            let also = also_conforming_ids(&schema_ids, fixture.label, release)?;
+            submit_resources(client, config, &token, fixture.label, id, release, &also).await?;
         }
 
         schema_ids.insert(fixture.label, id);
     }
 
     Ok(())
+}
+
+/// The ids of the fixtures `release`'s records also conform to, which must be seeded already.
+fn also_conforming_ids(
+    schema_ids: &HashMap<&'static str, Uuid>,
+    label: &str,
+    release: &SchemaRelease,
+) -> anyhow::Result<Vec<Uuid>> {
+    release
+        .also_conforms_to
+        .iter()
+        .map(|other| {
+            schema_ids.get(other).copied().ok_or_else(|| {
+                anyhow::anyhow!(
+                    "fixture '{label}' {} records also conform to '{other}', which must be listed \
+                     earlier in FIXTURES",
+                    release.version,
+                )
+            })
+        })
+        .collect()
 }
 
 async fn submit_resources(
@@ -210,9 +243,13 @@ async fn submit_resources(
     label: &str,
     schema_id: Uuid,
     release: &SchemaRelease,
+    also_conforming: &[Uuid],
 ) -> anyhow::Result<()> {
+    let schema_ids: Vec<Uuid> = std::iter::once(schema_id)
+        .chain(also_conforming.iter().copied())
+        .collect();
     for (index, resource_turtle) in release.resources.iter().enumerate() {
-        submit_resource(client, config, token, schema_id, resource_turtle).await?;
+        submit_resource(client, config, token, &schema_ids, resource_turtle).await?;
         tracing::info!(
             label,
             version = release.version,
@@ -411,12 +448,14 @@ async fn submit_resource(
     client: &reqwest::Client,
     config: &Config,
     token: &str,
-    schema_id: Uuid,
+    schema_ids: &[Uuid],
     turtle: &str,
 ) -> anyhow::Result<()> {
+    let joined: Vec<String> = schema_ids.iter().map(Uuid::to_string).collect();
     let url = format!(
-        "{}/api/resources?schema_ids={schema_id}",
-        config.fdp_base_url
+        "{}/api/resources?schema_ids={}",
+        config.fdp_base_url,
+        joined.join(",")
     );
     let response = client
         .post(&url)
@@ -428,7 +467,7 @@ async fn submit_resource(
         .with_context(|| format!("failed to reach {url}"))?;
     ensure_success(
         response,
-        &format!("submitting a resource for schema {schema_id}"),
+        &format!("submitting a resource for schemas {}", joined.join(", ")),
     )
     .await?;
     Ok(())

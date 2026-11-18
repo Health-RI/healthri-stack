@@ -17,22 +17,11 @@
 
   <h1>{{ isEditMode() ? 'Edit resource' : 'New resource' }}</h1>
 
-  @if (isEditMode() && existingResourceSummary.value(); as existing) {
-    @if (existing.schema_links.length > 0) {
-      <p class="resource-editor__picker">
-        <label for="resource-editor-based-on">Form based on</label>
-        <select
-          uiSelect
-          id="resource-editor-based-on"
-          [value]="selectedSchemaId()"
-          (change)="onSchemaSelectChange($event)"
-        >
-          @for (link of existing.schema_links; track link.schema_id) {
-            <option [value]="link.schema_id">{{ link.label }} v{{ link.version }}</option>
-          }
-        </select>
-      </p>
-    }
+  @if (editLinks().length > 0) {
+    <p class="resource-editor__checked-against">
+      Checked against <strong>{{ editLinkNames() }}</strong
+      >. The form asks for what each of them requires.
+    </p>
   }
 
   @if (!isEditMode()) {
@@ -147,14 +136,15 @@
           <div #summary tabindex="-1" class="resource-editor__summary">
             @if (report.conforms) {
               <ui-banner variant="success">
-                <p>Everything checks out: this resource matches the schema.</p>
+                <p>Everything checks out: this resource matches {{ schemaNoun() }}.</p>
               </ui-banner>
             } @else {
               <ui-banner>
                 <p>
-                  {{ issues().length }} {{ issues().length === 1 ? 'point needs' : 'points need' }}
-                  attention before this resource matches the schema. They are marked in the form and
-                  listed under “Issues”.
+                  {{ issues().length }}
+                  {{ issues().length === 1 ? 'point needs' : 'points need' }} attention before this
+                  resource matches {{ schemaNoun() }}. They are marked in the form and listed under
+                  “Issues”.
                 </p>
                 @if (canOverride()) {
                   <p>

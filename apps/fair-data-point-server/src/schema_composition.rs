@@ -207,6 +207,31 @@ pub async fn resolve_version_validation_shacl(
     merge_with_extends(state, &version).await
 }
 
+/// The merged shapes of several released versions at once, each with what it was frozen to
+/// extend at release: what a resource linked to all of them is checked against together, and so
+/// what its edit form is built from. Every version is used as released; a version two of them
+/// extend is merged once. Empty when `version_ids` is empty.
+///
+/// # Errors
+///
+/// Returns [`AppError::CorruptStoredSchema`] if a stored version no longer parses.
+pub async fn merge_released_versions(
+    state: &AppState,
+    version_ids: &[Uuid],
+) -> Result<String, AppError> {
+    let extends: Vec<Vec<Uuid>> = sqlx::query_scalar(
+        "SELECT resolved_extend_version_ids FROM metadata_schema_versions WHERE id = ANY($1)",
+    )
+    .bind(version_ids)
+    .fetch_all(&state.db)
+    .await?;
+    let mut all: Vec<Uuid> = version_ids.to_vec();
+    all.extend(extends.into_iter().flatten());
+    let mut seen = HashSet::new();
+    all.retain(|id| seen.insert(*id));
+    merge_versions(state, &all).await
+}
+
 /// `version`'s own shapes merged with the versions it was frozen to extend at release.
 async fn merge_with_extends(
     state: &AppState,

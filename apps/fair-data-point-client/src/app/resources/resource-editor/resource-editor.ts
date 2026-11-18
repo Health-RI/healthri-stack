@@ -26,11 +26,12 @@ import {
   nestedValuesFromRdf,
   parseNestedShapes,
   parsePropertyShapes,
+  targetClassesOf,
   valuesFromRdf,
   valuesToRdf,
 } from '@health-ri/shacl-form';
 import { Banner, Button, Select, TextField } from '@health-ri/ui';
-import { type Observable, of } from 'rxjs';
+import { of } from 'rxjs';
 import { conflictMessage } from '../../core/http-error';
 import { SchemaService } from '../../schemas/schema.service';
 import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
@@ -47,8 +48,8 @@ import {
   type ResourceViolation,
   type ValidationReport,
   isSchemaValidationResults,
+  combinedReport,
   linksDroppedBy,
-  resultToShow,
 } from '../validation-report.model';
 
 /** What a nested record without a name of its own is called in the form. */
@@ -113,15 +114,11 @@ export class ResourceEditor {
   });
 
   /**
-   * Which schema's shape to render a form for right now: the route's own `schemaId` when given
-   * (schema-scoped create), otherwise the edited resource's first currently-linked schema, if
-   * any - editing never *requires* a schema (see [`ResourceService.update`]'s doc comment), this
-   * only picks a convenient default form to show. A `linkedSignal`, not a plain `computed`, so a
-   * later explicit choice from the schema-picker (edit mode) can override this default.
+   * The schema a new resource's form is built from: the route's own `schemaId` (schema-scoped
+   * create) until one is picked. A `linkedSignal`, so the picker can replace it. An edit is built
+   * from the schemas the record is linked to instead (`formSource`).
    */
-  protected readonly selectedSchemaId = linkedSignal<string | undefined>(
-    () => this.schemaId() ?? this.existingResourceSummary.value()?.schema_links[0]?.schema_id,
-  );
+  protected readonly selectedSchemaId = linkedSignal<string | undefined>(() => this.schemaId());
 
   /** The chosen schema as the picker takes it: none, or the one. */
   protected readonly selectedSchemaIds = computed(() => {
@@ -129,50 +126,64 @@ export class ResourceEditor {
     return schemaId === undefined ? [] : [schemaId];
   });
 
+  /** The schemas, each at the version it is linked to, that the edited record carries. */
+  protected readonly editLinks = computed(() =>
+    this.isEditMode() ? (this.existingResourceSummary.value()?.schema_links ?? []) : [],
+  );
+
+  /** What the check's result speaks of: one schema, or every one an edit is checked against. */
+  protected readonly schemaNoun = computed(() =>
+    this.editLinks().length > 1 ? 'every schema it is checked against' : 'the schema',
+  );
+
+  protected readonly editLinkNames = computed(() =>
+    this.editLinks()
+      .map((link) => `${link.label} v${link.version}`)
+      .join(', '),
+  );
+
   /**
-   * The edited resource's link to the chosen schema, if it has one. Its version is what the form
-   * is built from and what saving re-checks the edit against: an edit keeps the record on the
-   * version it is on, and moving to a newer version is a separate step on its Schemas tab.
+   * Where the form's shapes come from. An edit of a record linked to schemas is built from all of
+   * them together, each at its linked version (`ResourceService.getEffectiveShacl`): the form then
+   * asks for what every profile the record meets requires, and saving, which re-checks each of
+   * them, keeps every link. Otherwise from the chosen schema's latest version. `null` until the
+   * edited record is loaded, so the form is fetched once, from the right place.
    */
-  protected readonly pinnedLink = computed(() => {
-    const schemaId = this.selectedSchemaId();
-    return this.existingResourceSummary
-      .value()
-      ?.schema_links.find((link) => link.schema_id === schemaId);
-  });
-
-  /** The chosen schema, at the version the form is for: the linked one, otherwise the latest. */
-  // Waits for the edited resource first, so the form is fetched once, for the right version.
-  private readonly formSchema = computed(() => {
-    const schemaId = this.selectedSchemaId();
-    if (schemaId === undefined || (this.isEditMode() && !this.existingResourceSummary.value())) {
-      return null;
-    }
-    return { schemaId, version: this.pinnedLink()?.version };
-  });
-
-  // Only its `target_classes` are read, which a version summary and a schema summary share.
-  protected readonly schemaSummary = rxResource({
-    params: () => this.formSchema(),
-    stream: ({ params }): Observable<{ readonly target_classes: readonly string[] } | null> => {
-      if (params === null) {
-        return of(null);
+  private readonly formSource = computed(
+    (): { kind: 'record'; id: string } | { kind: 'schema'; schemaId: string } | null => {
+      const id = this.id();
+      if (id !== undefined) {
+        if (!this.existingResourceSummary.value()) {
+          return null;
+        }
+        if (this.editLinks().length > 0) {
+          return { kind: 'record', id };
+        }
       }
-      return params.version === undefined
-        ? this.schemaService.get(params.schemaId)
-        : this.schemaService.getVersion(params.schemaId, params.version);
+      const schemaId = this.selectedSchemaId();
+      return schemaId === undefined ? null : { kind: 'schema', schemaId };
     },
+  );
+
+  // Only its `target_classes` are read. A record's merged shapes have no one schema summary: their
+  // classes are read from the shapes themselves (`targetClassOptions`).
+  protected readonly schemaSummary = rxResource({
+    params: () => {
+      const source = this.formSource();
+      return source?.kind === 'schema' ? source : null;
+    },
+    stream: ({ params }) => (params === null ? of(null) : this.schemaService.get(params.schemaId)),
   });
 
   protected readonly shaclDocument = rxResource({
-    params: () => this.formSchema(),
+    params: () => this.formSource(),
     stream: ({ params }) => {
       if (params === null) {
         return of(null);
       }
-      return params.version === undefined
-        ? this.schemaService.getEffectiveShaclDocument(params.schemaId)
-        : this.schemaService.getVersionEffectiveShaclDocument(params.schemaId, params.version);
+      return params.kind === 'record'
+        ? this.resourceService.getEffectiveShacl(params.id)
+        : this.schemaService.getEffectiveShaclDocument(params.schemaId);
     },
   });
 
@@ -193,11 +204,14 @@ export class ResourceEditor {
    */
   protected readonly targetClassOptions = computed(() => {
     const shacl = this.shaclDocument.value();
-    const targetClasses = this.schemaSummary.value()?.target_classes;
-    if (shacl === undefined || shacl === null || targetClasses === undefined) {
+    if (shacl === undefined || shacl === null) {
       return [];
     }
-    return describeTargetClasses(shacl, targetClasses);
+    const targetClasses =
+      this.formSource()?.kind === 'record'
+        ? targetClassesOf(shacl)
+        : this.schemaSummary.value()?.target_classes;
+    return targetClasses === undefined ? [] : describeTargetClasses(shacl, targetClasses);
   });
 
   /** Each candidate's name, kept apart from the others' where two would read the same. */
@@ -392,7 +406,7 @@ export class ResourceEditor {
    */
   protected readonly formAvailable = computed(
     () =>
-      this.selectedSchemaId() !== undefined &&
+      this.formSource() !== null &&
       this.candidateTargetClasses().length > 0 &&
       (!this.isEditMode() || this.prefill() !== undefined),
   );
@@ -562,11 +576,6 @@ export class ResourceEditor {
     this.canOverride.set(false);
   }
 
-  protected onSchemaSelectChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedSchemaId.set(value === '' ? undefined : value);
-  }
-
   protected onSchemaPicked(schemaIds: string[]): void {
     this.selectedSchemaId.set(schemaIds[0]);
   }
@@ -674,24 +683,24 @@ export class ResourceEditor {
     if (turtle === null) {
       return;
     }
+    // An edit of a record linked to schemas is checked as saving would check it: against each of
+    // them, at its linked version. Anything else against the chosen schema's latest version.
+    const existingId = this.id();
     const schemaIds = this.requestedSchemaIds();
-    if (schemaIds.length === 0) {
+    const editsLinkedRecord = existingId !== undefined && this.editLinks().length > 0;
+    if (!editsLinkedRecord && schemaIds.length === 0) {
       this.submitError.set('No schema selected - nothing to check this against.');
       return;
     }
 
     this.isValidating.set(true);
-    // An edit to a schema the resource is linked to is checked as saving would check it: at the
-    // linked version. Any other choice is checked against that schema's latest version.
-    const existingId = this.id();
-    const check =
-      existingId !== undefined && this.pinnedLink() !== undefined
-        ? this.resourceService.validateEdit(existingId, turtle)
-        : this.resourceService.validate(schemaIds, turtle);
+    const check = editsLinkedRecord
+      ? this.resourceService.validateEdit(existingId, turtle)
+      : this.resourceService.validate(schemaIds, turtle);
     check.subscribe({
       next: (results) => {
         this.isValidating.set(false);
-        this.validationReport.set(resultToShow(results, this.selectedSchemaId())?.report ?? null);
+        this.validationReport.set(combinedReport(results));
         this.focusSummary();
       },
       error: () => {
@@ -748,7 +757,7 @@ export class ResourceEditor {
   private onSubmitError(error: HttpErrorResponse, fallbackMessage: string): void {
     this.isSubmitting.set(false);
     if (error.status === 422 && isSchemaValidationResults(error.error)) {
-      this.validationReport.set(resultToShow(error.error, this.selectedSchemaId())?.report ?? null);
+      this.validationReport.set(combinedReport(error.error));
       this.droppedLinks.set(
         linksDroppedBy(error.error, this.existingResourceSummary.value()?.schema_links ?? []),
       );

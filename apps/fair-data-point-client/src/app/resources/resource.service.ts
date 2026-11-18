@@ -281,6 +281,18 @@ export class ResourceService {
   }
 
   /**
+   * The shapes an edit of resource `id` is checked against: every schema version it is linked to,
+   * each as released, merged into one Turtle graph (server-side:
+   * `schema_composition::merge_released_versions`). The edit form is built from this.
+   */
+  getEffectiveShacl(id: string): Observable<string> {
+    return this.http.get(`${this.config.apiBaseUrl}/api/resources/${id}/effective-shacl`, {
+      headers: { Accept: RdfMediaType.turtle },
+      responseType: 'text',
+    });
+  }
+
+  /**
    * Dry-runs `update`'s own SHACL checks on an edit to resource `id`, with no side effect: the
    * schemas it is linked to, each at the version it is linked to (not the latest), exactly as
    * saving the edit would check them. Resolves with one `SchemaValidationResult` per linked

@@ -54,6 +54,14 @@
   }
 }
 
+// A record whose value must be a web address: its address is a main field, labelled as one.
+.nested-field__address--required label {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: var(--font-weight-bold);
+  color: inherit;
+}
+
 .nested-field--invalid {
   padding-left: 0.75rem;
   border-left: 3px solid var(--color-danger-border);

@@ -1,5 +1,9 @@
 import type { SchemaValidationResult } from './resource.model';
-import { isSchemaValidationResults, linksDroppedBy, resultToShow } from './validation-report.model';
+import {
+  combinedReport,
+  isSchemaValidationResults,
+  linksDroppedBy,
+} from './validation-report.model';
 
 describe('isSchemaValidationResults', () => {
   it('accepts a genuine schema validation result list', () => {
@@ -40,23 +44,27 @@ function result(schemaId: string, conforms: boolean): SchemaValidationResult {
   return { schema_id: schemaId, conforms, report: { conforms, violations: [] } };
 }
 
-describe('resultToShow', () => {
-  it('shows the result for the schema the form was built from', () => {
-    const results = [result('a', false), result('b', true)];
-    expect(resultToShow(results, 'b')?.schema_id).toBe('b');
+describe('combinedReport', () => {
+  const titleMissing = { focus_node: 'urn:x', result_path: 'urn:title', message: 'required' };
+  const failing = (schemaId: string, violations = [titleMissing]): SchemaValidationResult => ({
+    schema_id: schemaId,
+    conforms: false,
+    report: { conforms: false, violations },
   });
 
-  it('falls back to the first result that needs attention', () => {
-    const results = [result('a', true), result('b', false)];
-    expect(resultToShow(results, 'other')?.schema_id).toBe('b');
+  it('matches only when every schema matches', () => {
+    expect(combinedReport([result('a', true), result('b', true)])?.conforms).toBe(true);
+    expect(combinedReport([result('a', true), failing('b')])?.conforms).toBe(false);
   });
 
-  it('falls back to the first result when every one conforms', () => {
-    expect(resultToShow([result('a', true), result('b', true)], undefined)?.schema_id).toBe('a');
+  it('lists a problem two schemas both report once', () => {
+    const themeUntyped = { focus_node: 'urn:x', result_path: 'urn:theme', message: 'class' };
+    const report = combinedReport([failing('a'), failing('b', [titleMissing, themeUntyped])]);
+    expect(report?.violations).toEqual([titleMissing, themeUntyped]);
   });
 
   it('has nothing to show for no results', () => {
-    expect(resultToShow([], 'a')).toBeUndefined();
+    expect(combinedReport([])).toBeNull();
   });
 });
 
