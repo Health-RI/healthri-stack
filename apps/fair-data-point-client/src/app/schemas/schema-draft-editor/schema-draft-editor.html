@@ -3,9 +3,9 @@
 } @else if (existingDraft.isLoading() || startingPoint.isLoading()) {
   <p>Loading…</p>
 } @else {
-  <p><a [routerLink]="['/schemas', schemaId()]">&laquo; Schema</a></p>
+  <fdp-breadcrumbs [items]="breadcrumbs()" />
 
-  <h1>{{ isEditMode() ? 'Edit draft' : 'Start a new draft' }}</h1>
+  <h1>{{ heading() }}</h1>
 
   <p><a [routerLink]="['/schemas', schemaId(), 'versions']">View versions</a></p>
 
@@ -52,7 +52,7 @@
   </div>
 
   <button uiButton type="button" [disabled]="isSubmitting()" (click)="submit()">
-    {{ isEditMode() ? 'Save changes' : 'Open draft' }}
+    {{ isEditMode() ? 'Save changes' : 'Start draft' }}
   </button>
   <a uiButton variant="outline" [routerLink]="['/schemas', schemaId()]">Cancel</a>
 

@@ -62,6 +62,7 @@ describe('SchemaDetail', () => {
   async function open(
     overrides: Record<string, unknown> = {},
     inputs: Record<string, unknown> = {},
+    openDraft: Record<string, unknown> | null = null,
   ): Promise<ComponentFixture<SchemaDetail>> {
     const fixture = TestBed.createComponent(SchemaDetail);
     fixture.componentRef.setInput('id', schemaId);
@@ -76,9 +77,21 @@ describe('SchemaDetail', () => {
     httpMock
       .expectOne(effectiveShaclUrl)
       .flush(SHACL, { headers: { 'Content-Type': RdfMediaType.turtle } });
+    answerDraft(openDraft);
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
+  }
+
+  /** Answers whether a draft is open, which is only asked for someone who may change schemas. */
+  function answerDraft(openDraft: Record<string, unknown> | null = null): void {
+    for (const request of httpMock.match(`${schemaUrl}/draft`)) {
+      if (openDraft === null) {
+        request.flush(null, { status: 404, statusText: 'Not Found' });
+      } else {
+        request.flush(openDraft);
+      }
+    }
   }
 
   const root = (fixture: ComponentFixture<unknown>) => fixture.nativeElement as HTMLElement;
@@ -96,16 +109,24 @@ describe('SchemaDetail', () => {
     expect(root(fixture).querySelector('h1')?.textContent).toContain('Dataset schema');
     expect(root(fixture).querySelector('h1')?.textContent).toContain('v1.0.0');
     const create = root(fixture).querySelector(`a[href="/schemas/${schemaId}/resources/create"]`);
-    expect(create?.textContent).toContain('Create resource');
+    expect(create?.textContent).toContain('New resource');
     expect(root(fixture).textContent).toContain('View 3 resources');
   });
 
-  it('offers to manage the draft to someone who may change schemas', async () => {
+  it('offers to start a draft to someone who may change schemas, when none is open', async () => {
     const fixture = await open();
 
     expect(
       root(fixture).querySelector(`a[href="/schemas/${schemaId}/draft"]`)?.textContent,
-    ).toContain('Manage draft');
+    ).toContain('Start a draft');
+  });
+
+  it('offers to edit the draft when one is open', async () => {
+    const fixture = await open({}, {}, { schema_id: schemaId, label: 'Dataset schema' });
+
+    expect(
+      root(fixture).querySelector(`a[href="/schemas/${schemaId}/draft"]`)?.textContent,
+    ).toContain('Edit draft');
   });
 
   it('offers no draft management to someone who may not change schemas', async () => {
@@ -113,7 +134,7 @@ describe('SchemaDetail', () => {
     const fixture = await open();
 
     expect(root(fixture).querySelector(`a[href="/schemas/${schemaId}/draft"]`)).toBeNull();
-    expect(root(fixture).textContent).not.toContain('Manage draft');
+    expect(root(fixture).textContent).not.toContain('draft');
   });
 
   it('names who created the schema when it is known', async () => {
@@ -231,6 +252,7 @@ describe('SchemaDetail', () => {
       .expectOne((request) => request.url === schemaUrl && !request.headers.has('Accept'))
       .flush('boom', { status: 404, statusText: 'Not Found' });
     httpMock.expectOne(effectiveShaclUrl).flush('boom', { status: 404, statusText: 'Not Found' });
+    answerDraft();
     await fixture.whenStable();
     fixture.detectChanges();
 

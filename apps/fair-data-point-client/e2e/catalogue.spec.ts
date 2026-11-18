@@ -95,11 +95,30 @@ test("lists only the signed-in user's resources under 'My resources'", async ({
   );
 
   await page.goto(`/resources?schema=${schema.id}`);
+  await page.getByText('Record keeping').click();
   await page.getByLabel('My resources').check();
 
   await expect(page).toHaveURL((url) => url.searchParams.get('mine') === 'true');
   await expect(page.getByRole('link', { name: `Mine ${suffix}` })).toBeVisible();
   await expect(page.getByText('You ·')).toBeVisible();
+});
+
+test('puts the search before the record-keeping filters, which stay folded until one is on', async ({
+  page,
+}) => {
+  await page.goto('/resources');
+  const search = page.getByRole('searchbox', { name: 'Search resources' });
+  const recordKeeping = page.getByText('Record keeping');
+  await expect(search).toBeVisible();
+  const searchTop = (await search.boundingBox())?.y ?? Infinity;
+  const recordKeepingTop = (await recordKeeping.boundingBox())?.y ?? -Infinity;
+  expect(searchTop).toBeLessThan(recordKeepingTop);
+  await expect(page.getByLabel('Without a description')).toBeHidden();
+
+  // A link that already narrows by one of them opens the box, so the reader sees why.
+  await page.goto('/resources?no_description=true');
+  await expect(page.getByLabel('Without a description')).toBeChecked();
+  await expect(page.getByLabel('Without a description')).toBeVisible();
 });
 
 test('the old search page redirects to the catalogue, keeping its text search', async ({

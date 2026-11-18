@@ -147,7 +147,7 @@ describe('SchemaList', () => {
     await startWith(schemaPage(schemas(1)));
 
     expect(element().querySelector('a[href="/schemas/create"]')?.textContent).toContain(
-      'Create schema',
+      'New schema',
     );
   });
 
@@ -156,7 +156,7 @@ describe('SchemaList', () => {
     await startWith(schemaPage(schemas(1)));
 
     expect(element().querySelector('a[href="/schemas/create"]')).toBeNull();
-    expect(element().textContent).not.toContain('Create schema');
+    expect(element().textContent).not.toContain('New schema');
   });
 
   it('says that no schemas are registered when there are none and nobody searched', async () => {

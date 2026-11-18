@@ -25,7 +25,7 @@ export const appRoutes: Route[] = [
   // routes further down: ':id' is a param and would otherwise swallow the literal 'create'.
   {
     path: 'schemas/create',
-    title: 'Create schema',
+    title: 'New schema',
     component: SchemaEditor,
     canActivate: [authGuard, schemaCuratorGuard],
   },

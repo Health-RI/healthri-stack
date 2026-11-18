@@ -145,6 +145,8 @@ test('finds the resources with no schema, and the ones not updated since a day',
   await expect(page.getByRole('link', { name: `Linked ${suffix}` })).toBeVisible();
   await expect(page.getByRole('link', { name: `Loose ${suffix}` })).toBeVisible();
 
+  // The record-keeping filters are folded away until asked for.
+  await page.getByText('Record keeping').click();
   await page.getByLabel('Without a schema').check();
 
   await expect(page).toHaveURL((url) => url.searchParams.get('no_schema') === 'true');

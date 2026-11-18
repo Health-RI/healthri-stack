@@ -46,6 +46,11 @@
   --color-text-muted: #4a4a4a;
   --color-text-on-primary: #fff;
 
+  // Text on a --color-highlight fill (a search match's <mark>). The amber keeps its light value in
+  // dark mode, so this stays dark too and is not redefined there: 9.22:1 on the amber, where the
+  // dark palette's light --color-text would only reach 1.55:1.
+  --color-text-on-highlight: #1a1a1a;
+
   // Semantic - conformant/non-conformant states (validation reports, form feedback, etc.)
   --color-danger-bg: #fdecea;
   --color-danger-border: #d33;

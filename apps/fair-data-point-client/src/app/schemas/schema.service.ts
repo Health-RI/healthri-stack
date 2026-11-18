@@ -144,16 +144,29 @@ export class SchemaService {
    */
   getDraft(schemaId: string): Observable<OpenDraft | null> {
     const draftUrl = `${this.baseUrl}/${schemaId}/draft`;
-    return this.http.get<DraftSummary>(draftUrl).pipe(
+    return this.getDraftSummary(schemaId).pipe(
       switchMap((summary) =>
-        this.http
-          .get(draftUrl, { headers: { Accept: RdfMediaType.turtle }, responseType: 'text' })
-          .pipe(map((shaclDocument) => ({ summary, shaclDocument }))),
-      ),
-      catchError((error: HttpErrorResponse) =>
-        error.status === 404 ? of(null) : throwError(() => error),
+        summary === null
+          ? of(null)
+          : this.http
+              .get(draftUrl, { headers: { Accept: RdfMediaType.turtle }, responseType: 'text' })
+              .pipe(map((shaclDocument) => ({ summary, shaclDocument }))),
       ),
     );
+  }
+
+  /**
+   * The open draft's JSON summary alone, without its SHACL: enough to know whether a draft is
+   * open. `null`, not an error, when none is.
+   */
+  getDraftSummary(schemaId: string): Observable<DraftSummary | null> {
+    return this.http
+      .get<DraftSummary>(`${this.baseUrl}/${schemaId}/draft`)
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          error.status === 404 ? of(null) : throwError(() => error),
+        ),
+      );
   }
 
   /**

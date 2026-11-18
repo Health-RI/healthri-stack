@@ -1,7 +1,27 @@
-.catalogue__actions {
+.catalogue__header {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.catalogue__record-keeping {
+  margin-bottom: 1rem;
+
+  summary {
+    color: var(--color-link);
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+  }
+
+  .catalogue__filters {
+    margin-block: 0.75rem 0;
+  }
 }
 
 .catalogue__search {

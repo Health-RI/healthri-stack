@@ -388,6 +388,24 @@ describe('SearchBuilderService', () => {
     expect(service.sort().key).toBe('title-desc');
   });
 
+  it('says whether a record-keeping filter is on, and not for a search or a type', async () => {
+    await start(url([FacetQueryParam.text, 'cohort'], [TYPE_QUERY_PARAM, 'http://example.org/T']));
+    await answerStart();
+    expect(service.recordKeepingActive()).toBe(false);
+
+    for (const param of [
+      [MINE_QUERY_PARAM, 'true'],
+      [NO_SCHEMA_QUERY_PARAM, 'true'],
+      [NO_DESCRIPTION_QUERY_PARAM, 'true'],
+      [OUTDATED_SCHEMA_QUERY_PARAM, 'true'],
+      [UPDATED_BEFORE_QUERY_PARAM, '2026-01-31'],
+    ] as [string, string][]) {
+      await navigate(url(param));
+      await answerStart();
+      expect(service.recordKeepingActive()).toBe(true);
+    }
+  });
+
   it('ignores an order or a day in the URL it cannot read', async () => {
     await start(url([SORT_QUERY_PARAM, 'sideways'], [UPDATED_BEFORE_QUERY_PARAM, 'last week']));
 

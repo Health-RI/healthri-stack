@@ -58,7 +58,7 @@ test('offers to create a resource from the page header, asking what to describe'
   const schema = await createReleasedSchema(request, `E2E Schema Header ${suffix}`, SHACL);
 
   await page.goto(`/schemas/${schema.id}`);
-  await page.getByRole('link', { name: 'Create resource' }).click();
+  await page.getByRole('link', { name: 'New resource' }).click();
 
   await expect(page).toHaveURL(`/schemas/${schema.id}/resources/create`);
   await expect(page.getByRole('heading', { name: 'What do you want to describe?' })).toBeVisible();
