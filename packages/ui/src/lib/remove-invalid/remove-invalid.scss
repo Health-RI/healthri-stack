@@ -1,0 +1,25 @@
+// A small danger button under the values (Bootstrap's `btn-sm btn-danger mt-2` in the original).
+.remove-invalid {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-block-start: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-pill);
+
+  // The surface color on the danger border: 4.6:1 in light mode, 6.3:1 in dark (as
+  // `FieldSaveStatus`'s Retry).
+  background: var(--color-danger-border);
+  color: var(--color-surface);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.remove-invalid__icon {
+  inline-size: 1em;
+  block-size: 1em;
+}

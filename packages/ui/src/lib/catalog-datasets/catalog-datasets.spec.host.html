@@ -1,0 +1,14 @@
+<button type="button" class="outside">Elsewhere</button>
+<ui-catalog-datasets
+  [rows]="rows()"
+  [choices]="choices()"
+  [canChoose]="canChoose()"
+  [placeholder]="placeholder()"
+  [labels]="labels"
+  ariaLabelledBy="datasets-label"
+  (remove)="removed.push($event.id)"
+  (choose)="chosen.push($event.id)"
+  (searchChange)="searches.push($event)"
+>
+  <input uiCatalogDatasetsEntry type="url" aria-label="Dataset URL" />
+</ui-catalog-datasets>

@@ -1,0 +1,24 @@
+<button [uiSideNavToggle]="nav" aria-label="Open menu">Menu</button>
+<ui-side-nav #nav [labels]="labels" [(collapsed)]="collapsed" [(open)]="open">
+  <a uiSideNavBrand href="#home">
+    <img src="data:," alt="" />
+    <span uiSideNavLabel>FAIR Data Point</span>
+  </a>
+  <ui-side-nav-group>
+    <a uiSideNavItem href="#descriptions" aria-current="page">
+      <svg aria-hidden="true"></svg>
+      <span uiSideNavLabel>My descriptions</span>
+    </a>
+    <a uiSideNavItem href="#datasets">
+      <svg aria-hidden="true"></svg>
+      <span uiSideNavLabel>Datasets</span>
+    </a>
+  </ui-side-nav-group>
+  <ui-side-nav-group heading="Supporting">
+    <a uiSideNavItem href="#agents">
+      <svg aria-hidden="true"></svg>
+      <span uiSideNavLabel>Agents</span>
+    </a>
+  </ui-side-nav-group>
+</ui-side-nav>
+<button type="button" class="outside">Outside</button>

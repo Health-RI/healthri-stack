@@ -25,6 +25,9 @@ of versioned SHACL metadata schemas and RDF records validated against them.
 - [Forms and autosave](forms-autosave.md): how the record form saves a draft as the user types,
   where presentation, saving and validation feedback each live, and the port of fairdata-form's
   components.
+- [Form workspace and layout](form-workspace.md): the workspace layout taken from fairdata-form
+  (type menu, list per type, sections with an index, drawers) and how a form is laid out in SHACL
+  instead of a CMS.
 
 ## In the code
 

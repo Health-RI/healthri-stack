@@ -1,0 +1,9 @@
+<ui-option-chip
+  [option]="option()"
+  [labels]="labels"
+  [removable]="removable()"
+  [editing]="editing()"
+  [error]="error()"
+  (remove)="removes = removes + 1"
+  (edit)="edits = edits + 1"
+/>

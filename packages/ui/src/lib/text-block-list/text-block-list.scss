@@ -1,0 +1,50 @@
+@use 'breakpoints';
+@use '../repeatable-value-list/value-parts';
+@use '../repeatable-value-list/value-rows';
+
+:host {
+  display: block;
+}
+
+// The entry, ported from fairdata-form's `.textblocks-entry`. On a phone the language picker and
+// the add button sit under the textarea, so the text keeps the whole width.
+.text-block-list__entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.text-block-list__field {
+  min-inline-size: 0;
+  min-block-size: 5.5rem;
+  resize: vertical;
+}
+
+.text-block-list__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.text-block-list__add {
+  justify-content: center;
+}
+
+// Wider, a textarea is still too tall to join a row of controls: it takes the width it can, with
+// the picker and the add button in a narrow column on its right. The column stays at the top, so
+// growing the textarea leaves the controls where the user last saw them.
+@media (width >= breakpoints.$narrow) {
+  .text-block-list__entry {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .text-block-list__field {
+    flex: 1 1 auto;
+  }
+
+  .text-block-list__actions {
+    flex: 0 0 auto;
+    flex-direction: column;
+  }
+}

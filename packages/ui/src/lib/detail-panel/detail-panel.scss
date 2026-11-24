@@ -1,0 +1,220 @@
+@use 'breakpoints';
+
+// Narrow screens first: the open panel covers the whole screen, sliding in from the inline end.
+// From the breakpoint up it is a column beside the list that pushes the list narrower (put it last
+// in a flex row with the list); closed, it takes no room. Its width defaults to fairdata-form's
+// range (480-760px). `--ui-detail-panel-width`, `--ui-detail-panel-top` (a sticky header to stay
+// below) and `--ui-detail-panel-height` can be set on any ancestor.
+
+// The stacking order, after fairdata-form's (sidebar 1030 < detail panel 1035 < toast 1090):
+// above `SideNav`'s overlay, below `Toast`.
+$layer: 35;
+$slide: 220ms ease;
+
+:host {
+  display: block;
+}
+
+.ui-detail-panel {
+  position: fixed;
+  inset: 0;
+  z-index: $layer;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+
+  // Closed, it is out of sight and out of the tab order; `visibility` flips only after the slide.
+  visibility: hidden;
+  translate: 100% 0;
+  transition:
+    translate $slide,
+    visibility 0s linear 220ms;
+
+  &:dir(rtl) {
+    translate: -100% 0;
+  }
+}
+
+:host(.ui-detail-panel--open) .ui-detail-panel {
+  visibility: visible;
+  translate: 0 0;
+  transition: translate $slide;
+}
+
+// The empty state sits on a muted surface, as fairdata-form's "Nothing selected" did.
+.ui-detail-panel--empty {
+  background: var(--color-surface-muted);
+}
+
+// A long heading goes to its own line under the Back button rather than squeezing beside it.
+.ui-detail-panel__bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  min-block-size: 3rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+}
+
+.ui-detail-panel__heading {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  overflow-wrap: anywhere;
+}
+
+.ui-detail-panel__button {
+  display: inline-flex;
+  flex: none;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem;
+  font: inherit;
+  color: var(--color-link);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    color: var(--color-link-hover);
+    background: color-mix(in srgb, var(--color-link) 12%, transparent);
+  }
+
+  svg {
+    inline-size: 1.25em;
+    block-size: 1.25em;
+  }
+}
+
+// The close icon is muted like fairdata-form's btn-close; 8.9:1 on white, 8.2:1 dark.
+.ui-detail-panel__close {
+  display: none;
+  color: var(--color-text-muted);
+
+  &:hover {
+    color: var(--color-text);
+    background: var(--color-surface-alt);
+  }
+}
+
+// Below the breakpoint the Back button comes first in the bar, and is the panel's way out.
+.ui-detail-panel__back {
+  order: -1;
+  font-weight: var(--font-weight-bold);
+
+  svg:dir(rtl) {
+    scale: -1 1;
+  }
+}
+
+.ui-detail-panel__main {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.ui-detail-panel__body {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+
+  // Room for the focus ring of the content's controls, which a scrolling box would clip.
+  padding: 0.25rem 1rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-detail-panel__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 100%;
+  padding: 2rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+// The previous content stays underneath, covered, until the new one arrives.
+.ui-detail-panel__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+}
+
+.ui-detail-panel__spinner {
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 3px solid color-mix(in srgb, var(--color-link) 20%, transparent);
+  border-block-start-color: var(--color-link);
+  border-radius: 50%;
+  animation: ui-detail-panel-spin 0.8s linear infinite;
+}
+
+@keyframes ui-detail-panel-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (width >= breakpoints.$wide) {
+  :host {
+    position: sticky;
+    inset-block-start: var(--ui-detail-panel-top, 0);
+    flex: none;
+    align-self: flex-start;
+    inline-size: 0;
+    block-size: var(--ui-detail-panel-height, calc(100dvh - var(--ui-detail-panel-top, 0px)));
+    overflow: hidden;
+    transition: inline-size $slide;
+  }
+
+  :host(.ui-detail-panel--open) {
+    inline-size: var(--ui-detail-panel-width, clamp(22rem, 36vw, 47.5rem));
+  }
+
+  .ui-detail-panel,
+  :host(.ui-detail-panel--open) .ui-detail-panel {
+    position: static;
+    inline-size: var(--ui-detail-panel-width, clamp(22rem, 36vw, 47.5rem));
+    block-size: 100%;
+    border-inline-start: 1px solid var(--color-border);
+    translate: none;
+  }
+
+  .ui-detail-panel__back {
+    display: none;
+  }
+
+  .ui-detail-panel__close {
+    display: inline-flex;
+    margin-inline-start: auto;
+  }
+}
+
+// The panel appears and goes at once; the spinner slows to a gentle pulse rather than stopping,
+// so it still says something is happening.
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .ui-detail-panel,
+  :host(.ui-detail-panel--open) .ui-detail-panel {
+    transition: none;
+  }
+
+  .ui-detail-panel__spinner {
+    animation: ui-detail-panel-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes ui-detail-panel-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}

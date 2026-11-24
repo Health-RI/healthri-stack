@@ -1,0 +1,137 @@
+// The tag chip of fairdata-form (`_tag-input.scss`): text, source tag and remove button on one
+// line, top-aligned, each exactly one chip line tall; a long value ends in an ellipsis instead of
+// pushing the X onto a line of its own. An error message takes a line of its own below.
+:host {
+  // The height of one line of the chip's text, to size and centre its other items on.
+  --option-chip-line: calc(var(--font-size-md) * var(--line-height-md));
+
+  display: inline-flex;
+  max-inline-size: 100%;
+}
+
+.option-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: flex-start;
+  max-inline-size: 100%;
+  padding: 0.125rem 0.375rem 0.125rem 0.625rem;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+  color: var(--color-text);
+  background-color: var(--color-surface-alt);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.option-chip__text {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  max-inline-size: 24rem;
+  overflow: hidden;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// A typed IRI is open text: its label is a button that puts it back in the input.
+.option-chip__text--button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+// The vocabulary a value came from, with more than one bound (or "IRI"): a quiet pill suffix, so
+// the value itself stays the emphasis.
+.option-chip__source {
+  flex: none;
+  padding-inline: 0.45rem;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-pill);
+  margin-block: calc((var(--option-chip-line) - var(--font-size-xs) * var(--line-height-xs)) / 2);
+}
+
+.option-chip__icon {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-block: calc((var(--option-chip-line) - 1em) / 2);
+}
+
+.option-chip__remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: var(--option-chip-line);
+  margin-inline-start: auto;
+  padding: 0;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+
+  svg {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+
+  &:hover {
+    color: var(--color-text);
+    background-color: color-mix(in srgb, var(--color-text) 12%, transparent);
+  }
+}
+
+// Withdrawn by its source: still a valid answer, shown struck through in the muted text color
+// (6:1 or more on the chip in both palettes, unlike fading the whole chip).
+.option-chip--deprecated .option-chip__text {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+// The typed IRI whose text is back in the input: it turns the accent color. White on it is 6.2:1
+// in the dark palette, and still 5:1 on its source pill, 10% lighter.
+.option-chip--editing {
+  color: var(--color-text-on-primary);
+  background-color: var(--color-accent);
+
+  .option-chip__source {
+    color: var(--color-text-on-primary);
+    background-color: color-mix(in srgb, var(--color-text-on-primary) 10%, transparent);
+  }
+
+  .option-chip__remove {
+    color: inherit;
+  }
+}
+
+// A value the consumer's validation flagged: the theme's measured danger pair.
+.option-chip--invalid {
+  color: var(--color-danger-text);
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+
+  .option-chip__remove {
+    color: inherit;
+  }
+}
+
+.option-chip__hint {
+  flex: 0 0 100%;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  white-space: normal;
+}

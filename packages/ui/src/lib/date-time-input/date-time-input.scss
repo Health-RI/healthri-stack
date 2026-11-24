@@ -1,0 +1,32 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+// A date or a time has a fixed length: full width would overstate it and strand the value at the
+// far end of an empty box. Wide enough for the longest value and the native picker button.
+.date-time-input__date {
+  inline-size: 11rem;
+}
+
+.date-time-input__time {
+  inline-size: 8rem;
+}
+
+.date-time-input__flag {
+  flex-basis: 100%;
+  color: var(--color-danger-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+// The stored text itself, in the monospace face, so it reads as data rather than as a message.
+.date-time-input__stored {
+  padding: 0 0.25rem;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-bg);
+  font-family: var(--font-family-mono);
+}

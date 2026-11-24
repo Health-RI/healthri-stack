@@ -1,0 +1,210 @@
+@use 'breakpoints';
+
+// The host only carries the stacking inset; the dialog lives in the top layer.
+:host {
+  display: contents;
+}
+
+// A panel along the inline end, full height. The whole width of a narrow screen less the inset of
+// its level, so a nested drawer leaves a strip of the one behind it in sight; from the wide
+// breakpoint a fixed width, wider for a form with its own section index.
+.drawer {
+  --drawer-width: 100%;
+
+  position: fixed;
+  inset-block: 0;
+  inset-inline: auto 0;
+  box-sizing: border-box;
+  inline-size: calc(var(--drawer-width) - var(--drawer-inset, 0rem));
+  max-inline-size: none;
+  block-size: 100%;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 0;
+  border-inline-start: 1px solid var(--color-border);
+  box-shadow: var(--shadow-popover);
+  translate: 0;
+  transition:
+    translate 0.3s ease,
+    overlay 0.3s ease allow-discrete,
+    display 0.3s ease allow-discrete;
+
+  // Where it slides in from, and back to when it closes.
+  &:not([open]) {
+    translate: 100%;
+  }
+
+  @starting-style {
+    &[open] {
+      translate: 100%;
+    }
+  }
+
+  &:dir(rtl):not([open]) {
+    translate: -100%;
+  }
+
+  @starting-style {
+    &:dir(rtl)[open] {
+      translate: -100%;
+    }
+  }
+
+  // The page behind dims: the header's navy in both palettes, so it darkens a dark page too.
+  &::backdrop {
+    background-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+    opacity: 1;
+    transition:
+      opacity 0.3s ease,
+      overlay 0.3s ease allow-discrete,
+      display 0.3s ease allow-discrete;
+  }
+
+  &:not([open])::backdrop {
+    opacity: 0;
+  }
+
+  @starting-style {
+    &[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (width >= breakpoints.$wide) {
+    --drawer-width: min(36rem, 92vw);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &::backdrop {
+      transition: none;
+    }
+  }
+}
+
+.drawer--wide {
+  @media (width >= breakpoints.$wide) {
+    --drawer-width: min(57.5rem, 88vw);
+  }
+}
+
+// Only the topmost drawer dims the page: two translucent layers would read as one over-dark wash.
+// Its backdrop still catches the click that dismisses it.
+.drawer--nested::backdrop {
+  background-color: transparent;
+}
+
+// Fills the dialog, so a click on the dialog element itself can only be on its backdrop.
+.drawer__panel {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+.drawer__header {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.drawer__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  color: var(--color-heading);
+}
+
+// A real <button>, so it needs its own colors; the theme's focus ring stays.
+.drawer__close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: 0;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+
+  &:hover {
+    color: var(--color-text);
+    background-color: var(--color-surface-muted);
+  }
+}
+
+.drawer__icon {
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+// The scroll container: the header and the footer stay where they are while the fields scroll.
+.drawer__body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 1rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.drawer__loading {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  padding-block: 3rem;
+  color: var(--color-text-muted);
+}
+
+.drawer__spinner {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 3px solid var(--color-border);
+  border-block-start-color: var(--color-link);
+  border-radius: 50%;
+  animation: drawer-spin 0.8s linear infinite;
+
+  // The words beside it say it is loading; the ring just stands still.
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes drawer-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// The actions (Cancel, Save), at the inline end below the body. Without projected actions it
+// takes no room.
+.drawer__footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.75rem 1.5rem;
+  border-block-start: 1px solid var(--color-border);
+
+  &:empty {
+    display: none;
+  }
+}

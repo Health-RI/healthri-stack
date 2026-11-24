@@ -1,0 +1,101 @@
+// The parts every list control (`TagInput`, `TextBlockList`, `UrlList`) shares: the entry field's
+// uncommitted mark, the single-line entry row, a value's language tag, its remove button and the
+// messages of a flagged value. `@use`d by each control, so Angular scopes a copy into each; the
+// ported look of fairdata-form's `_tag-input.scss`, `_text-blocks.scss` and `_value-entry.scss`.
+
+// The single-line entry (badges and URLs): the field, the optional language picker and the add
+// button side by side. Not joined into one box like Bootstrap's input group: the theme's pill
+// buttons don't join, so the three keep their own edges with a small gap.
+.value-entry {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.value-entry__field {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+// Only as wide as a two-letter code needs.
+.value-entry__language {
+  flex: 0 0 auto;
+  inline-size: auto;
+}
+
+.value-entry__add {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+
+// Text typed but not committed, so not saved yet: an amber edge on the field's start. The amber is
+// a fill here, never the control's boundary (1.89:1 on white): the other three edges keep the 3:1
+// control border, and once the user leaves the field the form's Save button says it in words.
+// The padding gives back the border's extra width, so the text doesn't move.
+.value-entry__field--uncommitted {
+  border-inline-start: 0.25rem solid var(--color-highlight);
+  padding-inline-start: calc(0.5rem + 1px - 0.25rem);
+}
+
+.value-icon {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
+}
+
+// The BCP-47 language tag (en, nl): a quiet uppercase pill, so the value itself stays the emphasis.
+// Muted text on the page surface is 8.9:1 in light mode and 6.2:1+ in dark.
+.value-language {
+  flex: none;
+  align-self: center;
+  min-inline-size: 2rem;
+  padding: 0 0.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+// A value's own remove (and, for a URL, edit) button: a small round icon button at the end.
+.value-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, currentcolor 15%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// Why a flagged value is invalid: on a line of its own inside the value, shown only while that
+// value is selected (the one being fixed), so a long list of bad values stays a list. Screen
+// readers get it on every value, as the description of its button.
+.value-hint {
+  flex: 0 0 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  white-space: normal;
+}

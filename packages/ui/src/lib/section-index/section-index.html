@@ -1,0 +1,82 @@
+@if (sections().length > 0) {
+  <!-- The nav only listens for focus leaving it and for Escape, both bubbling up from the button
+       and the links inside it; it is not a control itself. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+  <nav
+    class="section-index"
+    [class]="'section-index--' + layout()"
+    [class.section-index--expanded]="expanded()"
+    [attr.aria-label]="labels().navigation"
+    (focusout)="onFocusOut($event)"
+    (keydown.escape)="onEscape()"
+  >
+    <div class="section-index__bar">
+      <div class="section-index__lead">
+        <ng-content />
+      </div>
+      <button
+        #toggleButton
+        type="button"
+        class="section-index__toggle"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-controls]="listId"
+        (click)="toggle()"
+      >
+        <span class="section-index__toggle-text">
+          <span class="section-index__toggle-label">{{ labels().toggle }}</span>
+          <!-- Spaces like this one keep a screen reader from running the words together. -->
+          {{ ' ' }}
+          <span class="section-index__toggle-title">{{
+            activeSection()?.title ?? sections()[0].title
+          }}</span>
+        </span>
+        {{ ' ' }}
+        @if (invalidTotal() > 0) {
+          <span class="section-index__error"
+            ><span class="visually-hidden">{{ labels().invalid }} </span>{{ invalidTotal() }}</span
+          >
+        }
+        <svg
+          class="section-index__chevron"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    </div>
+    <ul class="section-index__list" [id]="listId">
+      @for (section of sections(); track section.id) {
+        <li>
+          <a
+            class="section-index__link"
+            [class.section-index__link--active]="section.id === active()"
+            [class.section-index__link--error]="(section.invalid ?? 0) > 0"
+            [href]="'#' + section.id"
+            [attr.aria-current]="section.id === active() ? 'location' : null"
+            (click)="go($event, section.id)"
+          >
+            @if ((section.invalid ?? 0) > 0) {
+              <span class="section-index__error"
+                ><span class="visually-hidden">{{ labels().invalid }} </span
+                >{{ section.invalid }}</span
+              >
+              {{ ' ' }}
+            }
+            <span class="section-index__title">{{ section.title }}</span>
+            @for (category of shownCategories(); track category) {
+              @if (openCount(section, category) > 0) {
+                {{ ' ' }}
+                <span class="section-index__open" [class]="'section-index__open--' + category"
+                  ><span class="visually-hidden">{{ labels().open[category] }} </span
+                  >{{ openCount(section, category) }}</span
+                >
+              }
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+}

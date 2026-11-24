@@ -1,0 +1,45 @@
+<ui-control-state [validity]="shownValidity()" [saving]="saving()">
+  <input
+    uiTextField
+    class="duration-input__number"
+    type="number"
+    min="1"
+    step="1"
+    inputmode="numeric"
+    [id]="numberId"
+    [value]="draft().number"
+    [attr.aria-label]="labels().number"
+    [attr.aria-invalid]="invalid() || null"
+    [attr.aria-required]="required() || null"
+    [disabled]="disabled()"
+    (input)="onNumberInput($event)"
+    (change)="onNumberChange()"
+  />
+</ui-control-state>
+<ui-control-state [validity]="shownValidity()">
+  <select
+    uiSelect
+    [attr.aria-label]="labels().period"
+    [attr.aria-invalid]="invalid() || null"
+    [disabled]="disabled()"
+    (change)="onUnitChange($event)"
+  >
+    <option value="" [selected]="draft().unit === ''">{{ labels().choosePeriod }}</option>
+    @for (unit of units; track unit) {
+      <option [value]="unit" [selected]="draft().unit === unit">{{ labels().units[unit] }}</option>
+    }
+  </select>
+</ui-control-state>
+@if (badge(); as code) {
+  <span
+    class="duration-input__code"
+    [class.duration-input__code--invalid]="!reading().valid"
+    [title]="labels().storedAs"
+  >
+    <span class="visually-hidden">{{ labels().storedAs }}</span>
+    {{ code }}
+  </span>
+}
+@if (!reading().valid) {
+  <span class="duration-input__flag" [id]="flagId">{{ labels().notADuration }}</span>
+}

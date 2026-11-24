@@ -1,0 +1,105 @@
+<ol class="ui-toast">
+  @for (toast of toasts(); track toast.id) {
+    <li
+      class="ui-toast__item"
+      [class]="'ui-toast__item--' + toast.level"
+      [class.ui-toast__item--leaving]="isLeaving(toast.id)"
+      (animationend)="onAnimationEnd($event, toast.id)"
+    >
+      <span
+        class="ui-toast__timer"
+        aria-hidden="true"
+        [style.animation-duration.ms]="toast.duration ?? duration()"
+        (animationend)="expire(toast.id)"
+      ></span>
+      @switch (toast.level) {
+        @case ('success') {
+          <svg
+            class="ui-toast__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        }
+        @case ('error') {
+          <svg
+            class="ui-toast__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M10.24 3.96 2.39 17.06a1.85 1.85 0 0 0 1.58 2.78h15.7a1.85 1.85 0 0 0 1.58-2.78L13.4 3.96a1.85 1.85 0 0 0-3.16 0z"
+            />
+            <path d="M12 9v4M12 17h.01" />
+          </svg>
+        }
+        @default {
+          <svg
+            class="ui-toast__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8h.01M11 12h1v4h1" />
+          </svg>
+        }
+      }
+      <p class="ui-toast__text">
+        <span class="visually-hidden">{{ labels().level[toast.level] }}: </span>{{ toast.text }}
+      </p>
+      <button
+        type="button"
+        class="ui-toast__close"
+        [attr.aria-label]="labels().dismiss"
+        (click)="close($event, toast.id)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </li>
+  }
+</ol>
+<div class="visually-hidden" role="status">
+  @if (announcing()) {
+    @for (toast of polite(); track toast.id) {
+      <p>{{ labels().level[toast.level] }}: {{ toast.text }}</p>
+    }
+  }
+</div>
+<div class="visually-hidden" role="alert">
+  @if (announcing()) {
+    @for (toast of assertive(); track toast.id) {
+      <p>{{ labels().level[toast.level] }}: {{ toast.text }}</p>
+    }
+  }
+</div>

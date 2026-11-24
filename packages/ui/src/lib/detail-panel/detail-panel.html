@@ -1,0 +1,73 @@
+<aside
+  #panel
+  class="ui-detail-panel"
+  [class.ui-detail-panel--empty]="state() === 'empty'"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-busy]="state() === 'loading' ? 'true' : null"
+>
+  <div class="ui-detail-panel__bar">
+    <button
+      #backButton
+      type="button"
+      class="ui-detail-panel__button ui-detail-panel__back"
+      (click)="dismiss.emit()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M5 12h14M5 12l6 6M5 12l6-6" />
+      </svg>
+      {{ labels().back }}
+    </button>
+    @if (heading(); as heading) {
+      <h2 class="ui-detail-panel__heading">{{ heading }}</h2>
+    }
+    <button
+      type="button"
+      class="ui-detail-panel__button ui-detail-panel__close"
+      [attr.aria-label]="labels().close"
+      (click)="dismiss.emit()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+  <div class="ui-detail-panel__main">
+    <div class="ui-detail-panel__body">
+      @if (state() === 'empty') {
+        <div class="ui-detail-panel__empty">
+          <ng-content select="[uiDetailPanelEmpty]" />
+        </div>
+      } @else {
+        <ng-content />
+      }
+    </div>
+    @if (state() === 'loading') {
+      <div class="ui-detail-panel__loading" aria-hidden="true">
+        <span class="ui-detail-panel__spinner"></span>
+      </div>
+    }
+  </div>
+  <p class="visually-hidden" role="status">
+    @if (state() === 'loading') {
+      {{ labels().loading }}
+    }
+  </p>
+</aside>

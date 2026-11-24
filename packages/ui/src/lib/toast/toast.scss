@@ -1,0 +1,148 @@
+// One stack, bottom center, as fairdata-form's toast container. The host spans the bottom of the
+// screen but lets clicks through; only the messages take them.
+
+// The stacking order, after fairdata-form's (sidebar 1030 < detail panel 1035 < toast 1090): above
+// `SideNav`'s overlay and `DetailPanel`, so a message shows over both.
+$layer: 90;
+
+:host {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: $layer;
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
+}
+
+.ui-toast {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  inline-size: min(22rem, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Solid fills, as Bootstrap's `text-bg-*`, from the theme's measured pairs.
+.ui-toast__item {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.5rem 0.75rem 0.75rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  pointer-events: auto;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  animation: ui-toast-enter 200ms ease-out;
+}
+
+// 5.3:1 in light mode (white on the success green), 6.8:1 in dark (the surface on it).
+.ui-toast__item--success {
+  color: var(--color-surface);
+  background: var(--color-success-border);
+}
+
+// 4.6:1 in light mode, 6.3:1 in dark (the surface color on the danger border).
+.ui-toast__item--error {
+  color: var(--color-surface);
+  background: var(--color-danger-border);
+}
+
+// The filled button's pair: 10.7:1 in light mode, 6.2:1 in dark.
+.ui-toast__item--info {
+  color: var(--color-text-on-primary);
+  background: var(--color-accent);
+}
+
+.ui-toast__item--leaving {
+  animation: ui-toast-leave 150ms ease-in forwards;
+}
+
+// A message's time, run as an animation that shows nothing: CSS pauses it while the message is
+// hovered or holds focus, and its end says the time is up. It is a timer, not motion, so it keeps
+// running when motion is reduced.
+.ui-toast__timer {
+  position: absolute;
+  animation-name: ui-toast-timer;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.ui-toast__item:hover .ui-toast__timer,
+.ui-toast__item:focus-within .ui-toast__timer {
+  animation-play-state: paused;
+}
+
+.ui-toast__icon {
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  margin-block-start: 0.05em;
+}
+
+.ui-toast__text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+// The text's own color; its focus ring is the theme's double ring, which shows on every fill.
+.ui-toast__close {
+  display: inline-flex;
+  flex: none;
+  padding: 0.25rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background: color-mix(in srgb, currentcolor 15%, transparent);
+  }
+
+  svg {
+    inline-size: 1.25em;
+    block-size: 1.25em;
+  }
+}
+
+@keyframes ui-toast-enter {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+@keyframes ui-toast-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-toast-timer {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+// A message appears without rising; it still fades out, which is not motion.
+@media (prefers-reduced-motion: reduce) {
+  .ui-toast__item {
+    animation: none;
+  }
+
+  .ui-toast__item--leaving {
+    animation: ui-toast-leave 150ms ease-in forwards;
+  }
+}

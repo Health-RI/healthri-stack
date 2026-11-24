@@ -1,0 +1,271 @@
+@use 'breakpoints';
+@use '../maturity-meter/maturity-colors' as maturity;
+
+// Sticky in whatever column the consumer puts it in; set --section-index-top to stay below a
+// sticky header.
+:host {
+  position: sticky;
+  inset-block-start: var(--section-index-top, 0);
+  z-index: 1;
+  display: block;
+}
+
+// The sticky list beside the form: the projected lead (a maturity meter) above the links, each
+// link on a stripe that turns blue (or red) for the section in view.
+@mixin sidebar {
+  position: static;
+  background-color: transparent;
+  border-block-end: 0;
+
+  .section-index__bar {
+    display: block;
+    padding: 0;
+  }
+
+  .section-index__lead {
+    margin-block-end: 1rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .section-index__toggle {
+    display: none;
+  }
+
+  .section-index__list {
+    position: static;
+    display: flex;
+    max-block-size: none;
+    padding: 0;
+    overflow: visible;
+    background-color: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .section-index__link {
+    padding-block: 0.25rem;
+    padding-inline: 0.75rem;
+  }
+
+  // The chip sits on the stripe, centred on its 2px line.
+  .section-index__link .section-index__error {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: -1px;
+    margin: 0;
+    transform: translate(-50%, -50%);
+  }
+}
+
+// A bar above the form naming the section in view; its button opens the list over the form.
+@mixin dropdown {
+  position: relative;
+  background-color: var(--color-surface);
+  border-block-end: 1px solid var(--color-border);
+
+  .section-index__bar {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding-block: 0.25rem;
+  }
+
+  .section-index__lead {
+    flex: 0 0 auto;
+    margin: 0;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .section-index__toggle {
+    display: flex;
+  }
+
+  .section-index__list {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    display: none;
+    max-block-size: 60vh;
+    padding-block: 0.25rem;
+    overflow-y: auto;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-popover);
+  }
+
+  &.section-index--expanded .section-index__list {
+    display: flex;
+  }
+
+  .section-index__link {
+    padding-block: 0.5rem;
+    padding-inline: 1rem;
+  }
+
+  .section-index__link .section-index__error {
+    position: static;
+    margin-inline-end: 0.375rem;
+    transform: none;
+  }
+}
+
+.section-index--sidebar {
+  @include sidebar;
+}
+
+.section-index--dropdown {
+  @include dropdown;
+}
+
+.section-index--auto {
+  @include dropdown;
+
+  @media (width >= breakpoints.$wide) {
+    @include sidebar;
+  }
+}
+
+// A real <button>, so it needs its own font and colors; the theme's focus ring stays.
+.section-index__toggle {
+  flex: 1 1 auto;
+  gap: 0.5rem;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+  }
+}
+
+.section-index__toggle-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.section-index__toggle-label {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-muted);
+}
+
+.section-index__toggle-title {
+  overflow: hidden;
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-index__chevron {
+  flex: 0 0 auto;
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease;
+
+  [aria-expanded='true'] > & {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.section-index__list {
+  flex-direction: column;
+  margin: 0;
+  list-style: none;
+}
+
+.section-index__link {
+  position: relative;
+  display: block;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-inline-start: 2px solid var(--color-border);
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+// The section in view: bold and blue on a blue stripe, besides `aria-current`.
+.section-index__link--active {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-link);
+  border-inline-start-color: var(--color-link);
+}
+
+// The section holds an invalid field: its title red, and its stripe red while it is in view.
+.section-index__link--error {
+  color: var(--color-danger-text);
+
+  &:hover {
+    color: var(--color-danger-text);
+  }
+
+  &.section-index__link--active {
+    border-inline-start-color: var(--color-danger-border);
+  }
+}
+
+// The red chip counting a section's invalid fields: the surface color on the danger border is
+// 4.6:1 in light mode and 6.3:1 in dark (the measured pair `FieldSaveStatus` uses for Retry).
+.section-index__error {
+  display: inline-block;
+  flex: 0 0 auto;
+  min-inline-size: 1.25rem;
+  padding-inline: 0.25rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-xs);
+  color: var(--color-surface);
+  text-align: center;
+  vertical-align: middle;
+  background-color: var(--color-danger-border);
+  border-radius: var(--radius-pill);
+}
+
+// A section's open fields of one shown maturity category, after its title. The tint is a fill;
+// the number stays in the text color.
+.section-index__open {
+  @include maturity.category-modifiers;
+
+  display: inline-block;
+  min-inline-size: 1.25rem;
+  padding-inline: 0.25rem;
+  margin-inline-start: 0.375rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-xs);
+  color: var(--color-text);
+  text-align: center;
+  vertical-align: middle;
+  background-color: color-mix(in srgb, var(--maturity-color) 25%, transparent);
+  border: 1px solid var(--maturity-color);
+  border-radius: var(--radius-pill);
+}

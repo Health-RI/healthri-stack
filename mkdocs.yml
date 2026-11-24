@@ -16,6 +16,7 @@ nav:
           - Reference FDP Comparison: development/fair-data-point/reference-comparison.md
           - Persona Reviews: development/fair-data-point/persona-reviews.md
           - Forms & Autosave: development/fair-data-point/forms-autosave.md
+          - Form Workspace & Layout: development/fair-data-point/form-workspace.md
       - Federated Catalog: development/federated-catalog/index.md
       - Data Request Service: development/data-request/index.md
       - Portal:

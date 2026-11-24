@@ -8,6 +8,8 @@ htmx form builder) to Angular.
 !!! info "Status"
     Design agreed, first components ported (`SaveStatus`, `FieldSaveStatus` in `@health-ri/ui`).
     The autosave service and the server changes it needs are still to do; see the plan at the end.
+    The layout around the form (type menu, sections, drawers) is in
+    [Form workspace and layout](form-workspace.md).
 
 ## Why the split matters
 
