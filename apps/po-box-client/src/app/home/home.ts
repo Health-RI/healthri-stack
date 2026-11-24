@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Banner } from '@health-ri/ui';
 import { MeService } from '../core/me.service';
 import { ProductService } from '../core/product.service';
@@ -7,7 +8,7 @@ import { isProductOwner } from '../core/roles';
 
 @Component({
   selector: 'pob-home',
-  imports: [Banner],
+  imports: [Banner, RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })

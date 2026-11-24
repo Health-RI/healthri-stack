@@ -1,0 +1,163 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import type { Draft, TicketPreview } from '../../core/chat.model';
+import { EpicService } from '../../core/epic.service';
+import type { Product } from '../../core/product.model';
+import { TicketService } from '../../core/ticket.service';
+import { TicketCreation } from './ticket-creation';
+
+const product: Product = {
+  id: 'alpha',
+  name: 'Alpha',
+  project_key: 'IMPL',
+  board_id: 41,
+  ticket_types: ['task'],
+};
+const draft: Draft = { id: 'draft-1', ticket_type: 'task', title: 'Move it', fields: [] };
+const epic = { key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' };
+
+const ready: TicketPreview = {
+  ready: true,
+  problems: [],
+  project_key: 'IMPL',
+  issue_type: 'Task',
+  reporter: 'Olivia Owner',
+  epic,
+};
+
+describe('TicketCreation', () => {
+  let suggest: jest.Mock;
+  let preview: jest.Mock;
+  let create: jest.Mock;
+
+  function render() {
+    suggest = jest.fn(() => of({ epic }));
+    preview = jest.fn((_p: string, _d: Draft, epicKey: string | null) =>
+      of(
+        epicKey === null
+          ? { ...ready, ready: false, epic: null, problems: ['Choose the epic'] }
+          : ready,
+      ),
+    );
+    create = jest.fn(() => of({ key: 'IMPL-100', url: 'https://jira.example/browse/IMPL-100' }));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: EpicService, useValue: { suggest, list: () => of({ items: [], total: 0 }) } },
+        {
+          provide: TicketService,
+          useValue: { preview, create, newAttemptKey: () => 'attempt-1' },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(TicketCreation);
+    fixture.componentRef.setInput('product', product);
+    fixture.componentRef.setInput('draft', draft);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const host = (fixture: ReturnType<typeof render>): HTMLElement =>
+    fixture.nativeElement as HTMLElement;
+
+  const button = (
+    fixture: ReturnType<typeof render>,
+    label: string,
+  ): HTMLButtonElement | undefined =>
+    [...host(fixture).querySelectorAll('button')].find((b) => b.textContent.includes(label));
+
+  async function open(fixture: ReturnType<typeof render>): Promise<void> {
+    button(fixture, 'Create in Jira')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('asks for nothing until the person opens it', () => {
+    const fixture = render();
+    expect(suggest).not.toHaveBeenCalled();
+    expect(preview).not.toHaveBeenCalled();
+    expect(button(fixture, 'Create in Jira')).toBeDefined();
+  });
+
+  it('suggests an epic but does not choose it, and cannot create without one', async () => {
+    const fixture = render();
+    await open(fixture);
+
+    expect(host(fixture).textContent).toContain('Suggested: IMPL-2');
+    expect(host(fixture).textContent).toContain('Choose the epic');
+    expect(button(fixture, 'Create ticket')?.disabled).toBe(true);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('shows exactly what will be created and by whom once the suggestion is accepted', async () => {
+    const fixture = render();
+    await open(fixture);
+    button(fixture, 'Use this epic')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = host(fixture).textContent;
+    expect(text).toContain('This creates a Task in Jira project IMPL under');
+    expect(text).toContain('IMPL-2');
+    expect(text).toContain('reported by');
+    expect(text).toContain('Olivia Owner');
+    expect(button(fixture, 'Create ticket')?.disabled).toBe(false);
+    // Accepting a suggestion is not creating.
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('creates with the chosen epic and emits the ticket', async () => {
+    const fixture = render();
+    const created: unknown[] = [];
+    fixture.componentInstance.created.subscribe((ticket) => created.push(ticket));
+    await open(fixture);
+    button(fixture, 'Use this epic')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    button(fixture, 'Create ticket')?.click();
+    await fixture.whenStable();
+
+    expect(create).toHaveBeenCalledWith('alpha', draft, 'IMPL-2', 'attempt-1');
+    expect(created).toEqual([{ key: 'IMPL-100', url: 'https://jira.example/browse/IMPL-100' }]);
+  });
+
+  it('shows why creating failed and retries with the same attempt key', async () => {
+    const fixture = render();
+    await open(fixture);
+    button(fixture, 'Use this epic')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    create.mockReturnValueOnce(
+      throwError(
+        () => new HttpErrorResponse({ status: 502, error: { error: 'Jira is unavailable' } }),
+      ),
+    );
+    button(fixture, 'Create ticket')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host(fixture).textContent).toContain('Jira is unavailable');
+
+    button(fixture, 'Create ticket')?.click();
+    await fixture.whenStable();
+
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create.mock.calls[1][3]).toBe(create.mock.calls[0][3]);
+  });
+
+  it('lets the person change the epic', async () => {
+    const fixture = render();
+    await open(fixture);
+    button(fixture, 'Use this epic')?.click();
+    fixture.detectChanges();
+    button(fixture, 'Change epic')?.click();
+    fixture.detectChanges();
+
+    expect(host(fixture).textContent).toContain('Suggested: IMPL-2');
+  });
+});

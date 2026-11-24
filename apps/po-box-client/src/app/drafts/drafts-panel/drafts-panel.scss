@@ -1,0 +1,9 @@
+.drafts {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+
+  &__heading {
+    margin: 0;
+  }
+}

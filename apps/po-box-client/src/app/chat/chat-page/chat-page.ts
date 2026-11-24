@@ -1,0 +1,38 @@
+import { Component, computed, effect, inject, input } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Banner } from '@health-ri/ui';
+import { ConversationService } from '../../core/conversation.service';
+import { ProductService } from '../../core/product.service';
+import { DraftsPanel } from '../../drafts/drafts-panel/drafts-panel';
+import { ChatPanel } from '../chat-panel/chat-panel';
+
+/** One product's workspace: talk on the left, drafts on the right. */
+@Component({
+  selector: 'pob-chat-page',
+  imports: [Banner, RouterLink, ChatPanel, DraftsPanel],
+  templateUrl: './chat-page.html',
+  styleUrl: './chat-page.scss',
+})
+export class ChatPage {
+  private readonly productService = inject(ProductService);
+  private readonly conversation = inject(ConversationService);
+
+  /** The product's id, from the route (`products/:id`). */
+  readonly id = input.required<string>();
+
+  protected readonly products = rxResource({ stream: () => this.productService.list() });
+
+  protected readonly product = computed(() =>
+    (this.products.hasValue() ? this.products.value() : []).find(
+      (product) => product.id === this.id(),
+    ),
+  );
+
+  constructor() {
+    // Each product has its own conversation, restored from this browser when there is one.
+    effect(() => {
+      this.conversation.open(this.id());
+    });
+  }
+}

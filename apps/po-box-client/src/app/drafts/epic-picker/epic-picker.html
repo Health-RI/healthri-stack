@@ -1,0 +1,36 @@
+<div class="epic-picker">
+  <label class="epic-picker__label" [for]="searchId">Search the product's open epics</label>
+  <input
+    uiTextField
+    type="search"
+    autocomplete="off"
+    placeholder="Search by name or key"
+    [id]="searchId"
+    [value]="searchText()"
+    (input)="onSearchInput($event)"
+  />
+
+  @if (matches.error()) {
+    <p class="epic-picker__note" role="alert">Unable to load the epics.</p>
+  } @else if (matches.hasValue()) {
+    @let page = matches.value();
+    <ul class="epic-picker__matches" aria-label="Matching epics">
+      @for (epic of page.items; track epic.key) {
+        <li>
+          <button type="button" class="epic-picker__option" (click)="chosen.emit(epic)">
+            <strong>{{ epic.key }}</strong> {{ epic.summary }}
+          </button>
+        </li>
+      }
+    </ul>
+    @if (page.total === 0) {
+      <p class="epic-picker__note">No open epics match.</p>
+    } @else if (page.total > page.items.length) {
+      <p class="epic-picker__note">
+        Showing {{ page.items.length }} of {{ page.total }}. Type to narrow them.
+      </p>
+    }
+  } @else {
+    <p class="epic-picker__note">Loading…</p>
+  }
+</div>
