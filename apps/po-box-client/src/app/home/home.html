@@ -1,0 +1,28 @@
+<h1>PO Box</h1>
+
+@if (me.isLoading()) {
+  <p>Loading…</p>
+} @else if (me.error()) {
+  <ui-banner>Unable to load your account.</ui-banner>
+} @else if (productOwner() === false) {
+  <ui-banner>PO Box is for Product Owners. Ask for the product-owner role to use it.</ui-banner>
+} @else {
+  <p>Drafting tickets for the Implementation Team starts here. The products you can write for:</p>
+
+  @if (products.error()) {
+    <ui-banner>Unable to load the products.</ui-banner>
+  } @else if (products.isLoading()) {
+    <p>Loading…</p>
+  } @else {
+    <ul class="home__products">
+      @for (product of products.value() ?? []; track product.id) {
+        <li class="home__product">
+          <strong class="home__product-name">{{ product.name }}</strong>
+          <span class="home__product-target">
+            Jira project {{ product.project_key }}, board {{ product.board_id }}
+          </span>
+        </li>
+      }
+    </ul>
+  }
+}

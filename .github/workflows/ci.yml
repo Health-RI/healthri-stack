@@ -106,6 +106,7 @@ jobs:
       - run: cargo build -p fair-data-point-server
       - run: cargo build -p federated-catalog-server
       - run: cargo build -p portal-server
+      - run: cargo build -p po-box-server
 
       - run: docker compose up -d --wait postgres
       - run: docker compose up -d keycloak

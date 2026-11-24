@@ -5,6 +5,7 @@ members = [
     "apps/fair-data-point-server",
     "apps/federated-catalog-server",
     "apps/ncp-sync-server",
+    "apps/po-box-server",
     "apps/portal-server",
     "crates/auth-core",
     "crates/dataverse",
