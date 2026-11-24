@@ -1,0 +1,63 @@
+apps/fair-data-point-client/src/app/resources/resource-editor/resource-editor.html
+  s_98fb8d849d7a06::t_e86e9edd8af30e 205-211,214,216,220-224,227-229,232,234-236
+  s_98fb8d849d7a06::t_68b339e8826c85 212-213,215,217-219,225-226,230-231,233,237-241
+apps/fair-data-point-client/src/app/resources/resource-editor/resource-editor.scss
+  s_98fb8d849d7a06::t_e86e9edd8af30e 178-203
+apps/fair-data-point-client/src/app/resources/key-facts/key-facts.ts
+  s_98fb8d849d7a06::t_b49a13707c3fed 51,55-57,64-66,69-72
+  s_98fb8d849d7a06::t_d624a387e768a1 2,52-54,62-63,67-68
+apps/fair-data-point-client/src/app/resources/resource-editor/resource-subject.service.spec.ts
+  s_98fb8d849d7a06::t_b65f29eee075da 22-25,28-30,33,35-38,42-50,53-58,60,62-64,67-68,72-73,75-76,83,88,91,93
+  s_98fb8d849d7a06::t_75406edb053b51 1-21,26-27,31-32,34,39-41,51-52,59,61,65-66,69-71,74,77-82,84-87,89-90,92,94-98
+docs/persistent-identifiers.md
+  s_98fb8d849d7a06::t_5d05232e4522c9 1-69
+apps/fair-data-point-client/src/app/resources/resource-editor/resource-editor.ts
+  s_98fb8d849d7a06::t_f15f41e9dbfe97 313,317,320-321,323-324,327-329,331-333,337
+  s_98fb8d849d7a06::t_705d909e6c5fef 105
+  s_98fb8d849d7a06::t_4443957f93f3f6 336
+  s_98fb8d849d7a06::t_e86e9edd8af30e 315-316,318-319,322,325-326,330,334-335,626-627,630,661-662,692,694,696
+  s_98fb8d849d7a06::t_783fa321cba887 693,695,697
+  s_98fb8d849d7a06::t_c5d2be02a4e831 656,658,663
+  s_98fb8d849d7a06::t_63ce31510ee36a 628-629,631
+  s_98fb8d849d7a06::t_443d6ac96f4301 45
+  s_98fb8d849d7a06::t_25ddb96af63bc4 314,698
+apps/fair-data-point-client/src/app/resources/resource-detail/resource-detail.html
+  s_98fb8d849d7a06::t_9bba44bc78412d 58
+apps/fair-data-point-client/src/app/resources/key-facts/key-facts-panel.ts
+  s_98fb8d849d7a06::t_27c3e60cc295e7 26
+  s_98fb8d849d7a06::t_d624a387e768a1 20
+  s_98fb8d849d7a06::t_6dc98083b93f8f 21
+tools/seed-data/fixtures/resources/health-ri-ehr-linkage-dataset.ttl
+  s_98fb8d849d7a06::t_feba81253eb939 10-12
+packages/pid/README.md
+  s_98fb8d849d7a06::t_5d8de02b957dc9 8-9
+apps/fair-data-point-client/src/app/resources/resource-editor/resource-subject.service.ts
+  s_98fb8d849d7a06::t_6b1a2916454c13 76
+  s_98fb8d849d7a06::t_2bdf8fb33d378a 2-3,5,8,11,14-19,24-25,27-30,34,39-40,44-45,47,49-50,52-54,56,59-61,65-66,68,71,73,80
+  s_98fb8d849d7a06::t_6572fcbb388553 1,4,6-7,9-10,12-13,20-23,26,31-33,35-38,41-43,46,48,51,55,57-58,62-64,67,69-70,72,74-75,77-79,81-82
+apps/fair-data-point-client/src/app/resources/key-facts/key-facts.spec.ts
+  s_98fb8d849d7a06::t_c04481c13b09d9 5-6
+  s_98fb8d849d7a06::t_b65f29eee075da 61-93
+  s_98fb8d849d7a06::t_9b6bb9adb8f742 60,94-96
+AGENTS.md
+  s_98fb8d849d7a06::t_5d05232e4522c9 94-97
+apps/fair-data-point-client/e2e/dataset-pid.spec.ts
+  s_98fb8d849d7a06::t_2476b8747ad7ed 1,3-142
+  s_98fb8d849d7a06::t_9cdeef0ef0060b 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb756dff5c4bde73197ec280c25dbdeb924266da",
+  "prompts": {},
+  "sessions": {
+    "s_98fb8d849d7a06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5715961f-b07a-4056-824b-dde7b1f091f0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "kburger <burger+github@gmail.com>"
+    }
+  }
+}
