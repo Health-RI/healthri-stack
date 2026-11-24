@@ -1,0 +1,188 @@
+{
+  "recognised": [
+    {
+      "input": "10.5281/zenodo.1234567",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.5281/zenodo.1234567",
+      "display": "10.5281/zenodo.1234567",
+      "resolverUrl": "https://doi.org/10.5281/zenodo.1234567"
+    },
+    {
+      "input": "doi:10.5281/zenodo.1234567",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.5281/zenodo.1234567",
+      "display": "10.5281/zenodo.1234567",
+      "resolverUrl": "https://doi.org/10.5281/zenodo.1234567"
+    },
+    {
+      "input": "DOI:10.5281/ZENODO.1234567",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.5281/zenodo.1234567",
+      "display": "10.5281/zenodo.1234567",
+      "resolverUrl": "https://doi.org/10.5281/zenodo.1234567"
+    },
+    {
+      "input": "https://doi.org/10.5281/zenodo.1234567",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.5281/zenodo.1234567",
+      "display": "10.5281/zenodo.1234567",
+      "resolverUrl": "https://doi.org/10.5281/zenodo.1234567"
+    },
+    {
+      "input": "http://dx.doi.org/10.5281/zenodo.1234567",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.5281/zenodo.1234567",
+      "display": "10.5281/zenodo.1234567",
+      "resolverUrl": "https://doi.org/10.5281/zenodo.1234567"
+    },
+    {
+      "input": "https://hdl.handle.net/10.5281/zenodo.1234567",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.5281/zenodo.1234567",
+      "display": "10.5281/zenodo.1234567",
+      "resolverUrl": "https://doi.org/10.5281/zenodo.1234567"
+    },
+    {
+      "input": "  10.5281/zenodo.1234567  ",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.5281/zenodo.1234567",
+      "display": "10.5281/zenodo.1234567",
+      "resolverUrl": "https://doi.org/10.5281/zenodo.1234567"
+    },
+    {
+      "input": "10.1000.10/abc",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.1000.10/abc",
+      "display": "10.1000.10/abc",
+      "resolverUrl": "https://doi.org/10.1000.10/abc"
+    },
+    {
+      "input": "10.1000/ABC-123_(x)",
+      "scheme": "doi",
+      "canonicalIri": "https://doi.org/10.1000/abc-123_(x)",
+      "display": "10.1000/abc-123_(x)",
+      "resolverUrl": "https://doi.org/10.1000/abc-123_(x)"
+    },
+    {
+      "input": "21.T11148/abc123",
+      "scheme": "handle",
+      "canonicalIri": "https://hdl.handle.net/21.t11148/abc123",
+      "display": "21.t11148/abc123",
+      "resolverUrl": "https://hdl.handle.net/21.t11148/abc123"
+    },
+    {
+      "input": "hdl:20.500.12345/AbC",
+      "scheme": "handle",
+      "canonicalIri": "https://hdl.handle.net/20.500.12345/AbC",
+      "display": "20.500.12345/AbC",
+      "resolverUrl": "https://hdl.handle.net/20.500.12345/AbC"
+    },
+    {
+      "input": "http://hdl.handle.net/20.500.12345/AbC",
+      "scheme": "handle",
+      "canonicalIri": "https://hdl.handle.net/20.500.12345/AbC",
+      "display": "20.500.12345/AbC",
+      "resolverUrl": "https://hdl.handle.net/20.500.12345/AbC"
+    },
+    {
+      "input": "ark:/12345/x6np1wh8k",
+      "scheme": "ark",
+      "canonicalIri": "https://n2t.net/ark:/12345/x6np1wh8k",
+      "display": "ark:/12345/x6np1wh8k",
+      "resolverUrl": "https://n2t.net/ark:/12345/x6np1wh8k"
+    },
+    {
+      "input": "ark:12345/x6np1wh8k",
+      "scheme": "ark",
+      "canonicalIri": "https://n2t.net/ark:/12345/x6np1wh8k",
+      "display": "ark:/12345/x6np1wh8k",
+      "resolverUrl": "https://n2t.net/ark:/12345/x6np1wh8k"
+    },
+    {
+      "input": "https://n2t.net/ark:/12345/x6np1wh8k",
+      "scheme": "ark",
+      "canonicalIri": "https://n2t.net/ark:/12345/x6np1wh8k",
+      "display": "ark:/12345/x6np1wh8k",
+      "resolverUrl": "https://n2t.net/ark:/12345/x6np1wh8k"
+    },
+    {
+      "input": "https://archive.example.org/ark:/12345/x6np1wh8k?info",
+      "scheme": "ark",
+      "canonicalIri": "https://n2t.net/ark:/12345/x6np1wh8k",
+      "display": "ark:/12345/x6np1wh8k",
+      "resolverUrl": "https://n2t.net/ark:/12345/x6np1wh8k"
+    },
+    {
+      "input": "ark:/12345/x6-np1-wh8k",
+      "scheme": "ark",
+      "canonicalIri": "https://n2t.net/ark:/12345/x6np1wh8k",
+      "display": "ark:/12345/x6np1wh8k",
+      "resolverUrl": "https://n2t.net/ark:/12345/x6np1wh8k"
+    },
+    {
+      "input": "ARK:/12345/Name/Part.pdf",
+      "scheme": "ark",
+      "canonicalIri": "https://n2t.net/ark:/12345/Name/Part.pdf",
+      "display": "ark:/12345/Name/Part.pdf",
+      "resolverUrl": "https://n2t.net/ark:/12345/Name/Part.pdf"
+    },
+    {
+      "input": "urn:nbn:nl:ui:13-abc-123",
+      "scheme": "urn-nbn",
+      "canonicalIri": "urn:nbn:nl:ui:13-abc-123",
+      "display": "urn:nbn:nl:ui:13-abc-123",
+      "resolverUrl": "https://nbn-resolving.org/urn:nbn:nl:ui:13-abc-123"
+    },
+    {
+      "input": "URN:NBN:NL:ui:13-abc-123",
+      "scheme": "urn-nbn",
+      "canonicalIri": "urn:nbn:nl:ui:13-abc-123",
+      "display": "urn:nbn:nl:ui:13-abc-123",
+      "resolverUrl": "https://nbn-resolving.org/urn:nbn:nl:ui:13-abc-123"
+    },
+    {
+      "input": "https://w3id.org/health-ri/dataset/1",
+      "scheme": "w3id",
+      "canonicalIri": "https://w3id.org/health-ri/dataset/1",
+      "display": "w3id.org/health-ri/dataset/1",
+      "resolverUrl": "https://w3id.org/health-ri/dataset/1"
+    },
+    {
+      "input": "http://w3id.org/health-ri/dataset/1",
+      "scheme": "w3id",
+      "canonicalIri": "https://w3id.org/health-ri/dataset/1",
+      "display": "w3id.org/health-ri/dataset/1",
+      "resolverUrl": "https://w3id.org/health-ri/dataset/1"
+    },
+    {
+      "input": "w3id.org/health-ri/dataset/1",
+      "scheme": "w3id",
+      "canonicalIri": "https://w3id.org/health-ri/dataset/1",
+      "display": "w3id.org/health-ri/dataset/1",
+      "resolverUrl": "https://w3id.org/health-ri/dataset/1"
+    }
+  ],
+  "unrecognised": [
+    "",
+    "   ",
+    "zenodo 7654321",
+    "10.5281",
+    "10.5281/",
+    "10.52/abc",
+    "10.5281/has a space",
+    "10.123/abc",
+    "https://example.org/not-a-pid",
+    "https://doi.org/",
+    "doi:",
+    "hdl:",
+    "ark:/1234/short",
+    "ark:/12345/",
+    "urn:nbn:nld:ui:1",
+    "urn:uuid:11111111-1111-4111-8111-111111111111",
+    "https://w3id.org/",
+    "https://w3id.org//",
+    "https://doi.org/10.5281/zenodo.caf\u00e9",
+    "\u00a010.5281/zenodo.1",
+    "\ufeff10.5281/zenodo.1"
+  ]
+}
