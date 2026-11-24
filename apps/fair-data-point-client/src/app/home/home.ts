@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Banner, Button, TextField } from '@health-ri/ui';
 import Keycloak from 'keycloak-js';
 import { MeService } from '../core/me.service';
+import { FlashMessage } from '../shared/flash-message/flash-message';
 import { mayChangeSchemas } from '../schemas/schema-permissions';
 import { HomeService } from './home.service';
 
@@ -15,7 +16,7 @@ import { HomeService } from './home.service';
  */
 @Component({
   selector: 'fdp-home',
-  imports: [Banner, Button, RouterLink, TextField],
+  imports: [Banner, Button, FlashMessage, RouterLink, TextField],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
