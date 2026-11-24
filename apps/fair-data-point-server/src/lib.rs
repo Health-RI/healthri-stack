@@ -5,6 +5,7 @@
 
 mod about;
 pub mod audit;
+mod audit_log;
 pub mod dto;
 pub mod error;
 mod health;
@@ -105,6 +106,7 @@ pub fn health_router() -> OpenApiRouter<AppState> {
 pub fn protected_router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(me::get))
+        .routes(routes!(audit_log::list))
         .routes(routes!(metadata_schemas::create))
         .route("/metadata-schemas/preview", post(metadata_schemas::preview))
         .routes(routes!(

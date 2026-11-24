@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the audit log, newest first, one page at a time. */
+        get: operations["list_audit_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -506,6 +523,44 @@ export interface components {
         ApiErrorBody: {
             error: string;
         };
+        /**
+         * @description What someone did, or tried to do.
+         * @enum {string}
+         */
+        AuditAction: "resource_created" | "resource_draft_created" | "resource_updated" | "resource_published" | "resource_schema_linked" | "resource_schema_unlinked" | "schema_created" | "schema_draft_created" | "schema_draft_updated" | "schema_draft_discarded" | "schema_version_released";
+        /** @description One entry of the audit log. */
+        AuditEntry: {
+            action: components["schemas"]["AuditAction"];
+            /** @description For an edit, the names of the fields it changed. */
+            changed_fields: string[];
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            occurred_at: string;
+            outcome: components["schemas"]["Outcome"];
+            /** @description The person's current username, when Keycloak gave one. */
+            person?: string | null;
+            /** @description Whether the record still exists, so the client knows whether to link to it. */
+            record_exists: boolean;
+            /** Format: uuid */
+            record_id: string;
+            record_kind: components["schemas"]["RecordKind"];
+            /** @description The record's name when the entry was written. */
+            record_name?: string | null;
+        };
+        /** @description One page of the audit log. */
+        AuditLogPage: {
+            items: components["schemas"]["AuditEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            page_size: number;
+            /**
+             * Format: int64
+             * @description How many entries match across every page.
+             */
+            total: number;
+        };
         CompatibilityReport: {
             /** Format: uuid */
             checked_against_version_id?: string | null;
@@ -616,6 +671,16 @@ export interface components {
             target_classes: string[];
             version: string;
         };
+        /**
+         * @description Whether the action happened or was refused.
+         * @enum {string}
+         */
+        Outcome: "done" | "refused";
+        /**
+         * @description What kind of record an entry is about.
+         * @enum {string}
+         */
+        RecordKind: "resource" | "schema";
         Regression: {
             /** @description The version of this schema the record is linked to now, which releasing does not change. */
             linked_version: string;
@@ -813,6 +878,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["About"];
+                };
+            };
+        };
+    };
+    list_audit_log: {
+        parameters: {
+            query?: {
+                /** @description The page to return, counting from 1. Absent means the first. */
+                page?: number;
+                /** @description How many items a page holds, at most 100. Absent means 25. */
+                page_size?: number;
+                /** @description Text the person's username contains, ignoring case. */
+                person?: string;
+                action?: components["schemas"]["AuditAction"];
+                record_kind?: components["schemas"]["RecordKind"];
+                /** @description The first day to include (UTC). */
+                from?: string;
+                /** @description The last day to include, whole (UTC). */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPage"];
+                };
+            };
+            /** @description Only admins read the audit log */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
         };

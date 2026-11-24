@@ -30,6 +30,103 @@
         ]
       }
     },
+    "/api/audit-log": {
+      "get": {
+        "summary": "Lists the audit log, newest first, one page at a time.",
+        "operationId": "list_audit_log",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many items a page holds, at most 100. Absent means 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "person",
+            "in": "query",
+            "description": "Text the person's username contains, ignoring case.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuditAction"
+            }
+          },
+          {
+            "name": "record_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RecordKind"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The first day to include (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "The last day to include, whole (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only admins read the audit log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me": {
       "get": {
         "operationId": "me",
@@ -1697,6 +1794,118 @@
           }
         }
       },
+      "AuditAction": {
+        "type": "string",
+        "description": "What someone did, or tried to do.",
+        "enum": [
+          "resource_created",
+          "resource_draft_created",
+          "resource_updated",
+          "resource_published",
+          "resource_schema_linked",
+          "resource_schema_unlinked",
+          "schema_created",
+          "schema_draft_created",
+          "schema_draft_updated",
+          "schema_draft_discarded",
+          "schema_version_released"
+        ]
+      },
+      "AuditEntry": {
+        "type": "object",
+        "description": "One entry of the audit log.",
+        "required": [
+          "id",
+          "occurred_at",
+          "action",
+          "outcome",
+          "record_kind",
+          "record_id",
+          "record_exists",
+          "changed_fields"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/AuditAction"
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For an edit, the names of the fields it changed."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "person": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person's current username, when Keycloak gave one."
+          },
+          "record_exists": {
+            "type": "boolean",
+            "description": "Whether the record still exists, so the client knows whether to link to it."
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_kind": {
+            "$ref": "#/components/schemas/RecordKind"
+          },
+          "record_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record's name when the entry was written."
+          }
+        }
+      },
+      "AuditLogPage": {
+        "type": "object",
+        "description": "One page of the audit log.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many entries match across every page."
+          }
+        }
+      },
       "CompatibilityReport": {
         "type": "object",
         "required": [
@@ -2047,6 +2256,22 @@
             "type": "string"
           }
         }
+      },
+      "Outcome": {
+        "type": "string",
+        "description": "Whether the action happened or was refused.",
+        "enum": [
+          "done",
+          "refused"
+        ]
+      },
+      "RecordKind": {
+        "type": "string",
+        "description": "What kind of record an entry is about.",
+        "enum": [
+          "resource",
+          "schema"
+        ]
       },
       "Regression": {
         "type": "object",

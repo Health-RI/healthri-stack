@@ -41,6 +41,9 @@ macro_rules! named_enum {
     ) => {
         $(#[$meta])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
+        // `utoipa` reads the enum-wide rule, not each variant's `rename` below (which `serde`
+        // uses); a test checks the two give the same names.
+        #[serde(rename_all = "snake_case")]
         pub enum $name {
             $($(#[$variant_meta])* #[serde(rename = $text)] $variant),+
         }
@@ -326,6 +329,44 @@ mod tests {
             assert!(
                 MIGRATION.contains(&format!("'{}'", kind.as_str())),
                 "{kind:?}"
+            );
+        }
+    }
+
+    /// The names the `OpenAPI` document gives a type's values, in order.
+    fn documented<T: utoipa::PartialSchema>() -> Vec<String> {
+        let schema = serde_json::to_value(T::schema()).expect("a schema");
+        schema["enum"]
+            .as_array()
+            .expect("an enum")
+            .iter()
+            .map(|name| name.as_str().expect("a name").to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn the_api_documents_and_sends_the_stored_names() {
+        let names = |all: &[&str]| {
+            all.iter()
+                .map(|name| (*name).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            documented::<AuditAction>(),
+            names(&AuditAction::ALL.map(AuditAction::as_str))
+        );
+        assert_eq!(
+            documented::<Outcome>(),
+            names(&Outcome::ALL.map(Outcome::as_str))
+        );
+        assert_eq!(
+            documented::<RecordKind>(),
+            names(&RecordKind::ALL.map(RecordKind::as_str))
+        );
+        for action in AuditAction::ALL {
+            assert_eq!(
+                serde_json::to_value(action).expect("serialize"),
+                action.as_str()
             );
         }
     }
