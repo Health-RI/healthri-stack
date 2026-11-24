@@ -197,6 +197,16 @@ pub async fn diff(
     Ok(Json(result))
 }
 
+/// What the audit log says a release of `schema_id` did, named by the released label when known.
+const fn released(schema_id: Uuid, label: Option<String>) -> Change {
+    Change::new(
+        AuditAction::SchemaVersionReleased,
+        RecordKind::Schema,
+        schema_id,
+        label,
+    )
+}
+
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ReleaseRequest {
     version: String,
@@ -216,18 +226,8 @@ pub async fn release(
     principal: Principal,
     Json(request): Json<ReleaseRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    audit::refuse_unless(
-        &state.db,
-        &principal,
-        schema_policy::require_curator(&principal),
-        Change::new(
-            AuditAction::SchemaVersionReleased,
-            RecordKind::Schema,
-            schema_id,
-            None,
-        ),
-    )
-    .await?;
+    let allowed = schema_policy::require_curator(&principal);
+    audit::refuse_unless(&state.db, &principal, allowed, released(schema_id, None)).await?;
     let new_version = semver::Version::parse(&request.version)
         .map_err(|error| AppError::InvalidRequest(format!("invalid version: {error}")))?;
 
@@ -302,17 +302,8 @@ pub async fn release(
         .bind(schema_id)
         .execute(&mut *tx)
         .await?;
-    audit::record(
-        &mut tx,
-        &principal,
-        &Change::new(
-            AuditAction::SchemaVersionReleased,
-            RecordKind::Schema,
-            schema_id,
-            Some(draft.label.clone()),
-        ),
-    )
-    .await?;
+    let change = released(schema_id, Some(draft.label.clone()));
+    audit::record(&mut tx, &principal, &change).await?;
 
     let graph_iri = rdf_index::metadata_schema_graph_iri(schema_id);
     if let Err(error) = state
