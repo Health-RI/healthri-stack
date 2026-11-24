@@ -244,6 +244,13 @@ is no separate migrate step in dev. Note: bumping Postgres's _major_ version in
 compatible across majors, and this repo has no production data to migrate, so a clean volume is
 the right move locally (a real production upgrade would use `pg_upgrade` instead).
 
+Tests that need a real Postgres read its URL from a per-server variable (`FDP_TEST_DATABASE_URL`,
+`NCP_SYNC_TEST_DATABASE_URL`), migrate a schema of their own, drop it afterwards, and are skipped
+with a message when the variable is unset, since CI's checks job has no database
+(`fair-data-point-server/tests/support/mod.rs`). A server's handlers are tested through its real
+router by putting the caller's `Principal` into the request's extensions, where the auth middleware
+would.
+
 Get a test token and hit a protected route:
 
 ```
@@ -317,3 +324,24 @@ that keeps a copy, a resource answers with a weak `ETag` and `Last-Modified` mad
 (`http_cache.rs`), `If-None-Match` gets a bodyless `304`, and `GET /resources?updated_since=` lists
 what changed after a moment (read on from the last `updated_at` seen). Resources are never deleted
 through the API yet; when they can be, a client that syncs will need a record of what is gone.
+
+## The audit log: every write says who did it
+
+`fair-data-point-server` keeps an admin-only log of who changed what and when (`audit.rs` records
+it, `audit_log.rs` serves `GET /api/audit-log`). A new write handler there is not done until it
+records itself:
+
+- **In the change's own transaction.** Call `audit::record(&mut tx, &principal, &change)` before
+  `tx.commit()`, so a change never commits without its entry and a rolled-back change leaves none.
+  A handler that writes through `state.db` directly moves into a transaction to do this.
+- **Refusals too.** Run the policy through `audit::refuse_unless(&state.db, &principal, allowed,
+change)` instead of `?`: a `403` is recorded on a connection of its own, since the change's
+  transaction is abandoned.
+- **Names, never values.** An edit lists the fields it changed (`audit::changed_fields` for a
+  record), not what they held: a record's content must not become a second copy of personal data.
+- **A new action is one line in `named_enum!`** plus the same name in the `audit_entries.action`
+  `CHECK` list (a test compares the two, and another checks the `OpenAPI` document sends the same
+  names). Reads are never logged; sign-ins are Keycloak's own event log.
+
+Entries are kept for `AUDIT_LOG_RETENTION_DAYS` (required) and purged hourly, together with any
+`users` row no entry refers to.

@@ -5,6 +5,7 @@
 **Goal:** Record who changed what in the FAIR Data Point and when, and let admins read it.
 
 **Architecture:**
+
 - A new `audit` module in `fair-data-point-server` owns two tables, `users` and `audit_entries`.
 - Every write handler calls `audit::record` inside its own transaction, and `audit::record_refused`
   on its own connection when the write is refused with a `403`.
@@ -41,16 +42,16 @@
 
 1. **A change that fails after the entry is written must leave no entry:** a SHACL `422`, a triple
    store failure, or a subject IRI that's already taken. The entry rolls back with the change.
-   *Pinned by* `a_rejected_update_writes_no_entry` (Task 3).
+   _Pinned by_ `a_rejected_update_writes_no_entry` (Task 3).
 2. **An edit that changes nothing a field holds**, such as a whitespace-only Turtle change, is still
-   an `updated` entry, with an empty field list, not a missing entry. *Pinned by*
+   an `updated` entry, with an empty field list, not a missing entry. _Pinned by_
    `an_edit_that_changes_no_field_still_records_an_update` (Task 3).
 3. **A person whose Keycloak username changed** shows under the new name on all their old entries,
-   with one `users` row, not two. *Pinned by* `a_renamed_person_keeps_one_user_row` (Task 1).
+   with one `users` row, not two. _Pinned by_ `a_renamed_person_keeps_one_user_row` (Task 1).
 4. **Date filter edges:** `to` includes the whole of that day (UTC), and `from` after `to` is a
-   `400`, not an empty page. *Pinned by* `the_to_date_includes_its_whole_day` and
+   `400`, not an empty page. _Pinned by_ `the_to_date_includes_its_whole_day` and
    `a_reversed_date_range_is_refused` (Task 5).
-5. **Wildcards in a person filter:** `%` or `_` typed into the filter matches literally. *Pinned by*
+5. **Wildcards in a person filter:** `%` or `_` typed into the filter matches literally. _Pinned by_
    `a_person_filter_matches_wildcards_literally` (Task 5).
 
 ---
@@ -58,6 +59,7 @@
 ### Task 1: Tables, the `audit` module and the field diff
 
 **Files:**
+
 - Create: `apps/fair-data-point-server/migrations/0012_users_and_audit_log.sql`
 - Create: `apps/fair-data-point-server/src/audit.rs`
 - Modify: `apps/fair-data-point-server/src/lib.rs` (add `pub mod audit;`)
@@ -65,16 +67,17 @@
 - Create: `apps/fair-data-point-server/tests/audit_store.rs`
 
 **Interfaces:**
+
 - **Produces, in `audit.rs`:**
   - Enums, each with `pub const fn as_str(self) -> &'static str`, `FromStr`,
     `Serialize`/`Deserialize` (snake_case) and `ToSchema`:
     - `pub enum AuditAction { ResourceCreated, ResourceDraftCreated, ResourceUpdated,
-      ResourcePublished, ResourceSchemaLinked, ResourceSchemaUnlinked, SchemaCreated,
-      SchemaDraftCreated, SchemaDraftUpdated, SchemaDraftDiscarded, SchemaVersionReleased }`
+ResourcePublished, ResourceSchemaLinked, ResourceSchemaUnlinked, SchemaCreated,
+SchemaDraftCreated, SchemaDraftUpdated, SchemaDraftDiscarded, SchemaVersionReleased }`
     - `pub enum Outcome { Done, Refused }`
     - `pub enum RecordKind { Resource, Schema }`
   - `pub struct Change { pub action: AuditAction, pub kind: RecordKind, pub record_id: Uuid,
-    pub record_name: Option<String>, pub changed_fields: Vec<String> }` with
+pub record_name: Option<String>, pub changed_fields: Vec<String> }` with
     `Change::new(action, kind, record_id, record_name)` and `.with_changed_fields(Vec<String>)`.
   - `pub async fn record(conn: &mut PgConnection, who: &Principal, change: &Change) -> Result<(), sqlx::Error>`:
     upserts the user, then inserts one entry with outcome `done`.
@@ -90,12 +93,12 @@
 
 - [ ] **Step 1: Write the migration.** It creates:
   - `users (id UUID PK DEFAULT gen_random_uuid(), subject TEXT NOT NULL UNIQUE, display_name TEXT,
-    first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now())`.
+first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now())`.
   - `audit_entries (id BIGINT GENERATED ALWAYS AS IDENTITY PK, occurred_at TIMESTAMPTZ NOT NULL
-    DEFAULT now(), user_id UUID NOT NULL REFERENCES users(id), action TEXT NOT NULL CHECK (action
-    IN (<the 11 snake_case names>)), outcome TEXT NOT NULL CHECK (outcome IN ('done','refused')),
-    record_kind TEXT NOT NULL CHECK (record_kind IN ('resource','schema')), record_id UUID NOT NULL,
-    record_name TEXT, changed_fields TEXT[] NOT NULL DEFAULT '{}')`.
+DEFAULT now(), user_id UUID NOT NULL REFERENCES users(id), action TEXT NOT NULL CHECK (action
+IN (<the 11 snake_case names>)), outcome TEXT NOT NULL CHECK (outcome IN ('done','refused')),
+record_kind TEXT NOT NULL CHECK (record_kind IN ('resource','schema')), record_id UUID NOT NULL,
+record_name TEXT, changed_fields TEXT[] NOT NULL DEFAULT '{}')`.
   - Indexes on `(occurred_at DESC, id DESC)`, `(user_id)` and `(record_kind, record_id)`.
   - A `BEFORE UPDATE` trigger on `audit_entries` that raises `'audit entries are append-only'`.
   - A header comment on retention, and on why no values are kept.
@@ -113,27 +116,29 @@
 - [ ] **Step 4: Implement `audit.rs`.**
   - `changed_fields`: build a `BTreeMap<&str, BTreeSet<&str>>` per side and compare.
   - User upsert: `INSERT … ON CONFLICT (subject) DO UPDATE SET display_name = EXCLUDED.display_name,
-    last_seen_at = now() RETURNING id`.
+last_seen_at = now() RETURNING id`.
   - Write a module doc (`//!`) on what is kept and why.
 - [ ] **Step 5: Run the unit tests** → PASS.
 - [ ] **Step 6: Write `tests/support/mod.rs`**, copying the schema-per-test pattern of
-  `apps/ncp-sync-server/tests/pg_store.rs` with `sqlx::migrate!("./migrations")`.
+      `apps/ncp-sync-server/tests/pg_store.rs` with `sqlx::migrate!("./migrations")`.
 - [ ] **Step 7: Write `tests/audit_store.rs`** (each test returns early when `database()` is `None`):
   - `recording_a_change_writes_one_entry_and_one_user`;
   - `a_renamed_person_keeps_one_user_row`: two records as the same subject with names `old` then
     `new` → one `users` row, `display_name = 'new'`, 2 entries;
   - `entries_cannot_be_updated`: an `UPDATE audit_entries …` errors.
 - [ ] **Step 8: Run** with
-  `FDP_TEST_DATABASE_URL=postgres://fdp:fdp@localhost:5432/fair_data_point cargo test -p fair-data-point-server --test audit_store`
-  → PASS. Without the variable, expect PASS with the skip line.
+      `FDP_TEST_DATABASE_URL=postgres://fdp:fdp@localhost:5432/fair_data_point cargo test -p fair-data-point-server --test audit_store`
+      → PASS. Without the variable, expect PASS with the skip line.
 - [ ] **Step 9: Commit:** `feat(fdp): users and append-only audit entries`.
 
 ### Task 2: An app harness for handler tests
 
 **Files:**
+
 - Modify: `apps/fair-data-point-server/tests/support/mod.rs`
 
 **Interfaces:**
+
 - **Consumes:** `TestDb` (Task 1); `protected_router`, `open_router` and `AppState` from `lib.rs`.
 - **Produces:**
   - `pub fn app(pool: PgPool) -> axum::Router`: the protected and open routers nested at `/api`,
@@ -146,24 +151,26 @@
     `(action, outcome, record_kind, changed_fields)` in id order.
 
 - [ ] **Step 1: Write the harness, and a test `the_harness_serves_me`** in
-  `tests/audit_resources.rs`: `GET /api/me` as a test principal → `200` with its `sub`.
+      `tests/audit_resources.rs`: `GET /api/me` as a test principal → `200` with its `sub`.
 - [ ] **Step 2: Run it with the DB var set** → PASS.
 - [ ] **Step 3: Commit:** `test(fdp): router harness for audit tests`.
 
 ### Task 3: Record every resource change and refusal
 
 **Files:**
+
 - Modify: `apps/fair-data-point-server/src/resources.rs`: `create_with_state`, `update`, `publish`,
   `link_schema`, `unlink_schema`, and a new private helper
   `async fn refuse(state: &AppState, who: &Principal, change: Change, error: AuthzError) -> AppError`.
 - Test: `apps/fair-data-point-server/tests/audit_resources.rs`
 
 **Interfaces:**
+
 - **Consumes:** `audit::{record, record_refused, changed_fields, Change, AuditAction, RecordKind}`.
 - **Produces:** no new public items.
 
 - [ ] **Step 1: Write the failing tests.** Fixture Turtle is a minimal `dcat:Dataset` with
-  `dct:title`. Resources are created with no `schema_ids`, so no SHACL is needed.
+      `dct:title`. Resources are created with no `schema_ids`, so no SHACL is needed.
   - `creating_a_record_records_it`: `POST /api/resources` → 201, entries
     `[("resource_created","done","resource",[])]`.
   - `creating_a_draft_records_a_draft`: `POST /api/resources/draft` → `resource_draft_created`.
@@ -190,17 +197,19 @@
     still returns `AppError::Forbidden(e)`, since the refusal is the answer either way.
   - Record names: the summary title for a create or edit, `existing.title` otherwise.
 - [ ] **Step 4: Run the tests** → PASS. Also run `cargo test -p fair-data-point-server` (the
-  existing unit tests) → PASS.
+      existing unit tests) → PASS.
 - [ ] **Step 5: Commit:** `feat(fdp): record resource changes and refusals`.
 
 ### Task 4: Record every schema change and refusal
 
 **Files:**
+
 - Modify: `apps/fair-data-point-server/src/metadata_schemas.rs` (`create`),
   `src/schema_drafts.rs` (`create`, `update`, `delete`), `src/schema_versions.rs` (`release`).
 - Test: `apps/fair-data-point-server/tests/audit_schemas.rs`
 
 **Interfaces:**
+
 - **Consumes:** as Task 3, plus the `refuse` pattern, written once in `audit.rs` as
   `pub async fn refused(db: &PgPool, who: &Principal, change: Change, error: AuthzError) -> AppError`,
   which Task 3's helper also moves to.
@@ -209,7 +218,7 @@
   sorted.
 
 - [ ] **Step 1: Write the failing tests.** The fixture schema is the minimal SHACL already used in
-  the existing `metadata_schemas` tests.
+      the existing `metadata_schemas` tests.
   - `creating_a_schema_records_it` → `schema_created`, with `record_name` = the label.
   - `editing_a_draft_records_what_changed` → `schema_draft_updated`, `["label"]`.
   - `discarding_a_draft_records_it` → `schema_draft_discarded`.
@@ -223,12 +232,13 @@
   - A `require_curator` failure goes through `audit::refused`. A refused create has no record id
     yet, so it is recorded with `Uuid::nil()` and the requested label.
 - [ ] **Step 4: Run** → PASS. Move Task 3's helper to `audit::refused` and re-run Task 3's tests →
-  PASS.
+      PASS.
 - [ ] **Step 5: Commit:** `feat(fdp): record schema changes and refusals`.
 
 ### Task 5: `GET /api/audit-log` for admins
 
 **Files:**
+
 - Create: `apps/fair-data-point-server/src/audit_log.rs`
 - Modify: `src/lib.rs` (`mod audit_log;` and `.routes(routes!(audit_log::list))` in
   `protected_router`)
@@ -237,18 +247,19 @@
 - Test: `apps/fair-data-point-server/tests/audit_log_api.rs`
 
 **Interfaces:**
+
 - **Produces:**
   - `pub fn require_admin(who: &Principal) -> Result<(), AuthzError>`.
   - `AuditLogQuery { person: Option<String>, action: Option<AuditAction>, record_kind:
-    Option<RecordKind>, from: Option<NaiveDate>, to: Option<NaiveDate> }` plus `PageQuery`, as
+Option<RecordKind>, from: Option<NaiveDate>, to: Option<NaiveDate> }` plus `PageQuery`, as
     query params.
   - The DTO `AuditEntry { id: i64, occurred_at: DateTime<Utc>, person: Option<String>, action:
-    AuditAction, outcome: Outcome, record_kind: RecordKind, record_id: Uuid, record_name:
-    Option<String>, record_exists: bool, changed_fields: Vec<String> }`.
+AuditAction, outcome: Outcome, record_kind: RecordKind, record_id: Uuid, record_name:
+Option<String>, record_exists: bool, changed_fields: Vec<String> }`.
   - `AuditLogPage { items: Vec<AuditEntry>, total: i64, page: u32, page_size: u32 }`.
   - `operation_id = "list_audit_log"`, path `/audit-log`.
 - [ ] **Step 1: Write the failing unit tests:** `require_admin` allows `admin` and refuses a curator
-  and a plain user.
+      and a plain user.
 - [ ] **Step 2: Write the failing API tests** in `tests/audit_log_api.rs`:
   - `only_an_admin_may_read_the_log`: a curator gets `403`, an admin gets `200`.
   - `entries_come_newest_first_with_a_total`.
@@ -266,18 +277,20 @@
   - `record_exists` is an `EXISTS` over `resources` or `metadata_schemas`, chosen by kind.
   - The order is `ORDER BY e.occurred_at DESC, e.id DESC`.
 - [ ] **Step 5: Run** → PASS. Then `pnpm nx run fair-data-point-client:generate-types`, and check
-  that `git diff --stat` shows `openapi.json` and `api-types.ts` changed.
+      that `git diff --stat` shows `openapi.json` and `api-types.ts` changed.
 - [ ] **Step 6: Commit:** `feat(fdp): admin-only audit log API`.
 
 ### Task 6: Retention
 
 **Files:**
+
 - Modify: `src/audit.rs` (purge), `src/main.rs` (config and task), `apps/fair-data-point-server/.env.example`,
   `apps/fair-data-point-client/playwright.config.mts` (the webServer env), and every other place
   that starts this server with an explicit env (search for `SPARQL_MAX_RESULTS`).
 - Test: `tests/audit_store.rs`
 
 **Interfaces:**
+
 - **Produces:**
   - `pub fn retention_cutoff(now: DateTime<Utc>, days: u32) -> DateTime<Utc>`.
   - `pub async fn purge(db: &PgPool, cutoff: DateTime<Utc>) -> Result<PurgeCount, sqlx::Error>`,
@@ -293,12 +306,13 @@
   - It spawns a `tokio::time::interval(PURGE_INTERVAL)` loop that logs counts only.
   - Add `AUDIT_LOG_RETENTION_DAYS=730` to `.env.example`, with a comment, and to the Playwright env.
 - [ ] **Step 4: Run** → PASS. Start the server with the variable unset, and check that it fails
-  with `AUDIT_LOG_RETENTION_DAYS must be set`.
+      with `AUDIT_LOG_RETENTION_DAYS must be set`.
 - [ ] **Step 5: Commit:** `feat(fdp): purge audit entries past their retention`.
 
 ### Task 7: Keycloak sign-in events
 
 **Files:**
+
 - Modify: `tools/docker/keycloak/healthri-realm.json`
 
 - [ ] **Step 1: Set the realm's event options:**
@@ -307,13 +321,14 @@
   - `"adminEventsEnabled": true`, `"adminEventsDetailsEnabled": false` (the details would copy
     representations, with personal data, into the event).
 - [ ] **Step 2: Verify:** `docker compose up -d --force-recreate keycloak`. Wait for the realm, sign
-  in once as `testuser` with the password grant, then query the admin API's
-  `/admin/realms/healthri/events?type=LOGIN` as the master admin. It should list one event.
+      in once as `testuser` with the password grant, then query the admin API's
+      `/admin/realms/healthri/events?type=LOGIN` as the master admin. It should list one event.
 - [ ] **Step 3: Commit:** `feat(keycloak): keep sign-in and admin events`.
 
 ### Task 8: The admin page in the client
 
 **Files:**
+
 - Create: `apps/fair-data-point-client/src/app/admin/admin-permissions.ts` (`ROLE_ADMIN`,
   `isAdmin(me)`, `AdminPermissions` service with `isAdmin` signal) and its `.spec.ts`.
 - Create: `src/app/admin/admin.guard.ts` (`adminGuard`, mirroring `schemaCuratorGuard`; it sends
@@ -352,6 +367,7 @@
 ### Task 9: End-to-end
 
 **Files:**
+
 - Create: `apps/fair-data-point-client/e2e/audit-log.spec.ts`
 - Modify: `apps/fair-data-point-client/e2e/support/api-client.ts` (export
   `ADMIN_USER = { username: 'adminuser', password: 'adminuser' }` if absent)
@@ -369,12 +385,12 @@
 ### Task 10: Docs, full verification, PR
 
 - [ ] **Step 1: Run the `sync-docs` skill.** It covers the `audit.rs`/`audit_log.rs` module docs,
-  `.env.example`, AGENTS.md (the role, what the FDP logs, and the `FDP_TEST_DATABASE_URL` test
-  variable), and the `rust-axum-sqlx-service` skill (the DB test pattern).
+      `.env.example`, AGENTS.md (the role, what the FDP logs, and the `FDP_TEST_DATABASE_URL` test
+      variable), and the `rust-axum-sqlx-service` skill (the DB test pattern).
 - [ ] **Step 2: Run** `pnpm nx run-many -t lint test build -p fair-data-point-server fair-data-point-client`,
-  the DB tests with `FDP_TEST_DATABASE_URL` set, and `pnpm nx e2e fair-data-point-client`. Quote
-  each command's result.
+      the DB tests with `FDP_TEST_DATABASE_URL` set, and `pnpm nx e2e fair-data-point-client`. Quote
+      each command's result.
 - [ ] **Step 3: Take screenshots** of `/admin/audit-log` as `adminuser`, with the seeded data:
-  empty, filtered, and at 390px wide. Save them outside the repo.
+      empty, filtered, and at 390px wide. Save them outside the repo.
 - [ ] **Step 4: Commit and open the PR.** List the screenshot paths, and say that the uncommitted
-  tooling changes on `main` are not part of this branch.
+      tooling changes on `main` are not part of this branch.

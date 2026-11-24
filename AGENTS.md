@@ -369,6 +369,7 @@ docker compose down            # add -v to also drop the postgres volume
 Each Rust server needs its own `.env` (copy from `.env.example` in that app's directory) before
 `nx serve`/`cargo run` — `sqlx::migrate!` runs automatically against `DATABASE_URL` on startup,
 there is no separate migration step in dev.
+FDP_TEST_DATABASE_URL=postgres://fdp:fdp@localhost:5432/fair_data_point cargo test -p fair-data-point-server   # also its database tests
 
 E2E tests (Playwright, against the real stack — see the `e2e-playwright-testing` skill):
 
@@ -429,7 +430,11 @@ to the resource" split `auth-core`'s doc comment already argues for. Schema chan
 second example: `fair-data-point-server`'s `schema_policy.rs` gates creating a schema, editing or discarding a draft and releasing a version on the `schema-curator`
 role (or `admin`), and the client's `schema-permissions.ts` and `schemaCuratorGuard` only decide
 what is *shown*; reading stays open to anyone, signed in or not, and a schema records who created it
-and who released each version (`created_by`, `released_by`, shown only to someone signed in). A realm change in
+and who released each version (`created_by`, `released_by`, shown only to someone signed in). The
+audit log is the third: every change and refused change to a record or schema is recorded, and only
+`admin` may read it (`audit_log.rs`, the client's `adminGuard`; how a write handler records itself is
+in the `rust-axum-sqlx-service` skill). Sign-ins are not in it: the realm keeps Keycloak's own login
+and admin events. A realm change in
 `tools/docker/keycloak/healthri-realm.json` reaches a running Keycloak with `docker compose up -d
 --force-recreate keycloak` (it keeps no data of its own, so nothing is lost). Adding a new role is
 entirely local: add the realm role in `tools/docker/keycloak/healthri-realm.json`, define a
