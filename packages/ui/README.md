@@ -56,6 +56,25 @@ work in Dutch, English or any other language.
 
 Use a Banner for an error, never a browser pop-up (`alert`, `confirm`).
 
+- **Form components ported from fairdata-form** (Django, Bootstrap and htmx), equally
+  presentational; their words are a `labels` input, and saving, fetching and validating stay with
+  the consumer (see the FAIR Data Point's "Forms and autosave" and "Form workspace and layout"
+  docs pages):
+  - Workspace shell: `SideNav` (+ `SideNavGroup`, `SideNavItem`, `SideNavLabel`, `SideNavBrand`,
+    `SideNavToggle` on the app's own links), `DetailPanel`, `Toast`.
+  - A long form and its related records: `SectionIndex`, `MaturityMeter`, `Drawer` (native
+    `<dialog>`, stackable), `ReferenceField` (choose or create a linked record), `InlineSubform`
+    (a small value object such as a period of time, inline).
+  - Repeatable values: `TagInput`, `TextBlockList`, `UrlList` (with a language per value and a cap
+    per language), `RemoveInvalid`, `DefaultProposal`, `InlineEdit`.
+  - A controlled vocabulary: `OptionPicker` in four modes (`list`, `dropdown`, `search`,
+    `browse`), with `OptionChip`, `OptionTree` and the `presentationMode` rule that picks the mode
+    from a vocabulary's size and shape.
+  - Single values and the field around them: `FieldShell` (a `FormField` with the recommended
+    marker, help text and a slot for `FieldSaveStatus`), `RequirementBadge`, `ControlState` (the
+    valid, invalid and saving look inside a control), `DurationInput` and `DateTimeInput` (with
+    their ISO 8601 helpers), `CatalogDatasets`.
+
 ## Using it in an app
 
 There are two kinds of component:
