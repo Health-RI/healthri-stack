@@ -11,6 +11,15 @@
     <a routerLink="/schemas" routerLinkActive="header__nav-link--active" class="header__nav-link">
       Schemas
     </a>
+    @if (isAdmin()) {
+      <a
+        routerLink="/admin/audit-log"
+        routerLinkActive="header__nav-link--active"
+        class="header__nav-link"
+      >
+        Audit log
+      </a>
+    }
   </nav>
 
   <div class="header__auth">

@@ -1,0 +1,46 @@
+.audit-log__intro {
+  color: var(--color-text-muted);
+  max-width: 48rem;
+}
+
+.audit-log__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.audit-log__filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 10rem;
+}
+
+.audit-log__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.audit-log__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.audit-log__range {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.audit-log__field {
+  margin-right: 0.5rem;
+  font-size: var(--font-size-sm);
+}
+
+.audit-log__refused {
+  margin-left: 0.5rem;
+}

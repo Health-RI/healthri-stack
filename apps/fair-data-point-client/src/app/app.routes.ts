@@ -1,5 +1,7 @@
 import { inject } from '@angular/core';
 import { type Route, Router } from '@angular/router';
+import { adminGuard } from './admin/admin.guard';
+import { AuditLog } from './admin/audit-log/audit-log';
 import { Catalogue } from './catalogue/catalogue';
 import { authGuard } from './core/auth.guard';
 import { Home } from './home/home';
@@ -104,6 +106,13 @@ export const appRoutes: Route[] = [
   { path: 'resources/:id', title: 'Resource', component: ResourceDetail },
   // The old search page: its text and facet parameters are the catalogue's, so they carry over.
   { path: 'search', pathMatch: 'full', redirectTo: 'resources' },
+  // Admins only; the server refuses anyone else's request for the log with a 403 regardless.
+  {
+    path: 'admin/audit-log',
+    title: 'Audit log',
+    component: AuditLog,
+    canActivate: [authGuard, adminGuard],
+  },
   // Anything else: say so, rather than leaving a blank page.
   { path: '**', title: 'Page not found', component: NotFound },
 ];

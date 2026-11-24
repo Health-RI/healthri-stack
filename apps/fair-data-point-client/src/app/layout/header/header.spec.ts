@@ -59,4 +59,27 @@ describe('Header', () => {
     expect(compiled.textContent).toContain('testuser');
     expect(compiled.textContent).toContain('Log out');
   });
+
+  async function signedInAs(roles: string[]): Promise<HTMLElement> {
+    await setup(true);
+    const fixture = TestBed.createComponent(Header);
+    fixture.detectChanges();
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/api/me`)
+      .flush({ sub: 'abc-123', preferred_username: 'someone', roles });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('shows the audit log link to an admin', async () => {
+    const compiled = await signedInAs(['admin']);
+    const link = compiled.querySelector('a[href="/admin/audit-log"]');
+    expect(link?.textContent?.trim()).toBe('Audit log');
+  });
+
+  it('does not show the audit log link to anyone else', async () => {
+    const compiled = await signedInAs(['schema-curator']);
+    expect(compiled.querySelector('a[href="/admin/audit-log"]')).toBeNull();
+  });
 });

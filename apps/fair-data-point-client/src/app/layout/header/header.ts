@@ -1,9 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Button } from '@health-ri/ui';
 import Keycloak from 'keycloak-js';
 import { of } from 'rxjs';
+import { isAdmin } from '../../admin/admin-permissions';
 import { MeService } from '../../core/me.service';
 
 @Component({
@@ -23,6 +24,9 @@ export class Header {
   protected readonly me = rxResource({
     stream: () => (this.keycloak.authenticated ? this.meService.get() : of(null)),
   });
+
+  /** Whether to offer the admin pages; the server checks again on every request. */
+  protected readonly isAdmin = computed(() => !this.me.error() && isAdmin(this.me.value()));
 
   protected login(): void {
     this.keycloak.login();

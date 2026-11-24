@@ -1,0 +1,143 @@
+<fdp-breadcrumbs [items]="breadcrumbs" />
+
+<h1>Audit log</h1>
+<p class="audit-log__intro">
+  Every change to a record or schema, and every change someone was not allowed to make, newest
+  first. Field names say what an edit changed, never what it said.
+</p>
+
+<form class="audit-log__filters" (submit)="applyFilters($event)">
+  <div class="audit-log__filter">
+    <label for="audit-log-person">Person</label>
+    <input
+      uiTextField
+      id="audit-log-person"
+      type="search"
+      [name]="field.person"
+      [value]="service.filters().person"
+    />
+  </div>
+  <div class="audit-log__filter">
+    <label for="audit-log-action">Action</label>
+    <select uiSelect id="audit-log-action" [name]="field.action">
+      <option value="" [selected]="service.filters().action === ''">Any action</option>
+      @for (action of actions; track action) {
+        <option [value]="action" [selected]="action === service.filters().action">
+          {{ actionLabels[action] }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="audit-log__filter">
+    <label for="audit-log-kind">Kind</label>
+    <select uiSelect id="audit-log-kind" [name]="field.kind">
+      <option value="" [selected]="service.filters().kind === ''">Records and schemas</option>
+      @for (kind of kinds; track kind) {
+        <option [value]="kind" [selected]="kind === service.filters().kind">
+          {{ kindLabels[kind] }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="audit-log__filter">
+    <label for="audit-log-from">From</label>
+    <input
+      uiTextField
+      id="audit-log-from"
+      type="date"
+      [name]="field.from"
+      [value]="service.filters().from"
+    />
+  </div>
+  <div class="audit-log__filter">
+    <label for="audit-log-to">To</label>
+    <input
+      uiTextField
+      id="audit-log-to"
+      type="date"
+      [name]="field.to"
+      [value]="service.filters().to"
+    />
+  </div>
+  <div class="audit-log__actions">
+    <button uiButton type="submit">Filter</button>
+    <button uiButton variant="outline" type="button" (click)="clearFilters()">Clear</button>
+  </div>
+</form>
+
+@if (service.results.error()) {
+  <ui-banner>Unable to load the audit log.</ui-banner>
+} @else if (service.results.hasValue()) {
+  @if (service.total() === 0) {
+    <p>No changes match these filters.</p>
+  } @else {
+    <div class="audit-log__toolbar">
+      <ui-page-size
+        label="Per page"
+        [sizes]="pageSizes"
+        [size]="service.pageSize()"
+        (sizeChange)="onPageSizeChange($event)"
+      />
+      @if (service.total() > service.pageSize()) {
+        <p class="audit-log__range" role="status">
+          Showing {{ service.pageRange().first }}–{{ service.pageRange().last }} of
+          {{ service.total() }}
+        </p>
+      }
+    </div>
+
+    <div #table class="table-scroll" tabindex="0" role="region" aria-label="Audit log entries">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Who</th>
+            <th scope="col">Action</th>
+            <th scope="col">Record</th>
+            <th scope="col">Changed fields</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of service.entries(); track entry.id) {
+            <tr>
+              <td>{{ entry.occurred_at | date: 'medium' }}</td>
+              <td>{{ entry.person ?? 'unknown' }}</td>
+              <td>
+                {{ actionLabels[entry.action] }}
+                @if (service.isRefused(entry)) {
+                  <span class="badge audit-log__refused">refused</span>
+                }
+              </td>
+              <td>
+                @if (service.recordLink(entry); as link) {
+                  <a [routerLink]="link">{{ entry.record_name ?? entry.record_id }}</a>
+                } @else {
+                  {{ entry.record_name ?? kindLabels[entry.record_kind] }}
+                  @if (service.isDeleted(entry)) {
+                    <span class="badge">deleted</span>
+                  }
+                }
+              </td>
+              <td>
+                @for (changed of entry.changed_fields; track changed) {
+                  <code class="audit-log__field" [title]="changed">{{ fieldLabel(changed) }}</code>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <ui-pagination
+      ariaLabel="Pages of the audit log"
+      [labels]="paginationLabels"
+      [page]="service.page()"
+      [pageSize]="service.pageSize()"
+      [total]="service.total()"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+} @else {
+  <p>Loading…</p>
+}
