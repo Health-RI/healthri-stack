@@ -399,6 +399,50 @@ fn requested_schema_ids(query: Option<&str>) -> Result<Vec<Uuid>, AppError> {
 }
 
 /// Persists any rows in `results` that conform, linking `resource_id` to that schema's version.
+/// The schema families `resource_id` is linked to now.
+async fn linked_families(
+    conn: &mut sqlx::PgConnection,
+    resource_id: Uuid,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT DISTINCT msv.schema_id FROM resource_metadata_schemas rms \
+         JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
+         WHERE rms.resource_id = $1",
+    )
+    .bind(resource_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// Replaces `resource_id`'s schema links with the conforming ones in `results`, and records a
+/// link or unlink for every schema family that gained or lost one: a forced save that drops a
+/// broken link is a change an admin must be able to find.
+async fn relink(
+    conn: &mut sqlx::PgConnection,
+    principal: &Principal,
+    resource_id: Uuid,
+    title: Option<&String>,
+    results: &[(Uuid, SchemaValidationResult)],
+) -> Result<(), AppError> {
+    let before = linked_families(conn, resource_id).await?;
+    sqlx::query("DELETE FROM resource_metadata_schemas WHERE resource_id = $1")
+        .bind(resource_id)
+        .execute(&mut *conn)
+        .await?;
+    insert_conforming_links(conn, resource_id, results).await?;
+    let after = linked_families(conn, resource_id).await?;
+    let unlinked = before.iter().filter(|family| !after.contains(family));
+    let linked = after.iter().filter(|family| !before.contains(family));
+    let changes = unlinked
+        .map(|_| AuditAction::ResourceSchemaUnlinked)
+        .chain(linked.map(|_| AuditAction::ResourceSchemaLinked));
+    for action in changes {
+        let change = Change::new(action, RecordKind::Resource, resource_id, title.cloned());
+        audit::record(conn, principal, &change).await?;
+    }
+    Ok(())
+}
+
 async fn insert_conforming_links(
     tx: &mut sqlx::PgConnection,
     resource_id: Uuid,
@@ -578,13 +622,13 @@ pub async fn publish(
     .await?
     .ok_or(AppError::NotFound)?;
 
-    authorize_write(
-        &state,
-        &principal,
-        &resource,
-        AuditAction::ResourcePublished,
-    )
-    .await?;
+    if let Err(error) = authorize_edit(&principal, &resource) {
+        // The refusal is recorded on another connection: hand this one back first, or a burst
+        // of refusals could hold every connection while waiting for one more.
+        tx.rollback().await?;
+        let change = change_to(AuditAction::ResourcePublished, &resource);
+        return Err(audit::refused(&state.db, &principal, change, error).await);
+    }
     if resource.state != "draft" {
         return Err(AppError::Conflict(format!(
             "resource {id} is already published and does not need to be released"
@@ -592,27 +636,15 @@ pub async fn publish(
     }
     ensure_subject_unclaimed(&mut tx, resource.subject_iri.as_deref(), Some(id)).await?;
 
-    let linked_families: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT DISTINCT msv.schema_id FROM resource_metadata_schemas rms \
-         JOIN metadata_schema_versions msv ON msv.id = rms.metadata_schema_version_id \
-         WHERE rms.resource_id = $1",
-    )
-    .bind(id)
-    .fetch_all(&mut *tx)
-    .await?;
-
-    let results = validate_against(&state, &linked_families, &resource.rdf_document).await?;
+    let families = linked_families(&mut tx, id).await?;
+    let results = validate_against(&state, &families, &resource.rdf_document).await?;
     if !query.force && results.iter().any(|(_, result)| !result.conforms) {
         tx.rollback().await?;
         let reports: Vec<SchemaValidationResult> = results.into_iter().map(|(_, r)| r).collect();
         return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(reports)).into_response());
     }
 
-    sqlx::query("DELETE FROM resource_metadata_schemas WHERE resource_id = $1")
-        .bind(id)
-        .execute(&mut *tx)
-        .await?;
-    insert_conforming_links(&mut tx, id, &results).await?;
+    relink(&mut tx, &principal, id, resource.title.as_ref(), &results).await?;
 
     sqlx::query("UPDATE resources SET state = 'published' WHERE id = $1")
         .bind(id)
@@ -732,7 +764,12 @@ pub async fn update(
     .await?
     .ok_or(AppError::NotFound)?;
 
-    authorize_write(&state, &principal, &existing, AuditAction::ResourceUpdated).await?;
+    if let Err(error) = authorize_edit(&principal, &existing) {
+        // As in `publish`: hand this connection back before the refusal takes another.
+        tx.rollback().await?;
+        let change = change_to(AuditAction::ResourceUpdated, &existing);
+        return Err(audit::refused(&state.db, &principal, change, error).await);
+    }
 
     let targets = edit_targets(&mut tx, id, query.schema_ids.as_deref()).await?;
     let results = validate_targets(&state, &targets, &rdf_document).await?;
@@ -766,23 +803,14 @@ pub async fn update(
     let changed = audit::changed_fields(&resource_fields::derive(&existing.rdf_document), &fields);
     resource_fields::replace(&mut tx, id, &fields).await?;
 
-    sqlx::query("DELETE FROM resource_metadata_schemas WHERE resource_id = $1")
-        .bind(id)
-        .execute(&mut *tx)
-        .await?;
-    insert_conforming_links(&mut tx, id, &results).await?;
-    audit::record(
-        &mut tx,
-        &principal,
-        &Change::new(
-            AuditAction::ResourceUpdated,
-            RecordKind::Resource,
-            id,
-            summary.title.clone(),
-        )
-        .with_changed_fields(changed),
-    )
-    .await?;
+    let change = Change::new(
+        AuditAction::ResourceUpdated,
+        RecordKind::Resource,
+        id,
+        summary.title.clone(),
+    );
+    audit::record(&mut tx, &principal, &change.with_changed_fields(changed)).await?;
+    relink(&mut tx, &principal, id, summary.title.as_ref(), &results).await?;
 
     if existing.state == "published" {
         let graph_iri = rdf_index::resource_graph_iri(id);

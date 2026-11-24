@@ -107,14 +107,14 @@ pub async fn create(
     principal: Principal,
     Json(request): Json<DraftRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    let change = draft_change(AuditAction::SchemaDraftCreated, schema_id, &request.label);
     audit::refuse_unless(
         &state.db,
         &principal,
         schema_policy::require_curator(&principal),
-        change.clone(),
+        refused_draft_change(AuditAction::SchemaDraftCreated, schema_id),
     )
     .await?;
+    let change = draft_change(AuditAction::SchemaDraftCreated, schema_id, &request.label);
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
     schema_composition::require_shapes(
         &request.shacl_document,
@@ -163,6 +163,12 @@ pub async fn create(
         ),
         Err(error) => Err(AppError::from(error)),
     }
+}
+
+/// What the audit log says about a refused `action` on `schema_id`'s draft. It keeps no name: the
+/// label in the request is whatever the refused person sent, not something this FDP holds.
+const fn refused_draft_change(action: AuditAction, schema_id: Uuid) -> Change {
+    Change::new(action, RecordKind::Schema, schema_id, None)
 }
 
 /// What the audit log says `action` did to `schema_id`'s draft, named by the draft's label.
@@ -217,7 +223,7 @@ pub async fn update(
         &state.db,
         &principal,
         schema_policy::require_curator(&principal),
-        draft_change(AuditAction::SchemaDraftUpdated, schema_id, &request.label),
+        refused_draft_change(AuditAction::SchemaDraftUpdated, schema_id),
     )
     .await?;
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;

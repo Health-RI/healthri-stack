@@ -118,7 +118,8 @@ pub async fn create(
     principal: Principal,
     Json(request): Json<CreateMetadataSchemaRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    // A refused create has no schema id yet; the nil id says so, and the label names the attempt.
+    // A refused create has no schema id yet, which the nil id says. Its name stays empty: the
+    // label is whatever the refused person sent, not something this FDP holds.
     audit::refuse_unless(
         &state.db,
         &principal,
@@ -127,7 +128,7 @@ pub async fn create(
             AuditAction::SchemaCreated,
             RecordKind::Schema,
             Uuid::nil(),
-            Some(request.label.clone()),
+            None,
         ),
     )
     .await?;

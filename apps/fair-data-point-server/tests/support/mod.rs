@@ -30,9 +30,21 @@ pub struct TestDb {
     pub pool: PgPool,
     admin: PgPool,
     schema: String,
+    options: PgConnectOptions,
 }
 
 impl TestDb {
+    /// A second pool on the same schema holding at most one connection, which gives up waiting
+    /// for it after a second: for showing that a request never needs two connections at once.
+    pub async fn one_connection_pool(&self) -> PgPool {
+        PgPoolOptions::new()
+            .max_connections(1)
+            .acquire_timeout(Duration::from_secs(1))
+            .connect_with(self.options.clone())
+            .await
+            .expect("connect a one-connection pool")
+    }
+
     /// Drops the test's schema and everything in it.
     pub async fn drop(self) {
         self.pool.close().await;
@@ -64,9 +76,10 @@ pub async fn database() -> Option<TestDb> {
     let options: PgConnectOptions = url.parse().expect("a valid database URL");
     // `public` stays on the path for what lives there database-wide (the `pgcrypto` extension).
     let search_path = format!("{schema},public");
+    let options = options.options([("search_path", search_path.as_str())]);
     let pool = PgPoolOptions::new()
         .max_connections(5)
-        .connect_with(options.options([("search_path", search_path.as_str())]))
+        .connect_with(options.clone())
         .await
         .expect("connect to the test schema");
     sqlx::migrate!("./migrations")
@@ -77,6 +90,7 @@ pub async fn database() -> Option<TestDb> {
         pool,
         admin,
         schema,
+        options,
     })
 }
 

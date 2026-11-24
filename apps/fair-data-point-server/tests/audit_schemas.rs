@@ -129,6 +129,12 @@ async fn a_non_curator_creating_a_schema_is_recorded_as_refused() {
         schema_entries(&db.pool).await,
         [entry("schema_created", "refused", &[])]
     );
+    // What a refused person sent is theirs to choose, so it is not kept as the record name.
+    let name: Option<String> = sqlx::query_scalar("SELECT record_name FROM audit_entries")
+        .fetch_one(&db.pool)
+        .await
+        .expect("the entry");
+    assert_eq!(name, None);
     let schemas: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM metadata_schemas")
         .fetch_one(&db.pool)
         .await
@@ -161,5 +167,22 @@ async fn a_non_curator_releasing_is_recorded_as_refused() {
         schema_entries(&db.pool).await.last(),
         Some(&entry("schema_version_released", "refused", &[]))
     );
+
+    // Nor may a refused draft write leave the name it asked for in the log.
+    let (status, _) = send(
+        &app,
+        Method::POST,
+        &format!("/api/metadata-schemas/{schema}/draft"),
+        Some(&alice),
+        Some((JSON, draft("Planted name"))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let planted: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM audit_entries WHERE record_name = 'Planted name'")
+            .fetch_one(&db.pool)
+            .await
+            .expect("count");
+    assert_eq!(planted, 0);
     db.drop().await;
 }

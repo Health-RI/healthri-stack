@@ -353,6 +353,7 @@ For the Rust side specifically, the underlying commands are plain Cargo, workspa
 ```
 cargo build --workspace
 cargo test -p <crate>                  # e.g. fair-data-point-server, keycloak-auth
+FDP_TEST_DATABASE_URL=postgres://fdp:fdp@localhost:5432/fair_data_point cargo test -p fair-data-point-server   # also its database tests
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
 cargo deny check                       # RustSec advisories + license allowlist + banned deps
@@ -369,7 +370,6 @@ docker compose down            # add -v to also drop the postgres volume
 Each Rust server needs its own `.env` (copy from `.env.example` in that app's directory) before
 `nx serve`/`cargo run` — `sqlx::migrate!` runs automatically against `DATABASE_URL` on startup,
 there is no separate migration step in dev.
-FDP_TEST_DATABASE_URL=postgres://fdp:fdp@localhost:5432/fair_data_point cargo test -p fair-data-point-server   # also its database tests
 
 E2E tests (Playwright, against the real stack — see the `e2e-playwright-testing` skill):
 

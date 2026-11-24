@@ -213,6 +213,16 @@ pub async fn refuse_unless(
     }
 }
 
+/// The longest record name an entry keeps, in characters. A name is there to recognise the record
+/// by; a longer one is cut, so no request can make an entry arbitrarily large.
+pub const MAX_RECORD_NAME_CHARS: usize = 200;
+
+/// `name`, cut to [`MAX_RECORD_NAME_CHARS`] on a character boundary.
+#[must_use]
+pub fn bounded_name(name: &str) -> String {
+    name.chars().take(MAX_RECORD_NAME_CHARS).collect()
+}
+
 async fn insert(
     conn: &mut PgConnection,
     who: &Principal,
@@ -239,7 +249,7 @@ async fn insert(
     .bind(outcome.as_str())
     .bind(change.kind.as_str())
     .bind(change.record_id)
-    .bind(&change.record_name)
+    .bind(change.record_name.as_deref().map(bounded_name))
     .bind(&change.changed_fields)
     .execute(&mut *conn)
     .await?;
@@ -442,6 +452,14 @@ mod tests {
         assert!(parse_retention_days("0").is_err());
         assert!(parse_retention_days("-1").is_err());
         assert!(parse_retention_days("a year").is_err());
+    }
+
+    #[test]
+    fn a_record_name_is_capped_on_a_character_boundary() {
+        let long = "é".repeat(MAX_RECORD_NAME_CHARS + 10);
+        let capped = bounded_name(&long);
+        assert_eq!(capped.chars().count(), MAX_RECORD_NAME_CHARS);
+        assert_eq!(bounded_name("short"), "short");
     }
 
     #[test]

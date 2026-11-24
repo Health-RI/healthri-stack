@@ -268,3 +268,92 @@ async fn an_anonymous_write_records_nothing() {
     assert!(entries(&db.pool).await.is_empty());
     db.drop().await;
 }
+
+#[tokio::test]
+async fn a_refusal_is_recorded_without_needing_a_second_connection() {
+    let Some(db) = database().await else {
+        return;
+    };
+    let alice = principal("alice-sub", "alice", &[]);
+    let bob = principal("bob-sub", "bob", &[]);
+    let draft = create_record(
+        &app(db.pool.clone()),
+        &alice,
+        dataset("urn:d:1", "First"),
+        true,
+    )
+    .await;
+    // One connection: a refusal that still held the change's transaction while recording itself
+    // would wait for a second connection that never comes, and lose the entry.
+    let narrow = app(db.one_connection_pool().await);
+
+    let (status, _) = send(
+        &narrow,
+        Method::PUT,
+        &format!("/api/resources/{draft}"),
+        Some(&bob),
+        Some((TURTLE, dataset("urn:d:1", "Taken over"))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = send(
+        &narrow,
+        Method::POST,
+        &format!("/api/resources/{draft}/publish"),
+        Some(&bob),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let entries = entries(&db.pool).await;
+    assert_eq!(entries[1], entry("resource_updated", "refused", &[]));
+    assert_eq!(entries[2], entry("resource_published", "refused", &[]));
+    db.drop().await;
+}
+
+#[tokio::test]
+async fn an_edit_that_drops_a_schema_link_records_the_unlink() {
+    let Some(db) = database().await else {
+        return;
+    };
+    let app = app(db.pool.clone());
+    let curator = principal("curator-sub", "curator", &["schema-curator"]);
+    let alice = principal("alice-sub", "alice", &[]);
+    let schema = create_released_schema(&app, &curator, "Datasets").await;
+    let id = create_record(&app, &alice, dataset("urn:d:1", "First"), false).await;
+    let (status, body) = send(
+        &app,
+        Method::POST,
+        &format!("/api/resources/{id}/schema-links/{schema}"),
+        Some(&alice),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+
+    // An explicitly empty `schema_ids` replaces the linked set with none.
+    let (status, body) = send(
+        &app,
+        Method::PUT,
+        &format!("/api/resources/{id}?schema_ids="),
+        Some(&alice),
+        Some((TURTLE, dataset("urn:d:1", "First"))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+
+    let resource_entries: Vec<_> = entries(&db.pool)
+        .await
+        .into_iter()
+        .filter(|(_, _, kind, _)| kind == "resource")
+        .collect();
+    assert_eq!(
+        resource_entries[2..],
+        [
+            entry("resource_updated", "done", &[]),
+            entry("resource_schema_unlinked", "done", &[]),
+        ]
+    );
+    db.drop().await;
+}
