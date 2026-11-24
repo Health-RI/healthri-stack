@@ -8,10 +8,20 @@
 #![allow(dead_code)]
 
 use std::collections::HashSet;
+use std::sync::Arc;
+use std::time::Duration;
 
 use auth_core::Principal;
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use axum::http::header::CONTENT_TYPE;
+use axum::http::{Method, Request, StatusCode};
+use axum::middleware;
+use fair_data_point_server::{About, AppState, json_errors, open_router, protected_router};
 use sqlx::PgPool;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use tower::ServiceExt;
+use triple_store::{QueryLimits, TripleStore};
 
 const DATABASE_URL_VAR: &str = "FDP_TEST_DATABASE_URL";
 
@@ -68,6 +78,70 @@ pub async fn database() -> Option<TestDb> {
         admin,
         schema,
     })
+}
+
+/// The protected and open routes as `main.rs` serves them, over `pool` and an empty in-memory
+/// triple store, without the Keycloak middleware: [`send`] puts the caller's [`Principal`] where
+/// that middleware would.
+pub fn app(pool: PgPool) -> Router {
+    let state = AppState {
+        db: pool,
+        triple_store: Arc::new(TripleStore::open_in_memory().expect("an in-memory store")),
+        sparql_limits: QueryLimits {
+            timeout: Duration::from_secs(30),
+            max_results: 100,
+        },
+        about: Arc::new(About {
+            title: "Test FDP".to_owned(),
+            description: "A FAIR Data Point for tests".to_owned(),
+            publisher: "Tests".to_owned(),
+        }),
+    };
+    let (router, _) = utoipa_axum::router::OpenApiRouter::new()
+        .nest("/api", protected_router().merge(open_router()))
+        .with_state(state)
+        .split_for_parts();
+    router.layer(middleware::from_fn(json_errors))
+}
+
+/// Sends a request as `who` (or as nobody) and returns the status and body text. `body` is the
+/// content type and the text.
+pub async fn send(
+    app: &Router,
+    method: Method,
+    path: &str,
+    who: Option<&Principal>,
+    body: Option<(&str, String)>,
+) -> (StatusCode, String) {
+    let mut request = Request::builder().method(method).uri(path);
+    if let Some((content_type, _)) = &body {
+        request = request.header(CONTENT_TYPE, *content_type);
+    }
+    let mut request = request
+        .body(body.map_or_else(Body::empty, |(_, text)| Body::from(text)))
+        .expect("a request");
+    if let Some(who) = who {
+        request.extensions_mut().insert(who.clone());
+    }
+    let response = app.clone().oneshot(request).await.expect("a response");
+    let status = response.status();
+    let bytes = to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("a body");
+    (
+        status,
+        String::from_utf8(bytes.to_vec()).expect("a UTF-8 body"),
+    )
+}
+
+/// Every audit entry so far, oldest first, as `(action, outcome, record_kind, changed_fields)`.
+pub async fn entries(pool: &PgPool) -> Vec<(String, String, String, Vec<String>)> {
+    sqlx::query_as(
+        "SELECT action, outcome, record_kind, changed_fields FROM audit_entries ORDER BY id",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("read the audit entries")
 }
 
 /// A signed-in person with the given username and realm roles.
