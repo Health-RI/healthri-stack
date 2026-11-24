@@ -77,3 +77,25 @@ and web origin (the dev realm allows `http://localhost:4200`). The server answer
 Development needs no file of its own: `public/config.json` holds localhost values, and `nx serve`,
 `nx serve-static` and the e2e and visual suites all use it. It is removed from the image at build
 time. Unit tests get their settings from `src/testing/test-config.ts`.
+
+## Deploying to the test environment
+
+`.github/workflows/deploy-fdp-test.yml` rolls the images out to Azure Container Apps, the way
+`Health-RI/fairdata-form` does: after `images.yml` publishes the commit's images (tagged with the
+full SHA), it runs `az containerapp update --image ghcr.io/health-ri/<project>:<sha>` for the
+server and the client, waits for the new revision to be ready, and probes it (`/health` for the
+server, `/config.json` for the client). A project the commit did not change has no image for that
+SHA and is skipped. It can also be run by hand (`workflow_dispatch`) with a commit SHA.
+
+Nothing environment-specific is in the workflow. The `test` GitHub environment holds:
+
+| Kind     | Name                                                                       |
+| -------- | -------------------------------------------------------------------------- |
+| secret   | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (OIDC login) |
+| variable | `AZURE_RESOURCE_GROUP`                                                     |
+| variable | `FDP_SERVER_CONTAINER_APP`, `FDP_CLIENT_CONTAINER_APP`                     |
+| variable | `FDP_SERVER_URL`, `FDP_CLIENT_URL` (origins, no trailing slash)            |
+
+The Container Apps own their runtime settings (the server's variables, the client's mounted
+`config.json`); the workflow only changes the image. Because `workflow_run` workflows run from the
+default branch, this takes effect once the file is on `main`.
