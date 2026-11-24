@@ -17,3 +17,13 @@ export async function createdIssues(): Promise<MockIssue[]> {
   const body = (await response.json()) as { issues: MockIssue[] };
   return body.issues;
 }
+
+/** The Anthropic stand-in's address (see `playwright.config.mts`). */
+export const anthropicMockUrl = 'http://localhost:8096';
+
+/** How many requests the assistant stand-in has received, to show that a message did or did not reach it. */
+export async function assistantRequestCount(): Promise<number> {
+  const response = await fetch(`${anthropicMockUrl}/__mock/requests`);
+  const body = (await response.json()) as { requests: unknown[] };
+  return body.requests.length;
+}

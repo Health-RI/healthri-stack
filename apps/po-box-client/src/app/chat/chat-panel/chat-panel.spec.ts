@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import type { ChatRequest } from '../../core/chat.model';
 import { ChatService } from '../../core/chat.service';
 import { ConversationService } from '../../core/conversation.service';
@@ -16,9 +17,11 @@ const product: Product = {
 
 describe('ChatPanel', () => {
   let sent: ChatRequest[];
+  let sendResult: () => ReturnType<ChatService['send']>;
 
   function render() {
     sent = [];
+    sendResult = () => of({ reply: 'Drafted a task.', drafts: [] });
     TestBed.configureTestingModule({
       providers: [
         {
@@ -26,7 +29,7 @@ describe('ChatPanel', () => {
           useValue: {
             send: (request: ChatRequest) => {
               sent.push(request);
-              return of({ reply: 'Drafted a task.', drafts: [] });
+              return sendResult();
             },
           },
         },
@@ -112,5 +115,66 @@ describe('ChatPanel', () => {
     find('Clear them')?.click();
     fixture.detectChanges();
     expect(TestBed.inject(ConversationService).messages()).toEqual([]);
+  });
+
+  describe('a message the server holds back for possible personal data', () => {
+    async function holdOne() {
+      const fixture = render();
+      sendResult = () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { error: 'x', kinds: ['email', 'phone'] },
+            }),
+        );
+      const box = type(fixture, 'mail jan@example.org');
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return { fixture, box };
+    }
+
+    const find = (fixture: ReturnType<typeof render>, label: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === label,
+      );
+
+    it('says what was flagged, that nothing was sent, and keeps the words to edit', async () => {
+      const { fixture, box } = await holdOne();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent;
+      expect(text).toContain('may contain an email address and a phone number');
+      expect(text).toContain('nothing has been sent');
+      expect(box.value).toBe('mail jan@example.org');
+    });
+
+    it('sends it anyway only when the person says so, then clears the box', async () => {
+      const { fixture, box } = await holdOne();
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [] });
+
+      find(fixture, 'Send anyway')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(sent.at(-1)?.acknowledge_personal_data).toBe(true);
+      expect(box.value).toBe('');
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+        'nothing has been sent',
+      );
+    });
+
+    it('lets the person edit it instead', async () => {
+      const { fixture, box } = await holdOne();
+
+      find(fixture, 'Edit message')?.click();
+      fixture.detectChanges();
+
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+        'nothing has been sent',
+      );
+      expect(box.value).toBe('mail jan@example.org');
+      expect(sent).toHaveLength(1);
+    });
   });
 });

@@ -15,7 +15,8 @@ use crate::{
     access::require_product_owner,
     anthropic::{Message, Role},
     draft::{Draft, DraftField},
-    error::{ApiErrorBody, AppError},
+    error::{ApiErrorBody, AppError, PersonalDataWarning},
+    pii,
     products::Product,
     prompt::{NEW_DRAFT_ID, chat_schema, system_prompt, turn_message},
     templates::TicketType,
@@ -42,6 +43,10 @@ pub struct ChatRequest {
     pub messages: Vec<ChatMessage>,
     /// The drafts as they stand before this turn.
     pub drafts: Vec<Draft>,
+    /// Set when the person has been told the latest message looks like it holds personal data and
+    /// chose to send it anyway. Without it such a message is held back with a `409`.
+    #[serde(default)]
+    pub acknowledge_personal_data: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -166,9 +171,9 @@ pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> V
 ///
 /// # Errors
 ///
-/// 403 without the Product Owner role, 404 for an unknown product, 422 for a conversation or
-/// drafts that break the limits or an answer the assistant refused, 502 when the assistant is
-/// unavailable.
+/// 403 without the Product Owner role, 404 for an unknown product, 409 for a latest message that
+/// looks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that
+/// break the limits or an answer the assistant refused, 502 when the assistant is unavailable.
 #[utoipa::path(
     post,
     path = "/chat",
@@ -178,6 +183,7 @@ pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> V
         (status = axum::http::StatusCode::OK, body = ChatResponse),
         (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
+        (status = axum::http::StatusCode::CONFLICT, body = PersonalDataWarning),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
         (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
     )
@@ -193,6 +199,18 @@ pub async fn chat(
         .get(&request.product_id)
         .ok_or(AppError::UnknownProduct)?;
     validate(&request)?;
+
+    // Only the newest message is checked: the earlier ones were already sent (or confirmed).
+    if !request.acknowledge_personal_data
+        && let Some(latest) = request.messages.last()
+    {
+        let kinds = pii::find(&latest.content);
+        if !kinds.is_empty() {
+            // Only the kinds are logged, never the text.
+            tracing::info!(?kinds, "message held back for possible personal data");
+            return Err(AppError::PersonalDataSuspected(kinds));
+        }
+    }
 
     let drafts: Vec<Draft> = request.drafts.into_iter().map(Draft::normalized).collect();
     let last = request.messages.len() - 1;
@@ -373,6 +391,7 @@ mod tests {
                 })
                 .collect(),
             drafts: vec![],
+            acknowledge_personal_data: false,
         }
     }
 

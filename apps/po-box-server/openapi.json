@@ -12,7 +12,7 @@
     "/api/chat": {
       "post": {
         "summary": "`POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.",
-        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 422 for a conversation or\ndrafts that break the limits or an answer the assistant refused, 502 when the assistant is\nunavailable.",
+        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 409 for a latest message that\nlooks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that\nbreak the limits or an answer the assistant refused, 502 when the assistant is unavailable.",
         "operationId": "chat",
         "requestBody": {
           "content": {
@@ -51,6 +51,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalDataWarning"
                 }
               }
             }
@@ -523,6 +533,10 @@
           "drafts"
         ],
         "properties": {
+          "acknowledge_personal_data": {
+            "type": "boolean",
+            "description": "Set when the person has been told the latest message looks like it holds personal data and\nchose to send it anyway. Without it such a message is held back with a `409`."
+          },
           "drafts": {
             "type": "array",
             "items": {
@@ -794,6 +808,35 @@
           },
           "sub": {
             "type": "string"
+          }
+        }
+      },
+      "PersonalDataKind": {
+        "type": "string",
+        "description": "The kinds of personal data [`find`] recognises.",
+        "enum": [
+          "email",
+          "iban",
+          "bsn",
+          "phone"
+        ]
+      },
+      "PersonalDataWarning": {
+        "type": "object",
+        "description": "The `409` answer to a message that looks like it holds personal data: what was recognised,\nso the client can say so and ask the person to confirm.",
+        "required": [
+          "error",
+          "kinds"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalDataKind"
+            }
           }
         }
       },

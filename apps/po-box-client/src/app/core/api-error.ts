@@ -1,4 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import type { PersonalDataKind } from './chat.model';
+
+/** The status the server answers a message that may hold personal data with. */
+const HTTP_CONFLICT = 409;
 
 /** What to say when the server gave no explanation of its own (it was unreachable, or crashed). */
 const GENERIC_MESSAGE = 'Something went wrong. Try again in a moment.';
@@ -19,4 +23,20 @@ export function errorMessage(error: unknown): string {
     }
   }
   return GENERIC_MESSAGE;
+}
+
+/**
+ * The kinds of personal data the server recognised when it held a message back (a `409` with a
+ * `kinds` list), or `null` for any other failure.
+ */
+export function personalDataKinds(error: unknown): PersonalDataKind[] | null {
+  if (!(error instanceof HttpErrorResponse) || error.status !== HTTP_CONFLICT) {
+    return null;
+  }
+  const body: unknown = error.error;
+  if (typeof body !== 'object' || body === null || !('kinds' in body)) {
+    return null;
+  }
+  const { kinds } = body as { kinds: unknown };
+  return Array.isArray(kinds) ? (kinds as PersonalDataKind[]) : null;
 }

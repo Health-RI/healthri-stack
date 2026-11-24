@@ -1,7 +1,7 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { errorMessage } from './api-error';
-import type { ChatMessage, CreatedTicket, Draft } from './chat.model';
+import { errorMessage, personalDataKinds } from './api-error';
+import type { ChatMessage, CreatedTicket, Draft, PersonalDataKind } from './chat.model';
 import { ChatService } from './chat.service';
 import { ConversationStorage } from './conversation-storage';
 
@@ -14,6 +14,12 @@ export const MAX_MESSAGES = 40;
 
 /** The longest message the server accepts (`MAX_MESSAGE_CHARS` in `chat.rs`). */
 export const MAX_MESSAGE_CHARS = 8000;
+
+/** A message the server held back because it looks like it contains personal data. */
+export interface HeldMessage {
+  text: string;
+  kinds: PersonalDataKind[];
+}
 
 /**
  * The conversation with the assistant about one product, and the drafts it produces.
@@ -36,6 +42,11 @@ export class ConversationService {
   readonly sending = signal(false);
   /** Why the last message could not be sent, for the person to read; cleared by the next send. */
   readonly error = signal<string | null>(null);
+  /**
+   * The message the server did not send on because it may hold personal data, until the person
+   * edits it or confirms. Nothing was sent to the assistant while this is set.
+   */
+  readonly held = signal<HeldMessage | null>(null);
 
   /** Whether one more message would go past what the server accepts. */
   readonly full = computed(() => this.messages().length + 1 > MAX_MESSAGES);
@@ -49,13 +60,16 @@ export class ConversationService {
     this.created.set(stored?.created ?? {});
     this.sending.set(false);
     this.error.set(null);
+    this.held.set(null);
   }
 
   /**
    * Sends what the person wrote. Resolves to whether it went through: when it did not, nothing
-   * was added to the conversation (so the person can try the same words again) and `error` says why.
+   * was added to the conversation (so the person can try the same words again) and `error` says
+   * why, or `held` says the message looks like it holds personal data and needs confirming.
+   * `acknowledgePersonalData` is that confirmation: the person has been told and sends it anyway.
    */
-  async send(text: string): Promise<boolean> {
+  async send(text: string, acknowledgePersonalData = false): Promise<boolean> {
     const productId = this.productId();
     const trimmed = text.trim();
     if (productId === null || trimmed === '' || this.sending() || this.full()) {
@@ -63,21 +77,43 @@ export class ConversationService {
     }
     this.sending.set(true);
     this.error.set(null);
+    this.held.set(null);
     const messages: ChatMessage[] = [...this.messages(), { role: 'user', content: trimmed }];
     try {
       const response = await firstValueFrom(
-        this.chat.send({ product_id: productId, messages, drafts: this.drafts() }),
+        this.chat.send({
+          product_id: productId,
+          messages,
+          drafts: this.drafts(),
+          acknowledge_personal_data: acknowledgePersonalData,
+        }),
       );
       this.messages.set([...messages, { role: 'assistant', content: response.reply }]);
       this.drafts.set(response.drafts);
       this.persist();
       return true;
     } catch (error) {
-      this.error.set(errorMessage(error));
+      const kinds = personalDataKinds(error);
+      if (kinds === null) {
+        this.error.set(errorMessage(error));
+      } else {
+        this.held.set({ text: trimmed, kinds });
+      }
       return false;
     } finally {
       this.sending.set(false);
     }
+  }
+
+  /** Sends the held message after all: the person has seen what it was flagged for. */
+  async sendHeld(): Promise<boolean> {
+    const held = this.held();
+    return held === null ? false : this.send(held.text, true);
+  }
+
+  /** Drops the held message, so the person can edit it. */
+  dismissHeld(): void {
+    this.held.set(null);
   }
 
   /** Records that a draft became a Jira ticket, so it cannot be created again. */
@@ -101,6 +137,7 @@ export class ConversationService {
     this.drafts.set([]);
     this.created.set({});
     this.error.set(null);
+    this.held.set(null);
     if (productId !== null) {
       this.storage.clear(productId);
     }
