@@ -16,9 +16,12 @@ name: Deploy to test
 # hand for a given commit.
 on:
   workflow_run:
-    workflows: [Images]
-    types: [completed]
-    branches: [develop]
+    workflows:
+      - Images
+    types:
+      - completed
+    branches:
+      - develop
   workflow_dispatch:
     inputs:
       sha:
