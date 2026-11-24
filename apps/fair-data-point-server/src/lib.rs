@@ -4,6 +4,7 @@
 //! other piece of runtime state that only `main.rs` actually has.
 
 mod about;
+pub mod audit;
 pub mod dto;
 pub mod error;
 mod health;
