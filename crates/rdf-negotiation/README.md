@@ -1,28 +1,41 @@
-# rdf-negotiation
+# RDF negotiation
 
-Generic `Accept`-header content negotiation between an RDF serialization and a JSON DTO, shared
-by `fair-data-point-server` and `federated-catalog-server`.
+Lets one web address answer in the format the caller asks for. A browser or the web client gets a
+short summary in JSON; a linked-data tool that asks for RDF gets the full record as RDF, in the
+serialization it names: Turtle, N-Triples, N-Quads, TriG, RDF/XML, JSON-LD or N3.
 
-Both servers have endpoints that can answer either with a stored/derived RDF document (Turtle,
-N-Triples, N-Quads, TriG, RDF/XML, JSON-LD, or N3) or a JSON summary of the same resource,
-depending on what the client's `Accept` header asks for. This crate is that negotiation logic,
-factored out once into `src/lib.rs` so neither server hand-rolls its own copy or depends on the other's error type:
+The FAIR Data Point and the federated catalog both answer this way. This Rust crate,
+`rdf-negotiation`, holds the one shared implementation, so neither server has its own copy.
 
-- `negotiate` — negotiates between an RDF document and a JSON DTO, falling back to
-  the JSON DTO when nothing else matches (no `Accept` header, `*/*`, or an explicit
-  `application/json`).
-- `negotiate_rdf_only` — the same negotiation for endpoints with no JSON DTO to
-  fall back to (e.g. an ad hoc composition preview), returning the RDF verbatim instead.
-- `RDF_MEDIA_TYPES` — the allowlist of RDF media types actually recognized, `pub`
-  so `fair-data-point-server`'s SPARQL results endpoint (a separate content-negotiation problem:
-  tabular query results, not a document) can fold it into its own allowlist rather than
-  hand-maintaining a second copy of the RDF-format half of it.
+## How it decides
 
-Both functions are generic over the caller's own error type, so this crate depends on neither
-server's `AppError`.
+The caller says what it wants in the `Accept` header of its request.
 
-This crate has no vocabulary-specific content — it's plain HTTP content negotiation via
-[`shacl-validation`]'s RDF (re)serialization, usable by any endpoint that needs to choose between
-an RDF and a JSON representation of the same resource.
+| The caller asks for                                     | It gets                   |
+| ------------------------------------------------------- | ------------------------- |
+| One of the RDF formats above                            | The record in that format |
+| JSON (`application/json`), anything (`*/*`), or nothing | The JSON summary          |
 
-[`shacl-validation`]: ../shacl-validation
+Some addresses have no JSON summary, such as a preview of a composed schema. Those always answer
+with RDF, unchanged.
+
+## In code
+
+| Function             | What it does                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `negotiate`          | Chooses between an RDF document and a JSON summary, as in the table above.     |
+| `negotiate_rdf_only` | The same choice for an address with no JSON summary: returns the RDF as it is. |
+| `RDF_MEDIA_TYPES`    | The list of RDF formats it recognises.                                         |
+
+All three are in `src/lib.rs`.
+
+## Details for maintainers
+
+- **Works with any server's errors.** Both functions are generic over the caller's own error type,
+  so the crate depends on neither server's `AppError`.
+- **The list of formats is public** so the FAIR Data Point's SPARQL endpoint can reuse it. That
+  endpoint has a different problem (it returns query results in tables, not a document) but
+  accepts the same RDF formats, and this way there is one list instead of two.
+- **No vocabulary of its own.** It is plain HTTP content negotiation; the conversion between RDF
+  formats comes from the `shacl-validation` crate (`crates/shacl-validation`). Any endpoint that
+  offers both an RDF and a JSON form of the same thing can use it.

@@ -24,14 +24,14 @@ nav:
       - Frontend Styling: development/frontend-styling.md
   - Packages:
       - Overview: packages/index.md
-      - health-ri-theme: packages/health-ri-theme.md
-      - ui: packages/ui.md
-      - shacl-form: packages/shacl-form.md
-      - shacl-viewer: packages/shacl-viewer.md
-      - search-builder: packages/search-builder.md
-      - search-builder-ui: packages/search-builder-ui.md
-      - rdf-negotiation (crate): packages/rdf-negotiation.md
-      - scripts: packages/scripts.md
+      - Theme: packages/health-ri-theme.md
+      - UI components: packages/ui.md
+      - SHACL form: packages/shacl-form.md
+      - SHACL viewer: packages/shacl-viewer.md
+      - Search builder: packages/search-builder.md
+      - Search builder UI: packages/search-builder-ui.md
+      - RDF negotiation: packages/rdf-negotiation.md
+      - Scripts: packages/scripts.md
 
 copyright: © 2026 Health-RI
 extra:

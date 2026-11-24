@@ -47,6 +47,28 @@ Create a Markdown file under `docs/` and add it to `nav` in `mkdocs.yml`. A page
 
 **Document as you build.** Add the documentation for a feature when you build it, not later.
 
+## Writing so it reads
+
+Write for someone who wants to understand what a thing is and what it does, before they need
+to know how it is built. The package READMEs follow the same rules, since they are pages here too;
+[UI components](../packages/ui.md) is the example to copy.
+
+- **Start with what it is and what it is for, in plain words.** The first sentences say what a
+  user of the app sees or gets from it. No code names, no package names, no history.
+- **Name things by what they are.** Write "Save status", "the record form", "the schema list",
+  not `SaveStatus`, `resource-editor` or `@health-ri/ui`. A code name appears only where a
+  developer has to type it: in a code block, or in an "In code" column next to the plain name.
+- **One idea per sentence.** Short sentences. No asides in brackets that carry a second idea; if
+  it matters, it gets its own sentence.
+- **An inventory is a table or a list**, with what each item is and when to use it, not a
+  paragraph per item.
+- **Say what it doesn't do.** Where the responsibility stops (what the app has to do itself) is
+  often what a reader most needs to know.
+- **History and reasons go last.** "Why it isn't a native datalist" and "which bug this fixed"
+  belong in a "Details for maintainers" section at the end, not in the description.
+- **Order a page by what a reader asks first**: what is it, what's in it, how do I use it, how is
+  it tested, details.
+
 ## Structure
 
 - **`start/`**: onboarding: setup, development, this page.

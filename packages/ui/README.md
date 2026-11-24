@@ -1,54 +1,65 @@
-# @health-ri/ui
+# UI components
 
-Shared Angular UI primitives for this workspace's `apps/*-client` apps — the first real Angular
-component library in this repo (`@health-ri/shacl-form`, `@health-ri/search-builder`, and
-`@health-ri/health-ri-theme` are all framework-agnostic TS/Sass, on purpose; see each app's own
-`eslint.config.mjs` for the `angularConfig({ prefix: 'ui' })` selector-prefix convention this
-package itself follows).
+The shared building blocks for the screens of every Health-RI app: buttons, form fields, messages
+and page navigation. Because every app uses the same pieces, the apps look and
+behave alike, work in light and dark mode, and can be used with a keyboard and a screen reader.
 
-Two kinds of exports, matching two different needs:
+The package is called `@health-ri/ui`.
 
-- **Marker directives** (`Button`, `TextField`, `Select`, `Checkbox`) apply this workspace's
-  shared styling (`@health-ri/theme`'s `.btn`/`.field`/`.field-checkbox` classes) to a native
-  `<button>`/`<a>`/`<input>`/`<textarea>`/`<select>` via an attribute selector, without wrapping
-  it in an extra element — the element keeps its own native semantics (form submission,
-  `routerLink` navigation, constraint validation) exactly as before, just styled consistently.
-  Existing `[value]`/`(input)`/`(change)` bindings don't change at all; just add the attribute
-  (`uiButton`, `uiTextField`, `uiSelect`, `uiCheckbox`).
-- **`Dropdown`** is a real component: a text/url input with an explicitly-styled suggestion
-  popup — the reusable version of the value-suggestion autocomplete `fair-data-point-client`'s
-  `search-builder`/`filter-row` first built. Deliberately not a native `<datalist>`: no browser
-  lets page CSS control a datalist popup's own colors, which is what originally produced
-  white-on-white suggestion text once the OS preferred dark mode, back when this theme had no dark
-  palette. The popup is styled from the theme's tokens, so it follows the dark palette too.
-  `Dropdown` is presentation-only — it
-  renders whatever `suggestions` it's given and emits `valueChange`; fetching suggestions
-  (debouncing, deciding _when_ to ask) stays the consumer's job.
+## What's in it
 
-- **Components with their own template**, all presentational (they render what they're given and
-  emit events; deciding what is valid, complete or allowed stays the consumer's job):
-  - `Banner` (`<ui-banner variant="danger|success">`): an inline message with the right ARIA
-    live role; takes projected content, so it can hold a list. Use it for a failed request instead
-    of any native dialog.
-  - `FormField` + `FormFieldControl`: a label, hint and error around one control, wired together
-    (`for`/`id`, `aria-describedby`, `aria-invalid`, `aria-required`). Put `uiFormFieldControl` on
-    the control, next to `uiTextField` or `uiSelect`.
-  - `RadioGroup`: a `<fieldset>` of native radios for a question with a few answers.
-  - `Stepper`: the progress indicator of a multi-step form; its words (`stateLabels`) are an
-    input.
-  - `Pagination` + `PageSize`: the buttons that move between the pages of a long list, and the
-    choice of how many items a page holds. Both are presentational (they emit `pageChange` and
-    `sizeChange`; the consumer keeps the position, usually in the URL), and their words are
-    inputs. The arithmetic (`pageSlice`, `pageRange`, `clampPage`, `visiblePages`) is exported
-    too, so a list and its buttons follow the same rules.
-  - `FileUpload`: choose or drop one file, show the attached one with a progress bar. It never
-    reads or checks the file: limits and the upload belong to the consumer.
+### Actions
+
+| Component  | What it is                                                                                                                                | In code    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **Button** | A button for an action: filled for the main action on a page, outlined for the rest. Also works on a link that should look like a button. | `uiButton` |
+
+### Forms
+
+| Component       | What it is                                                                                                | In code                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| **Text field**  | A box to type text into, on one line or several.                                                          | `uiTextField`                            |
+| **Select**      | A list to pick one option from.                                                                           | `uiSelect`                               |
+| **Checkbox**    | A box to tick on or off.                                                                                  | `uiCheckbox`                             |
+| **Radio group** | A question with a few answers, of which you pick one.                                                     | `<ui-radio-group>`                       |
+| **Dropdown**    | A text or web-address field that suggests values while you type.                                          | `<ui-dropdown>`                          |
+| **Form field**  | The label, hint and error message around one field, linked so a screen reader reads them together.        | `<ui-form-field>` + `uiFormFieldControl` |
+| **File upload** | Choose or drop one file. Shows the attached file with a progress bar and a button to remove it.           | `<ui-file-upload>`                       |
+| **Stepper**     | The steps of a form spread over several pages: where you are, what is done, and where there is a problem. | `<ui-stepper>`                           |
+
+### Messages
+
+| Component  | What it is                                                                                                | In code       |
+| ---------- | --------------------------------------------------------------------------------------------------------- | ------------- |
+| **Banner** | A message on the page: red when something went wrong, green when it worked. A screen reader announces it. | `<ui-banner>` |
+
+### Long lists
+
+| Component      | What it is                                           | In code           |
+| -------------- | ---------------------------------------------------- | ----------------- |
+| **Pagination** | The buttons under a long list to go to another page. | `<ui-pagination>` |
+| **Page size**  | The choice of how many items a page shows.           | `<ui-page-size>`  |
+
+## What they don't do
+
+These components only show things and pass on what the user does. Everything else stays in the app
+that uses them: checking whether an answer is valid, fetching suggestions, saving, uploading, and
+remembering which page of a list you are on. All their words come from the app as well, so they
+work in Dutch, English or any other language.
+
+Use a Banner for an error, never a browser pop-up (`alert`, `confirm`).
 
 ## Using it in an app
 
-Both apps already load `@health-ri/theme` globally (see that package's own README) — `Button`/
-`TextField`/`Select`/`Checkbox` rely on that for their actual CSS; `Dropdown` ships its own
-component-scoped styles and needs nothing extra.
+There are two kinds of component:
+
+- **A look for an ordinary element.** Button, Text field, Select and Checkbox add no element of
+  their own. You put an attribute on a normal `<button>`, `<a>`, `<input>`, `<textarea>` or
+  `<select>`, and it gets the shared look. The element keeps working exactly as before: a button
+  still submits its form, a link still navigates, and your existing bindings stay as they are.
+- **A component of its own.** All the others are their own element, such as `<ui-banner>`.
+
+Import what you use and add it to the component's `imports`:
 
 ```ts
 import { Button, TextField } from '@health-ri/ui';
@@ -65,28 +76,50 @@ import { Button, TextField } from '@health-ri/ui';
 <input uiTextField type="text" [value]="label()" (input)="onLabelInput($event)" />
 ```
 
-## Storybook
+Every app already loads the shared theme (`@health-ri/theme`, see that package's README), which
+gives Button, Text field, Select and Checkbox their look. The other components bring their own
+styles and need nothing extra.
 
-Every primitive has a story next to it (`*.stories.ts`), loading `@health-ri/theme` exactly as
-the apps do (`.storybook/preview.scss`, plus the Lato font in `.storybook/preview-head.html`).
-The toolbar's **Theme** switch previews the OS default, or forces light or dark by setting
-`data-theme` on `<html>`, the same override the theme supports.
+To show a label, hint and error with a field, wrap it in `<ui-form-field>` and put
+`uiFormFieldControl` on the field itself, next to `uiTextField` or `uiSelect`.
+
+## Seeing every component
+
+Every component has a Storybook page that shows all its states side by side: enabled, disabled,
+empty, with an error. The **Theme** switch in the toolbar shows it in light or dark mode.
 
 ```
-pnpm nx storybook ui          # workbench on http://localhost:4400
+pnpm nx storybook ui          # http://localhost:4400
 pnpm nx build-storybook ui    # static build into dist/storybook/ui
 ```
 
-A new primitive or variant gets a story in the same change, including an "all states" story
-showing every variant and state (disabled, empty, multiple) together; that's how a missing state
-gets noticed (it's how `.field` turned out to have no disabled style). `build-storybook`
-compiling every story is the check that none is broken; Storybook's portable-stories API
-(`composeStories`) doesn't cover Angular, so there's no per-story unit test.
+A new component, or a new variant of one, gets its Storybook page in the same change, including
+one story that shows every state together. That is how a missing state gets noticed: it is how we
+found that text fields and selects had no disabled style.
 
-Storybook's Angular framework still builds with webpack, so `@angular-devkit/build-angular` is a
-dev dependency alongside the apps' esbuild `@angular/build`. Keep both on the same Angular
-version.
+## Tests
 
-## Running unit tests
+```
+pnpm nx test ui
+```
 
-Run `nx test ui` to execute the unit tests.
+Building Storybook (`build-storybook`) is also a check: it fails when a story no longer compiles.
+There are no unit tests per story, because Storybook's API for that (`composeStories`) does not
+support Angular.
+
+## Details for maintainers
+
+- **Why the Dropdown is not a native suggestion list.** Browsers don't let a page style the popup
+  of a native `<datalist>`. In dark mode that gave white text on a white popup. The Dropdown draws
+  its own popup from the theme's colours, so it follows dark mode too. It first appeared as the
+  value suggestions in the FAIR Data Point's search filters.
+- **Pagination arithmetic is exported** (`pageSlice`, `pageRange`, `clampPage`, `visiblePages`),
+  so a list and its page buttons follow the same rules.
+- **Selector prefix.** Every selector in this package starts with `ui`, set through
+  `angularConfig({ prefix: 'ui' })` in its `eslint.config.mjs`, like each app's own prefix.
+- **Two Angular build systems.** Storybook's Angular support still builds with webpack, so
+  `@angular-devkit/build-angular` is a dev dependency next to the apps' esbuild `@angular/build`.
+  Keep both on the same Angular version.
+- **Storybook loads the theme the way the apps do**: `.storybook/preview.scss` for the styles and
+  `.storybook/preview-head.html` for the Lato font. The Theme switch sets `data-theme` on `<html>`,
+  the same override the theme supports.

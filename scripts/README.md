@@ -1,21 +1,29 @@
-# scripts
+# Scripts
 
-Small Node and shell scripts that support the workspace: a check or generator that an Nx target
-runs, a one-off migration, a developer convenience. Each script's header comment describes its
-design in full; this page is the index.
+Small helper scripts for working on this repository: one to start the FAIR Data Point locally, a
+check that runs with the linter, a generator for the design system page, and a one-off import of
+the old healthdata.nl site.
 
-A script belongs here when it is a single file with no dependencies of its own beyond the
-workspace's. A Rust dev tool goes in `tools/` (see AGENTS.md); logic that an app or library imports
-goes in `packages/` or `crates/`. When a script runs as part of the build, call it through an Nx
-target, not by hand, so it is cached and `nx affected` knows about it.
+Each script explains itself in a comment at its top; this page is the index.
 
-| Script                    | What it does                                                                                                                                                                                                | How it runs                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `start-fdp-dev.sh`        | Starts the FAIR Data Point locally: brings up Postgres and Keycloak if they aren't running, creates `apps/fair-data-point-server/.env` from `.env.example` on first use, then serves the server and client. | `scripts/start-fdp-dev.sh`, from any directory                                                  |
-| `check-ui-imports.mjs`    | Fails when a component template uses an `@health-ri/ui` primitive that the component doesn't import, which Angular itself compiles without complaint.                                                       | Each client's and `search-builder-ui`'s `ui-imports` target, which their `lint` depends on      |
-| `build-design-system.mjs` | Generates the Health-RI design system artifact's files from `packages/health-ri-theme`, deterministically.                                                                                                  | `pnpm nx run health-ri-theme:design-system` (publishing is separate, see that package's README) |
-| `crawl-healthdata.mjs`    | One-off migration: crawls healthdata.nl into the static content files `portal-server` serves. Not part of any build; delete it once the portal is the system of record.                                     | `node scripts/crawl-healthdata.mjs [outputDir]` (see `docs/development/portal/index.md`)        |
+## What's here
 
-`start-fdp-dev.sh` only creates `.env` when it is missing; it never overwrites one. Ports, the
-seeded `testuser`/`testuser` login and the other apps' `serve` targets are in AGENTS.md's
-"Commands" section.
+| Script                    | What it does                                                                                                                                                                                           | How to run it                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `start-fdp-dev.sh`        | Starts the FAIR Data Point on your machine in one go: starts Postgres and Keycloak if they aren't running, creates the server's `.env` the first time, then starts the server and the web client.      | `scripts/start-fdp-dev.sh`, from any folder                                                         |
+| `check-ui-imports.mjs`    | Catches a page that uses one of the shared UI components without importing it. Angular doesn't notice: a button marked `uiButton` without the import simply shows as a plain, unstyled browser button. | Runs with `lint` for each web client and for Search builder UI (their `ui-imports` target)          |
+| `build-design-system.mjs` | Builds the files of the Health-RI design system page from the theme, the same way every time.                                                                                                          | `pnpm nx run health-ri-theme:design-system` (publishing is a separate step; see the theme's README) |
+| `crawl-healthdata.mjs`    | One-off: copies the content of healthdata.nl into the files the portal serves. Not part of any build; delete it once the portal is where the content lives.                                            | `node scripts/crawl-healthdata.mjs [outputDir]` (see `docs/development/portal/index.md`)            |
+
+`start-fdp-dev.sh` creates `apps/fair-data-point-server/.env` from `.env.example` only when it is
+missing; it never overwrites one. Ports, the `testuser`/`testuser` login and how to start the
+other apps are on the documentation's Setup page (`docs/start/setup.md`).
+
+## When a script belongs here
+
+- **Here:** a single file that needs nothing beyond what the workspace already installs.
+- **`tools/`:** a Rust tool for developers (see `AGENTS.md`).
+- **`packages/` or `crates/`:** anything an app or library imports.
+
+A script that runs as part of the build is called through an Nx target, never by hand, so its
+result is cached and `nx affected` knows when to run it again.

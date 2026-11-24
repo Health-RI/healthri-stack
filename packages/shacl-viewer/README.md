@@ -1,35 +1,50 @@
-# shacl-viewer
+# SHACL viewer
 
-Framework-agnostic parsing of a SHACL shapes graph into a diagram-ready model: every
-`sh:NodeShape`, its own `sh:property` constraints, the edges between shapes those properties
-imply, and a simple grid layout. Deliberately split from rendering — this package only produces
-data (`ShapeGraph`, `ShapeGraphLayout`), never SVG/DOM — so it isn't tied to `fair-data-point-client`
-and can be reused by another app (e.g. `federated-catalog-client`) with its own rendering component, the
-same split `@health-ri/shacl-form` already uses between parsing and Angular widgets.
+Turns a metadata schema into a diagram. Each part of the schema (a catalogue, a dataset, a
+distribution) becomes a box listing its fields, and a line connects two boxes when a field of one
+holds the other. The FAIR Data Point shows this diagram on the page of a schema version, so you can
+see how a schema hangs together without reading its SHACL.
 
-## Model
+The package is called `@health-ri/shacl-viewer`. It only works out what to draw and where; it
+draws nothing itself. Each app draws the boxes and lines its own way, so another app, such as the
+federated catalog, can show the same diagram.
 
-- `parseShapeGraph(shaclTurtle)` — every `sh:NodeShape` (id, `sh:name` or local-name label,
-  `sh:targetClass`es, flattened `sh:property` list: path, `sh:class`/`sh:datatype`, cardinality),
-  plus `edges`: one per property whose value type resolves to _another shape defined in the same
-  document_ — either a direct `sh:node` reference, or a `sh:class` that matches another shape's
-  own `sh:targetClass`. A property referencing an external class/shape this document doesn't
-  itself define (most of DCAT-AP's own vocabulary terms) still gets a row, just with no edge.
-- `computeLayout(shapeGraph)` — lays shapes out on a grid (`round(sqrt(node count))` columns, each
-  row sized to its tallest box) and draws each edge as a straight line clipped to both boxes'
-  borders. Self-referencing edges (a shape whose own property points back at itself — DCAT-AP's
-  `dcat:Catalog`'s `dct:hasPart`/`dct:isPartOf` are real examples) are omitted from the rendered
-  edges: a line from a box's border back to the same box carries no information at this scale.
+## What it does
 
-## Deliberately deferred
+| Step                | What happens                                                                                                                  | In code           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **Read the schema** | Finds every shape with its name, the classes it describes, and its fields: what each holds and how many values it may have.   | `parseShapeGraph` |
+| **Find the links**  | Draws a line from a field to another shape in the same schema when the field holds that shape, directly or through its class. | `parseShapeGraph` |
+| **Place the boxes** | Puts the boxes on a grid and clips each line to the edges of the two boxes it joins.                                          | `computeLayout`   |
 
-Same spirit as `shacl-form`'s own README: `sh:and`/`sh:or`/`sh:not`/`sh:xone` composition,
-SPARQL-based constraints, and `sh:qualifiedValueShape` aren't represented. A property using one of
-these still gets a row (`valueType`/`targetShapeId` left `null`) rather than being dropped. The
-layout itself is a plain grid, not a force-directed or hierarchical graph layout — those are a
-research area of their own; dense cross-cutting edges (DCAT-AP 2.x's 16 shapes produce ~34) will
-cross over unrelated boxes rather than routing around them.
+## What it shows, and what it leaves out
 
-## Running unit tests
+- **A field that points outside the schema** gets a row in its box but no line. Most of DCAT-AP's
+  own vocabulary terms are like this.
+- **A field that points back at its own shape** gets no line: a line from a box to itself says
+  nothing at this size. DCAT-AP's catalogue (`dct:hasPart`, `dct:isPartOf`) is an example.
+- **Not supported:** combinations of shapes (`sh:and`, `sh:or`, `sh:not`, `sh:xone`),
+  SPARQL-based constraints and `sh:qualifiedValueShape`. A field that uses one still gets a row,
+  without a value type.
+- **The layout is a plain grid.** Lines can cross boxes they have nothing to do with; DCAT-AP 2.x,
+  with 16 shapes and about 34 lines, shows this. A layout that routes lines around boxes is a
+  research topic of its own.
 
-Run `nx test shacl-viewer` to execute the unit tests via [Jest](https://jestjs.io).
+## Tests
+
+```
+pnpm nx test shacl-viewer
+```
+
+## Details for maintainers
+
+- **The model.** `parseShapeGraph(shaclTurtle)` returns a `ShapeGraph`: every `sh:NodeShape` (id,
+  label from `sh:name` or the local name, `sh:targetClass`es, a flat `sh:property` list with path,
+  `sh:class` or `sh:datatype`, and cardinality) plus its `edges`. An edge exists when a property's
+  value type resolves to another shape in the same document: a direct `sh:node`, or an `sh:class`
+  that matches another shape's own `sh:targetClass`. An unresolved property has
+  `valueType`/`targetShapeId` set to `null`.
+- **The layout.** `computeLayout(shapeGraph)` returns a `ShapeGraphLayout`: `round(sqrt(n))`
+  columns, each row as tall as its tallest box, and straight edges clipped to both borders.
+- **Why parsing and drawing are split**: the same reason as in `@health-ri/shacl-form`, which keeps
+  its parsing apart from the Angular inputs.

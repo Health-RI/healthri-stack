@@ -1,18 +1,18 @@
 # Packages
 
-Shared code that more than one application uses. Each page here is that package's own README,
-included from next to its code, so it is never out of step with it.
+The shared pieces that more than one app is built from. Each page here is that package's own
+README, shown from where it lives next to its code, so the two never differ.
 
-| Package                                   | Kind           | What it is                                                                     |
-| ----------------------------------------- | -------------- | ------------------------------------------------------------------------------ |
-| [health-ri-theme](health-ri-theme.md)     | Sass           | The Health-RI design tokens and base styles every client uses                  |
-| [ui](ui.md)                               | Angular        | `@health-ri/ui`: the shared UI primitives (buttons, pagination, form controls) |
-| [shacl-form](shacl-form.md)               | TypeScript     | SHACL parsing, widget derivation and serialization for generated forms         |
-| [shacl-viewer](shacl-viewer.md)           | TypeScript     | Parsing a SHACL shapes graph into a diagram-ready model                        |
-| [search-builder](search-builder.md)       | TypeScript     | Framework-agnostic filter rows and SPARQL generation                           |
-| [search-builder-ui](search-builder-ui.md) | Angular        | The filter-row components both clients share                                   |
-| [rdf-negotiation](rdf-negotiation.md)     | Rust crate     | `Accept`-header negotiation between RDF serializations and a JSON DTO          |
-| [scripts](scripts.md)                     | Node and shell | The single-file scripts some Nx targets run                                    |
+| Package                                     | What it is                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [Theme](health-ri-theme.md)                 | The look of every app: colours, typeface, and the basic styles for buttons, fields and tables. |
+| [UI components](ui.md)                      | Buttons, form fields, messages, page navigation and save indicators for every app.             |
+| [SHACL form](shacl-form.md)                 | Turns a metadata schema into a form, and a record into something a person can read.            |
+| [SHACL viewer](shacl-viewer.md)             | Turns a metadata schema into a diagram of boxes and lines.                                     |
+| [Search builder](search-builder.md)         | The rules behind the search filters: which ones, in which order, and the query they run.       |
+| [Search builder UI](search-builder-ui.md)   | The filter panel on the catalogue and the federated catalog's search page.                     |
+| [RDF negotiation](rdf-negotiation.md)       | Lets one web address answer with JSON or with RDF, whichever the caller asks for (Rust).       |
+| [Scripts](scripts.md)                       | Small helper scripts for working on the repository.                                            |
 
-The other Rust crates (`crates/keycloak-auth`, `crates/auth-core`, `crates/dataverse`, and more)
-document themselves in their module docs: `cargo doc --open -p <crate>`.
+The other Rust crates (such as `crates/keycloak-auth`, `crates/auth-core` and `crates/dataverse`)
+are documented in their code: `cargo doc --open -p <crate>`.

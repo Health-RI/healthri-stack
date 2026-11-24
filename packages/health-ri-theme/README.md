@@ -1,21 +1,51 @@
-# health-ri-theme
+# Health-RI theme
 
-Health-RI's default visual theme for this workspace's Angular client apps — colors, typography,
-and a handful of reusable UI primitives (buttons, form controls, banners, badges, content
-blocks), built so another party can adapt it to their own brand without touching any component
-code.
+The look of every Health-RI app: its colours, its typeface, and the basic styles for buttons, form
+fields, messages, labels and tables. It works in light and dark mode, and another organisation can
+give the apps its own brand by changing a handful of colours, without touching any app.
 
-Health-RI's own colors and typeface here were read directly off <https://www.health-ri.nl> and
-<https://catalogus.healthdata.nl> (real computed styles, not a guess): a deep navy for
-header/footer-style surfaces, a slightly lighter blue for filled buttons, a mid blue for
-links/outline buttons, a gold/amber accent, and `Lato` as the typeface. The distinctive dot-grid
-motif in Health-RI's own logo isn't reproduced here — only an original CSS accent inspired by it —
-since that logo image itself isn't this package's to redistribute.
+The package is called `health-ri-theme` and is pure styling (Sass and CSS), with no code.
+
+## What it looks like
+
+The colours and typeface are Health-RI's own, measured on [health-ri.nl](https://www.health-ri.nl)
+and [catalogus.healthdata.nl](https://catalogus.healthdata.nl):
+
+| Role                       | Colour         |
+| -------------------------- | -------------- |
+| Header and footer          | Deep navy      |
+| Filled buttons             | A lighter blue |
+| Links and outlined buttons | A mid blue     |
+| Highlights                 | Gold           |
+| Typeface                   | Lato           |
+
+Health-RI's dotted logo is not part of the theme: the logo is not this package's to hand out. The
+theme has a small accent inspired by it instead.
+
+The whole theme is also published as a browsable design system: every colour in both modes, the
+text sizes, each component with a preview and guidelines, and a brand book. See
+[The design system page](#the-design-system-page) below.
+
+## What's in it
+
+| Part         | What it styles                                                                                                                   | File                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| **Tokens**   | Every value you might want to change: colours, fonts, text sizes, rounded corners, shadows.                                      | `_tokens.scss`      |
+| **Base**     | The page itself: text, headings, links, and the visible ring around whatever has keyboard focus.                                 | `_base.scss`        |
+| **Buttons**  | Rounded, bold buttons, filled or outlined.                                                                                       | `_buttons.scss`     |
+| **Forms**    | Text fields, selects (with a themed arrow) and checkboxes.                                                                       | `_forms.scss`       |
+| **Messages** | A coloured message across the page: red for an error, green for a success.                                                       | `_banners.scss`     |
+| **Labels**   | A small status pill beside a name, such as "latest".                                                                             | `_badges.scss`      |
+| **Content**  | Blocks that recur on pages: a code box, a two-column list of facts, a table of results, a muted note, and a page with a sidebar. | `_content.scss`     |
+| **Widths**   | The screen width at which a sidebar moves below the content.                                                                     | `_breakpoints.scss` |
+
+The UI components (`packages/ui`) apply these styles for you; an app rarely uses the class names
+directly.
 
 ## Using it in an app
 
-1. Add this package's `src` directory as a Sass include path, in that app's `project.json` build
-   target:
+1. Let the app find the theme: add its folder to the app's Sass include paths, in the build target
+   of the app's `project.json`:
 
    ```json
    "options": {
@@ -25,16 +55,15 @@ since that logo image itself isn't this package's to redistribute.
    }
    ```
 
-2. In the app's own `styles.scss`:
+2. Load it in the app's `styles.scss`:
 
    ```scss
    @use 'health-ri-theme';
    ```
 
-3. Load the `Lato` web font in the app's `index.html` `<head>` (this package doesn't bundle a
-   font file or `@import` one itself, so it stays usable regardless of a consumer's own build
-   setup — every color/shape token still works without it, just falling back to the system sans
-   font stack):
+3. Load the Lato font in the app's `index.html`. The theme doesn't bring a font of its own, so it
+   works with any build setup; without Lato, text falls back to the system font and everything
+   else still works.
 
    ```html
    <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,79 +76,72 @@ since that logo image itself isn't this package's to redistribute.
 
 ## Dark mode
 
-The theme ships a dark palette that follows the OS setting (`prefers-color-scheme: dark`). An
-explicit `data-theme="light"` or `data-theme="dark"` on `<html>` forces either one, e.g. for a
-future in-app toggle. It's the same tokens with different values (the `dark-palette` mixin in
-`src/_tokens.scss`), so a consumer that overrides tokens for its own brand should also override
-the dark values it cares about, inside the same two selectors.
+The theme follows the light or dark setting of the computer. To force one, put
+`data-theme="light"` or `data-theme="dark"` on the page's `<html>` element (ready for a switch in
+the app later).
 
-## Adapting this to a different brand
+Dark mode is the same set of tokens with other values. If you change colours for your own brand,
+change the dark values you care about as well.
 
-Two ways, depending on how much you want to change:
+## Giving the apps another brand
 
-- **Easiest — override the tokens.** Every color, the font stack, and the corner-radius scale are
-  CSS custom properties defined in `src/_tokens.scss`, not Sass variables — so redeclaring them
-  in your own app's stylesheet, _after_ `@use 'health-ri-theme';`, overrides them with no Sass
-  tooling and no changes to this package at all:
+**Change the tokens** (the usual way). Every colour, the font and the corner rounding are CSS
+custom properties in `_tokens.scss`. Declare new values in the app's own stylesheet, after loading
+the theme, and every button, field, message and label follows. No Sass tooling and no change to
+this package are needed:
 
-  ```scss
-  @use 'health-ri-theme';
+```scss
+@use 'health-ri-theme';
 
-  :root {
-    --color-primary: #1a3a2e;
-    --color-accent: #2f7a4f;
-    --font-family-base: 'Inter', sans-serif;
-  }
-  ```
+:root {
+  --color-primary: #1a3a2e;
+  --color-accent: #2f7a4f;
+  --font-family-base: 'Inter', sans-serif;
+}
+```
 
-  This is enough to reskin every component that already uses `.btn`/`.field`/`.banner`/`.badge`
-  or reads these tokens directly.
+**Copy the package** for anything bigger, such as a different button shape or a second font. Copy
+this folder to a package of your own with the same file names, and point each app's include path
+at your copy. There is deliberately no build step or configuration layer: changing tokens covers
+the usual case, and a copy is the honest answer for the rest.
 
-- **Deeper — fork the package.** For structural changes (different corner-radius language,
-  different button padding/shape, a second font), copy this directory to your own package with
-  the same file names (`health-ri-theme.scss` plus its partials) and point each app's
-  `includePaths` at your copy instead. This package intentionally has no build step and no
-  compile-time `@use ... with (...)` configuration — the token-override path above covers the
-  common case with less machinery to maintain; forking is the honest answer for anything beyond
-  that.
+## The design system page
 
-## What's here
+The theme is published as a design system on claude.ai:
+<https://claude.ai/artifact/TGGobUXLB1ALGQpyGb5NMT>. Designers browse it, and Claude reads it when
+it makes slides, mock-ups or pages in Health-RI's style.
 
-| File                   | Contents                                                                                                                                                                                                                                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `_tokens.scss`         | Every adaptable value, as `:root` custom properties: colors, font stacks, the type scale (`--font-size-*` paired with `--line-height-*`), radii, and shadows. The only file where literal colors and sizes may appear — the workspace's `stylelint` target enforces this for every other SCSS file. |
-| `_base.scss`           | Box-sizing reset, body/heading/link defaults, the global `:focus-visible` double ring, and the `.visually-hidden` utility.                                                                                                                                                                          |
-| `_buttons.scss`        | `.btn`, `.btn--primary`, `.btn--outline` — pill-shaped, bold.                                                                                                                                                                                                                                       |
-| `_forms.scss`          | `.field` (inputs/selects/textareas), `.field-select` (a themed dropdown arrow, added on top of `.field`), `.field-checkbox` — see `@health-ri/ui`'s `TextField`/`Select`/`Checkbox` directives, which apply these.                                                                                  |
-| `_banners.scss`        | `.banner`, `.banner--danger`, `.banner--success`.                                                                                                                                                                                                                                                   |
-| `_badges.scss`         | `.badge` — small inline status pill (e.g. "latest", "abstract").                                                                                                                                                                                                                                    |
-| `_content.scss`        | Recurring page content: `.code-block` (read-only Turtle/SPARQL output), `.meta-list` (a two-column metadata `<dl>`), `.data-table` (listing tables), `.callout` (a muted, neutral status box), `.sidebar-layout` (a narrow sidebar beside the main content, stacked below the wide breakpoint).     |
-| `_breakpoints.scss`    | Shared layout breakpoint(s) as Sass variables (`$wide`), in `rem`. Emits no CSS and isn't `@forward`ed; a component uses it with `@use 'breakpoints';`.                                                                                                                                             |
-| `health-ri-theme.scss` | Public entry point — `@forward`s the above.                                                                                                                                                                                                                                                         |
-
-## Design system artifact
-
-This theme is also published as a browsable design system on claude.ai
-(<https://claude.ai/artifact/TGGobUXLB1ALGQpyGb5NMT>): tokens in both palettes, the type scale,
-every primitive with a preview and guidelines, and a brand book. Designers browse it, and Claude
-reads it when making slides, mockups or pages in Health-RI's style.
-
-It is generated, not hand-maintained, by a deterministic script (no AI involved):
+Nobody edits that page by hand. A script builds it from this package, the same way every time (no
+AI involved):
 
 ```
 pnpm nx run health-ri-theme:design-system    # writes dist/design-system/project/
 ```
 
-- **Values come from code only.** `scripts/build-design-system.mjs` compiles `_tokens.scss` with
-  Sass (so the dark palette is resolved exactly as the apps get it), reads `_breakpoints.scss`,
-  and compiles the theme's partials plus `@health-ri/ui`'s dropdown and the FAIR Data Point
-  header into the previews' `bundle.css`.
-- **Prose lives in `design-system/`**: the brand book (`README.md`), each component's guidelines
-  and static HTML preview, the cover, and `token-notes.json` with a usage note per token. The
-  build fails when the two drift: a new token with no note, a note for a removed token, or a
-  custom property in no known family. Add or update the note in the same change as the token.
-- **Publishing is a separate step.** The output is the artifact's `project/` folder minus its
-  index (`design-system.json`, which the artifact owns). Publishing needs the Artifact tool, which
-  exists only inside a Claude session: run the target, then ask Claude to "publish
-  dist/design-system to the Health-RI design system artifact". Edits made on the artifact page
-  itself are overwritten by the next publish, so change the sources here instead.
+- **Values come from the code.** The script compiles the tokens with Sass, so the dark colours are
+  exactly what the apps get. The component previews use the theme itself, plus the Dropdown from
+  the UI components and the FAIR Data Point's header.
+- **Words come from `design-system/`**: the brand book (its `README.md`), each component's
+  guidelines and preview, the cover, and a note per token in `token-notes.json`. The build fails
+  when they drift apart: a new token without a note, a note for a token that's gone, or a token
+  that fits no known group. Write the note in the same change as the token.
+- **Publishing is a separate step**, and needs Claude: run the target, then ask Claude to "publish
+  dist/design-system to the Health-RI design system artifact". The page keeps its own index file
+  (`design-system.json`). Anything edited on the page itself is lost at the next publish, so change
+  the sources here.
+
+## Details for maintainers
+
+- **Literal colours and sizes live only in `_tokens.scss`.** Every other stylesheet in the
+  workspace uses the tokens; the `stylelint` target enforces this.
+- **Text sizes come in pairs**: each `--font-size-*` has a matching `--line-height-*`.
+- **Class names**, for when you style something the UI components don't cover: `.btn`,
+  `.btn--primary`, `.btn--outline`; `.field`, `.field-select`, `.field-checkbox`; `.banner`,
+  `.banner--danger`, `.banner--success`; `.badge`; `.code-block`, `.meta-list`, `.data-table`,
+  `.callout`, `.sidebar-layout`; and `.visually-hidden` for text only a screen reader reads.
+- **`health-ri-theme.scss` is the entry point**: it passes on (`@forward`) every file above except
+  the breakpoints.
+- **The breakpoint is a Sass variable** (`$wide`, in `rem`). `_breakpoints.scss` produces no CSS
+  and isn't part of the entry file; a stylesheet that needs it uses `@use 'breakpoints';`.
+- **No `package.json`.** The theme is loaded through Sass, not imported from code, so it has a
+  hand-written `project.json` and nothing else.
