@@ -1,0 +1,33 @@
+{
+  "name": "docs",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "tags": ["type:docs"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "uv run --project docs --locked mkdocs build --strict",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "default",
+        "!{projectRoot}/.venv/**/*",
+        "{workspaceRoot}/mkdocs.yml",
+        "{workspaceRoot}/packages/*/README.md",
+        "{workspaceRoot}/crates/*/README.md",
+        "{workspaceRoot}/scripts/README.md"
+      ],
+      "outputs": ["{workspaceRoot}/dist/docs"],
+      "cache": true
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "uv run --project docs --locked mkdocs serve --dev-addr localhost:8090 --livereload",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}

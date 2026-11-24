@@ -3,7 +3,7 @@
 Framework-agnostic parsing of a SHACL shape into a flat, renderable form model, and
 serialization of the resulting values back into a Turtle document. Used by
 `fair-data-point-client`'s `resource-editor` (milestone 7) to replace a raw-Turtle textarea with
-form fields generated from the resource's own schema — see that app's `TODO.md`.
+form fields generated from the resource's own schema — see `docs/development/fair-data-point/remaining-work.md`.
 
 ## Widget selection
 

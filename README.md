@@ -14,8 +14,8 @@ An Nx monorepo for full-stack applications pairing an Angular frontend with a Ru
 - **Monorepo tooling**: Nx (pnpm workspaces for the JS/TS side), a Cargo workspace for the
   Rust side, wired together so `nx build`/`test`/`lint`/`serve` work uniformly across both.
 
-Current apps: `fair-data-point-client` + `fair-data-point-server`,
-`federated-catalog-client` + `federated-catalog-server`.
+Current apps: `fair-data-point`, `federated-catalog`, `data-request` and `portal` (each a
+`-client` + `-server` pair), plus `ncp-sync-server` on its own.
 
 ## Getting started
 
@@ -40,7 +40,16 @@ cargo test --workspace                  # Rust tests directly, bypassing Nx
 pnpm nx e2e fair-data-point-client      # Playwright e2e, against the real stack
 ```
 
-See [CLAUDE.md](./CLAUDE.md) for the full architecture rundown, and
+## Documentation
+
+The documentation site (MkDocs + Material) lives in `docs/`: each application's design decisions
+and remaining work, the shared packages, and how to get started.
+
+```sh
+pnpm nx serve docs                      # http://localhost:8090 (needs uv)
+```
+
+See [AGENTS.md](./AGENTS.md) for the full architecture rundown, and
 `.claude/skills/angular-keycloak-app` / `.claude/skills/rust-axum-sqlx-service` /
 `.claude/skills/e2e-playwright-testing` for the conventions to follow when extending any part
 of it.

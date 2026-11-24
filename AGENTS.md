@@ -109,15 +109,15 @@ fits this artifact type, so hand-write it" precedent this repo already uses for 
 Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
 `federated-catalog-client`/`federated-catalog-server`, `data-request-client`/`data-request-server`
 (the national data request service; its server keeps no database of its own, Dataverse is the
-system of record, and its analysis, decisions and plan are in `docs/data-request-service.md`). The federated catalog's design decisions
+system of record, and its analysis, decisions and plan are in `docs/development/data-request/index.md`). The federated catalog's design decisions
 (live querying rather than harvesting, no metadata vocabulary, structured search, catalogs of
-catalogs) and its step-by-step plan are in `docs/federated-catalog.md`; build on them rather than
+catalogs) and its step-by-step plan are in `docs/development/federated-catalog/index.md`; build on them rather than
 re-deciding them. `portal-client`/`portal-server` is the national health data portal, a one-to-one
 rewrite of healthdata.nl: its server has no database and serves static content files (a committed
 crawl of the old site, regenerated with `node scripts/crawl-healthdata.mjs`) as a typed API; what it
-is, how the content is modelled and what is still missing is in `docs/portal.md`.
+is, how the content is modelled and what is still missing is in `docs/development/portal/index.md`.
 `ncp-sync-server` (no client) pushes an organisation's Piveau (HealthData@EU hub-repo) datasets to the
-National Contact Point (a CKAN source is kept in the code but not wired in) and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/ncp-sync.md`.
+National Contact Point (a CKAN source is kept in the code but not wired in) and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/development/ncp-sync/index.md`.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
@@ -127,7 +127,7 @@ authenticated client (see that tool's `main.rs` module doc for the full design a
 slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
 what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors), and
 `tools/piveau-mock`, `tools/ncp-dispatcher-mock` and `tools/ckan-mock`, the same kind of stand-ins
-for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
+for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/development/ncp-sync/index.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 
@@ -135,6 +135,17 @@ for a new Rust package should land in whichever of the three actually matches, n
 (`check-ui-imports.mjs`, `build-design-system.mjs`), the portal's one-off crawler, and
 `start-fdp-dev.sh`, which starts the FAIR Data Point with its infrastructure in one command. Its
 `README.md` lists each one, what runs it, and when something belongs there instead of `tools/`.
+
+`docs/` is the documentation site, built with MkDocs + Material (`mkdocs.yml` at the root; the
+`docs` Nx project: `pnpm nx serve docs` on `8090`, `pnpm nx build docs` builds it `--strict`, and
+CI fails on a broken link or a page missing from `nav`). Each application's design decisions
+live in `docs/development/<feature>/index.md` and what is left in its `remaining-work.md`, a
+tracker of collapsible `??? danger|note|success` blocks; a feature's docs change in the same pull
+request as the feature, and a new page is added to `nav`. A package's or crate's README stays next
+to its code and is pulled into `docs/packages/` with a `--8<--` snippet, not copied. The toolchain
+is Python, pinned exact in `docs/pyproject.toml` + `docs/uv.lock` and run through `uv`; the full
+conventions (format of a task block, linking to one, Mermaid, how to upgrade) are in
+`docs/start/documentation.md`.
 
 For the details of how to extend either half of a pair (scaffolding steps, dependency gotchas,
 the Keycloak wiring), use the `angular-keycloak-app` and `rust-axum-sqlx-service` skills in
@@ -343,6 +354,7 @@ pnpm nx test <project>
 pnpm nx lint <project>                 # eslint (Angular) / cargo clippy -D warnings (Rust)
 pnpm nx stylelint <project>            # SCSS: design-token rules (see the angular-keycloak-app skill)
 pnpm nx storybook ui                   # @health-ri/ui component workbench on :4400 (build-storybook for static)
+pnpm nx serve docs                     # documentation site on :8090 (needs uv; build = mkdocs --strict)
 pnpm nx run-many -t build,test,lint    # all projects
 pnpm nx affected -t build,test,lint    # only what changed vs. main
 pnpm nx show projects                  # list all projects
@@ -384,7 +396,7 @@ interactively drive a real browser against the running apps — see that same sk
 `.claude/agents/persona-*` are six subagents that each review the FAIR Data Point as one kind of
 user (data steward, research data manager, data user, schema curator, integrator) or as a UI/UX
 designer who walks its user journeys; how to run them and what they report is in
-`docs/persona-reviews.md`.
+`docs/development/fair-data-point/persona-reviews.md`.
 
 ## Architecture notes
 
@@ -444,5 +456,5 @@ checks — not a bigger `Principal`.
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
 `fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
 `data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`, `portal-client` `4203`,
-`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`. The federated catalog's e2e
+`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`, the docs site `8090`. The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).

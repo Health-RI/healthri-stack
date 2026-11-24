@@ -24,3 +24,12 @@ apps/*-client/src/app/core/api-types.ts
 /.github/skills
 /.github/instructions
 AGENTS.md
+
+# The documentation site's pages use Python-Markdown syntax Prettier doesn't know: `???`/`!!!`
+# blocks whose body is indented four spaces, and four-space list continuations. Prettier pulls
+# the first line of such a body into the block's title and re-indents lists to two spaces, which
+# breaks the rendering; `pnpm nx build docs` (mkdocs --strict) checks these files instead.
+/docs/**/*.md
+
+# Vendored from npm as published (see docs/start/documentation.md); never edited by hand
+/docs/assets/mermaid.min.js

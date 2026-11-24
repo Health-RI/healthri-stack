@@ -16,7 +16,7 @@ pub const MSG_MUST_BE_YES: &str = "This must be confirmed to submit.";
 pub const MSG_END_BEFORE_START: &str = "The end date cannot be before the start date.";
 
 /// Our own bounds, not Dataverse's: the column limits in the real environment have not been read
-/// yet (see the schema notes in `docs/data-request-service.md`). A single-line answer.
+/// yet (see the schema notes in `docs/development/data-request/index.md`). A single-line answer.
 pub const SHORT_TEXT_MAX_CHARS: usize = 200;
 /// A free-text answer of a few paragraphs.
 pub const LONG_TEXT_MAX_CHARS: usize = 10_000;

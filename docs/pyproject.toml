@@ -1,0 +1,18 @@
+# The documentation site's own toolchain (MkDocs + Material), kept apart from every app: nothing
+# else in this repo is Python. Pinned exact like every other dependency here; `uv.lock` beside it
+# pins the transitive ones (with hashes), and `--locked` in project.json fails rather than
+# silently re-resolving. Upgrade with `uv lock --upgrade --project docs` as a deliberate diff.
+[project]
+name = "healthri-stack-docs"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = [
+  "mkdocs==1.6.1",
+  "mkdocs-material==9.8.2",
+  "mkdocs-glightbox==0.5.3",
+  "pymdown-extensions==13.1.2",
+]
+
+[tool.uv]
+# Not a package: just the environment `mkdocs` runs in.
+package = false

@@ -315,7 +315,7 @@ exception forced by `@angular/compiler-cli`'s own peer dependency, not something
 ## Content-driven apps and URLs from content
 
 `portal-client` has no route per page: one `**` route renders whatever the server has at the
-current path (see `docs/portal.md`). Two gotchas from building it:
+current path (see `docs/development/portal/index.md`). Two gotchas from building it:
 
 - **Never give `routerLink` a URL string that has a query or fragment.** A string is one path
   segment, so `/services?f[0]=x` navigates to `/services%3Ff…`. Split it (`splitInternalUrl` in

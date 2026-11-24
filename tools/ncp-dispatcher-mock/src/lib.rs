@@ -18,7 +18,7 @@
 //! It doesn't validate the RDF (anything is accepted as Turtle), has no eDelivery, no retries
 //! and no timing: progress is counted in lookups, not seconds. Its data lives in memory and is
 //! gone on restart. For the real thing locally, Health-RI's `healthdata-eu-catalogue-poc` runs
-//! the actual National Dispatcher in its `exchange` profile (see `docs/ncp-sync.md`).
+//! the actual National Dispatcher in its `exchange` profile (see `docs/development/ncp-sync/index.md`).
 //!
 //! # Controls
 //!

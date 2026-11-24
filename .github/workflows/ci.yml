@@ -59,6 +59,12 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
 
+      # The docs project's MkDocs toolchain is Python, pinned in docs/uv.lock and run through uv;
+      # `run-many -t build` below builds the site with --strict, so a broken link fails CI.
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          cache-dependency-glob: docs/uv.lock
+
       - run: pnpm nx format:check --base=origin/main
       - run: pnpm nx run-many -t lint stylelint test build typecheck
 

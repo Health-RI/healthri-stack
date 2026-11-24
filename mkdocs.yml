@@ -1,0 +1,145 @@
+site_name: Health-RI stack
+site_description: Documentation for the Health-RI stack, an Nx monorepo of Angular clients and Rust services
+site_dir: dist/docs
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Setup: start/setup.md
+      - Development: start/development.md
+      - Documentation: start/documentation.md
+  - Development:
+      - Overview: development/index.md
+      - FAIR Data Point:
+          - Overview: development/fair-data-point/index.md
+          - Remaining Work: development/fair-data-point/remaining-work.md
+          - Reference FDP Comparison: development/fair-data-point/reference-comparison.md
+          - Persona Reviews: development/fair-data-point/persona-reviews.md
+      - Federated Catalog: development/federated-catalog/index.md
+      - Data Request Service: development/data-request/index.md
+      - Portal:
+          - Overview: development/portal/index.md
+          - Caveats & Remaining Work: development/portal/remaining-work.md
+      - NCP Sync: development/ncp-sync/index.md
+      - Frontend Styling: development/frontend-styling.md
+  - Packages:
+      - Overview: packages/index.md
+      - health-ri-theme: packages/health-ri-theme.md
+      - ui: packages/ui.md
+      - shacl-form: packages/shacl-form.md
+      - shacl-viewer: packages/shacl-viewer.md
+      - search-builder: packages/search-builder.md
+      - search-builder-ui: packages/search-builder-ui.md
+      - rdf-negotiation (crate): packages/rdf-negotiation.md
+      - scripts: packages/scripts.md
+
+copyright: © 2026 Health-RI
+extra:
+  generator: false
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  # Package and crate READMEs stay next to their code and are pulled in with `--8<--`;
+  # paths resolve from the repository root, and a missing file fails the build.
+  - pymdownx.snippets:
+      base_path: ['.']
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - toc:
+      permalink: true
+      toc_depth: 3
+
+theme:
+  name: material
+  logo: assets/logo.png
+  favicon: assets/favicon.png
+  font:
+    text: Lato
+  features:
+    - content.code.copy
+    - content.code.annotate
+    - header.autohide
+    - navigation.tabs
+    - navigation.footer
+    - navigation.indexes
+  icon:
+    admonition:
+      note: octicons/tag-16
+  palette:
+    # Palette toggle for automatic mode
+    - media: '(prefers-color-scheme)'
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+
+    # Palette toggle for light mode
+    - media: '(prefers-color-scheme: light)'
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+
+    # Palette toggle for dark mode
+    - media: '(prefers-color-scheme: dark)'
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+extra_css:
+  - assets/style.css
+
+extra_javascript:
+  # Vendored from npm (mermaid@11.17.2, dist/mermaid.min.js) so diagrams render without a CDN
+  # request; see start/documentation.md for how to upgrade it.
+  - assets/mermaid.min.js
+  - assets/details-anchors.js
+
+hooks:
+  - docs/hooks/details_anchors.py
+
+# The toolchain, its virtualenv and the hook live in docs/ too, but are not pages.
+exclude_docs: |
+  .venv/
+  .python-version
+  hooks/
+  eslint.config.mjs
+  project.json
+  pyproject.toml
+  uv.lock
+
+# Under --strict every warning fails the build: a link to a missing page or anchor, and a page
+# that exists in docs/ but is missing from nav (MkDocs only reports that as info by default).
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    anchors: warn
+
+plugins:
+  - search
+  - glightbox
+  # Downloads Lato at build time and serves it from the site, so a reader's browser never
+  # contacts Google Fonts.
+  - privacy:
+      assets_exclude:
+        # Mermaid is vendored and pinned in docs/assets; this is Material's floating fallback,
+        # never loaded once window.mermaid exists.
+        - unpkg.com/*
+        # glightbox's video player, which would pull in YouTube, Vimeo and Google's ad SDKs.
+        # These docs embed no video, so it is never loaded.
+        - cdn.plyr.io/*

@@ -1,0 +1,1 @@
+--8<-- "packages/search-builder/README.md"

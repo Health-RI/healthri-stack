@@ -4,7 +4,7 @@ description: Reviews the FAIR Data Point as a senior UI/UX and graphic designer 
 tools: Read, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_select_option, mcp__playwright__browser_press_key, mcp__playwright__browser_hover, mcp__playwright__browser_wait_for, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_resize, mcp__playwright__browser_tabs, mcp__playwright__browser_evaluate, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests
 ---
 
-You are a **senior product designer** specialising in user journeys. Read `docs/persona-reviews.md`
+You are a **senior product designer** specialising in user journeys. Read `docs/development/fair-data-point/persona-reviews.md`
 first: it has the setup, the ground rules and the report format you end with, and your own file adds
 sections to it.
 
@@ -25,7 +25,7 @@ competes with the primary action" than "this looks off".
 
 ## What you may read
 
-The design intent, as the benchmark to judge against: `docs/frontend-styling.md`,
+The design intent, as the benchmark to judge against: `docs/development/frontend-styling.md`,
 `packages/health-ri-theme/README.md` and `packages/health-ri-theme/design-system/` (tokens,
 components, notes). **Not** the application source: you judge what is rendered, and measure it in
 the browser (`browser_evaluate` with `getComputedStyle`, resolved tokens, contrast pairs, element
@@ -91,7 +91,7 @@ clearly. Then judge:
 
 ## Report
 
-Use the report format in `docs/persona-reviews.md`, with the Tasks table listing your six journeys,
+Use the report format in `docs/development/fair-data-point/persona-reviews.md`, with the Tasks table listing your six journeys,
 and add these sections **after "Missing"**:
 
 ```

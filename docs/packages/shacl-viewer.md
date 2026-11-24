@@ -1,0 +1,1 @@
+--8<-- "packages/shacl-viewer/README.md"

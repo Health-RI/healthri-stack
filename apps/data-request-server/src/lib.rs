@@ -4,7 +4,7 @@
 //! only `main.rs` has.
 //!
 //! This server keeps no database of its own: Dataverse is the system of record (see
-//! `docs/data-request-service.md`), and it is a backend for the Angular client that checks who is
+//! `docs/development/data-request/index.md`), and it is a backend for the Angular client that checks who is
 //! asking, validates what they send, and reads and writes requests there on their behalf.
 
 pub mod access;

@@ -1,6 +1,6 @@
 //! One sync run: settle what is in flight, list the source, and send the NCP whatever changed.
 //!
-//! The decisions and state transitions are described in `docs/ncp-sync.md`; this is them in
+//! The decisions and state transitions are described in `docs/development/ncp-sync/index.md`; this is them in
 //! code. HTTP is the [`Source`]'s and [`Dispatcher`]'s business, persistence the [`Store`]'s.
 
 use std::collections::{BTreeMap, BTreeSet};
