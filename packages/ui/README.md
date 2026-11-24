@@ -87,6 +87,23 @@ Storybook's Angular framework still builds with webpack, so `@angular-devkit/bui
 dev dependency alongside the apps' esbuild `@angular/build`. Keep both on the same Angular
 version.
 
+### Container image
+
+`packages/ui/Dockerfile` builds the static Storybook and serves it with nginx
+(`nginx-unprivileged`, port 8080, one config file in `packages/ui/docker/nginx.conf`). Storybook has
+no settings, so the image needs no configuration at run time. Build and run it from the repository
+root:
+
+```sh
+pnpm nx docker-build ui                    # docker build -f packages/ui/Dockerfile -t ui-storybook .
+docker run --rm -p 4400:8080 ui-storybook  # http://localhost:4400
+```
+
+Both base images are pinned by tag and digest, and `Dockerfile.dockerignore` allow-lists the build
+context. The `docker-tag` and `docker-push` targets publish it as
+`ghcr.io/health-ri/ui-storybook:<commit sha>` through `.github/workflows/images.yml`, like the
+FAIR Data Point images (`docs/fair-data-point-containers.md`).
+
 ## Running unit tests
 
 Run `nx test ui` to execute the unit tests.
