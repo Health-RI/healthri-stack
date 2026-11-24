@@ -1,6 +1,11 @@
 {
   "realm": "healthri",
   "enabled": true,
+  "eventsEnabled": true,
+  "eventsExpiration": 63072000,
+  "enabledEventTypes": ["LOGIN", "LOGIN_ERROR", "LOGOUT"],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
   "sslRequired": "none",
   "registrationAllowed": false,
   "ssoSessionIdleTimeout": 31536000,
