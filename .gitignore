@@ -78,6 +78,8 @@ Thumbs.db
 
 # The docs toolchain's virtualenv, created by `uv run --project docs` (see docs/start/documentation.md)
 /docs/.venv
+# Bytecode Python writes when MkDocs imports docs/hooks/*.py
+__pycache__/
 
 # MkDocs plugin caches (the privacy plugin's downloaded fonts)
 /.cache
