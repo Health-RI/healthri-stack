@@ -29,9 +29,9 @@ RUN pnpm nx build fair-data-point-client --configuration=production \
     # a deployment that forgets its own config.json should fail, not talk to localhost.
     && rm dist/apps/fair-data-point-client/browser/config.json
 
-# Pinned by tag and digest, the stable line (an even minor version). Runs as the unprivileged
-# user `nginx` (101) and listens on 8080.
-FROM docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# Pinned by tag and digest: the latest release, from nginx's mainline line (an odd minor version).
+# Runs as the unprivileged user `nginx` (101) and listens on 8080.
+FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 
 # Links the image to its repository on GitHub (ghcr.io shows it there, and a workflow pushing with
 # its GITHUB_TOKEN gets write access to the package through it).

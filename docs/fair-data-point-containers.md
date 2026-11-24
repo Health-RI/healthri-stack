@@ -39,7 +39,7 @@ address that appears in the tokens, which is the one the browser logs in at.
 ## fair-data-point-client
 
 - **Build:** `node:24-trixie-slim`, `pnpm install --frozen-lockfile`, `nx build` (production).
-- **Runtime:** `nginxinc/nginx-unprivileged` (stable line), user `nginx`, port 8080, with one
+- **Runtime:** `nginxinc/nginx-unprivileged` (1.31, nginx's mainline line), user `nginx`, port 8080, with one
   config file, `docker/nginx.conf`: unknown paths fall back to `index.html` (the app's routes),
   hashed scripts and styles are cached for good, everything else is not, plus three security
   headers.
