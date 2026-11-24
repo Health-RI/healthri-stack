@@ -1,22 +1,16 @@
-/* Health-RI's brand on Material's palette. The values are packages/health-ri-theme's tokens
-   (src/_tokens.scss): navy --color-primary for the header, --color-link for links. */
+/* Custom color palette */
 :root > * {
-  --md-primary-fg-color: #051949;
-  --md-primary-fg-color--light: #183d76;
-  --md-primary-fg-color--dark: #0b2456;
-  --md-accent-fg-color: #f8af00;
+  --md-primary-fg-color: #183d76;
+  --md-primary-fg-color--light: #1e4a8c;
+  --md-primary-fg-color--dark: #142f5c;
 }
 
-[data-md-color-scheme='default'] {
-  --md-typeset-a-color: #295ba6;
-}
-
-/* Lead text: the first paragraph after the h1. */
+/* Style for lead text: first paragraph after h1 */
 .md-typeset h1 + p {
-  font-size: 1.25em;
+  font-size: 1.4em;
   font-weight: 400;
-  margin-top: 0;
   margin-bottom: 1em;
+  margin-top: 0;
   line-height: 1.5;
 }
 

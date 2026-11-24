@@ -60,28 +60,25 @@ markdown_extensions:
   - pymdownx.tasklist:
       custom_checkbox: true
   - toc:
-      permalink: true
       toc_depth: 3
 
 theme:
   name: material
   logo: assets/logo.png
   favicon: assets/favicon.png
-  font:
-    text: Lato
   features:
     - content.code.copy
     - content.code.annotate
     - header.autohide
     - navigation.tabs
     - navigation.footer
-    - navigation.indexes
   icon:
     admonition:
       note: octicons/tag-16
   palette:
     # Palette toggle for automatic mode
     - media: '(prefers-color-scheme)'
+      primary: blue grey
       toggle:
         icon: material/brightness-auto
         name: Switch to light mode
@@ -96,6 +93,7 @@ theme:
     # Palette toggle for dark mode
     - media: '(prefers-color-scheme: dark)'
       scheme: slate
+      primary: black
       toggle:
         icon: material/brightness-4
         name: Switch to system preference
@@ -133,8 +131,8 @@ validation:
 plugins:
   - search
   - glightbox
-  # Downloads Lato at build time and serves it from the site, so a reader's browser never
-  # contacts Google Fonts.
+  # Downloads the theme's font (Roboto) at build time and serves it from the site, so a reader's
+  # browser never contacts Google Fonts.
   - privacy:
       assets_exclude:
         # Mermaid is vendored and pinned in docs/assets; this is Material's floating fallback,

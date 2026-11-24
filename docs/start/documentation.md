@@ -37,7 +37,7 @@ of the site (`exclude_docs` in `mkdocs.yml`):
   package tarball from the npm registry, check its `sha512` against the registry's `integrity`
   field, and replace the file.
 
-The `privacy` plugin downloads the Lato font at build time and serves it from the site, so a
+The `privacy` plugin downloads the theme's font (Roboto) at build time and serves it from the site, so a
 reader's browser never contacts Google Fonts.
 
 ## Adding a page
