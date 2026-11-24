@@ -7,7 +7,9 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix eli: <http://data.europa.eu/eli/ontology#> .
 
-<https://data.health-ri.example/datasets/ehr-linkage-2023>
+# Registered under an existing DOI, to show a dataset that has one (10.5072 is DataCite's test
+# prefix, so this DOI is not a real one and resolves nowhere).
+<https://doi.org/10.5072/health-ri.ehr-linkage-2023>
     a dcat:Dataset ;
     dct:title "Electronic Health Records Linkage Dataset 2023" ;
     dct:description "Pseudonymized dataset linking primary and secondary care electronic health records for chronic disease research." ;

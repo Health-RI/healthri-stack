@@ -1,4 +1,5 @@
 import { Service } from '@angular/core';
+import { identify, pidSchemeLabel } from '@health-ri/pid';
 import type { ResourceView, ViewRow, ViewValue } from '@health-ri/shacl-form';
 
 /** The `dct:` and `dcat:` properties a reader looks for first, as the record's own IRIs. */
@@ -47,11 +48,27 @@ const valuesAt = (rows: readonly ViewRow[], path: string): readonly ViewValue[] 
  */
 @Service()
 export class KeyFactsService {
-  of(view: ResourceView): KeyFact[] {
-    return KEY_FACTS.map(({ label, path, required }) => ({
+  /**
+   * `subjectIri` is the record's own IRI. When it is a persistent identifier (a record registered
+   * under an existing one) the identifier comes first, labelled with its scheme and linking to where
+   * it resolves; any other IRI is not a fact a reader needs.
+   */
+  of(view: ResourceView, subjectIri: string | null = null): KeyFact[] {
+    const facts = KEY_FACTS.map(({ label, path, required }) => ({
       label,
       values: valuesAt(view.rows, path),
       required,
     })).filter((fact) => fact.required || fact.values.length > 0);
+    const pid = subjectIri === null ? null : identify(subjectIri);
+    return pid === null
+      ? facts
+      : [
+          {
+            label: pidSchemeLabel(pid.scheme),
+            values: [{ text: pid.display, iri: pid.resolverUrl, details: [], nested: false }],
+            required: true,
+          },
+          ...facts,
+        ];
   }
 }

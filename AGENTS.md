@@ -91,6 +91,10 @@ CSS-custom-property theme + a few reusable UI primitives both client apps use â€
 `angular-keycloak-app` skill's "Shared styling" section for how an app wires itself up to it). Its claude.ai
 design-system artifact is generated from the theme by `pnpm nx run health-ri-theme:design-system`
 (deterministic; see that package's README for the docs folder and the publish step).
+`packages/pid` (recognising persistent identifiers and writing each as one canonical IRI) is
+mirrored in Rust by `fair-data-point-server`'s `pid.rs`; both are tested against
+`packages/pid/test-vectors.json`, and `docs/persistent-identifiers.md` has the rules, the limits and
+how to add a scheme.
 `packages/search-builder` (framework-agnostic filter rows and SPARQL generation) has an Angular
 counterpart, `packages/search-builder-ui`, for the filter-row components both clients share.
 

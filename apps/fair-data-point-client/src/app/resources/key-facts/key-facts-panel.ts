@@ -17,11 +17,13 @@ const WEB_ADDRESS = /^https?:\/\//i;
 })
 export class KeyFactsPanel {
   readonly view = input.required<ResourceView>();
+  /** The record's own IRI; shown as a persistent-identifier link when it is one. */
+  readonly subjectIri = input<string | null>(null);
 
   private readonly keyFacts = inject(KeyFactsService);
 
   protected readonly notStated = NOT_STATED;
-  protected readonly facts = computed(() => this.keyFacts.of(this.view()));
+  protected readonly facts = computed(() => this.keyFacts.of(this.view(), this.subjectIri()));
 
   protected isLink(iri: string | null): iri is string {
     return iri !== null && WEB_ADDRESS.test(iri);

@@ -42,6 +42,7 @@ import { ResourceDisplayService } from '../resource-display.service';
 import { NestedField } from '../nested-field/nested-field';
 import { PropertyField } from '../property-field/property-field';
 import { ViolationTextService } from '../violation-text.service';
+import { ResourceSubjectService } from './resource-subject.service';
 import { ResourceService } from '../resource.service';
 import type { SchemaLink } from '../resource.model';
 import {
@@ -101,6 +102,7 @@ export class ResourceEditor {
   private readonly router = inject(Router);
   private readonly violationText = inject(ViolationTextService);
   private readonly flash = inject(FlashMessageService);
+  private readonly subjects = inject(ResourceSubjectService);
   private readonly injector = inject(Injector);
 
   protected readonly isEditMode = computed(() => this.id() !== undefined);
@@ -308,7 +310,31 @@ export class ResourceEditor {
   // Prefilled below, once `values` exists.
   // Minted once per component instance, not inside a computed - a new resource's identity must
   // stay stable across re-renders, not get re-minted every time a dependency happens to change.
-  private readonly newSubjectIri = `urn:uuid:${crypto.randomUUID()}`;
+  private readonly newSubjectIri = this.subjects.assign();
+
+  /** The persistent identifier typed for a new record, as typed; read by `pidEntry`. Optional. */
+  protected readonly pidInput = signal('');
+
+  /** What `pidInput` means: an identifier to register the record under, nothing, or a mistake to fix. */
+  protected readonly pidEntry = computed(() => this.subjects.readPid(this.pidInput()));
+
+  /**
+   * Whether the form offers a persistent identifier: only when creating a record of a type that can have
+   * one. An existing record keeps the identity it was created with, so editing never asks.
+   */
+  protected readonly showPidField = computed(
+    () => !this.isEditMode() && this.subjects.acceptsPid(this.targetClass()),
+  );
+
+  /**
+   * The IRI the document is about when it is saved: the identifier when one was entered, else the one
+   * assigned at the start. Not part of `prefill`, which resets the form whenever it changes.
+   */
+  private readonly newRecordSubject = computed(() =>
+    this.showPidField()
+      ? this.subjects.subjectIri(this.pidEntry(), this.newSubjectIri)
+      : this.newSubjectIri,
+  );
 
   protected readonly prefill = computed(() => {
     const shapes = this.propertyShapes();
@@ -597,6 +623,12 @@ export class ResourceEditor {
   }
 
   /** Skips the generated form for a schema-less document written by hand. */
+  protected onPidInput(event: Event): void {
+    this.pidInput.set((event.target as HTMLInputElement).value);
+  }
+
+  private readonly pidField = viewChild<ElementRef<HTMLInputElement>>('pidField');
+
   protected writeTurtleDirectly(): void {
     this.useRawTurtle.set(true);
   }
@@ -621,11 +653,14 @@ export class ResourceEditor {
     if (shapes === undefined || targetClass === null || prefill === undefined) {
       return null;
     }
+    const creating = !this.isEditMode();
     return valuesToRdf(
-      prefill.subject,
+      creating ? this.newRecordSubject() : prefill.subject,
       targetClass,
       shapes,
-      this.values(),
+      creating && this.showPidField()
+        ? this.subjects.withPidIdentifier(this.values(), shapes, this.pidEntry())
+        : this.values(),
       this.isEditMode() ? (this.existingResourceTurtle.value() ?? undefined) : undefined,
       { shapes: this.nestedShapes(), values: this.nestedValues() },
     );
@@ -653,6 +688,13 @@ export class ResourceEditor {
         return null;
       }
       return rawTurtle;
+    }
+    // An identifier that is not one is shown under its own field; saving it as the record's identity
+    // would register the record under an address nobody can resolve.
+    if (this.showPidField() && this.pidEntry().error !== null) {
+      this.submitError.set(null);
+      this.pidField()?.nativeElement.focus();
+      return null;
     }
     // Unlike raw Turtle, the generated document always has at least the `rdf:type` triple, so
     // there's no equivalent "reject a vacuously empty submission" check to make here - a

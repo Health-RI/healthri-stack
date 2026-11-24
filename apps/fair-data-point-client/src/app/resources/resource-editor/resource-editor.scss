@@ -175,3 +175,29 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+.resource-editor__pid {
+  margin-bottom: 1.5rem;
+
+  input {
+    display: block;
+    width: 100%;
+    max-width: 40rem;
+  }
+}
+
+.resource-editor__pid-help {
+  margin-block: 0.25rem 0.5rem;
+  color: var(--color-text-muted);
+}
+
+.resource-editor__pid-status {
+  min-height: 1.5rem;
+  margin-block: 0.25rem 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-sm);
+
+  &--error {
+    color: var(--color-danger-text);
+  }
+}

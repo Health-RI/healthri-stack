@@ -202,6 +202,43 @@
               }
             </p>
 
+            @if (showPidField()) {
+              <section class="resource-editor__pid" aria-labelledby="resource-editor-pid-label">
+                <h2 id="resource-editor-pid-label">Identity of this dataset (optional)</h2>
+                <p id="resource-editor-pid-help" class="resource-editor__pid-help">
+                  If this dataset already has a persistent identifier (a DOI, Handle, ARK, URN:NBN
+                  or w3id address), enter it and the record is registered under it. Leave it empty
+                  and the record is given an address of its own.
+                </p>
+                <input
+                  #pidField
+                  uiTextField
+                  id="resource-editor-pid"
+                  type="text"
+                  inputmode="url"
+                  autocomplete="off"
+                  aria-label="Persistent identifier"
+                  aria-describedby="resource-editor-pid-help resource-editor-pid-status"
+                  [attr.aria-invalid]="pidEntry().error !== null ? 'true' : null"
+                  [value]="pidInput()"
+                  (input)="onPidInput($event)"
+                />
+                <p
+                  id="resource-editor-pid-status"
+                  class="resource-editor__pid-status"
+                  [class.resource-editor__pid-status--error]="pidEntry().error !== null"
+                  role="status"
+                >
+                  @if (pidEntry().error; as message) {
+                    {{ message }}
+                  } @else if (pidEntry().pid; as pid) {
+                    Recognised as {{ pidEntry().schemeLabel }}. This record will be registered as
+                    {{ pid.canonicalIri }}
+                  }
+                </p>
+              </section>
+            }
+
             @if (groups().required.length > 0) {
               <section aria-labelledby="resource-editor-required">
                 <h2 id="resource-editor-required">Required ({{ groups().required.length }})</h2>
