@@ -7,10 +7,19 @@
 //! Jira. The decisions behind it are in `docs/po-box.md`.
 
 pub mod access;
+pub mod adf;
+pub mod anthropic;
 pub mod api;
+pub mod chat;
+pub mod config;
+pub mod draft;
+pub mod epics;
 pub mod error;
+pub mod jira;
 pub mod products;
+pub mod prompt;
 pub mod templates;
+pub mod tickets;
 
 use std::sync::Arc;
 
@@ -26,6 +35,29 @@ use error::ApiErrorBody;
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub products: Arc<products::ProductCatalog>,
+    pub anthropic: Arc<anthropic::AnthropicClient>,
+    pub jira: Arc<jira::JiraClient>,
+    pub epics: Arc<epics::EpicCache>,
+    pub created: Arc<tickets::CreatedStore>,
+}
+
+impl AppState {
+    /// # Errors
+    ///
+    /// When a client cannot be built from the configuration.
+    pub fn new(
+        products: products::ProductCatalog,
+        config: &config::Config,
+    ) -> anyhow::Result<Self> {
+        let jira = Arc::new(jira::JiraClient::new(&config.jira)?);
+        Ok(Self {
+            products: Arc::new(products),
+            anthropic: Arc::new(anthropic::AnthropicClient::new(&config.anthropic)?),
+            epics: Arc::new(epics::EpicCache::new(Arc::clone(&jira))),
+            jira,
+            created: Arc::new(tickets::CreatedStore::default()),
+        })
+    }
 }
 
 /// `GET /api/me`'s response shape.
@@ -72,6 +104,11 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(me))
         .routes(routes!(api::list_products))
         .routes(routes!(api::list_templates))
+        .routes(routes!(chat::chat))
+        .routes(routes!(epics::list_epics))
+        .routes(routes!(epics::suggest_epic))
+        .routes(routes!(tickets::preview_ticket))
+        .routes(routes!(tickets::create_ticket))
 }
 
 #[utoipa::path(

@@ -1,0 +1,405 @@
+//! `POST /api/chat`: one turn of the conversation.
+//!
+//! The server keeps nothing between turns. The client sends the whole conversation and the
+//! drafts as they stand, and gets back the assistant's reply and the drafts after the turn. That
+//! keeps drafts in the browser (they are never stored here) and lets any server instance answer
+//! any turn.
+
+use auth_core::Principal;
+use axum::{Json, extract::State};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+
+use crate::{
+    AppState,
+    access::require_product_owner,
+    anthropic::{Message, Role},
+    draft::{Draft, DraftField},
+    error::{ApiErrorBody, AppError},
+    products::Product,
+    prompt::{NEW_DRAFT_ID, chat_schema, system_prompt, turn_message},
+    templates::TicketType,
+};
+
+/// The most messages one conversation may hold; past this the person starts a new one.
+pub const MAX_MESSAGES: usize = 40;
+pub const MAX_MESSAGE_CHARS: usize = 8_000;
+pub const MAX_DRAFTS: usize = 10;
+/// The most the drafts may take up once serialised, as they are sent to the model every turn.
+pub const MAX_DRAFTS_CHARS: usize = 60_000;
+const DRAFT_ID_PREFIX: &str = "draft-";
+
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct ChatMessage {
+    pub role: Role,
+    pub content: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ChatRequest {
+    pub product_id: String,
+    /// The conversation so far, oldest first, ending with what the person just wrote.
+    pub messages: Vec<ChatMessage>,
+    /// The drafts as they stand before this turn.
+    pub drafts: Vec<Draft>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ChatResponse {
+    pub reply: String,
+    /// The drafts after this turn, in the order they should be shown.
+    pub drafts: Vec<Draft>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ModelTicket {
+    pub id: String,
+    pub ticket_type: TicketType,
+    pub title: String,
+    #[serde(default)]
+    pub fields: Vec<DraftField>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ModelTurn {
+    pub reply: String,
+    #[serde(default)]
+    pub tickets: Vec<ModelTicket>,
+    #[serde(default)]
+    pub remove: Vec<String>,
+}
+
+fn invalid(message: &str) -> AppError {
+    AppError::InvalidRequest(message.to_owned())
+}
+
+fn validate(request: &ChatRequest) -> Result<(), AppError> {
+    let messages = &request.messages;
+    if messages.is_empty() {
+        return Err(invalid("Write a message first"));
+    }
+    if messages.len() > MAX_MESSAGES {
+        return Err(invalid("This conversation is too long: start a new one"));
+    }
+    for (index, message) in messages.iter().enumerate() {
+        let expected = if index % 2 == 0 {
+            Role::User
+        } else {
+            Role::Assistant
+        };
+        if message.role != expected {
+            return Err(invalid("Messages must alternate, starting with the person"));
+        }
+        if message.content.trim().is_empty() {
+            return Err(invalid("A message is empty"));
+        }
+        if message.content.chars().count() > MAX_MESSAGE_CHARS {
+            return Err(invalid("A message is too long"));
+        }
+    }
+    if messages.last().is_some_and(|last| last.role != Role::User) {
+        return Err(invalid(
+            "The conversation must end with the person's message",
+        ));
+    }
+    if request.drafts.len() > MAX_DRAFTS {
+        return Err(invalid(
+            "There are too many drafts: create or remove some first",
+        ));
+    }
+    let size = serde_json::to_string(&request.drafts).map_or(usize::MAX, |json| json.len());
+    if size > MAX_DRAFTS_CHARS {
+        return Err(invalid("The drafts are too long"));
+    }
+    Ok(())
+}
+
+/// The next `draft-N` id not used by any of `ids`.
+fn next_id<'a>(ids: impl Iterator<Item = &'a str>) -> String {
+    let highest = ids
+        .filter_map(|id| id.strip_prefix(DRAFT_ID_PREFIX)?.parse::<u32>().ok())
+        .max()
+        .unwrap_or(0);
+    format!("{DRAFT_ID_PREFIX}{}", highest.saturating_add(1))
+}
+
+/// Applies the assistant's answer to the drafts: a ticket with the id of an existing draft
+/// replaces it in place, any other ticket is added under a new id, and `remove` deletes.
+///
+/// Tickets of a type the product's Jira project cannot take are dropped, and so are new tickets
+/// past [`MAX_DRAFTS`]; the answer is the model's, so none of it is trusted to fit.
+#[must_use]
+pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> Vec<Draft> {
+    let supported = product.jira.issue_types.supported();
+    let mut drafts = existing;
+    for ticket in turn.tickets {
+        if !supported.contains(&ticket.ticket_type) {
+            continue;
+        }
+        let position = drafts.iter().position(|draft| draft.id == ticket.id);
+        let is_new = position.is_none();
+        if is_new && drafts.len() >= MAX_DRAFTS {
+            continue;
+        }
+        let id = if is_new || ticket.id == NEW_DRAFT_ID {
+            next_id(drafts.iter().map(|draft| draft.id.as_str()))
+        } else {
+            ticket.id
+        };
+        let draft = Draft {
+            id,
+            ticket_type: ticket.ticket_type,
+            title: ticket.title,
+            fields: ticket.fields,
+        }
+        .normalized();
+        match position {
+            Some(index) => drafts[index] = draft,
+            None => drafts.push(draft),
+        }
+    }
+    drafts.retain(|draft| !turn.remove.contains(&draft.id));
+    drafts
+}
+
+/// `POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.
+///
+/// # Errors
+///
+/// 403 without the Product Owner role, 404 for an unknown product, 422 for a conversation or
+/// drafts that break the limits or an answer the assistant refused, 502 when the assistant is
+/// unavailable.
+#[utoipa::path(
+    post,
+    path = "/chat",
+    operation_id = "chat",
+    request_body = ChatRequest,
+    responses(
+        (status = axum::http::StatusCode::OK, body = ChatResponse),
+        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
+        (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
+    )
+)]
+pub async fn chat(
+    State(state): State<AppState>,
+    principal: Principal,
+    Json(request): Json<ChatRequest>,
+) -> Result<Json<ChatResponse>, AppError> {
+    require_product_owner(&principal)?;
+    let product = state
+        .products
+        .get(&request.product_id)
+        .ok_or(AppError::UnknownProduct)?;
+    validate(&request)?;
+
+    let drafts: Vec<Draft> = request.drafts.into_iter().map(Draft::normalized).collect();
+    let last = request.messages.len() - 1;
+    let messages: Vec<Message> = request
+        .messages
+        .iter()
+        .enumerate()
+        .map(|(index, message)| Message {
+            role: message.role,
+            content: if index == last {
+                turn_message(&message.content, &drafts)
+            } else {
+                message.content.clone()
+            },
+        })
+        .collect();
+
+    let text = state
+        .anthropic
+        .complete(&system_prompt(product), &messages, &chat_schema(product))
+        .await?;
+    let turn: ModelTurn = serde_json::from_str(&text)
+        .map_err(|_| AppError::from(crate::anthropic::AnthropicError::Malformed))?;
+
+    let reply = turn.reply.trim().to_owned();
+    Ok(Json(ChatResponse {
+        reply,
+        drafts: apply_turn(product, drafts, turn),
+    }))
+}
+
+#[cfg(test)]
+// A failed `expect` in a test is the test failing, which is the point.
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::*;
+    use crate::products::ProductCatalog;
+
+    const PRODUCTS: &str = r#"{"products": [
+        {"id": "a", "name": "A", "description": "d",
+         "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task", "bug": "Bug"}}}
+    ]}"#;
+
+    fn catalog() -> ProductCatalog {
+        ProductCatalog::from_json(PRODUCTS).expect("valid")
+    }
+
+    fn draft(id: &str, title: &str) -> Draft {
+        Draft {
+            id: id.to_owned(),
+            ticket_type: TicketType::Task,
+            title: title.to_owned(),
+            fields: vec![],
+        }
+        .normalized()
+    }
+
+    fn ticket(id: &str, ticket_type: TicketType, title: &str) -> ModelTicket {
+        ModelTicket {
+            id: id.to_owned(),
+            ticket_type,
+            title: title.to_owned(),
+            fields: vec![],
+        }
+    }
+
+    fn turn(tickets: Vec<ModelTicket>, remove: &[&str]) -> ModelTurn {
+        ModelTurn {
+            reply: "ok".to_owned(),
+            tickets,
+            remove: remove.iter().map(|id| (*id).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn a_new_ticket_gets_the_next_free_id() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let existing = vec![draft("draft-1", "one"), draft("draft-4", "four")];
+        let result = apply_turn(
+            product,
+            existing,
+            turn(vec![ticket(NEW_DRAFT_ID, TicketType::Task, "five")], &[]),
+        );
+        assert_eq!(result.last().map(|d| d.id.as_str()), Some("draft-5"));
+        assert_eq!(result.len(), 3);
+    }
+
+    #[test]
+    fn a_ticket_with_an_existing_id_replaces_that_draft_in_place() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let existing = vec![draft("draft-1", "one"), draft("draft-2", "two")];
+        let result = apply_turn(
+            product,
+            existing,
+            turn(
+                vec![ticket("draft-1", TicketType::Bug, "one, as a bug")],
+                &[],
+            ),
+        );
+        assert_eq!(result[0].id, "draft-1");
+        assert_eq!(result[0].ticket_type, TicketType::Bug);
+        assert_eq!(result[0].title, "one, as a bug");
+        assert_eq!(result[1].title, "two");
+    }
+
+    #[test]
+    fn an_id_the_model_made_up_is_replaced_by_a_fresh_one() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let result = apply_turn(
+            product,
+            vec![],
+            turn(vec![ticket("whatever", TicketType::Task, "t")], &[]),
+        );
+        assert_eq!(result[0].id, "draft-1");
+    }
+
+    #[test]
+    fn remove_deletes_and_wins_over_an_update_of_the_same_draft() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let existing = vec![draft("draft-1", "one"), draft("draft-2", "two")];
+        let result = apply_turn(
+            product,
+            existing,
+            turn(
+                vec![ticket("draft-1", TicketType::Task, "changed")],
+                &["draft-1"],
+            ),
+        );
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].id, "draft-2");
+    }
+
+    #[test]
+    fn a_type_the_project_cannot_take_is_dropped() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let result = apply_turn(
+            product,
+            vec![],
+            turn(
+                vec![ticket(NEW_DRAFT_ID, TicketType::Spike, "no spikes here")],
+                &[],
+            ),
+        );
+        assert!(result.is_empty());
+    }
+
+    #[test]
+    fn new_tickets_past_the_cap_are_dropped() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let existing: Vec<Draft> = (1..=MAX_DRAFTS)
+            .map(|n| draft(&format!("draft-{n}"), "t"))
+            .collect();
+        let result = apply_turn(
+            product,
+            existing,
+            turn(
+                vec![ticket(NEW_DRAFT_ID, TicketType::Task, "one too many")],
+                &[],
+            ),
+        );
+        assert_eq!(result.len(), MAX_DRAFTS);
+    }
+
+    fn request(roles: &[Role]) -> ChatRequest {
+        ChatRequest {
+            product_id: "a".to_owned(),
+            messages: roles
+                .iter()
+                .map(|role| ChatMessage {
+                    role: *role,
+                    content: "hi".to_owned(),
+                })
+                .collect(),
+            drafts: vec![],
+        }
+    }
+
+    #[test]
+    fn a_conversation_must_alternate_and_end_with_the_person() {
+        assert!(validate(&request(&[Role::User])).is_ok());
+        assert!(validate(&request(&[Role::User, Role::Assistant, Role::User])).is_ok());
+        assert!(validate(&request(&[])).is_err());
+        assert!(validate(&request(&[Role::Assistant])).is_err());
+        assert!(validate(&request(&[Role::User, Role::User])).is_err());
+        assert!(validate(&request(&[Role::User, Role::Assistant])).is_err());
+    }
+
+    #[test]
+    fn limits_on_length_are_enforced() {
+        let mut long = request(&[Role::User]);
+        long.messages[0].content = "x".repeat(MAX_MESSAGE_CHARS + 1);
+        assert!(validate(&long).is_err());
+
+        let mut blank = request(&[Role::User]);
+        blank.messages[0].content = "   ".to_owned();
+        assert!(validate(&blank).is_err());
+
+        let mut many = request(&[Role::User]);
+        many.drafts = (0..=MAX_DRAFTS)
+            .map(|n| draft(&format!("draft-{n}"), "t"))
+            .collect();
+        assert!(validate(&many).is_err());
+    }
+}

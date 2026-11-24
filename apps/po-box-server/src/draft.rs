@@ -1,0 +1,275 @@
+//! A ticket draft: what the assistant writes, the person reviews, and Jira finally receives.
+//!
+//! A draft is a title plus one value per field of its type's template. Whatever the assistant
+//! returns is normalised against that template ([`Draft::normalized`]) so the client and Jira
+//! only ever see the fields the template defines, in its order, shaped as its kind says.
+
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+
+use crate::{
+    products::Product,
+    templates::{FieldKind, TicketType, template_for},
+};
+
+/// The marker the assistant writes where it does not know something. A draft that still holds
+/// one cannot be created: guessing is how a ticket ends up wrong.
+pub const UNKNOWN_MARKER: &str = "TBC";
+
+/// Jira's own limit on an issue summary.
+pub const MAX_TITLE_CHARS: usize = 255;
+
+/// One field's value. `text` holds the value of a text or line field, `items` that of a list or
+/// numbered-steps field; the other stays empty.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct DraftField {
+    pub key: String,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub items: Vec<String>,
+}
+
+impl DraftField {
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.text.trim().is_empty() && self.items.iter().all(|item| item.trim().is_empty())
+    }
+
+    fn mentions_unknown(&self) -> bool {
+        self.text.contains(UNKNOWN_MARKER)
+            || self.items.iter().any(|item| item.contains(UNKNOWN_MARKER))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct Draft {
+    pub id: String,
+    pub ticket_type: TicketType,
+    pub title: String,
+    pub fields: Vec<DraftField>,
+}
+
+impl Draft {
+    /// The same draft with exactly its template's fields, in the template's order, trimmed, with
+    /// each field holding the value its kind calls for.
+    #[must_use]
+    pub fn normalized(self) -> Self {
+        let template = template_for(self.ticket_type);
+        let fields = template
+            .fields
+            .iter()
+            .map(|spec| {
+                let given = self.fields.iter().find(|field| field.key == spec.key);
+                let (text, items) = given.map_or_else(Default::default, |field| {
+                    (field.text.trim().to_owned(), field.items.clone())
+                });
+                match spec.kind {
+                    FieldKind::Text | FieldKind::Line => DraftField {
+                        key: spec.key.to_owned(),
+                        text,
+                        items: Vec::new(),
+                    },
+                    FieldKind::List | FieldKind::Steps => DraftField {
+                        key: spec.key.to_owned(),
+                        text: String::new(),
+                        items: items
+                            .into_iter()
+                            .map(|item| item.trim().to_owned())
+                            .filter(|item| !item.is_empty())
+                            .collect(),
+                    },
+                }
+            })
+            .collect();
+        Self {
+            title: self.title.trim().to_owned(),
+            fields,
+            ..self
+        }
+    }
+
+    /// What stops this draft from being created in `product`'s Jira project, in words a person
+    /// can act on. Empty when it is ready. Expects a [normalised](Self::normalized) draft.
+    #[must_use]
+    pub fn problems(&self, product: &Product) -> Vec<String> {
+        let template = template_for(self.ticket_type);
+        let mut problems = Vec::new();
+        if product
+            .jira
+            .issue_types
+            .for_type(self.ticket_type)
+            .is_none()
+        {
+            problems.push(format!(
+                "{} has no {} issue type in Jira, so this ticket cannot be created there",
+                product.name,
+                template.label.to_lowercase()
+            ));
+        }
+        if self.title.is_empty() {
+            problems.push("The ticket needs a title".to_owned());
+        } else if self.title.chars().count() > MAX_TITLE_CHARS {
+            problems.push(format!(
+                "The title is longer than {MAX_TITLE_CHARS} characters"
+            ));
+        }
+        for spec in template.fields {
+            let Some(field) = self.fields.iter().find(|field| field.key == spec.key) else {
+                continue;
+            };
+            if field.is_empty() && !spec.optional {
+                problems.push(format!("{} is empty", spec.label));
+            } else if field.mentions_unknown() {
+                problems.push(format!(
+                    "{} still has a {UNKNOWN_MARKER}: fill in what is missing",
+                    spec.label
+                ));
+            }
+        }
+        problems
+    }
+}
+
+#[cfg(test)]
+// A failed `expect` in a test is the test failing, which is the point.
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::*;
+    use crate::products::ProductCatalog;
+
+    const PRODUCTS: &str = r#"{"products": [
+        {"id": "a", "name": "A", "description": "d",
+         "jira": {"project_key": "IMPL", "board_id": 1,
+                  "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}}},
+        {"id": "b", "name": "B", "description": "d",
+         "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task"}}}
+    ]}"#;
+
+    fn catalog() -> ProductCatalog {
+        ProductCatalog::from_json(PRODUCTS).expect("valid")
+    }
+
+    fn field(key: &str, text: &str, items: &[&str]) -> DraftField {
+        DraftField {
+            key: key.to_owned(),
+            text: text.to_owned(),
+            items: items.iter().map(|i| (*i).to_owned()).collect(),
+        }
+    }
+
+    fn task(fields: Vec<DraftField>) -> Draft {
+        Draft {
+            id: "draft-1".to_owned(),
+            ticket_type: TicketType::Task,
+            title: "Move the catalogue".to_owned(),
+            fields,
+        }
+        .normalized()
+    }
+
+    fn complete_task() -> Draft {
+        task(vec![
+            field("context", "Needed before release.", &[]),
+            field("todo", "", &["Do it"]),
+            field("dependencies", "", &["N/A"]),
+            field("out_of_scope", "", &["Nothing else"]),
+        ])
+    }
+
+    #[test]
+    fn a_complete_draft_has_no_problems() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        assert!(complete_task().problems(product).is_empty());
+    }
+
+    #[test]
+    fn normalizing_keeps_the_templates_fields_in_order_and_drops_the_rest() {
+        let draft = task(vec![
+            field("out_of_scope", "", &["x"]),
+            field("invented", "nope", &[]),
+            field("context", "  spaced  ", &[]),
+        ]);
+        let keys: Vec<_> = draft.fields.iter().map(|f| f.key.as_str()).collect();
+        assert_eq!(keys, ["context", "todo", "dependencies", "out_of_scope"]);
+        assert_eq!(draft.fields[0].text, "spaced");
+    }
+
+    #[test]
+    fn normalizing_puts_a_value_where_its_kind_belongs() {
+        let draft = task(vec![
+            field("context", "ok", &["stray item"]),
+            field("todo", "stray text", &["  step  ", "   "]),
+        ]);
+        assert!(draft.fields[0].items.is_empty());
+        assert!(draft.fields[1].text.is_empty());
+        assert_eq!(draft.fields[1].items, ["step"]);
+    }
+
+    #[test]
+    fn an_empty_required_field_is_a_problem() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let problems = task(vec![field("context", "ok", &[])]).problems(product);
+        assert!(problems.iter().any(|p| p == "To do is empty"));
+    }
+
+    #[test]
+    fn an_unknown_marker_blocks_the_draft_in_text_and_in_lists() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let mut draft = complete_task();
+        draft.fields[0].text = "TBC: who owns this".to_owned();
+        draft.fields[1].items = vec!["Ask TBC".to_owned()];
+        let problems = draft.problems(product);
+        assert_eq!(problems.len(), 2);
+        assert!(problems.iter().all(|p| p.contains("TBC")));
+    }
+
+    #[test]
+    fn a_missing_or_overlong_title_is_a_problem() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let mut draft = complete_task();
+        draft.title = String::new();
+        assert!(draft.problems(product).iter().any(|p| p.contains("title")));
+        draft.title = "x".repeat(MAX_TITLE_CHARS + 1);
+        assert!(draft.problems(product).iter().any(|p| p.contains("longer")));
+    }
+
+    #[test]
+    fn a_type_the_project_has_no_issue_type_for_is_blocked() {
+        let catalog = catalog();
+        let product = catalog.get("b").expect("exists");
+        let mut spike = complete_task();
+        spike.ticket_type = TicketType::Spike;
+        let problems = spike.normalized().problems(product);
+        assert!(problems.iter().any(|p| p.contains("no spike issue type")));
+    }
+
+    #[test]
+    fn an_optional_bug_field_may_stay_empty() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let bug = Draft {
+            id: "d".to_owned(),
+            ticket_type: TicketType::Bug,
+            title: "Count is wrong".to_owned(),
+            fields: vec![
+                field("context", "c", &[]),
+                field("reproduction_steps", "", &["open", "look"]),
+                field("expected", "e", &[]),
+                field("actual", "a", &[]),
+                field("impact", "i", &[]),
+                field("environment", "production", &[]),
+            ],
+        }
+        .normalized();
+        assert!(
+            bug.problems(product).is_empty(),
+            "{:?}",
+            bug.problems(product)
+        );
+    }
+}
