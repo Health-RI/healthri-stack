@@ -1,0 +1,35 @@
+apps/fair-data-point-server/src/lib.rs
+  s_98fb8d849d7a06::t_c04a51682e51a1 15
+apps/fair-data-point-server/src/pid.rs
+  s_98fb8d849d7a06::t_39251766811338 1-7,9-200,204-234,239-252,257-262,265-289,310-349
+  s_98fb8d849d7a06::t_9524b0aa129b1e 201-203,290-309
+  s_98fb8d849d7a06::t_159730235cd069 8
+  s_98fb8d849d7a06::t_587aabac7e44d6 235-238,253-256,263-264
+apps/fair-data-point-client/e2e/pid-canonical-subject.spec.ts
+  s_98fb8d849d7a06::t_7f523deff579ec 1-29
+packages/pid/test-vectors.json
+  s_98fb8d849d7a06::t_159730235cd069 1-188
+apps/fair-data-point-server/src/resource_summary.rs
+  s_98fb8d849d7a06::t_1cca09a2fef14f 249-259
+  s_98fb8d849d7a06::t_c04a51682e51a1 47-48,92
+  s_98fb8d849d7a06::t_19d89f960e10e6 248
+  s_98fb8d849d7a06::t_6648d88802b374 260-261
+apps/fair-data-point-server/migrations/0012_canonical_subject_iri.sql
+  s_98fb8d849d7a06::t_c04a51682e51a1 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c36472f0e0cf636698276a55cd841fcd8baa663f",
+  "prompts": {},
+  "sessions": {
+    "s_98fb8d849d7a06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5715961f-b07a-4056-824b-dde7b1f091f0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "kburger <burger+github@gmail.com>"
+    }
+  }
+}
