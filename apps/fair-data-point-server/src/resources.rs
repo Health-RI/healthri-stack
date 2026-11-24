@@ -14,6 +14,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::audit::{self, AuditAction, Change, RecordKind};
 use crate::error::AppError;
 use crate::http_cache;
 use crate::paging::{PageQuery, PageRequest};
@@ -174,6 +175,32 @@ const ROLE_ADMIN: &str = "admin";
 fn may_read(viewer: Option<&Principal>, resource: &ResourceRow) -> bool {
     resource.state == "published"
         || viewer.is_some_and(|viewer| authorize_edit(viewer, resource).is_ok())
+}
+
+/// What the audit log says `action` did to the stored `resource`, named by its title at the time.
+fn change_to(action: AuditAction, resource: &ResourceRow) -> Change {
+    Change::new(
+        action,
+        RecordKind::Resource,
+        resource.id,
+        resource.title.clone(),
+    )
+}
+
+/// Allows `principal` to `action` the stored `resource`, or records the refusal and answers with
+/// it.
+async fn authorize_write(
+    state: &AppState,
+    principal: &Principal,
+    resource: &ResourceRow,
+    action: AuditAction,
+) -> Result<(), AppError> {
+    match authorize_edit(principal, resource) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            Err(audit::refused(&state.db, principal, change_to(action, resource), error).await)
+        }
+    }
 }
 
 fn authorize_edit(principal: &Principal, resource: &ResourceRow) -> Result<(), AuthzError> {
@@ -478,6 +505,17 @@ async fn create_with_state(
 
     resource_fields::replace(&mut tx, id, &resource_fields::derive(&rdf_document)).await?;
     insert_conforming_links(&mut tx, id, &results).await?;
+    let action = if resource_state == "published" {
+        AuditAction::ResourceCreated
+    } else {
+        AuditAction::ResourceDraftCreated
+    };
+    audit::record(
+        &mut tx,
+        &principal,
+        &Change::new(action, RecordKind::Resource, id, summary.title.clone()),
+    )
+    .await?;
 
     if resource_state == "published" {
         let graph_iri = rdf_index::resource_graph_iri(id);
@@ -539,7 +577,13 @@ pub async fn publish(
     .await?
     .ok_or(AppError::NotFound)?;
 
-    authorize_edit(&principal, &resource)?;
+    authorize_write(
+        &state,
+        &principal,
+        &resource,
+        AuditAction::ResourcePublished,
+    )
+    .await?;
     if resource.state != "draft" {
         return Err(AppError::Conflict(format!(
             "resource {id} is already published and does not need to be released"
@@ -573,6 +617,12 @@ pub async fn publish(
         .bind(id)
         .execute(&mut *tx)
         .await?;
+    audit::record(
+        &mut tx,
+        &principal,
+        &change_to(AuditAction::ResourcePublished, &resource),
+    )
+    .await?;
 
     let graph_iri = rdf_index::resource_graph_iri(id);
     if let Err(error) = state
@@ -681,7 +731,7 @@ pub async fn update(
     .await?
     .ok_or(AppError::NotFound)?;
 
-    authorize_edit(&principal, &existing)?;
+    authorize_write(&state, &principal, &existing, AuditAction::ResourceUpdated).await?;
 
     let targets = edit_targets(&mut tx, id, query.schema_ids.as_deref()).await?;
     let results = validate_targets(&state, &targets, &rdf_document).await?;
@@ -711,13 +761,27 @@ pub async fn update(
     .bind(id)
     .execute(&mut *tx)
     .await?;
-    resource_fields::replace(&mut tx, id, &resource_fields::derive(&rdf_document)).await?;
+    let fields = resource_fields::derive(&rdf_document);
+    let changed = audit::changed_fields(&resource_fields::derive(&existing.rdf_document), &fields);
+    resource_fields::replace(&mut tx, id, &fields).await?;
 
     sqlx::query("DELETE FROM resource_metadata_schemas WHERE resource_id = $1")
         .bind(id)
         .execute(&mut *tx)
         .await?;
     insert_conforming_links(&mut tx, id, &results).await?;
+    audit::record(
+        &mut tx,
+        &principal,
+        &Change::new(
+            AuditAction::ResourceUpdated,
+            RecordKind::Resource,
+            id,
+            summary.title.clone(),
+        )
+        .with_changed_fields(changed),
+    )
+    .await?;
 
     if existing.state == "published" {
         let graph_iri = rdf_index::resource_graph_iri(id);
@@ -759,7 +823,13 @@ pub async fn link_schema(
     .fetch_optional(&state.db)
     .await?
     .ok_or(AppError::NotFound)?;
-    authorize_edit(&principal, &existing)?;
+    authorize_write(
+        &state,
+        &principal,
+        &existing,
+        AuditAction::ResourceSchemaLinked,
+    )
+    .await?;
 
     let (version_id, shacl_document) =
         schema_composition::resolve_validation_shacl(&state, schema_id).await?;
@@ -774,6 +844,7 @@ pub async fn link_schema(
 
     // Drops any link to a different (older) version of the same family first, so a resource
     // never ends up pinned to two versions of one family at once.
+    let mut tx = state.db.begin().await?;
     sqlx::query(
         "DELETE FROM resource_metadata_schemas WHERE resource_id = $1 AND \
          metadata_schema_version_id IN \
@@ -781,7 +852,7 @@ pub async fn link_schema(
     )
     .bind(id)
     .bind(schema_id)
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
     sqlx::query(
         "INSERT INTO resource_metadata_schemas (resource_id, metadata_schema_version_id) \
@@ -789,8 +860,15 @@ pub async fn link_schema(
     )
     .bind(id)
     .bind(version_id)
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
+    audit::record(
+        &mut tx,
+        &principal,
+        &change_to(AuditAction::ResourceSchemaLinked, &existing),
+    )
+    .await?;
+    tx.commit().await?;
 
     Ok(StatusCode::CREATED.into_response())
 }
@@ -815,17 +893,34 @@ pub async fn unlink_schema(
     .fetch_optional(&state.db)
     .await?
     .ok_or(AppError::NotFound)?;
-    authorize_edit(&principal, &existing)?;
+    authorize_write(
+        &state,
+        &principal,
+        &existing,
+        AuditAction::ResourceSchemaUnlinked,
+    )
+    .await?;
 
-    sqlx::query(
+    let mut tx = state.db.begin().await?;
+    let removed = sqlx::query(
         "DELETE FROM resource_metadata_schemas WHERE resource_id = $1 AND \
          metadata_schema_version_id IN \
          (SELECT id FROM metadata_schema_versions WHERE schema_id = $2)",
     )
     .bind(id)
     .bind(schema_id)
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
+    // Asking to remove a link that isn't there changes nothing, so there is nothing to record.
+    if removed.rows_affected() > 0 {
+        audit::record(
+            &mut tx,
+            &principal,
+            &change_to(AuditAction::ResourceSchemaUnlinked, &existing),
+        )
+        .await?;
+    }
+    tx.commit().await?;
 
     Ok(StatusCode::NO_CONTENT.into_response())
 }

@@ -134,6 +134,74 @@ pub async fn send(
     )
 }
 
+pub const TURTLE: &str = "text/turtle";
+pub const JSON: &str = "application/json";
+
+/// A minimal dataset record describing `iri`, titled `title`.
+pub fn dataset(iri: &str, title: &str) -> String {
+    format!(
+        "@prefix dcat: <http://www.w3.org/ns/dcat#> .\n\
+         @prefix dct: <http://purl.org/dc/terms/> .\n\
+         <{iri}> a dcat:Dataset ; dct:title \"{title}\" ."
+    )
+}
+
+/// A schema every dataset conforms to: one shape targeting `dcat:Dataset`, with no constraints.
+pub const DATASET_SHACL: &str = "@prefix sh: <http://www.w3.org/ns/shacl#> .\n\
+     <urn:test:dataset-shape> a sh:NodeShape ; \
+     sh:targetClass <http://www.w3.org/ns/dcat#Dataset> .";
+
+/// Creates a record as `who` (published, or a draft) with no schema, returning its id.
+pub async fn create_record(
+    app: &Router,
+    who: &Principal,
+    turtle: String,
+    draft: bool,
+) -> uuid::Uuid {
+    let path = if draft {
+        "/api/resources/draft"
+    } else {
+        "/api/resources"
+    };
+    let (status, body) = send(app, Method::POST, path, Some(who), Some((TURTLE, turtle))).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    id_of(&body)
+}
+
+/// Creates a schema as `who` and releases its draft as version 1.0.0, returning its id.
+pub async fn create_released_schema(app: &Router, who: &Principal, label: &str) -> uuid::Uuid {
+    let request = serde_json::json!({ "label": label, "shacl_document": DATASET_SHACL });
+    let (status, body) = send(
+        app,
+        Method::POST,
+        "/api/metadata-schemas",
+        Some(who),
+        Some((JSON, request.to_string())),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let id = id_of(&body);
+    let (status, body) = send(
+        app,
+        Method::POST,
+        &format!("/api/metadata-schemas/{id}/versions"),
+        Some(who),
+        Some((JSON, serde_json::json!({ "version": "1.0.0" }).to_string())),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    id
+}
+
+fn id_of(body: &str) -> uuid::Uuid {
+    let json: serde_json::Value = serde_json::from_str(body).expect("a JSON body");
+    json["id"]
+        .as_str()
+        .expect("an id")
+        .parse()
+        .expect("a UUID id")
+}
+
 /// Every audit entry so far, oldest first, as `(action, outcome, record_kind, changed_fields)`.
 pub async fn entries(pool: &PgPool) -> Vec<(String, String, String, Vec<String>)> {
     sqlx::query_as(
