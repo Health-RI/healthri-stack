@@ -22,6 +22,9 @@ of versioned SHACL metadata schemas and RDF records validated against them.
   reference implementation, endpoint by endpoint.
 - [Persona reviews](persona-reviews.md): six subagents that each review the app as one kind of
   user, and how to run them.
+- [Forms and autosave](forms-autosave.md): how the record form saves a draft as the user types,
+  where presentation, saving and validation feedback each live, and the port of fairdata-form's
+  components.
 
 ## In the code
 

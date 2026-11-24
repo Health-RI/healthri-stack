@@ -1,7 +1,7 @@
 # UI components
 
-The shared building blocks for the screens of every Health-RI app: buttons, form fields, messages
-and page navigation. Because every app uses the same pieces, the apps look and
+The shared building blocks for the screens of every Health-RI app: buttons, form fields, messages,
+page navigation and save indicators. Because every app uses the same pieces, the apps look and
 behave alike, work in light and dark mode, and can be used with a keyboard and a screen reader.
 
 The package is called `@health-ri/ui`.
@@ -32,6 +32,13 @@ The package is called `@health-ri/ui`.
 | Component  | What it is                                                                                                | In code       |
 | ---------- | --------------------------------------------------------------------------------------------------------- | ------------- |
 | **Banner** | A message on the page: red when something went wrong, green when it worked. A screen reader announces it. | `<ui-banner>` |
+
+### Saving as you type
+
+| Component             | What it is                                                                                                                       | In code                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| **Save status**       | The "Saving… / Saved / Not saved" line of a form that saves while you type.                                                      | `<ui-save-status>`       |
+| **Field save status** | A small badge next to one field's label: saved, or not saved with a Retry button, or typed but not yet saved with a Save button. | `<ui-field-save-status>` |
 
 ### Long lists
 
@@ -113,6 +120,10 @@ support Angular.
   of a native `<datalist>`. In dark mode that gave white text on a white popup. The Dropdown draws
   its own popup from the theme's colours, so it follows dark mode too. It first appeared as the
   value suggestions in the FAIR Data Point's search filters.
+- **Saving as you type.** The app's autosave code decides what is true (saving, saved, failed);
+  Save status and Field save status only decide how and when to show it: "Saving…" waits a moment
+  before it appears, "Saved" fades after a few seconds, and "Not saved" stays. The FAIR Data
+  Point's "Forms and autosave" page describes the whole design.
 - **Pagination arithmetic is exported** (`pageSlice`, `pageRange`, `clampPage`, `visiblePages`),
   so a list and its page buttons follow the same rules.
 - **Selector prefix.** Every selector in this package starts with `ui`, set through

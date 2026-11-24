@@ -15,6 +15,7 @@ nav:
           - Remaining Work: development/fair-data-point/remaining-work.md
           - Reference FDP Comparison: development/fair-data-point/reference-comparison.md
           - Persona Reviews: development/fair-data-point/persona-reviews.md
+          - Forms & Autosave: development/fair-data-point/forms-autosave.md
       - Federated Catalog: development/federated-catalog/index.md
       - Data Request Service: development/data-request/index.md
       - Portal:
