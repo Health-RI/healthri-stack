@@ -7,9 +7,7 @@
 
   <h1>Versions</h1>
 
-  @if (releasedMessage(); as message) {
-    <ui-banner variant="success">{{ message }}</ui-banner>
-  }
+  <fdp-flash-message />
 
   @if (versionList.total === 0) {
     <p>No versions have been released yet.</p>
@@ -70,77 +68,10 @@
     } @else if (existingDraft.isLoading()) {
       <p>Loading…</p>
     } @else if (existingDraft.value()) {
-      <p><a [routerLink]="['/schemas', schemaId(), 'draft']">Edit draft</a></p>
-
-      @if (compatibility.error()) {
-        <ui-banner>Unable to check this draft's compatibility.</ui-banner>
-      } @else if (compatibility.isLoading()) {
-        <p>Checking compatibility…</p>
-      } @else if (compatibility.value(); as report) {
-        <div class="callout" role="status">
-          <p>
-            {{ report.still_conforming }} of {{ report.total_checked }}
-            {{ report.total_checked === 1 ? 'record' : 'records' }} on any version of this schema
-            would conform to it if this draft were released now.
-          </p>
-          @if (report.per_version.length > 1) {
-            <ul class="schema-versions__per-version">
-              @for (impact of report.per_version; track impact.version) {
-                <li>
-                  On v{{ impact.version }}: {{ impact.would_conform }} of {{ impact.checked }}
-                </li>
-              }
-            </ul>
-          }
-          @if (report.diff; as diff) {
-            <h3>Changes since the current latest version</h3>
-            <fdp-graph-diff-view [diff]="diff" />
-          }
-          <p>
-            Releasing changes no record: each stays on the version it conforms to. Records listed
-            here will not conform to the new version until they are edited.
-          </p>
-          @if (report.regressions.length > 0) {
-            <p class="schema-versions__warning">
-              {{ report.regressions.length }}
-              {{ report.regressions.length === 1 ? 'record' : 'records' }} would stop conforming:
-            </p>
-            <ul>
-              @for (regression of report.regressions; track regression.resource_id) {
-                <li>
-                  <a [routerLink]="['/resources', regression.resource_id]">{{
-                    regression.resource_title ?? 'Untitled record'
-                  }}</a>
-                  (on v{{ regression.linked_version }})
-                  <ul>
-                    @for (violation of regression.violations; track $index) {
-                      <li>{{ violation.message ?? 'Constraint violated' }}</li>
-                    }
-                  </ul>
-                </li>
-              }
-            </ul>
-          }
-        </div>
-      }
-
-      @if (releaseError(); as message) {
-        <ui-banner>{{ message }}</ui-banner>
-      }
-
-      <label class="schema-versions__field">
-        New version (e.g. 1.1.0)
-        <input uiTextField type="text" [value]="newVersion()" (input)="onNewVersionInput($event)" />
-      </label>
-
-      <button
-        uiButton
-        type="button"
-        [disabled]="isReleasing() || compatibility.isLoading()"
-        (click)="release()"
-      >
-        Release version
-      </button>
+      <p>
+        A draft is open for this schema.
+        <a [routerLink]="['/schemas', schemaId(), 'draft']">Review and release the draft</a>
+      </p>
     } @else {
       <p>
         No draft is currently open for this schema.

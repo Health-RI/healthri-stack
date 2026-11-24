@@ -8,6 +8,7 @@ import { ResourceEditor } from './resources/resource-editor/resource-editor';
 import { ResourceImport } from './resources/resource-import/resource-import';
 import { schemaCuratorGuard } from './schemas/schema-curator.guard';
 import { SchemaDetail } from './schemas/schema-detail/schema-detail';
+import { SchemaDrafts } from './schemas/schema-drafts/schema-drafts';
 import { SchemaDraftEditor } from './schemas/schema-draft-editor/schema-draft-editor';
 import { SchemaEditor } from './schemas/schema-editor/schema-editor';
 import { SchemaList } from './schemas/schema-list/schema-list';
@@ -30,6 +31,13 @@ export const appRoutes: Route[] = [
     path: 'schemas/create',
     title: 'New schema',
     component: SchemaEditor,
+    canActivate: [authGuard, schemaCuratorGuard],
+  },
+  // Also before 'schemas/:id', for the same reason.
+  {
+    path: 'schemas/drafts',
+    title: 'Schema drafts',
+    component: SchemaDrafts,
     canActivate: [authGuard, schemaCuratorGuard],
   },
   { path: 'schemas/:id', title: 'Schema', component: SchemaDetail },

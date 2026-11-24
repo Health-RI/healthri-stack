@@ -262,6 +262,34 @@ describe('SchemaDetail', () => {
     expect(root(fixture).textContent).toContain('Schema not found');
   });
 
+  it('shows the draft of a schema that was never released, rather than "not found"', async () => {
+    const fixture = TestBed.createComponent(SchemaDetail);
+    fixture.componentRef.setInput('id', schemaId);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((request) => request.url === schemaUrl && !request.headers.has('Accept'))
+      .flush('boom', { status: 404, statusText: 'Not Found' });
+    httpMock.expectOne(effectiveShaclUrl).flush('boom', { status: 404, statusText: 'Not Found' });
+    answerDraft({
+      schema_id: schemaId,
+      label: 'Unreleased thing',
+      abstract_schema: false,
+      extend_schema_ids: [],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = root(fixture).textContent ?? '';
+    expect(text).toContain('Unreleased thing');
+    expect(text).toContain('not released');
+    expect(text).not.toContain('Schema not found');
+    expect(root(fixture).querySelector(`a[href="/schemas/${schemaId}/draft"]`)).not.toBeNull();
+    expect(root(fixture).querySelector('a[href="/schemas/drafts"]')).not.toBeNull();
+  });
+
   it('shows the message the previous page left, once', async () => {
     TestBed.inject(FlashMessageService).show('Draft opened. Nothing is released yet.');
     const fixture = await open();

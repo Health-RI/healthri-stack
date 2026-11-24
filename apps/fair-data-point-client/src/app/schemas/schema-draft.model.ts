@@ -13,3 +13,9 @@ export type DraftSummary = components['schemas']['DraftSummary'];
  * body of both opening a new draft and saving changes to an existing one.
  */
 export type DraftRequest = components['schemas']['DraftRequest'];
+
+/** One open draft in the curators' list of drafts, from `GET /metadata-schemas/drafts`. */
+export type DraftListItem = components['schemas']['DraftListItem'];
+
+/** One page of the open drafts. */
+export type DraftPage = components['schemas']['DraftPage'];
