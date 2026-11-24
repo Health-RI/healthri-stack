@@ -11,6 +11,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::audit::{self, AuditAction, Change, RecordKind};
 use crate::dto::ReleasedVersion;
 use crate::error::{ApiErrorBody, AppError};
 use crate::paging::PageQuery;
@@ -215,7 +216,18 @@ pub async fn release(
     principal: Principal,
     Json(request): Json<ReleaseRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    schema_policy::require_curator(&principal)?;
+    audit::refuse_unless(
+        &state.db,
+        &principal,
+        schema_policy::require_curator(&principal),
+        Change::new(
+            AuditAction::SchemaVersionReleased,
+            RecordKind::Schema,
+            schema_id,
+            None,
+        ),
+    )
+    .await?;
     let new_version = semver::Version::parse(&request.version)
         .map_err(|error| AppError::InvalidRequest(format!("invalid version: {error}")))?;
 
@@ -290,6 +302,17 @@ pub async fn release(
         .bind(schema_id)
         .execute(&mut *tx)
         .await?;
+    audit::record(
+        &mut tx,
+        &principal,
+        &Change::new(
+            AuditAction::SchemaVersionReleased,
+            RecordKind::Schema,
+            schema_id,
+            Some(draft.label.clone()),
+        ),
+    )
+    .await?;
 
     let graph_iri = rdf_index::metadata_schema_graph_iri(schema_id);
     if let Err(error) = state

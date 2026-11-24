@@ -11,6 +11,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::audit::{self, AuditAction, Change, RecordKind};
 use crate::dto::CreatedId;
 use crate::error::{ApiErrorBody, AppError};
 use crate::paging::PageRequest;
@@ -117,7 +118,19 @@ pub async fn create(
     principal: Principal,
     Json(request): Json<CreateMetadataSchemaRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    schema_policy::require_curator(&principal)?;
+    // A refused create has no schema id yet; the nil id says so, and the label names the attempt.
+    audit::refuse_unless(
+        &state.db,
+        &principal,
+        schema_policy::require_curator(&principal),
+        Change::new(
+            AuditAction::SchemaCreated,
+            RecordKind::Schema,
+            Uuid::nil(),
+            Some(request.label.clone()),
+        ),
+    )
+    .await?;
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
     schema_composition::require_shapes(
         &request.shacl_document,
@@ -150,6 +163,17 @@ pub async fn create(
     .bind(request.abstract_schema)
     .bind(&request.extend_schema_ids)
     .execute(&mut *tx)
+    .await?;
+    audit::record(
+        &mut tx,
+        &principal,
+        &Change::new(
+            AuditAction::SchemaCreated,
+            RecordKind::Schema,
+            schema_id,
+            Some(request.label.clone()),
+        ),
+    )
     .await?;
     tx.commit().await?;
 

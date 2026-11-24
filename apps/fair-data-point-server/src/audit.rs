@@ -191,6 +191,23 @@ pub async fn refused(db: &PgPool, who: &Principal, change: Change, error: AuthzE
     AppError::Forbidden(error)
 }
 
+/// Passes a policy's `allowed` through, or records the refusal of `change` and answers with it.
+///
+/// # Errors
+///
+/// Returns [`AppError::Forbidden`] when `allowed` is a refusal.
+pub async fn refuse_unless(
+    db: &PgPool,
+    who: &Principal,
+    allowed: Result<(), AuthzError>,
+    change: Change,
+) -> Result<(), AppError> {
+    match allowed {
+        Ok(()) => Ok(()),
+        Err(error) => Err(refused(db, who, change, error).await),
+    }
+}
+
 async fn insert(
     conn: &mut PgConnection,
     who: &Principal,

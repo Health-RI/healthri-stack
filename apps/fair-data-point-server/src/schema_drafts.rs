@@ -11,6 +11,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::audit::{self, AuditAction, Change, RecordKind};
 use crate::error::{ApiErrorBody, AppError};
 use crate::schema_composition;
 use crate::schema_policy;
@@ -106,7 +107,14 @@ pub async fn create(
     principal: Principal,
     Json(request): Json<DraftRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    schema_policy::require_curator(&principal)?;
+    let change = draft_change(AuditAction::SchemaDraftCreated, schema_id, &request.label);
+    audit::refuse_unless(
+        &state.db,
+        &principal,
+        schema_policy::require_curator(&principal),
+        change.clone(),
+    )
+    .await?;
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
     schema_composition::require_shapes(
         &request.shacl_document,
@@ -130,6 +138,7 @@ pub async fn create(
     )
     .await?;
 
+    let mut tx = state.db.begin().await?;
     let result = sqlx::query(
         "INSERT INTO metadata_schema_drafts \
          (schema_id, label, shacl_document, abstract_schema, extend_schema_ids) \
@@ -140,16 +149,55 @@ pub async fn create(
     .bind(&request.shacl_document)
     .bind(request.abstract_schema)
     .bind(&request.extend_schema_ids)
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await;
 
     match result {
-        Ok(_) => Ok(StatusCode::CREATED),
+        Ok(_) => {
+            audit::record(&mut tx, &principal, &change).await?;
+            tx.commit().await?;
+            Ok(StatusCode::CREATED)
+        }
         Err(sqlx::Error::Database(database_error)) if database_error.is_unique_violation() => Err(
             AppError::Conflict(format!("a draft is already open for schema {schema_id}")),
         ),
         Err(error) => Err(AppError::from(error)),
     }
+}
+
+/// What the audit log says `action` did to `schema_id`'s draft, named by the draft's label.
+fn draft_change(action: AuditAction, schema_id: Uuid, label: &str) -> Change {
+    Change::new(
+        action,
+        RecordKind::Schema,
+        schema_id,
+        Some(label.to_owned()),
+    )
+}
+
+/// Which of a draft's parts an edit from `before` to `after` changes, by name, sorted: a subset of
+/// `abstract_schema`, `extend_schema_ids`, `label` and `shacl_document`.
+#[must_use]
+pub fn draft_changes(before: &DraftRow, after: &DraftRequest) -> Vec<String> {
+    [
+        (
+            "abstract_schema",
+            before.abstract_schema != after.abstract_schema,
+        ),
+        (
+            "extend_schema_ids",
+            before.extend_schema_ids != after.extend_schema_ids,
+        ),
+        ("label", before.label != after.label),
+        (
+            "shacl_document",
+            before.shacl_document != after.shacl_document,
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, changed)| *changed)
+    .map(|(name, _)| name.to_owned())
+    .collect()
 }
 
 #[utoipa::path(
@@ -165,14 +213,20 @@ pub async fn update(
     principal: Principal,
     Json(request): Json<DraftRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    schema_policy::require_curator(&principal)?;
+    audit::refuse_unless(
+        &state.db,
+        &principal,
+        schema_policy::require_curator(&principal),
+        draft_change(AuditAction::SchemaDraftUpdated, schema_id, &request.label),
+    )
+    .await?;
     ShaclValidator::from_turtle(&request.shacl_document).map_err(AppError::InvalidInput)?;
     schema_composition::require_shapes(
         &request.shacl_document,
         request.abstract_schema,
         &request.extend_schema_ids,
     )?;
-    fetch(&state, schema_id).await?.ok_or(AppError::NotFound)?;
+    let existing = fetch(&state, schema_id).await?.ok_or(AppError::NotFound)?;
     schema_composition::resolve_current_extends(
         &state,
         &request.extend_schema_ids,
@@ -180,6 +234,7 @@ pub async fn update(
     )
     .await?;
 
+    let mut tx = state.db.begin().await?;
     sqlx::query(
         "UPDATE metadata_schema_drafts \
          SET label = $2, shacl_document = $3, abstract_schema = $4, extend_schema_ids = $5, \
@@ -191,8 +246,16 @@ pub async fn update(
     .bind(&request.shacl_document)
     .bind(request.abstract_schema)
     .bind(&request.extend_schema_ids)
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
+    audit::record(
+        &mut tx,
+        &principal,
+        &draft_change(AuditAction::SchemaDraftUpdated, schema_id, &request.label)
+            .with_changed_fields(draft_changes(&existing, &request)),
+    )
+    .await?;
+    tx.commit().await?;
 
     Ok(StatusCode::NO_CONTENT)
 }
@@ -208,14 +271,33 @@ pub async fn delete(
     Path(schema_id): Path<Uuid>,
     principal: Principal,
 ) -> Result<impl IntoResponse, AppError> {
-    schema_policy::require_curator(&principal)?;
-    let result = sqlx::query("DELETE FROM metadata_schema_drafts WHERE schema_id = $1")
-        .bind(schema_id)
-        .execute(&state.db)
-        .await?;
-    if result.rows_affected() == 0 {
-        return Err(AppError::NotFound);
-    }
+    audit::refuse_unless(
+        &state.db,
+        &principal,
+        schema_policy::require_curator(&principal),
+        Change::new(
+            AuditAction::SchemaDraftDiscarded,
+            RecordKind::Schema,
+            schema_id,
+            None,
+        ),
+    )
+    .await?;
+    let mut tx = state.db.begin().await?;
+    let label: String = sqlx::query_scalar(
+        "DELETE FROM metadata_schema_drafts WHERE schema_id = $1 RETURNING label",
+    )
+    .bind(schema_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    audit::record(
+        &mut tx,
+        &principal,
+        &draft_change(AuditAction::SchemaDraftDiscarded, schema_id, &label),
+    )
+    .await?;
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -361,4 +443,39 @@ pub async fn compatibility(
         per_version,
         diff,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stored() -> DraftRow {
+        DraftRow {
+            schema_id: Uuid::nil(),
+            label: "Datasets".to_owned(),
+            shacl_document: "<urn:a> <urn:b> <urn:c> .".to_owned(),
+            abstract_schema: false,
+            extend_schema_ids: Vec::new(),
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        }
+    }
+
+    fn request(label: &str, abstract_schema: bool) -> DraftRequest {
+        DraftRequest {
+            label: label.to_owned(),
+            shacl_document: "<urn:a> <urn:b> <urn:c> .".to_owned(),
+            abstract_schema,
+            extend_schema_ids: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn draft_changes_names_only_what_differs() {
+        assert!(draft_changes(&stored(), &request("Datasets", false)).is_empty());
+        assert_eq!(
+            draft_changes(&stored(), &request("Renamed", true)),
+            ["abstract_schema", "label"]
+        );
+    }
 }

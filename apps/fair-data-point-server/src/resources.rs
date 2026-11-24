@@ -195,12 +195,13 @@ async fn authorize_write(
     resource: &ResourceRow,
     action: AuditAction,
 ) -> Result<(), AppError> {
-    match authorize_edit(principal, resource) {
-        Ok(()) => Ok(()),
-        Err(error) => {
-            Err(audit::refused(&state.db, principal, change_to(action, resource), error).await)
-        }
-    }
+    audit::refuse_unless(
+        &state.db,
+        principal,
+        authorize_edit(principal, resource),
+        change_to(action, resource),
+    )
+    .await
 }
 
 fn authorize_edit(principal: &Principal, resource: &ResourceRow) -> Result<(), AuthzError> {
