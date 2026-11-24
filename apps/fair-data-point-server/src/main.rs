@@ -4,7 +4,7 @@ use anyhow::Context;
 use axum::routing::get;
 use axum::{Json, middleware};
 use fair_data_point_server::{
-    About, AppState, backfill_field_values, backfill_summaries, health_router, json_errors,
+    About, AppState, audit, backfill_field_values, backfill_summaries, health_router, json_errors,
     open_router, protected_router, public_router, rdf_index,
 };
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware, optional_auth_middleware};
@@ -20,6 +20,11 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let database_url = env::var("DATABASE_URL").context("DATABASE_URL must be set")?;
+    // Read before anything is migrated or opened, so a missing value stops startup untouched.
+    let retention_days = audit::parse_retention_days(
+        &env::var("AUDIT_LOG_RETENTION_DAYS").context("AUDIT_LOG_RETENTION_DAYS must be set")?,
+    )
+    .map_err(anyhow::Error::msg)?;
     let db = PgPoolOptions::new()
         .max_connections(10)
         .connect(&database_url)
@@ -67,6 +72,8 @@ async fn main() -> anyhow::Result<()> {
             .parse()
             .context("SPARQL_MAX_RESULTS must be a whole number")?,
     };
+
+    spawn_audit_purge(db.clone(), retention_days);
 
     let about = About {
         title: env::var("FDP_TITLE").context("FDP_TITLE must be set")?,
@@ -123,4 +130,25 @@ async fn main() -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+/// Purges audit entries older than `retention_days` now and every [`audit::PURGE_INTERVAL`]. A
+/// failed run is logged and tried again at the next tick; the log names counts, never people.
+fn spawn_audit_purge(db: sqlx::PgPool, retention_days: u32) {
+    tokio::spawn(async move {
+        let mut ticks = tokio::time::interval(audit::PURGE_INTERVAL);
+        loop {
+            ticks.tick().await;
+            let cutoff = audit::retention_cutoff(chrono::Utc::now(), retention_days);
+            match audit::purge(&db, cutoff).await {
+                Ok(purged) if purged.entries > 0 || purged.users > 0 => tracing::info!(
+                    entries = purged.entries,
+                    users = purged.users,
+                    "purged audit entries past their retention"
+                ),
+                Ok(_) => {}
+                Err(error) => tracing::error!(%error, "could not purge the audit log"),
+            }
+        }
+    });
 }

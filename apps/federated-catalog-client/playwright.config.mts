@@ -27,6 +27,7 @@ const fdpEnv = (name: string, port: number) => ({
   TRIPLE_STORE_DIR: `./data/e2e/${name}`,
   SPARQL_TIMEOUT_SECONDS: '10',
   SPARQL_MAX_RESULTS: '10000',
+  AUDIT_LOG_RETENTION_DAYS: '730',
   FDP_TITLE: `E2E FAIR Data Point ${name}`,
   FDP_DESCRIPTION: 'A FAIR Data Point used by the federated catalog end-to-end tests.',
   FDP_PUBLISHER: 'Health-RI',

@@ -16,8 +16,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::str::FromStr;
+use std::time::Duration;
 
 use auth_core::{AuthzError, Principal};
+use chrono::{DateTime, Days, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use utoipa::ToSchema;
@@ -244,6 +246,62 @@ async fn insert(
     Ok(())
 }
 
+/// How often the retention purge runs.
+pub const PURGE_INTERVAL: Duration = Duration::from_hours(1);
+
+/// How much the retention purge removed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PurgeCount {
+    pub entries: u64,
+    pub users: u64,
+}
+
+/// Reads `AUDIT_LOG_RETENTION_DAYS`: a whole number of days, at least one.
+///
+/// # Errors
+///
+/// Returns a message saying what the value must be.
+pub fn parse_retention_days(raw: &str) -> Result<u32, String> {
+    match raw.trim().parse::<u32>() {
+        Ok(days) if days >= 1 => Ok(days),
+        _ => Err(format!(
+            "AUDIT_LOG_RETENTION_DAYS must be a whole number of days, at least 1 (got {raw:?})"
+        )),
+    }
+}
+
+/// The moment before which entries are past a retention of `days`, counted back from `now`.
+#[must_use]
+pub fn retention_cutoff(now: DateTime<Utc>, days: u32) -> DateTime<Utc> {
+    // A retention longer than the calendar reaches back keeps everything.
+    now.checked_sub_days(Days::new(u64::from(days)))
+        .unwrap_or(DateTime::<Utc>::MIN_UTC)
+}
+
+/// Removes the entries from before `cutoff`, then everyone no remaining entry refers to: a person
+/// is kept only as long as something in the log is about them.
+///
+/// # Errors
+///
+/// Returns the database error; nothing is removed then.
+pub async fn purge(db: &PgPool, cutoff: DateTime<Utc>) -> Result<PurgeCount, sqlx::Error> {
+    let mut tx = db.begin().await?;
+    let entries = sqlx::query("DELETE FROM audit_entries WHERE occurred_at < $1")
+        .bind(cutoff)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    let users = sqlx::query(
+        "DELETE FROM users u \
+         WHERE NOT EXISTS (SELECT 1 FROM audit_entries e WHERE e.user_id = u.id)",
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    tx.commit().await?;
+    Ok(PurgeCount { entries, users })
+}
+
 /// The names of the fields whose values differ between two readings of a record, sorted: fields
 /// that were added, removed, or hold a different set of values. Only names, never the values.
 #[must_use]
@@ -369,6 +427,21 @@ mod tests {
                 action.as_str()
             );
         }
+    }
+
+    #[test]
+    fn the_cutoff_is_that_many_days_back() {
+        let now: DateTime<Utc> = "2026-03-31T12:00:00Z".parse().expect("a time");
+        let expected: DateTime<Utc> = "2026-03-01T12:00:00Z".parse().expect("a time");
+        assert_eq!(retention_cutoff(now, 30), expected);
+    }
+
+    #[test]
+    fn retention_must_be_a_whole_number_of_days_from_one() {
+        assert_eq!(parse_retention_days("730"), Ok(730));
+        assert!(parse_retention_days("0").is_err());
+        assert!(parse_retention_days("-1").is_err());
+        assert!(parse_retention_days("a year").is_err());
     }
 
     #[test]

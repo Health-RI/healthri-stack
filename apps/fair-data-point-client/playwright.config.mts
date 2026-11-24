@@ -39,6 +39,7 @@ export default defineConfig({
         TRIPLE_STORE_DIR: './data/triple-store',
         SPARQL_TIMEOUT_SECONDS: '10',
         SPARQL_MAX_RESULTS: '10000',
+        AUDIT_LOG_RETENTION_DAYS: '730',
         FDP_TITLE: 'Test FAIR Data Point',
         FDP_DESCRIPTION: 'A FAIR Data Point used by the end-to-end tests.',
         FDP_PUBLISHER: 'Health-RI',

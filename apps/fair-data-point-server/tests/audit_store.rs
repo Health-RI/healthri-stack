@@ -103,6 +103,48 @@ async fn a_rolled_back_change_leaves_no_entry() {
 }
 
 #[tokio::test]
+async fn purging_removes_old_entries_and_unreferenced_people() {
+    let Some(db) = database().await else {
+        return;
+    };
+    for who in ["old-sub", "new-sub"] {
+        let mut tx = db.pool.begin().await.expect("begin");
+        audit::record(&mut tx, &principal(who, who, &[]), &a_change())
+            .await
+            .expect("record");
+        tx.commit().await.expect("commit");
+    }
+    // Entries are append-only, so the old one is aged by moving the trigger aside for a moment.
+    sqlx::query("ALTER TABLE audit_entries DISABLE TRIGGER audit_entries_no_update")
+        .execute(&db.pool)
+        .await
+        .expect("disable the trigger");
+    sqlx::query(
+        "UPDATE audit_entries SET occurred_at = now() - interval '400 days' \
+         WHERE user_id = (SELECT id FROM users WHERE subject = 'old-sub')",
+    )
+    .execute(&db.pool)
+    .await
+    .expect("age the old entry");
+    sqlx::query("ALTER TABLE audit_entries ENABLE TRIGGER audit_entries_no_update")
+        .execute(&db.pool)
+        .await
+        .expect("enable the trigger");
+
+    let purged = audit::purge(&db.pool, audit::retention_cutoff(chrono::Utc::now(), 365))
+        .await
+        .expect("purge");
+
+    assert_eq!((purged.entries, purged.users), (1, 1));
+    let left: Vec<String> = sqlx::query_scalar("SELECT subject FROM users")
+        .fetch_all(&db.pool)
+        .await
+        .expect("users");
+    assert_eq!(left, ["new-sub"]);
+    db.drop().await;
+}
+
+#[tokio::test]
 async fn entries_cannot_be_updated() {
     let Some(db) = database().await else {
         return;
