@@ -27,6 +27,9 @@ pnpm nx serve fair-data-point-server               # http://localhost:8081
 pnpm nx serve fair-data-point-client                # http://localhost:4200
 ```
 
+Container images for the FAIR Data Point (server and client) are described in
+`docs/fair-data-point-containers.md`.
+
 Log in with `testuser` / `testuser` (seeded in the `healthri` Keycloak realm), or manage
 users/clients at the Keycloak admin console: http://localhost:8080 (`admin`/`admin`).
 

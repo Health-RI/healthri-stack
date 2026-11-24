@@ -122,6 +122,29 @@
       "options": {
         "command": "node scripts/check-ui-imports.mjs apps/fair-data-point-client/src/app"
       }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build -f apps/fair-data-point-client/Dockerfile -t fair-data-point-client .",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-tag": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-build"],
+      "options": {
+        "command": "docker tag fair-data-point-client \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/fair-data-point-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-tag"],
+      "options": {
+        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/fair-data-point-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
     }
   }
 }

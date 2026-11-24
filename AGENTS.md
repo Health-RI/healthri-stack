@@ -106,7 +106,7 @@ either, since it's consumed through Sass's own module system (`stylePreprocessor
 import resolution — so it gets a hand-authored `project.json` instead, the same "no generator
 fits this artifact type, so hand-write it" precedent this repo already uses for Rust crates.
 
-Existing pairs: `fair-data-point-client`/`fair-data-point-server`,
+Existing pairs: `fair-data-point-client`/`fair-data-point-server` (both ship as container images; settings, runtime config and probes in `docs/fair-data-point-containers.md`),
 `federated-catalog-client`/`federated-catalog-server`, `data-request-client`/`data-request-server`
 (the national data request service; its server keeps no database of its own, Dataverse is the
 system of record, and its analysis, decisions and plan are in `docs/data-request-service.md`). The federated catalog's design decisions
