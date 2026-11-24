@@ -12,6 +12,7 @@ mod json_errors;
 mod me;
 mod metadata_schemas;
 mod paging;
+pub mod pid;
 pub mod rdf_index;
 mod resource_facets;
 mod resource_fields;

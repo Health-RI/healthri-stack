@@ -44,6 +44,8 @@ pub struct DerivedSummary {
     pub search_text: String,
     /// The IRI of the node the document is about, when that node has one (not a blank node):
     /// what tells two records describing the same dataset apart from two different datasets.
+    /// A persistent identifier is in its canonical form (`pid::canonical_subject`), so two ways of
+    /// writing one DOI are one dataset; the stored document keeps the IRI as it was written.
     pub subject_iri: Option<String>,
 }
 
@@ -87,7 +89,7 @@ pub fn derive(turtle: &str) -> DerivedSummary {
         types: types_of(&triples, &root),
         search_text,
         subject_iri: match &root {
-            NamedOrBlankNode::NamedNode(node) => Some(node.as_str().to_owned()),
+            NamedOrBlankNode::NamedNode(node) => Some(crate::pid::canonical_subject(node.as_str())),
             NamedOrBlankNode::BlankNode(_) => None,
         },
     }
@@ -241,6 +243,20 @@ mod tests {
     #[test]
     fn reads_the_iri_of_the_node_the_document_describes() {
         assert_eq!(derive(DATASET).subject_iri.as_deref(), Some("urn:dataset"));
+    }
+
+    #[test]
+    fn two_writings_of_one_doi_are_one_dataset() {
+        let describing = |subject: &str| {
+            derive(&format!(
+                "<{subject}> a <http://www.w3.org/ns/dcat#Dataset> ; \
+                 <http://purl.org/dc/terms/title> \"Cohort\" ."
+            ))
+            .subject_iri
+        };
+        let canonical = Some("https://doi.org/10.5281/zenodo.1".to_owned());
+        assert_eq!(describing("http://dx.doi.org/10.5281/ZENODO.1"), canonical);
+        assert_eq!(describing("https://doi.org/10.5281/zenodo.1"), canonical);
     }
 
     #[test]
