@@ -39,25 +39,33 @@ address that appears in the tokens, which is the one the browser logs in at.
 ## fair-data-point-client
 
 - **Build:** `node:24-trixie-slim`, `pnpm install --frozen-lockfile`, `nx build` (production).
-- **Runtime:** `nginxinc/nginx-unprivileged` (stable line), user `nginx`, port 8080. Hashed scripts
-  and styles are cached for a year; `index.html`, `config.js` and `silent-check-sso.html` are
-  never cached; unknown paths fall back to `index.html` (the app's routes).
-- **Configuration:** one image serves every environment. The production `environment.ts` reads
-  `window.__FDP_CONFIG__`, which `config.js` sets before the app loads. At start the container
-  writes `config.js` from these variables, all required (a missing or malformed one stops the
-  container with a message, rather than serving a client pointed at the wrong place):
+- **Runtime:** `nginxinc/nginx-unprivileged` (stable line), user `nginx`, port 8080, with one
+  config file, `docker/nginx.conf`: unknown paths fall back to `index.html` (the app's routes),
+  hashed scripts and styles are cached for good, everything else is not, plus three security
+  headers.
+- **Configuration:** the image holds no settings. The app fetches `config.json` before it starts
+  and refuses to start if it is missing or incomplete (the console says which setting). The
+  deployer supplies the file by mounting it over `/usr/share/nginx/html/config.json`, for example
+  a Kubernetes ConfigMap or a Docker bind mount. The image deliberately ships no default: a
+  deployment that forgets the file gets a 404 for it, not a client talking to `localhost`.
 
-  | Variable             | Meaning                                                                |
-  | -------------------- | ---------------------------------------------------------------------- |
-  | `FDP_API_BASE_URL`   | the server's origin, no trailing slash, no `/api` (the client adds it) |
-  | `KEYCLOAK_URL`       | Keycloak's base URL                                                    |
-  | `KEYCLOAK_REALM`     | the realm, `healthri`                                                  |
-  | `KEYCLOAK_CLIENT_ID` | `fair-data-point-client`                                               |
+  ```json
+  {
+    "apiBaseUrl": "https://api.example.org",
+    "keycloak": {
+      "url": "https://auth.example.org",
+      "realm": "healthri",
+      "clientId": "fair-data-point-client"
+    }
+  }
+  ```
+
+  `apiBaseUrl` is the server's origin without a trailing slash and without `/api` (the client adds
+  that). The code is `src/app/core/runtime-config.ts`.
 
 ```bash
 docker run --rm -p 4200:8080 \
-  -e FDP_API_BASE_URL=http://localhost:8081 -e KEYCLOAK_URL=http://localhost:8080 \
-  -e KEYCLOAK_REALM=healthri -e KEYCLOAK_CLIENT_ID=fair-data-point-client \
+  -v ./config.json:/usr/share/nginx/html/config.json:ro \
   fair-data-point-client
 ```
 
@@ -66,6 +74,6 @@ user's browser can reach. The Keycloak client must list the client's own origin 
 and web origin (the dev realm allows `http://localhost:4200`). The server answers any origin
 (permissive CORS), so no origin is configured there.
 
-Development is unchanged: `nx serve` replaces `environment.ts` with `environment.development.ts`.
-`public/config.js` holds localhost values for running the production build locally with
-`pnpm nx serve-static fair-data-point-client`; the image overwrites it.
+Development needs no file of its own: `public/config.json` holds localhost values, and `nx serve`,
+`nx serve-static` and the e2e and visual suites all use it. It is removed from the image at build
+time. Unit tests get their settings from `src/testing/test-config.ts`.

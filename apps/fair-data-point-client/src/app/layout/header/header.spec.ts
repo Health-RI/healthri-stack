@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import Keycloak from 'keycloak-js';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { Header } from './header';
 
 describe('Header', () => {
@@ -45,7 +45,7 @@ describe('Header', () => {
     const fixture = TestBed.createComponent(Header);
     fixture.detectChanges();
 
-    httpMock.expectOne(`${environment.apiBaseUrl}/api/me`).flush({
+    httpMock.expectOne(`${testConfig.apiBaseUrl}/api/me`).flush({
       sub: 'abc-123',
       preferred_username: 'testuser',
       email: 'testuser@example.org',

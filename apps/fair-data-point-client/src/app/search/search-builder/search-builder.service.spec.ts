@@ -12,7 +12,7 @@ import {
   toggleValue,
   withText,
 } from '@health-ri/search-builder';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { CATALOGUE_SORT_OPTIONS, DEFAULT_CATALOGUE_SORT } from '../../catalogue/catalogue-sort';
 import { DEFAULT_PAGE_SIZE, PAGE_QUERY_PARAM, PAGE_SIZE_QUERY_PARAM } from '../../core/list-paging';
 import {
@@ -27,12 +27,12 @@ import {
   UPDATED_BEFORE_QUERY_PARAM,
 } from './search-builder.service';
 
-const resourcesUrl = `${environment.apiBaseUrl}/api/resources`;
+const resourcesUrl = `${testConfig.apiBaseUrl}/api/resources`;
 const typesUrl = `${resourcesUrl}/types`;
 const usedFieldsUrl = `${resourcesUrl}/facets/used-fields`;
 const valuesUrl = `${resourcesUrl}/facets/values`;
 const boundsUrl = `${resourcesUrl}/facets/bounds`;
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 
 const schemaAId = '11111111-1111-1111-1111-111111111111';
 const schemaBId = '22222222-2222-2222-2222-222222222222';

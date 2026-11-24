@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { RdfMediaType } from '../../core/rdf-media-type';
 import { ResourceEditor } from './resource-editor';
@@ -13,12 +13,12 @@ const TARGET_CLASS = 'urn:e2e:Thing';
 const TITLE_PATH = 'http://purl.org/dc/terms/title';
 const DESCRIPTION_PATH = 'http://purl.org/dc/terms/description';
 
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 const schemaUrl = `${schemasUrl}/${schemaId}`;
 const effectiveShaclUrl = `${schemaUrl}/effective-shacl`;
-const submitUrl = `${environment.apiBaseUrl}/api/resources`;
+const submitUrl = `${testConfig.apiBaseUrl}/api/resources`;
 const validateUrl = `${submitUrl}/validate`;
-const resourceUrl = `${environment.apiBaseUrl}/api/resources/${resourceId}`;
+const resourceUrl = `${testConfig.apiBaseUrl}/api/resources/${resourceId}`;
 
 const shaclFixture = `
 @prefix sh: <http://www.w3.org/ns/shacl#> .

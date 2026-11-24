@@ -8,11 +8,11 @@ import {
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { SchemaVersions } from './schema-versions';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 const versionsUrl = `${schemasUrl}/${schemaId}/versions`;
 const draftUrl = `${schemasUrl}/${schemaId}/draft`;
 const compatibilityUrl = `${draftUrl}/compatibility`;

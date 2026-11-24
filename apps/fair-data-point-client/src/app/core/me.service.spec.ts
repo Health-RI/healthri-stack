@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import Keycloak from 'keycloak-js';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { testConfig } from '../../testing/test-config';
 import { MeService } from './me.service';
 
 function setUp(authenticated: boolean): { service: MeService; http: HttpTestingController } {
@@ -23,7 +23,7 @@ describe('MeService', () => {
     expect(service.signedIn).toBe(true);
 
     const me = firstValueFrom(service.get());
-    http.expectOne(`${environment.apiBaseUrl}/api/me`).flush({ subject: 's', roles: ['admin'] });
+    http.expectOne(`${testConfig.apiBaseUrl}/api/me`).flush({ subject: 's', roles: ['admin'] });
 
     expect(await me).toEqual({ subject: 's', roles: ['admin'] });
     http.verify();
@@ -34,7 +34,7 @@ describe('MeService', () => {
     expect(service.signedIn).toBe(false);
 
     expect(await firstValueFrom(service.get())).toBeNull();
-    http.expectNone(`${environment.apiBaseUrl}/api/me`);
+    http.expectNone(`${testConfig.apiBaseUrl}/api/me`);
     http.verify();
   });
 });

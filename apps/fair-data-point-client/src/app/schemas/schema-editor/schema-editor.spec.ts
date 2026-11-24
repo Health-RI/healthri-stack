@@ -2,10 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { SchemaEditor } from './schema-editor';
 
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 
 function fillLabel(fixture: { nativeElement: HTMLElement }, value: string): void {
   const input = fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement;

@@ -2,13 +2,13 @@ import { type HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { RdfMediaType } from '../../core/rdf-media-type';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { SchemaDraftEditor } from './schema-draft-editor';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 const schemaUrl = `${schemasUrl}/${schemaId}`;
 const draftUrl = `${schemaUrl}/draft`;
 const baseSchemaId = '22222222-2222-2222-2222-222222222222';

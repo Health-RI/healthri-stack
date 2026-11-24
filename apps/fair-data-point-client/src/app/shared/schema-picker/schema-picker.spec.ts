@@ -1,11 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import type { MetadataSchemaPage, MetadataSchemaSummary } from '../../schemas/schema.model';
 import { SchemaPicker } from './schema-picker';
 
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 const isSearch = (request: { url: string; params: { has(name: string): boolean } }): boolean =>
   request.url === schemasUrl && !request.params.has('ids');
 const isLookup = (request: { url: string; params: { has(name: string): boolean } }): boolean =>

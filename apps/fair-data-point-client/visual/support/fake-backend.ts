@@ -6,7 +6,7 @@ import type { Page, Route } from '@playwright/test';
  * no Postgres. The rendering is real; only the data is fixed. Behavior against the real stack is
  * the e2e specs' job, not this suite's.
  *
- * Origins come from `src/environments/environment.ts`, the dev build `nx serve` runs.
+ * Origins are the ones in `public/config.json`, which `nx serve` serves.
  */
 const KEYCLOAK_REALM_URL = 'http://localhost:8080/realms/healthri';
 const OIDC = `${KEYCLOAK_REALM_URL}/protocol/openid-connect`;

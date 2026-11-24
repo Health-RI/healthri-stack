@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import Keycloak from 'keycloak-js';
-import { environment } from '../../environments/environment';
+import { testConfig } from '../../testing/test-config';
 import { SessionService } from './session.service';
 import { sessionExpiredInterceptor } from './session-expired.interceptor';
 
@@ -29,9 +29,9 @@ describe('sessionExpiredInterceptor', () => {
   });
 
   it('marks the session as ended when our API answers 401', () => {
-    http.get(`${environment.apiBaseUrl}/api/me`).subscribe({ error: () => undefined });
+    http.get(`${testConfig.apiBaseUrl}/api/me`).subscribe({ error: () => undefined });
     httpMock
-      .expectOne(`${environment.apiBaseUrl}/api/me`)
+      .expectOne(`${testConfig.apiBaseUrl}/api/me`)
       .flush('nope', { status: 401, statusText: 'Unauthorized' });
 
     expect(session.expired()).toBe(true);
@@ -42,9 +42,9 @@ describe('sessionExpiredInterceptor', () => {
     httpMock
       .expectOne('https://elsewhere.example/data')
       .flush('nope', { status: 401, statusText: 'Unauthorized' });
-    http.get(`${environment.apiBaseUrl}/api/me`).subscribe({ error: () => undefined });
+    http.get(`${testConfig.apiBaseUrl}/api/me`).subscribe({ error: () => undefined });
     httpMock
-      .expectOne(`${environment.apiBaseUrl}/api/me`)
+      .expectOne(`${testConfig.apiBaseUrl}/api/me`)
       .flush('boom', { status: 500, statusText: 'Server Error' });
 
     expect(session.expired()).toBe(false);
