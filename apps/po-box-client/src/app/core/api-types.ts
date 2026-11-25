@@ -17,9 +17,9 @@ export interface paths {
          * `POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.
          * @description # Errors
          *
-         *     403 without the Product Owner role, 404 for an unknown product, 422 for a conversation or
-         *     drafts that break the limits or an answer the assistant refused, 502 when the assistant is
-         *     unavailable.
+         *     403 without the Product Owner role, 404 for an unknown product, 409 for a latest message that
+         *     looks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that
+         *     break the limits or an answer the assistant refused, 502 when the assistant is unavailable.
          */
         post: operations["chat"];
         delete?: never;
@@ -209,6 +209,11 @@ export interface components {
             role: components["schemas"]["Role"];
         };
         ChatRequest: {
+            /**
+             * @description Set when the person has been told the latest message looks like it holds personal data and
+             *     chose to send it anyway. Without it such a message is held back with a `409`.
+             */
+            acknowledge_personal_data?: boolean;
             /** @description The drafts as they stand before this turn. */
             drafts: components["schemas"]["Draft"][];
             /** @description The conversation so far, oldest first, ending with what the person just wrote. */
@@ -289,6 +294,19 @@ export interface components {
             preferred_username?: string | null;
             roles: string[];
             sub: string;
+        };
+        /**
+         * @description The kinds of personal data [`find`] recognises.
+         * @enum {string}
+         */
+        PersonalDataKind: "email" | "iban" | "bsn" | "phone";
+        /**
+         * @description The `409` answer to a message that looks like it holds personal data: what was recognised,
+         *     so the client can say so and ask the person to confirm.
+         */
+        PersonalDataWarning: {
+            error: string;
+            kinds: components["schemas"]["PersonalDataKind"][];
         };
         PreviewRequest: {
             draft: components["schemas"]["Draft"];
@@ -388,6 +406,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalDataWarning"];
                 };
             };
             422: {

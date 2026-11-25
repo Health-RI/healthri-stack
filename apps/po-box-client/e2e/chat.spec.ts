@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-import { createdIssues } from './support/mocks';
+import { assistantRequestCount, createdIssues } from './support/mocks';
 import { visitorAuthFile } from './support/auth-files';
 
 async function openProduct(page: Page, name: string): Promise<void> {
@@ -97,6 +97,27 @@ test('remembers the conversation in this browser until it is cleared', async ({ 
   await expect(page.getByRole('article')).toBeHidden();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'What a ticket looks like' })).toBeVisible();
+});
+
+test('holds back a message that looks like personal data until the person confirms', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  const before = await assistantRequestCount();
+
+  await say(page, 'Move the catalogue, ask jan@example.org about it');
+
+  await expect(page.getByText('may contain an email address')).toBeVisible();
+  await expect(page.getByText('nothing has been sent')).toBeVisible();
+  // The words stay in the box to be edited, and nothing reached the assistant.
+  await expect(page.getByLabel('Your message')).toHaveValue(
+    'Move the catalogue, ask jan@example.org about it',
+  );
+  expect(await assistantRequestCount()).toBe(before);
+
+  await page.getByRole('button', { name: 'Send anyway' }).click();
+  await expect(page.getByRole('article')).toBeVisible();
+  expect(await assistantRequestCount()).toBe(before + 1);
 });
 
 test.describe('without the product-owner role', () => {

@@ -49,6 +49,7 @@ describe('ConversationService', () => {
       product_id: 'alpha',
       messages: [{ role: 'user', content: 'I need a task' }],
       drafts: [],
+      acknowledge_personal_data: false,
     });
     expect(service.messages()).toEqual([
       { role: 'user', content: 'I need a task' },
@@ -146,5 +147,62 @@ describe('ConversationService', () => {
     expect(await service.send('I need a task')).toBe(true);
     expect(service.drafts()).toHaveLength(1);
     setItem.mockRestore();
+  });
+
+  describe('when the server holds a message back for possible personal data', () => {
+    const conflict = () =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { error: 'looks like personal data', kinds: ['email', 'phone'] },
+          }),
+      );
+
+    it('keeps the words, says what was flagged, and adds nothing to the conversation', async () => {
+      answer = conflict;
+
+      expect(await service.send('mail jan@example.org')).toBe(false);
+
+      expect(service.held()).toEqual({ text: 'mail jan@example.org', kinds: ['email', 'phone'] });
+      // Not an error to show as one: the panel asks the person to confirm instead.
+      expect(service.error()).toBeNull();
+      expect(service.messages()).toEqual([]);
+      expect(sent[0].acknowledge_personal_data).toBe(false);
+    });
+
+    it('sends the held message once the person confirms, saying they were told', async () => {
+      answer = conflict;
+      await service.send('mail jan@example.org');
+      answer = () => of({ reply: 'ok', drafts: [] });
+
+      expect(await service.sendHeld()).toBe(true);
+
+      expect(sent[1].acknowledge_personal_data).toBe(true);
+      expect(sent[1].messages[0].content).toBe('mail jan@example.org');
+      expect(service.held()).toBeNull();
+      expect(service.messages()).toHaveLength(2);
+    });
+
+    it('drops the held message when the person chooses to edit it', async () => {
+      answer = conflict;
+      await service.send('mail jan@example.org');
+      service.dismissHeld();
+
+      expect(service.held()).toBeNull();
+      expect(await service.sendHeld()).toBe(false);
+    });
+
+    it('does not mistake any other conflict for personal data', async () => {
+      answer = () =>
+        throwError(
+          () => new HttpErrorResponse({ status: 409, error: { error: 'something else' } }),
+        );
+
+      await service.send('hello');
+
+      expect(service.held()).toBeNull();
+      expect(service.error()).toBe('something else');
+    });
   });
 });

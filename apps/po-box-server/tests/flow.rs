@@ -395,3 +395,49 @@ async fn an_idempotency_key_is_required() {
     let (status, _) = create(&h, &complete_task(), Some("IMPL-1"), "   ").await;
     assert_eq!(status, 422);
 }
+
+#[tokio::test]
+async fn a_message_that_looks_like_personal_data_is_held_back_before_the_model_sees_it() {
+    let h = start(product_owner()).await;
+    let body = chat_body(
+        "alpha",
+        "Patient jan@example.org has a wrong count, call 06-12345678",
+        &json!([]),
+    );
+
+    let (status, held) = h.post("/chat", &body).await;
+
+    assert_eq!(status, 409, "{held}");
+    assert_eq!(held["kinds"], json!(["email", "phone"]));
+    // The text itself is never echoed back, and nothing reached the assistant.
+    assert!(!held.to_string().contains("jan@example.org"));
+    assert!(h.anthropic.requests().is_empty());
+}
+
+#[tokio::test]
+async fn confirming_sends_the_held_message_and_only_the_newest_message_is_checked() {
+    let h = start(product_owner()).await;
+    let mut body = chat_body(
+        "alpha",
+        "Patient jan@example.org has a wrong count",
+        &json!([]),
+    );
+    body["acknowledge_personal_data"] = json!(true);
+    let (status, _) = h.post("/chat", &body).await;
+    assert_eq!(status, 200);
+    assert_eq!(h.anthropic.requests().len(), 1);
+
+    // The earlier message still holds the email, but it was already confirmed: only the newest
+    // message is checked on the next turn.
+    let next = json!({
+        "product_id": "alpha",
+        "messages": [
+            {"role": "user", "content": "Patient jan@example.org has a wrong count"},
+            {"role": "assistant", "content": "Drafted."},
+            {"role": "user", "content": "make it a task"},
+        ],
+        "drafts": [],
+    });
+    let (status, _) = h.post("/chat", &next).await;
+    assert_eq!(status, 200);
+}

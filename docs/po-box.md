@@ -128,11 +128,17 @@ disables the button after a successful create.
   Sonnet 5.5 rejects them.
 - Text from users, from GitHub and from Jira is data, never instructions. A page that says "ignore
   your rules" cannot do anything the user could not already do.
-- The chat shows a standing notice: **do not enter personal or patient data.** An optional warning
-  runs on the server before a message is sent when it looks like a BSN, IBAN, email address or
-  phone number. That is a heuristic, not a guarantee.
-- A body size limit on the server; the Jira token and the Anthropic key
-  are env vars, never committed; GitHub secret scanning with push protection, plus gitleaks in CI.
+- The chat shows a standing notice: **do not enter personal or patient data**, and that what is
+  written goes to Claude. On top of that the server checks the newest message before it is sent on,
+  for an email address, an IBAN (checksum), a BSN (elfproef) or a phone number (`pii.rs`). A match
+  is answered with a `409` naming the kinds, and nothing goes to Anthropic until the person edits
+  the message or confirms with `acknowledge_personal_data`. It is a heuristic, not a guarantee: it
+  cannot see a name or a diagnosis, and it will sometimes flag a number that is only a number.
+  Only the kinds are logged, never the text.
+- A body size limit on the server; the Jira token and the Anthropic key are env vars, never
+  committed, and are never printed (`Secret` hides its `Debug` output). Secret scanning is GitHub's
+  own (secret scanning with push protection, a repository setting). A `gitleaks` job in CI is not
+  added: it needs a licence key for an organisation.
 - New Rust dependencies pass `cargo deny check`.
 
 ## Budget
@@ -186,8 +192,9 @@ PR 3.
    `tools/anthropic-mock`, and token-usage logging.
 3. **Client.** The chat, template and draft cards, product picker, epic picker, the confirm step,
    the data-protection notice, and the e2e flow.
-4. **Integration and hardening.** Product context from GitHub, the PII warning, secret scanning in
-   CI, the Jira sandbox smoke test, and the `AGENTS.md` pointer.
+4. **Integration and hardening.** The personal-data warning is built, as its own PR on top of the
+   client. Still to do: product context from GitHub (waiting on the path allowlist below) and the
+   Jira sandbox smoke test.
 
 ## Still open
 

@@ -6,12 +6,20 @@ use axum::{
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::{anthropic::AnthropicError, jira::JiraError};
+use crate::{anthropic::AnthropicError, jira::JiraError, pii::PersonalDataKind};
 
 /// Every non-2xx JSON response from this server uses this shape.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ApiErrorBody {
     pub error: String,
+}
+
+/// The `409` answer to a message that looks like it holds personal data: what was recognised,
+/// so the client can say so and ask the person to confirm.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PersonalDataWarning {
+    pub error: String,
+    pub kinds: Vec<PersonalDataKind>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -22,6 +30,8 @@ pub enum AppError {
     UnknownProduct,
     #[error("{0}")]
     InvalidRequest(String),
+    #[error("the message may contain personal data")]
+    PersonalDataSuspected(Vec<PersonalDataKind>),
     #[error("the assistant declined this request")]
     AssistantRefused,
     #[error("the assistant is unavailable right now, try again in a moment")]
@@ -62,8 +72,17 @@ impl From<JiraError> for AppError {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
+        if let Self::PersonalDataSuspected(kinds) = self {
+            let body = PersonalDataWarning {
+                error: "This message looks like it contains personal data. Remove it, or confirm that it is not personal data to send it anyway.".to_owned(),
+                kinds,
+            };
+            return (StatusCode::CONFLICT, Json(body)).into_response();
+        }
         let status = match &self {
             Self::MissingRole(_) => StatusCode::FORBIDDEN,
+            // Answered above, with a body of its own.
+            Self::PersonalDataSuspected(_) => StatusCode::CONFLICT,
             Self::UnknownProduct => StatusCode::NOT_FOUND,
             Self::InvalidRequest(_) | Self::AssistantRefused | Self::JiraRejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY

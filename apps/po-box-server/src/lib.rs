@@ -16,6 +16,7 @@ pub mod draft;
 pub mod epics;
 pub mod error;
 pub mod jira;
+pub mod pii;
 pub mod products;
 pub mod prompt;
 pub mod templates;

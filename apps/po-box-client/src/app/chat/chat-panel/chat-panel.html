@@ -26,6 +26,22 @@
     <ui-banner>{{ error }}</ui-banner>
   }
 
+  @if (conversation.held()) {
+    <ui-banner>
+      <p class="chat__held">
+        This message may contain {{ heldKinds() }}. Personal and patient data must not be sent to
+        Claude, so nothing has been sent. Remove it, or send the message anyway if it is not
+        personal data (a made-up example, say).
+      </p>
+      <span class="chat__confirm" role="group" aria-label="What to do with the message">
+        <button uiButton variant="outline" type="button" (click)="conversation.dismissHeld()">
+          Edit message
+        </button>
+        <button uiButton type="button" (click)="sendHeld()">Send anyway</button>
+      </span>
+    </ui-banner>
+  }
+
   @if (conversation.full()) {
     <ui-banner>
       This conversation has got long. Start over to continue; create the tickets you need first.

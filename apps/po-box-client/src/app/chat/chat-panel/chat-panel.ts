@@ -1,6 +1,7 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Banner, Button, TextField } from '@health-ri/ui';
 import { ConversationService, MAX_MESSAGE_CHARS } from '../../core/conversation.service';
+import { describePersonalData } from '../../core/personal-data';
 import type { Product } from '../../core/product.model';
 import { DataNotice } from '../data-notice/data-notice';
 
@@ -34,6 +35,17 @@ export class ChatPanel {
 
   protected async submit(): Promise<void> {
     if (await this.conversation.send(this.text())) {
+      this.text.set('');
+    }
+  }
+
+  /** The held message's flags in words, e.g. "an email address and a phone number". */
+  protected readonly heldKinds = computed(() =>
+    describePersonalData(this.conversation.held()?.kinds ?? []),
+  );
+
+  protected async sendHeld(): Promise<void> {
+    if (await this.conversation.sendHeld()) {
       this.text.set('');
     }
   }
