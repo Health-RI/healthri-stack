@@ -14,6 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use atlassian_oauth::Session;
 use auth_core::Principal;
 use axum::{
     Json,
@@ -26,7 +27,6 @@ use utoipa::{IntoParams, ToSchema};
 use crate::{
     AppState,
     anthropic::{Message, Role},
-    connections::Session,
     draft::Draft,
     error::{ApiErrorBody, AppError},
     jira::{Epic, JiraClient, JiraError},

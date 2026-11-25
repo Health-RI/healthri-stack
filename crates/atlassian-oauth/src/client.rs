@@ -1,6 +1,6 @@
-//! Signing a Product Owner in to Atlassian: the OAuth 2.0 (3LO) authorization-code flow.
+//! Signing a person in to Atlassian: the OAuth 2.0 (3LO) authorization-code flow.
 //!
-//! Each person approves PO Box once, in their own Atlassian account, and tickets are then created
+//! Each person approves the app once, in their own Atlassian account, and Jira is then called
 //! with their own token, so Jira shows them as the reporter without any shared Jira account or
 //! password here. The app is registered at developer.atlassian.com; its client secret is the one
 //! credential this server holds, and it is used only to trade a code or a refresh token for
@@ -102,7 +102,7 @@ impl AtlassianClient {
         })
     }
 
-    /// Where to send the person's browser to approve PO Box. `state` comes back on the callback.
+    /// Where to send the person's browser to approve the app. `state` comes back on the callback.
     ///
     /// # Panics
     ///
@@ -268,7 +268,6 @@ mod tests {
             redirect_uri: Url::parse("https://po-box.example/oauth/atlassian/callback")
                 .expect("valid"),
             scopes: "read:jira-work read:jira-user offline_access".to_owned(),
-            client_url: Url::parse("https://po-box.example").expect("valid"),
         })
         .expect("builds")
     }

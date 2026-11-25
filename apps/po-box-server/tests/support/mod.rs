@@ -14,12 +14,13 @@
 use std::{collections::HashMap, collections::HashSet, sync::Mutex};
 
 use anthropic_mock::Mock as AnthropicMock;
+use atlassian_oauth::{AtlassianConfig, Secret};
 use auth_core::Principal;
 use axum::{Extension, Router, middleware};
 use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
     AppState,
-    config::{AnthropicConfig, AtlassianConfig, Config, Secret},
+    config::{AnthropicConfig, Config},
     products::ProductCatalog,
     protected_router, public_router,
     session::require_session,
@@ -313,8 +314,8 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
             client_secret: Secret::new(CLIENT_SECRET.to_owned()),
             redirect_uri: base.join("/oauth/atlassian/callback").unwrap(),
             scopes: "read:jira-work write:jira-work read:jira-user offline_access".to_owned(),
-            client_url: Url::parse(CLIENT_URL).unwrap(),
         },
+        client_url: Url::parse(CLIENT_URL).unwrap(),
     };
     let state = AppState::new(ProductCatalog::from_json(PRODUCTS).unwrap(), &config).unwrap();
     let (protected, _) = protected_router().split_for_parts();

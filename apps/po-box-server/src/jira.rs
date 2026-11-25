@@ -7,11 +7,10 @@
 
 use std::time::Duration;
 
+use atlassian_oauth::{AtlassianConfig, Session};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use url::Url;
-
-use crate::{config::AtlassianConfig, connections::Session};
 
 const ISSUE_SEARCH_PATH: &str = "rest/api/3/search/jql";
 const ISSUE_PATH: &str = "rest/api/3/issue";

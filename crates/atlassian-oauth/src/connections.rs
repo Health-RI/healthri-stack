@@ -20,7 +20,7 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::{
-    atlassian::{AtlassianClient, AtlassianError, Identity},
+    client::{AtlassianClient, AtlassianError, Identity},
     config::Secret,
 };
 
@@ -215,7 +215,6 @@ mod tests {
             client_secret: Secret::new("secret".to_owned()),
             redirect_uri: Url::parse("https://po-box.example/cb").expect("valid"),
             scopes: "read:jira-work".to_owned(),
-            client_url: Url::parse("https://po-box.example").expect("valid"),
         };
         Connections::new(Arc::new(AtlassianClient::new(&config).expect("builds")))
     }
