@@ -1,0 +1,49 @@
+{
+  "products": [
+    {
+      "id": "img2catalog",
+      "name": "img2catalog",
+      "description": "A tool that helps make XNAT into a FAIR Data Point.",
+      "jira": {
+        "project_key": "IMPL",
+        "board_id": 41,
+        "issue_types": {
+          "spike": "Spike",
+          "task": "Task",
+          "story": "Story",
+          "bug": "Bug"
+        }
+      }
+    },
+    {
+      "id": "metadata-automation",
+      "name": "metadata-automation",
+      "description": "Health-RI's metadata automation: a Python package that is also published as a GitHub Action.",
+      "jira": {
+        "project_key": "IMPL",
+        "board_id": 41,
+        "issue_types": {
+          "spike": "Spike",
+          "task": "Task",
+          "story": "Story",
+          "bug": "Bug"
+        }
+      }
+    },
+    {
+      "id": "fairdatapoint-client",
+      "name": "fairdatapoint-client",
+      "description": "The FAIR Data Point client application (Vue) for browsing the metadata and for administration.",
+      "jira": {
+        "project_key": "FDP",
+        "board_id": 176,
+        "issue_types": {
+          "spike": "Spike",
+          "task": "Task",
+          "story": "Story",
+          "bug": "Bug"
+        }
+      }
+    }
+  ]
+}

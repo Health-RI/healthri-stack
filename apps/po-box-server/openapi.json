@@ -1,0 +1,289 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "po-box-server",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products": {
+      "get": {
+        "summary": "`GET /api/products`: every configured product.",
+        "description": "# Errors\n\nA 403 when the caller is not a Product Owner.",
+        "operationId": "list_products",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/templates": {
+      "get": {
+        "summary": "`GET /api/templates`: the structure of each ticket type.",
+        "description": "# Errors\n\nA 403 when the caller is not a Product Owner.",
+        "operationId": "list_templates",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Template"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiErrorBody": {
+        "type": "object",
+        "description": "Every non-2xx JSON response from this server uses this shape.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "FieldKind": {
+        "type": "string",
+        "description": "How a field's value is shaped.",
+        "enum": [
+          "text",
+          "line",
+          "list",
+          "steps"
+        ]
+      },
+      "FieldSpec": {
+        "type": "object",
+        "description": "One field of a template.",
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "optional",
+          "hint"
+        ],
+        "properties": {
+          "hint": {
+            "type": "string",
+            "description": "What goes in the field, for the person and for the model."
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FieldKind"
+          },
+          "label": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "An optional field may stay empty; every other field must have content."
+          }
+        }
+      },
+      "HealthStatus": {
+        "type": "object",
+        "description": "`GET /health`'s response shape.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "description": "`GET /api/me`'s response shape.",
+        "required": [
+          "sub",
+          "roles"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preferred_username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sub": {
+            "type": "string"
+          }
+        }
+      },
+      "ProductView": {
+        "type": "object",
+        "description": "A product as the client sees it. The product's description is background for the assistant\nand stays on the server.",
+        "required": [
+          "id",
+          "name",
+          "project_key",
+          "board_id",
+          "ticket_types"
+        ],
+        "properties": {
+          "board_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project_key": {
+            "type": "string"
+          },
+          "ticket_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TicketType"
+            },
+            "description": "The ticket types this product's Jira project can take."
+          }
+        }
+      },
+      "Status": {
+        "type": "string",
+        "description": "The value of [`HealthStatus`]'s `status` field.",
+        "enum": [
+          "ok"
+        ]
+      },
+      "Template": {
+        "type": "object",
+        "description": "The structure of one ticket type.",
+        "required": [
+          "ticket_type",
+          "label",
+          "when_to_use",
+          "fields"
+        ],
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldSpec"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "ticket_type": {
+            "$ref": "#/components/schemas/TicketType"
+          },
+          "when_to_use": {
+            "type": "string",
+            "description": "When this type, and not another, is the right one."
+          }
+        }
+      },
+      "TicketType": {
+        "type": "string",
+        "description": "The four kinds of ticket the team writes.",
+        "enum": [
+          "spike",
+          "task",
+          "story",
+          "bug"
+        ]
+      }
+    }
+  }
+}

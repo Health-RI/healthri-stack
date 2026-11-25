@@ -118,6 +118,7 @@ crawl of the old site, regenerated with `node scripts/crawl-healthdata.mjs`) as 
 is, how the content is modelled and what is still missing is in `docs/portal.md`.
 `ncp-sync-server` (no client) pushes an organisation's Piveau (HealthData@EU hub-repo) datasets to the
 National Contact Point (a CKAN source is kept in the code but not wired in) and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/ncp-sync.md`.
+`po-box-client`/`po-box-server` is PO Box: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira as themselves. Its server has no database and holds the one Anthropic API key; its decisions and plan are in `docs/po-box.md`.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
@@ -444,5 +445,5 @@ checks — not a bigger `Principal`.
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
 `fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
 `data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`, `portal-client` `4203`,
-`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`. The federated catalog's e2e
+`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`, `po-box-client` `4204`, `po-box-server` `8094`. The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).

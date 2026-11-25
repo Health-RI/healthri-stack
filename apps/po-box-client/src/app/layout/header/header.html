@@ -1,0 +1,25 @@
+<header class="header">
+  <a class="header__brand" routerLink="/">
+    <span class="header__brand-mark" aria-hidden="true"></span>
+    PO Box
+  </a>
+
+  <div class="header__auth">
+    @if (keycloak.authenticated) {
+      @if (!me.error() && me.value(); as user) {
+        <span class="header__user">{{ user.preferred_username ?? user.sub }}</span>
+      }
+      <button
+        uiButton
+        variant="outline"
+        class="header__auth-button"
+        type="button"
+        (click)="logout()"
+      >
+        Log out
+      </button>
+    } @else {
+      <button uiButton type="button" (click)="login()">Log in</button>
+    }
+  </div>
+</header>
