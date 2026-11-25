@@ -15,6 +15,12 @@ FROM docker.io/library/rust:1.98.0-slim-trixie@sha256:17d1ba895198f9934c6314ec53
 # otherwise fetch clippy and rustfmt, which a build doesn't need.
 ENV RUSTUP_TOOLCHAIN=1.98.0
 
+# The triple store's oxrocksdb-sys compiles RocksDB (a C++ compiler; the slim image has none) and
+# generates its Rust bindings with bindgen (libclang). Same two the devcontainer installs.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends g++ libclang-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /workspace
 COPY . .
 # The cache mounts keep crates.io downloads and compiled dependencies between builds on the same
