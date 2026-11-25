@@ -2,9 +2,9 @@
 //!
 //! A ticket is created only when everything that makes it right is known: the draft is complete
 //! (no `TBC` left), its type exists in the product's Jira project, an epic the person chose is
-//! open in that project, and the person has a Jira account to be the reporter. Any of them
-//! missing blocks creation. There is no fallback to the service account, because a ticket that
-//! says someone else reported it is the wrong ticket.
+//! open in that project, and the person has signed in to Atlassian, so the ticket is theirs. Any of them
+//! missing blocks creation. The ticket is created with the person's own Atlassian token, so they
+//! are its reporter; there is no shared account to fall back to.
 //!
 //! `POST /tickets/preview` runs the same checks as `POST /tickets` and creates nothing, so the
 //! client can show what is still missing before the person presses create. Creating takes a key
@@ -26,7 +26,7 @@ use crate::{
     draft::Draft,
     epics::EpicView,
     error::{ApiErrorBody, AppError},
-    jira::{Account, NewIssue},
+    jira::NewIssue,
     products::Product,
 };
 
@@ -106,7 +106,8 @@ struct Checked {
     draft: Draft,
     project_key: String,
     issue_type: Option<String>,
-    account: Option<Account>,
+    /// The name the person is signed in to Atlassian as: who the ticket will be reported by.
+    reporter: String,
     epic: Option<EpicView>,
     problems: Vec<String>,
 }
@@ -118,6 +119,12 @@ async fn check(
     draft: Draft,
     epic_key: Option<&str>,
 ) -> Result<Checked, AppError> {
+    // Nothing else is worth checking before the person has signed in to Atlassian.
+    let reporter = state
+        .connections
+        .name(&principal.subject)
+        .await
+        .ok_or(AppError::JiraNotConnected)?;
     let draft = draft.normalized();
     let mut problems = draft.problems(product);
     let issue_type = product
@@ -132,7 +139,9 @@ async fn check(
             None
         }
         Some(key) => {
-            let epics = state.epics.get(&product.jira.project_key).await?;
+            let epics = state
+                .open_epics(&principal.subject, &product.jira.project_key)
+                .await?;
             let found = epics
                 .iter()
                 .find(|epic| epic.key == key)
@@ -147,30 +156,11 @@ async fn check(
         }
     };
 
-    let account = match principal.email.as_deref() {
-        None => {
-            problems.push(
-                "Your sign-in has no email address, so your Jira account cannot be found"
-                    .to_owned(),
-            );
-            None
-        }
-        Some(email) => {
-            let account = state.jira.find_account(email).await?;
-            if account.is_none() {
-                problems.push(
-                    "No Jira account matches your email address, so the ticket cannot be created as you. Ask an administrator to check that your Jira email matches your Health-RI sign-in".to_owned(),
-                );
-            }
-            account
-        }
-    };
-
     Ok(Checked {
         draft,
         project_key: product.jira.project_key.clone(),
         issue_type,
-        account,
+        reporter,
         epic,
         problems,
     })
@@ -217,7 +207,7 @@ pub async fn preview_ticket(
         problems: checked.problems,
         project_key: checked.project_key,
         issue_type: checked.issue_type,
-        reporter: checked.account.map(|account| account.display_name),
+        reporter: Some(checked.reporter),
         epic: checked.epic,
     }))
 }
@@ -270,28 +260,34 @@ pub async fn create_ticket(
                 request.epic_key.as_deref(),
             )
             .await?;
-            let (Some(issue_type), Some(account), Some(epic)) = (
-                checked.issue_type.as_deref(),
-                checked.account.as_ref(),
-                checked.epic.as_ref(),
-            ) else {
+            let (Some(issue_type), Some(epic)) =
+                (checked.issue_type.as_deref(), checked.epic.as_ref())
+            else {
                 return Err(AppError::InvalidRequest(checked.problems.join("; ")));
             };
             if !checked.problems.is_empty() {
                 return Err(AppError::InvalidRequest(checked.problems.join("; ")));
             }
-            let issue_key = state
+            let session = state.jira_session(&principal.subject).await?;
+            // The issue is created with the person's own token, so they are its reporter.
+            let issue_key = match state
                 .jira
-                .create_issue(&NewIssue {
-                    project_key: &checked.project_key,
-                    issue_type,
-                    summary: &checked.draft.title,
-                    description: adf::description(&checked.draft),
-                    reporter_account_id: &account.account_id,
-                    epic_key: &epic.key,
-                    labels: &[PO_BOX_LABEL],
-                })
-                .await?;
+                .create_issue(
+                    &session,
+                    &NewIssue {
+                        project_key: &checked.project_key,
+                        issue_type,
+                        summary: &checked.draft.title,
+                        description: adf::description(&checked.draft),
+                        epic_key: &epic.key,
+                        labels: &[PO_BOX_LABEL],
+                    },
+                )
+                .await
+            {
+                Ok(key) => key,
+                Err(error) => return Err(state.jira_failed(&principal.subject, error).await),
+            };
             // Only the key is logged: the ticket's content and the person's identity are not.
             tracing::info!(issue = %issue_key, "ticket created");
             Ok::<_, AppError>(CreatedTicket {

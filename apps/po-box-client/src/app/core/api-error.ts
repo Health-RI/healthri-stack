@@ -4,6 +4,9 @@ import type { PersonalDataKind } from './chat.model';
 /** The status the server answers a message that may hold personal data with. */
 const HTTP_CONFLICT = 409;
 
+/** The status the server answers a Jira request from someone who has not signed in to Atlassian with. */
+const HTTP_PRECONDITION_FAILED = 412;
+
 /** What to say when the server gave no explanation of its own (it was unreachable, or crashed). */
 const GENERIC_MESSAGE = 'Something went wrong. Try again in a moment.';
 
@@ -39,4 +42,9 @@ export function personalDataKinds(error: unknown): PersonalDataKind[] | null {
   }
   const { kinds } = body as { kinds: unknown };
   return Array.isArray(kinds) ? (kinds as PersonalDataKind[]) : null;
+}
+
+/** Whether a request failed because the person is not (or no longer) signed in to Atlassian. */
+export function isJiraNotConnected(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === HTTP_PRECONDITION_FAILED;
 }

@@ -128,7 +128,7 @@ authenticated client (see that tool's `main.rs` module doc for the full design a
 slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
 what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors), and
 `tools/piveau-mock`, `tools/ncp-dispatcher-mock` and `tools/ckan-mock`, the same kind of stand-ins
-for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). `tools/jira-mock` and `tools/anthropic-mock` are the same for the Jira Cloud and Anthropic Messages APIs that `po-box-server` calls (its `tests/flow.rs` runs against them; see `docs/po-box.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
+for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). `tools/jira-mock` and `tools/anthropic-mock` are the same for the Atlassian (OAuth sign-in and Jira Cloud) and Anthropic Messages APIs that `po-box-server` calls (its `tests/flow.rs` runs against them; see `docs/po-box.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 

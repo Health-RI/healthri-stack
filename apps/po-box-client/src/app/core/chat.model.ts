@@ -22,3 +22,5 @@ export type CreatedTicket = Schemas['CreatedTicket'];
 export type Template = Schemas['Template'];
 export type FieldSpec = Schemas['FieldSpec'];
 export type TicketType = Schemas['TicketType'];
+export type JiraConnection = Schemas['JiraConnection'];
+export type AuthorizeResponse = Schemas['AuthorizeResponse'];

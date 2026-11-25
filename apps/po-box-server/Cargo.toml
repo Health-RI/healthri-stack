@@ -30,6 +30,7 @@ tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
 utoipa = "=5.5.0"
 utoipa-axum = "=0.2.0"
 url = "=2.5.8"
+uuid = { version = "=1.26.0", features = ["v4"] }
 
 [dev-dependencies]
 anthropic-mock = { version = "=0.1.0", path = "../../tools/anthropic-mock" }

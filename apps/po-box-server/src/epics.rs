@@ -27,6 +27,7 @@ use crate::{
     AppState,
     access::require_product_owner,
     anthropic::{Message, Role},
+    connections::Session,
     draft::Draft,
     error::{ApiErrorBody, AppError},
     jira::{Epic, JiraClient, JiraError},
@@ -44,11 +45,14 @@ const MAX_EPICS_IN_PROMPT: usize = 200;
 /// When a project's epics were fetched, and what came back.
 type CachedEpics = (Instant, Arc<Vec<Epic>>);
 
-/// Open epics by project, each fetched at most once per [`EPIC_CACHE_TTL`].
+/// Whose epics, and of which project: what a person may see is their own.
+type EpicKey = (String, String);
+
+/// Open epics by person and project, each fetched at most once per [`EPIC_CACHE_TTL`].
 #[derive(Debug)]
 pub struct EpicCache {
     jira: Arc<JiraClient>,
-    entries: Mutex<HashMap<String, CachedEpics>>,
+    entries: Mutex<HashMap<EpicKey, CachedEpics>>,
 }
 
 impl EpicCache {
@@ -67,19 +71,25 @@ impl EpicCache {
     /// [`JiraError`] when the cache is stale and Jira cannot be asked.
     // The lock is held to the end on purpose (see below), so it cannot be dropped any earlier.
     #[allow(clippy::significant_drop_tightening)]
-    pub async fn get(&self, project_key: &str) -> Result<Arc<Vec<Epic>>, JiraError> {
+    pub async fn get(
+        &self,
+        subject: &str,
+        session: &Session,
+        project_key: &str,
+    ) -> Result<Arc<Vec<Epic>>, JiraError> {
         // The lock is held across the fetch on purpose: a second caller for the same project
         // waits for the first one's answer instead of asking Jira again.
         let mut entries = self.entries.lock().await;
-        if let Some((fetched, epics)) = entries.get(project_key)
+        let key = (subject.to_owned(), project_key.to_owned());
+        if let Some((fetched, epics)) = entries.get(&key)
             && fetched.elapsed() < EPIC_CACHE_TTL
         {
             return Ok(Arc::clone(epics));
         }
-        let mut epics = self.jira.open_epics(project_key).await?;
+        let mut epics = self.jira.open_epics(session, project_key).await?;
         epics.sort_by(|a, b| a.summary.cmp(&b.summary).then_with(|| a.key.cmp(&b.key)));
         let epics = Arc::new(epics);
-        entries.insert(project_key.to_owned(), (Instant::now(), Arc::clone(&epics)));
+        entries.insert(key, (Instant::now(), Arc::clone(&epics)));
         Ok(epics)
     }
 }
@@ -188,7 +198,9 @@ pub async fn list_epics(
 ) -> Result<Json<EpicPage>, AppError> {
     require_product_owner(&principal)?;
     let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
-    let epics = state.epics.get(&product.jira.project_key).await?;
+    let epics = state
+        .open_epics(&principal.subject, &product.jira.project_key)
+        .await?;
     Ok(Json(page_of(&epics, &query)?))
 }
 
@@ -260,7 +272,9 @@ pub async fn suggest_epic(
 ) -> Result<Json<EpicSuggestion>, AppError> {
     require_product_owner(&principal)?;
     let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
-    let epics = state.epics.get(&product.jira.project_key).await?;
+    let epics = state
+        .open_epics(&principal.subject, &product.jira.project_key)
+        .await?;
     if epics.is_empty() {
         return Ok(Json(EpicSuggestion { epic: None }));
     }

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import type { Draft, TicketPreview } from '../../core/chat.model';
 import { EpicService } from '../../core/epic.service';
+import { JiraConnectionService } from '../../core/jira-connection.service';
 import type { Product } from '../../core/product.model';
 import { TicketService } from '../../core/ticket.service';
 import { TicketCreation } from './ticket-creation';
@@ -31,7 +32,14 @@ describe('TicketCreation', () => {
   let preview: jest.Mock;
   let create: jest.Mock;
 
-  function render() {
+  let connected: boolean;
+  let connect: jest.Mock;
+  let reload: jest.Mock;
+
+  function render(signedIn = true) {
+    connected = signedIn;
+    connect = jest.fn(() => Promise.resolve());
+    reload = jest.fn();
     suggest = jest.fn(() => of({ epic }));
     preview = jest.fn((_p: string, _d: Draft, epicKey: string | null) =>
       of(
@@ -43,6 +51,15 @@ describe('TicketCreation', () => {
     create = jest.fn(() => of({ key: 'IMPL-100', url: 'https://jira.example/browse/IMPL-100' }));
     TestBed.configureTestingModule({
       providers: [
+        {
+          provide: JiraConnectionService,
+          useValue: {
+            connection: { isLoading: () => false, hasValue: () => true },
+            connected: () => connected,
+            connect,
+            reload,
+          },
+        },
         { provide: EpicService, useValue: { suggest, list: () => of({ items: [], total: 0 }) } },
         {
           provide: TicketService,
@@ -159,5 +176,38 @@ describe('TicketCreation', () => {
     fixture.detectChanges();
 
     expect(host(fixture).textContent).toContain('Suggested: IMPL-2');
+  });
+
+  it('asks the person to sign in to Jira first, and checks nothing until they have', async () => {
+    const fixture = render(false);
+    await open(fixture);
+
+    expect(host(fixture).textContent).toContain('Sign in to Jira first');
+    expect(suggest).not.toHaveBeenCalled();
+    expect(preview).not.toHaveBeenCalled();
+    expect(button(fixture, 'Create ticket')).toBeUndefined();
+
+    button(fixture, 'Sign in to Jira')?.click();
+    expect(connect).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again whether they are signed in when creating says they are not', async () => {
+    const fixture = render();
+    await open(fixture);
+    button(fixture, 'Use this epic')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    create.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({ status: 412, error: { error: 'Sign in to Jira to continue' } }),
+      ),
+    );
+    button(fixture, 'Create ticket')?.click();
+    await fixture.whenStable();
+
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
