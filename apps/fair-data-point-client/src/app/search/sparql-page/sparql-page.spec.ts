@@ -2,14 +2,14 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { SPARQL_ACCEPT } from '../../core/sparql-media-type';
 import { SparqlPage } from './sparql-page';
 
-const searchUrl = `${environment.apiBaseUrl}/api/search/sparql`;
-const resourcesUrl = `${environment.apiBaseUrl}/api/resources`;
-const typesUrl = `${environment.apiBaseUrl}/api/resources/types`;
-const usedFieldsUrl = `${environment.apiBaseUrl}/api/resources/facets/used-fields`;
+const searchUrl = `${testConfig.apiBaseUrl}/api/search/sparql`;
+const resourcesUrl = `${testConfig.apiBaseUrl}/api/resources`;
+const typesUrl = `${testConfig.apiBaseUrl}/api/resources/types`;
+const usedFieldsUrl = `${testConfig.apiBaseUrl}/api/resources/facets/used-fields`;
 
 function buttonLabelled(root: HTMLElement, label: string): HTMLButtonElement | undefined {
   return (Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]).find(

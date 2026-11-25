@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { environment } from '../../environments/environment';
+import { testConfig } from '../../testing/test-config';
 import { SparqlMediaType } from '../core/sparql-media-type';
 import type { Summary } from '../core/summary.model';
 import { HomeService } from './home.service';
@@ -35,9 +35,9 @@ describe('HomeService', () => {
 
   it('reads the FDP description and the counts from the public API', () => {
     service.about().subscribe();
-    httpMock.expectOne(`${environment.apiBaseUrl}/api/about`).flush({});
+    httpMock.expectOne(`${testConfig.apiBaseUrl}/api/about`).flush({});
     service.summary().subscribe();
-    httpMock.expectOne(`${environment.apiBaseUrl}/api/summary`).flush(summary);
+    httpMock.expectOne(`${testConfig.apiBaseUrl}/api/summary`).flush(summary);
   });
 
   describe('searchQueryParams', () => {
@@ -71,8 +71,8 @@ describe('HomeService', () => {
     it('points at this API, not at a placeholder host', () => {
       const links = service.developerLinks();
 
-      expect(links.sparqlEndpoint).toBe(`${environment.apiBaseUrl}/api/search/sparql`);
-      expect(links.openApiDocument).toBe(`${environment.apiBaseUrl}/api/openapi.json`);
+      expect(links.sparqlEndpoint).toBe(`${testConfig.apiBaseUrl}/api/search/sparql`);
+      expect(links.openApiDocument).toBe(`${testConfig.apiBaseUrl}/api/openapi.json`);
       expect(links.example).toContain(links.sparqlEndpoint);
       expect(links.example).toContain(SparqlMediaType.resultsJson);
       expect(links.example).toContain(DATASET);

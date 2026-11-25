@@ -1,11 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { environment } from '../../environments/environment';
+import { testConfig } from '../../testing/test-config';
 import type { MetadataSchemaPage, MetadataSchemaSummary } from './schema.model';
 import { SchemaService } from './schema.service';
 
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 const schemaId = '11111111-1111-1111-1111-111111111111';
 const MAX_IDS = 100;
 

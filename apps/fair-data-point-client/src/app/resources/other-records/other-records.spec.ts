@@ -2,12 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import type { ResourceSummary } from '../resource.model';
 import { OtherRecords } from './other-records';
 
 const DATASET_IRI = 'https://data.example/datasets/cohort';
-const listUrl = `${environment.apiBaseUrl}/api/resources`;
+const listUrl = `${testConfig.apiBaseUrl}/api/resources`;
 
 function summary(
   id: string,

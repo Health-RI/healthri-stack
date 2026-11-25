@@ -23,6 +23,9 @@ After generating, copy the Keycloak wiring from an existing client app
 
 - `src/environments/environment.ts` + `environment.development.ts` — set `keycloak.clientId`
   to the new app's Keycloak client ID and `apiBaseUrl` to its paired Rust server's URL.
+  (`fair-data-point-client` is the exception: it has no environment files and loads
+  `config.json` at start instead, so one container image serves every environment. See
+  `docs/fair-data-point-containers.md`.)
 - `public/silent-check-sso.html` — copy verbatim.
 - `src/app/app.config.ts` — copy the `provideKeycloak`/`includeBearerTokenInterceptor` block.
 - In `project.json`, add a `fileReplacements` entry under `build.configurations.development`

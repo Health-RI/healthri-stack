@@ -3,12 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import Keycloak from 'keycloak-js';
-import { environment } from '../../environments/environment';
+import { testConfig } from '../../testing/test-config';
 import { Home } from './home';
 
-const aboutUrl = `${environment.apiBaseUrl}/api/about`;
-const summaryUrl = `${environment.apiBaseUrl}/api/summary`;
-const meUrl = `${environment.apiBaseUrl}/api/me`;
+const aboutUrl = `${testConfig.apiBaseUrl}/api/about`;
+const summaryUrl = `${testConfig.apiBaseUrl}/api/summary`;
+const meUrl = `${testConfig.apiBaseUrl}/api/me`;
 
 const DATASET = 'http://www.w3.org/ns/dcat#Dataset';
 

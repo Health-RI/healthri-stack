@@ -5,13 +5,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { RdfMediaType } from '../../core/rdf-media-type';
 import { SchemaDetail } from './schema-detail';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
-const schemaUrl = `${environment.apiBaseUrl}/api/metadata-schemas/${schemaId}`;
+const schemaUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas/${schemaId}`;
 const effectiveShaclUrl = `${schemaUrl}/effective-shacl`;
 
 const SHACL = `

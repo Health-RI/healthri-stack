@@ -2,13 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { RdfMediaType } from '../../core/rdf-media-type';
 import { SchemaVersionDetail } from './schema-version-detail';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
 const version = '1.0.0';
-const versionUrl = `${environment.apiBaseUrl}/api/metadata-schemas/${schemaId}/versions/${version}`;
+const versionUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas/${schemaId}/versions/${version}`;
 
 describe('SchemaVersionDetail', () => {
   let httpMock: HttpTestingController;

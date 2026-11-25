@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { DEFAULT_PAGE_SIZE, PAGE_QUERY_PARAM, PAGE_SIZE_QUERY_PARAM } from '../../core/list-paging';
 import type { MetadataSchemaPage, MetadataSchemaSummary } from '../schema.model';
 import { SCHEMA_SORT_OPTIONS, DEFAULT_SCHEMA_SORT } from './schema-list-sort';
@@ -13,7 +13,7 @@ import {
   SchemaListService,
 } from './schema-list.service';
 
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 const isList = (request: { url: string }): boolean => request.url === schemasUrl;
 
 function schema(index: number): MetadataSchemaSummary {

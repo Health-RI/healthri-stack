@@ -6,13 +6,13 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { SchemaVersionCompare } from './schema-version-compare';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
-const schemasUrl = `${environment.apiBaseUrl}/api/metadata-schemas`;
+const schemasUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas`;
 const versionsUrl = `${schemasUrl}/${schemaId}/versions`;
-const diffUrl = `${environment.apiBaseUrl}/api/schema-version-diff`;
+const diffUrl = `${testConfig.apiBaseUrl}/api/schema-version-diff`;
 
 function versionSummary(id: string, version: string): unknown {
   return {

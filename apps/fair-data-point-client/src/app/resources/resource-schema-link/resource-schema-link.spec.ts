@@ -2,15 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import type { SchemaLink } from '../resource.model';
 import { ResourceSchemaLink } from './resource-schema-link';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
 const resourceId = '22222222-2222-2222-2222-222222222222';
-const schemaUrl = `${environment.apiBaseUrl}/api/metadata-schemas/${schemaId}`;
-const validateUrl = `${environment.apiBaseUrl}/api/resources/validate`;
-const linkUrl = `${environment.apiBaseUrl}/api/resources/${resourceId}/schema-links/${schemaId}`;
+const schemaUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas/${schemaId}`;
+const validateUrl = `${testConfig.apiBaseUrl}/api/resources/validate`;
+const linkUrl = `${testConfig.apiBaseUrl}/api/resources/${resourceId}/schema-links/${schemaId}`;
 
 const link: SchemaLink = {
   schema_id: schemaId,
