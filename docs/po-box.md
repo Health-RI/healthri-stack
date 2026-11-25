@@ -247,12 +247,15 @@ PR 3.
 6. **Scopes from config.** `ATLASSIAN_SCOPES`, and the name from Jira's `/myself`.
 7. **Atlassian is the only login.** Keycloak, the `product-owner` role and the realm client are
    removed; the server has its own session (above).
-8. **Still to do:** product context from GitHub (waiting on the path allowlist below) and the
+8. **Container images.** One per project, in the pattern of the FAIR Data Point's, and the client
+   reads its settings from a `config.json` at start-up instead of a build-time environment file.
+9. **Still to do:** product context from GitHub (waiting on the path allowlist below) and the
    Jira sandbox smoke test.
 
 ## Still open
 
-- Hosting is out of scope for now. The app will be dockerized later.
+- Hosting beyond the container images is out of scope for now: the images and what a deployment
+  needs are in `docs/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
 - The path allowlist per product.

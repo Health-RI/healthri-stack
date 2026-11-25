@@ -63,6 +63,29 @@
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
       "outputs": ["{projectRoot}/openapi.json"],
       "cache": true
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build -f apps/po-box-server/Dockerfile -t po-box-server .",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-tag": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-build"],
+      "options": {
+        "command": "docker tag po-box-server \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/po-box-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-tag"],
+      "options": {
+        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/po-box-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
     }
   }
 }
