@@ -1,0 +1,37 @@
+<section class="template-preview" aria-label="Ticket templates">
+  <h2 class="template-preview__heading">What a ticket looks like</h2>
+  <p class="template-preview__intro">
+    The assistant fills one of these in as you talk, and picks the type that fits. Nothing here is
+    drafted yet.
+  </p>
+
+  <div class="template-preview__types" role="group" aria-label="Ticket type">
+    @for (template of templates(); track template.ticket_type) {
+      <button
+        type="button"
+        class="template-preview__type"
+        [attr.aria-pressed]="selected()?.ticket_type === template.ticket_type"
+        (click)="pick(template.ticket_type)"
+      >
+        {{ template.label }}
+      </button>
+    }
+  </div>
+
+  @if (selected(); as template) {
+    <p class="template-preview__when">{{ template.when_to_use }}</p>
+    <dl class="template-preview__fields">
+      @for (field of template.fields; track field.key) {
+        <div class="template-preview__field">
+          <dt>
+            {{ field.label }}
+            @if (field.optional) {
+              <span class="template-preview__optional">optional</span>
+            }
+          </dt>
+          <dd>{{ field.hint }}</dd>
+        </div>
+      }
+    </dl>
+  }
+</section>

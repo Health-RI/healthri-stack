@@ -1,0 +1,25 @@
+<section class="drafts" aria-label="Drafts">
+  @if (templates.error()) {
+    <ui-banner>Unable to load the ticket templates.</ui-banner>
+  } @else if (conversation.drafts().length === 0) {
+    @if (templates.hasValue()) {
+      <pob-template-preview [templates]="available()" />
+    } @else {
+      <p>Loading…</p>
+    }
+  } @else {
+    <h2 class="drafts__heading">Drafts</h2>
+    @for (draft of conversation.drafts(); track draft.id) {
+      @if (templateOf(draft); as template) {
+        <pob-draft-card
+          [product]="product()"
+          [draft]="draft"
+          [template]="template"
+          [created]="conversation.created()[draft.id]"
+          (ticketCreated)="onCreated(draft, $event)"
+          (removed)="conversation.removeDraft(draft.id)"
+        />
+      }
+    }
+  }
+</section>

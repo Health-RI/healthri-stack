@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   provideKeycloak,
@@ -22,7 +22,8 @@ const apiInterceptorCondition = createInterceptorCondition<IncludeBearerTokenCon
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(appRoutes),
+    // The route's `:id` reaches the page as an `id` input.
+    provideRouter(appRoutes, withComponentInputBinding()),
     provideKeycloak({
       config: environment.keycloak,
       initOptions: {

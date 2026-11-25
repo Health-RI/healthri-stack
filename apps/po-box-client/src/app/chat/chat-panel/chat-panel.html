@@ -1,0 +1,74 @@
+<section class="chat" aria-label="Conversation">
+  <pob-data-notice />
+
+  <ol class="chat__messages" aria-live="polite" aria-label="Messages">
+    @for (message of conversation.messages(); track $index) {
+      <li class="chat__message" [class.chat__message--user]="message.role === 'user'">
+        <span class="chat__who">{{ message.role === 'user' ? 'You' : 'Assistant' }}</span>
+        <p class="chat__text">{{ message.content }}</p>
+      </li>
+    } @empty {
+      <li class="chat__hint">
+        Tell me what the Implementation Team should do for {{ product().name }}: a bug you saw, a
+        question to investigate, work to plan or something a user needs. I will draft the ticket and
+        ask for what is missing.
+      </li>
+    }
+    @if (conversation.sending()) {
+      <li class="chat__message chat__message--pending">
+        <span class="chat__who">Assistant</span>
+        <p class="chat__text">Drafting…</p>
+      </li>
+    }
+  </ol>
+
+  @if (conversation.error(); as error) {
+    <ui-banner>{{ error }}</ui-banner>
+  }
+
+  @if (conversation.full()) {
+    <ui-banner>
+      This conversation has got long. Start over to continue; create the tickets you need first.
+    </ui-banner>
+  }
+
+  <form class="chat__form" (submit)="$event.preventDefault(); submit()">
+    <label class="chat__label" for="pob-message">Your message</label>
+    <textarea
+      uiTextField
+      id="pob-message"
+      rows="4"
+      [maxLength]="maxChars"
+      [value]="text()"
+      [disabled]="conversation.full()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+
+    <div class="chat__actions">
+      <button
+        uiButton
+        type="submit"
+        [disabled]="conversation.sending() || conversation.full() || text().trim() === ''"
+      >
+        Send
+      </button>
+
+      @if (conversation.messages().length > 0 || conversation.drafts().length > 0) {
+        @if (confirmingReset()) {
+          <span class="chat__confirm" role="group" aria-label="Confirm starting over">
+            This clears the conversation and every draft.
+            <button uiButton variant="outline" type="button" (click)="reset()">Clear them</button>
+            <button uiButton variant="outline" type="button" (click)="confirmingReset.set(false)">
+              Keep them
+            </button>
+          </span>
+        } @else {
+          <button uiButton variant="outline" type="button" (click)="confirmingReset.set(true)">
+            Start over
+          </button>
+        }
+      }
+    </div>
+  </form>
+</section>

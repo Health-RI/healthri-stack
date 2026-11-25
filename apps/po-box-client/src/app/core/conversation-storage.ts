@@ -1,0 +1,63 @@
+import { Service } from '@angular/core';
+import type { ChatMessage, CreatedTicket, Draft } from './chat.model';
+
+/** Everything of one conversation that survives a reload: it stays in this browser and nowhere else. */
+export interface StoredConversation {
+  messages: ChatMessage[];
+  drafts: Draft[];
+  /** The Jira tickets already made from drafts, by draft id, so a draft is never created twice. */
+  created: Record<string, CreatedTicket>;
+}
+
+const KEY_PREFIX = 'pob.conversation.';
+
+function isStored(value: unknown): value is StoredConversation {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Partial<StoredConversation>;
+  return (
+    Array.isArray(candidate.messages) &&
+    Array.isArray(candidate.drafts) &&
+    typeof candidate.created === 'object' &&
+    candidate.created !== null
+  );
+}
+
+/**
+ * Keeps a conversation per product in `localStorage`. Drafts are browser-only by decision (see
+ * `docs/po-box.md`): the server stores none, so clearing site data clears them. Storage can be
+ * missing, full or blocked (a private window), so every access is guarded and PO Box works,
+ * without remembering, when it fails.
+ */
+@Service()
+export class ConversationStorage {
+  load(productId: string): StoredConversation | null {
+    try {
+      const text = localStorage.getItem(KEY_PREFIX + productId);
+      if (text === null) {
+        return null;
+      }
+      const parsed: unknown = JSON.parse(text);
+      return isStored(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  save(productId: string, conversation: StoredConversation): void {
+    try {
+      localStorage.setItem(KEY_PREFIX + productId, JSON.stringify(conversation));
+    } catch {
+      // Not remembering is acceptable; breaking the conversation over it is not.
+    }
+  }
+
+  clear(productId: string): void {
+    try {
+      localStorage.removeItem(KEY_PREFIX + productId);
+    } catch {
+      // Nothing was stored that could be cleared.
+    }
+  }
+}

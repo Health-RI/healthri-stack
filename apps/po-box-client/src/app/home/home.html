@@ -16,11 +16,13 @@
   } @else {
     <ul class="home__products">
       @for (product of products.value() ?? []; track product.id) {
-        <li class="home__product">
-          <strong class="home__product-name">{{ product.name }}</strong>
-          <span class="home__product-target">
-            Jira project {{ product.project_key }}, board {{ product.board_id }}
-          </span>
+        <li>
+          <a class="home__product" [routerLink]="['/products', product.id]">
+            <strong class="home__product-name">{{ product.name }}</strong>
+            <span class="home__product-target">
+              Jira project {{ product.project_key }}, board {{ product.board_id }}
+            </span>
+          </a>
         </li>
       }
     </ul>

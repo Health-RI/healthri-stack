@@ -1,0 +1,37 @@
+.creation {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+
+  &__heading {
+    margin: 0;
+  }
+
+  &__chosen,
+  &__suggestion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  // Running text, not a flex row: flex items would put a gap before the comma and full stop.
+  &__summary {
+    margin: 0;
+  }
+
+  &__note {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  &__problems {
+    margin: 0;
+    padding-left: 1.25rem;
+    color: var(--color-danger-text);
+  }
+}

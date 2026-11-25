@@ -1,0 +1,119 @@
+import { Service, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { errorMessage } from './api-error';
+import type { ChatMessage, CreatedTicket, Draft } from './chat.model';
+import { ChatService } from './chat.service';
+import { ConversationStorage } from './conversation-storage';
+
+/**
+ * The most messages the server accepts in one conversation (`MAX_MESSAGES` in `po-box-server`'s
+ * `chat.rs`). Past it the person starts over; the server would refuse the request anyway, so
+ * this only avoids sending one that cannot work.
+ */
+export const MAX_MESSAGES = 40;
+
+/** The longest message the server accepts (`MAX_MESSAGE_CHARS` in `chat.rs`). */
+export const MAX_MESSAGE_CHARS = 8000;
+
+/**
+ * The conversation with the assistant about one product, and the drafts it produces.
+ *
+ * The server keeps nothing between turns, so this holds the whole conversation, sends all of it
+ * with each message, and replaces the drafts with what comes back. It is also what remembers
+ * the conversation across reloads (browser-only, through `ConversationStorage`).
+ */
+@Service()
+export class ConversationService {
+  private readonly chat = inject(ChatService);
+  private readonly storage = inject(ConversationStorage);
+
+  private readonly productId = signal<string | null>(null);
+
+  readonly messages = signal<ChatMessage[]>([]);
+  readonly drafts = signal<Draft[]>([]);
+  /** The tickets already created from drafts, by draft id. */
+  readonly created = signal<Record<string, CreatedTicket>>({});
+  readonly sending = signal(false);
+  /** Why the last message could not be sent, for the person to read; cleared by the next send. */
+  readonly error = signal<string | null>(null);
+
+  /** Whether one more message would go past what the server accepts. */
+  readonly full = computed(() => this.messages().length + 1 > MAX_MESSAGES);
+
+  /** Switches to a product's conversation, restoring what this browser remembers of it. */
+  open(productId: string): void {
+    this.productId.set(productId);
+    const stored = this.storage.load(productId);
+    this.messages.set(stored?.messages ?? []);
+    this.drafts.set(stored?.drafts ?? []);
+    this.created.set(stored?.created ?? {});
+    this.sending.set(false);
+    this.error.set(null);
+  }
+
+  /**
+   * Sends what the person wrote. Resolves to whether it went through: when it did not, nothing
+   * was added to the conversation (so the person can try the same words again) and `error` says why.
+   */
+  async send(text: string): Promise<boolean> {
+    const productId = this.productId();
+    const trimmed = text.trim();
+    if (productId === null || trimmed === '' || this.sending() || this.full()) {
+      return false;
+    }
+    this.sending.set(true);
+    this.error.set(null);
+    const messages: ChatMessage[] = [...this.messages(), { role: 'user', content: trimmed }];
+    try {
+      const response = await firstValueFrom(
+        this.chat.send({ product_id: productId, messages, drafts: this.drafts() }),
+      );
+      this.messages.set([...messages, { role: 'assistant', content: response.reply }]);
+      this.drafts.set(response.drafts);
+      this.persist();
+      return true;
+    } catch (error) {
+      this.error.set(errorMessage(error));
+      return false;
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
+  /** Records that a draft became a Jira ticket, so it cannot be created again. */
+  markCreated(draftId: string, ticket: CreatedTicket): void {
+    this.created.update((created) => ({ ...created, [draftId]: ticket }));
+    this.persist();
+  }
+
+  removeDraft(draftId: string): void {
+    this.drafts.update((drafts) => drafts.filter((draft) => draft.id !== draftId));
+    this.created.update((created) =>
+      Object.fromEntries(Object.entries(created).filter(([id]) => id !== draftId)),
+    );
+    this.persist();
+  }
+
+  /** Forgets the conversation and its drafts, here and in the browser's storage. */
+  reset(): void {
+    const productId = this.productId();
+    this.messages.set([]);
+    this.drafts.set([]);
+    this.created.set({});
+    this.error.set(null);
+    if (productId !== null) {
+      this.storage.clear(productId);
+    }
+  }
+
+  private persist(): void {
+    const productId = this.productId();
+    if (productId !== null) {
+      this.storage.save(productId, {
+        messages: this.messages(),
+        drafts: this.drafts(),
+        created: this.created(),
+      });
+    }
+  }
+}

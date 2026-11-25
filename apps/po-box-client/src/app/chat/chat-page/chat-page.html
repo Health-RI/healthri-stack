@@ -1,0 +1,23 @@
+<nav class="chat-page__crumbs" aria-label="Breadcrumb">
+  <a routerLink="/">Products</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ product()?.name ?? id() }}</span>
+</nav>
+
+@if (products.error()) {
+  <ui-banner>Unable to load the products.</ui-banner>
+} @else if (products.isLoading()) {
+  <p>Loading…</p>
+} @else if (product(); as current) {
+  <h1 class="chat-page__title">{{ current.name }}</h1>
+  <p class="chat-page__target">
+    Tickets go to Jira project {{ current.project_key }}, board {{ current.board_id }}.
+  </p>
+
+  <div class="chat-page__columns">
+    <pob-chat-panel [product]="current" />
+    <pob-drafts-panel [product]="current" />
+  </div>
+} @else {
+  <ui-banner>There is no product called {{ id() }}.</ui-banner>
+}

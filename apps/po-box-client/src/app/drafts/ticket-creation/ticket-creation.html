@@ -1,0 +1,56 @@
+@if (!open()) {
+  <button uiButton type="button" (click)="open.set(true)">Create in Jira…</button>
+} @else {
+  <section class="creation" aria-label="Create in Jira">
+    <h4 class="creation__heading">1. Epic</h4>
+    @if (epic(); as chosen) {
+      <p class="creation__chosen">
+        <strong>{{ chosen.key }}</strong> {{ chosen.summary }}
+        <button uiButton variant="outline" type="button" (click)="chooseEpic(null)">
+          Change epic
+        </button>
+      </p>
+    } @else {
+      @if (suggestion.isLoading()) {
+        <p class="creation__note">Finding the epic that fits best…</p>
+      } @else if (suggestion.value()?.epic; as suggested) {
+        <p class="creation__suggestion">
+          Suggested: <strong>{{ suggested.key }}</strong> {{ suggested.summary }}
+          <button uiButton type="button" (click)="chooseEpic(suggested)">Use this epic</button>
+        </p>
+      } @else if (!suggestion.error()) {
+        <p class="creation__note">No epic is an obvious fit. Choose one below.</p>
+      }
+      <pob-epic-picker [productId]="product().id" (chosen)="chooseEpic($event)" />
+    }
+
+    <h4 class="creation__heading">2. Check and create</h4>
+    @if (preview.error()) {
+      <ui-banner>Unable to check the ticket against Jira.</ui-banner>
+    } @else if (preview.value(); as checked) {
+      @if (checked.problems.length > 0) {
+        <ul class="creation__problems" aria-label="Still to fix">
+          @for (problem of checked.problems; track problem) {
+            <li>{{ problem }}</li>
+          }
+        </ul>
+      } @else {
+        <p class="creation__summary">
+          This creates a {{ checked.issue_type }} in Jira project {{ checked.project_key }} under
+          <strong>{{ checked.epic?.key }}</strong
+          >, reported by <strong>{{ checked.reporter }}</strong
+          >.
+        </p>
+      }
+      <button uiButton type="button" [disabled]="!checked.ready || creating()" (click)="create()">
+        {{ creating() ? 'Creating…' : 'Create ticket' }}
+      </button>
+    } @else {
+      <p class="creation__note">Checking…</p>
+    }
+
+    @if (error(); as message) {
+      <ui-banner>{{ message }}</ui-banner>
+    }
+  </section>
+}

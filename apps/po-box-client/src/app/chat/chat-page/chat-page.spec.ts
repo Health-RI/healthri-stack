@@ -1,0 +1,57 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { ChatService } from '../../core/chat.service';
+import { ConversationService } from '../../core/conversation.service';
+import { EpicService } from '../../core/epic.service';
+import type { Product } from '../../core/product.model';
+import { ProductService } from '../../core/product.service';
+import { TemplateService } from '../../core/template.service';
+import { TicketService } from '../../core/ticket.service';
+import { ChatPage } from './chat-page';
+
+const products: Product[] = [
+  { id: 'alpha', name: 'Alpha', project_key: 'IMPL', board_id: 41, ticket_types: ['task'] },
+];
+
+describe('ChatPage', () => {
+  function render(id: string) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ProductService, useValue: { list: () => of(products) } },
+        { provide: TemplateService, useValue: { list: () => of([]) } },
+        { provide: ChatService, useValue: {} },
+        { provide: EpicService, useValue: {} },
+        { provide: TicketService, useValue: {} },
+      ],
+    });
+    localStorage.clear();
+    const fixture = TestBed.createComponent(ChatPage);
+    fixture.componentRef.setInput('id', id);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it("shows the product's name, where its tickets go, and starts its conversation", async () => {
+    const fixture = render('alpha');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Alpha');
+    expect(text).toContain('Jira project IMPL, board 41');
+    expect(text).toContain('Your message');
+    expect(TestBed.inject(ConversationService)).toBeTruthy();
+  });
+
+  it('says so for a product that does not exist', async () => {
+    const fixture = render('nope');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'There is no product called nope.',
+    );
+  });
+});
