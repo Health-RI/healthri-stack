@@ -5,12 +5,10 @@ name: Images
 on:
   push:
     branches:
-      - develop
-      # Temporary, for developing the image itself: remove once develop exists and publishes.
-      - claude/awesome-hypatia-r1rw1o-10-container
+      - main
 
 permissions:
-  # nrwl/nx-set-shas looks up this workflow's last successful run on develop.
+  # nrwl/nx-set-shas looks up this workflow's last successful run on main.
   actions: read
   contents: read
   packages: write
@@ -41,16 +39,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Sets NX_BASE to the commit of this workflow's last successful run on develop (and NX_HEAD
+      # Sets NX_BASE to the commit of this workflow's last successful run on main (and NX_HEAD
       # to this one), so a failed run's changes are published by the next one rather than skipped.
-      - if: github.ref_name == 'develop'
+      - if: github.ref_name == 'main'
         uses: nrwl/nx-set-shas@v4
         with:
-          main-branch-name: develop
+          main-branch-name: main
 
       # Any other branch: everything that changed since the branch left main counts, so its images
       # are pushed on every push.
-      - if: github.ref_name != 'develop'
+      - if: github.ref_name != 'main'
         run: |
           echo "NX_BASE=$(git merge-base origin/main HEAD)" >> "$GITHUB_ENV"
           echo "NX_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"

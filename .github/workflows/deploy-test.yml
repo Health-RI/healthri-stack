@@ -12,7 +12,7 @@ name: Deploy to test
 # Only affected apps are redeployed. images.yml builds exactly the projects a push affects, so
 # "has an image for this commit" is "is affected", and the plan job keeps only those.
 #
-# Runs after the Images workflow succeeds on develop (so it only deploys images that exist), or by
+# Runs after the Images workflow succeeds on main (so it only deploys images that exist), or by
 # hand for a given commit.
 on:
   workflow_run:
@@ -21,7 +21,7 @@ on:
     types:
       - completed
     branches:
-      - develop
+      - main
   workflow_dispatch:
     inputs:
       sha:
