@@ -36,6 +36,18 @@ detail expected (a one-line pointer here, full detail and rationale in the skill
 
 ## Pull requests
 
+AI-written code is still reviewed, tested and understood by a person, so a description must let a
+reviewer check the change against its intent, not just read the diff. Every pull request
+description states:
+
+- **Intent**: what the change is meant to do and why, what was implemented, and how it is
+  organised (which packages, folders and files own which part). A person checks this section, so
+  keep it accurate rather than flattering.
+- **How to test it**: the setup (services to start, the seeded user and data) and the exact
+  commands or steps, whether automated or manual.
+- **Unhappy flows**: which failure paths were exercised (invalid input, unauthorised user, empty or
+  error states, a failing dependency) and which were not. Say plainly what was not verified.
+
 A pull request that changes what a person sees or does (a page, a component's appearance, a flow,
 an error message, a layout at phone width) includes screenshots in its description, so a reviewer
 can judge the change without checking the branch out.
@@ -53,6 +65,19 @@ can judge the change without checking the branch out.
   to host them is not wanted. Save them outside the source tree, list their paths when you hand the
   PR over, and ask the person to drag them into the description on GitHub. Say so plainly if a PR
   is still missing them.
+
+## Code a reviewer can follow
+
+A reviewer must understand what each file, function and test is for, and does not have to
+reverse-engineer it.
+
+- **No magic.** If the logic is not obvious from the code (a non-trivial algorithm, a workaround, a
+  subtle ordering or security constraint), add a short comment or docstring saying what it does and
+  why. If it still takes effort to follow, simplify it rather than explaining it away.
+- **Tests state their intent.** A test's name says the behaviour it checks, and its assertions
+  verify that behaviour, not an implementation detail. Cover unhappy paths (invalid input,
+  forbidden, not found, failing dependency) as well as the happy one; a test that can only pass
+  does not count.
 
 ## Separation of concerns
 
