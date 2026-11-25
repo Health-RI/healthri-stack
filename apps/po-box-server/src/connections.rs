@@ -132,7 +132,7 @@ impl Connections {
     pub async fn complete(&self, subject: &str, code: &str) -> Result<Identity, AtlassianError> {
         let tokens = self.client.exchange_code(code).await?;
         let cloud_id = self.client.cloud_id(&tokens.access).await?;
-        let identity = self.client.identity(&tokens.access).await?;
+        let identity = self.client.identity(&tokens.access, &cloud_id).await?;
         let connection = Connection {
             expires_at: Instant::now() + tokens.expires_in,
             access: tokens.access,
@@ -214,6 +214,7 @@ mod tests {
             client_id: "client".to_owned(),
             client_secret: Secret::new("secret".to_owned()),
             redirect_uri: Url::parse("https://po-box.example/cb").expect("valid"),
+            scopes: "read:jira-work".to_owned(),
             client_url: Url::parse("https://po-box.example").expect("valid"),
         };
         Connections::new(Arc::new(AtlassianClient::new(&config).expect("builds")))

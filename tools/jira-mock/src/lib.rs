@@ -16,8 +16,9 @@
 //!   real service does. It insists on the client id and secret given to [`Mock::expect_client`].
 //! - `GET /oauth/token/accessible-resources` lists the one site, whose `url` is this server's own
 //!   origin (from the `Host` header).
-//! - `GET /me` answers the identity of the token's user (`account_id`, `name`, `email`).
 //! - Under `/ex/jira/{cloudid}`, with `Authorization: Bearer <access token>`:
+//!   `GET /rest/api/3/myself` answers the token's user (`accountId`, `displayName`,
+//!   `emailAddress`);
 //!   `GET /rest/api/3/search/jql` understands only the one query shape the server sends
 //!   (`project = X`, `issuetype = Epic`, optionally `statusCategory != Done`, ordered by summary)
 //!   and pages with `nextPageToken`; `POST /rest/api/3/issue` creates an issue **reported by the
@@ -308,7 +309,7 @@ pub fn app() -> (Router, Mock) {
             "/oauth/token/accessible-resources",
             get(accessible_resources),
         )
-        .route("/me", get(me))
+        .route(&format!("{jira}/myself"), get(myself))
         .route(&format!("{jira}/search/jql"), get(search_issues))
         .route(&format!("{jira}/issue"), post(create_issue))
         .route("/__mock/issues", get(list_issues))
@@ -507,14 +508,13 @@ async fn accessible_resources(State(mock): State<Mock>, headers: HeaderMap) -> R
     .into_response()
 }
 
-async fn me(State(mock): State<Mock>, headers: HeaderMap) -> Response {
+async fn myself(State(mock): State<Mock>, headers: HeaderMap) -> Response {
     let user = bearer_user(&mock.lock(), &headers);
     user.map_or_else(unauthorized, |user| {
         Json(json!({
-            "account_id": user.account_id,
-            "name": user.display_name,
-            "email": user.email,
-            "picture": "",
+            "accountId": user.account_id,
+            "displayName": user.display_name,
+            "emailAddress": user.email,
         }))
         .into_response()
     })

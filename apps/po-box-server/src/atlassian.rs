@@ -21,9 +21,8 @@ use crate::config::{AtlassianConfig, Secret};
 const AUTHORIZE_PATH: &str = "authorize";
 const TOKEN_PATH: &str = "oauth/token";
 const RESOURCES_PATH: &str = "oauth/token/accessible-resources";
-const IDENTITY_PATH: &str = "me";
-/// What the app asks for: Jira data, the person's identity, and a refresh token.
-pub const SCOPES: &str = "read:jira-work write:jira-work read:me offline_access";
+/// Jira's own "who am I", under the site's address; it needs the `read:jira-user` scope.
+const IDENTITY_PATH: &str = "rest/api/3/myself";
 const AUDIENCE: &str = "api.atlassian.com";
 const PROMPT: &str = "consent";
 const GRANT_CODE: &str = "authorization_code";
@@ -76,8 +75,9 @@ struct Resource {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct IdentityResponse {
-    name: String,
+    display_name: String,
 }
 
 #[derive(Debug, Clone)]
@@ -115,7 +115,7 @@ impl AtlassianClient {
         url.query_pairs_mut()
             .append_pair("audience", AUDIENCE)
             .append_pair("client_id", &self.config.client_id)
-            .append_pair("scope", SCOPES)
+            .append_pair("scope", &self.config.scopes)
             .append_pair("redirect_uri", self.config.redirect_uri.as_str())
             .append_pair("state", state)
             .append_pair("response_type", "code")
@@ -214,16 +214,20 @@ impl AtlassianClient {
             .ok_or(AtlassianError::NoSite)
     }
 
-    /// Who the token belongs to.
+    /// Who the token belongs to, as the Jira site knows them.
     ///
     /// # Errors
     ///
     /// [`AtlassianError`] when Atlassian cannot be asked or answers oddly.
-    pub async fn identity(&self, access_token: &Secret) -> Result<Identity, AtlassianError> {
+    pub async fn identity(
+        &self,
+        access_token: &Secret,
+        cloud_id: &str,
+    ) -> Result<Identity, AtlassianError> {
         let url = self
             .config
             .api_base_url
-            .join(IDENTITY_PATH)
+            .join(&format!("ex/jira/{cloud_id}/{IDENTITY_PATH}"))
             .map_err(|_| AtlassianError::Malformed)?;
         let response = self
             .http
@@ -239,7 +243,7 @@ impl AtlassianClient {
             .await
             .map_err(|_| AtlassianError::Malformed)?;
         Ok(Identity {
-            display_name: identity.name,
+            display_name: identity.display_name,
         })
     }
 }
@@ -259,6 +263,7 @@ mod tests {
             client_secret: Secret::new("the-secret".to_owned()),
             redirect_uri: Url::parse("https://po-box.example/oauth/atlassian/callback")
                 .expect("valid"),
+            scopes: "read:jira-work read:jira-user offline_access".to_owned(),
             client_url: Url::parse("https://po-box.example").expect("valid"),
         })
         .expect("builds")
@@ -279,10 +284,10 @@ mod tests {
             query["redirect_uri"],
             "https://po-box.example/oauth/atlassian/callback"
         );
-        assert!(
-            query["scope"]
-                .split(' ')
-                .any(|scope| scope == "offline_access")
+        // Exactly the configured scopes: what the app has been given is for the operator to say.
+        assert_eq!(
+            query["scope"],
+            "read:jira-work read:jira-user offline_access"
         );
         assert!(!url.as_str().contains("the-secret"));
     }

@@ -119,6 +119,7 @@ mod tests {
                 client_id: "c".to_owned(),
                 client_secret: Secret::new("s".to_owned()),
                 redirect_uri: nowhere.join("cb").expect("valid"),
+                scopes: "read:jira-work".to_owned(),
                 client_url: nowhere,
             },
         };

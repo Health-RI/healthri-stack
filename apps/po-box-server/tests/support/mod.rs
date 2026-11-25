@@ -179,6 +179,7 @@ pub async fn start_with_site(principal: Principal, site: Option<&str>) -> Harnes
             client_id: CLIENT_ID.to_owned(),
             client_secret: Secret::new(CLIENT_SECRET.to_owned()),
             redirect_uri: base.join("/oauth/atlassian/callback").unwrap(),
+            scopes: "read:jira-work write:jira-work read:jira-user offline_access".to_owned(),
             client_url: Url::parse(CLIENT_URL).unwrap(),
         },
     };

@@ -69,7 +69,7 @@ or API token.
    sends the browser to `GET /oauth/atlassian/callback`, which is public because a redirect cannot
    carry the Keycloak token, so it trusts nothing but the `state`. The server trades the code for
    tokens (the client secret never leaves it), finds the Jira site the person can reach, reads their
-   name from `/me`, remembers the connection and redirects to the client with `?jira=connected`,
+   name from Jira's `/myself`, remembers the connection and redirects to the client with `?jira=connected`,
    `failed` or `no_site`. Nothing from the callback's query is echoed or logged, and `return_to`
    must be a path in the client.
 2. **Reporter = whoever signed in.** The request carries no reporter: Jira sets it from the token.
@@ -83,16 +83,19 @@ or API token.
    routing, until tokens are stored somewhere (see "What we left out").
 4. **Epics are cached per person and project** for a minute, since what a person may see in Jira is
    their own business.
-5. **Scopes:** `read:jira-work write:jira-work read:me offline_access`. `read:me` needs the User
-   Identity API added to the app.
+5. **Scopes are configuration** (`ATLASSIAN_SCOPES`): they must be ones the registered app has
+   been given. The server needs `read:jira-work` and `write:jira-work` (epics, creating issues)
+   and `read:jira-user` (the person's name, from Jira's `/myself`). `offline_access` is optional:
+   with it a sign-in is renewed by refresh token; without it the sign-in lasts as long as the
+   access token (about an hour) and the person signs in again.
 
 ### Registering the app (once, by someone with an Atlassian account)
 
 1. developer.atlassian.com, then Create, then OAuth 2.0 integration; name it PO Box.
 2. Authorization: add the callback URL, exactly `ATLASSIAN_REDIRECT_URI` (local:
    `http://localhost:8094/oauth/atlassian/callback`; production: the deployed server's address).
-3. Permissions: Jira platform REST API with the two Jira scopes above, and User Identity API with
-   `read:me`.
+3. Permissions: Jira platform REST API with `read:jira-work`, `write:jira-work` and
+   `read:jira-user`.
 4. Settings: copy the client id and secret into `ATLASSIAN_CLIENT_ID` and `ATLASSIAN_CLIENT_SECRET`.
 5. Distribution: an app is private to its owner until sharing is enabled; enable it so other
    Product Owners can approve it. The Atlassian organisation's admin approves the app so that it
@@ -100,7 +103,7 @@ or API token.
 
 **Not verified against real Atlassian yet:** that `localhost` is accepted as a callback, how the
 admin approval reads in practice, that the refresh token rotates as documented, and the exact
-shapes of `accessible-resources` and `/me`. `tools/jira-mock` follows the documentation, so the
+shapes of `accessible-resources` and `/myself`. `tools/jira-mock` follows the documentation, so the
 first real sign-in is the test.
 
 ## Epics

@@ -56,6 +56,10 @@ pub struct AtlassianConfig {
     pub client_secret: Secret,
     /// This server's callback, exactly as registered with the app.
     pub redirect_uri: Url,
+    /// The scopes asked for, space separated. They must be ones the registered app has been given:
+    /// Jira data (`read:jira-work write:jira-work`), the person's name (`read:jira-user`) and,
+    /// for a sign-in that outlasts the access token's hour, `offline_access`.
+    pub scopes: String,
     /// The address of the PO Box client, where the browser is sent back to after signing in.
     pub client_url: Url,
 }
@@ -106,6 +110,26 @@ pub fn parse_callback_url(name: &str, text: &str) -> anyhow::Result<Url> {
     Ok(url)
 }
 
+/// Scopes as `ATLASSIAN_SCOPES` gives them: space separated, each a plain token.
+///
+/// # Errors
+///
+/// When there are none, or one has characters a scope never has.
+pub fn parse_scopes(name: &str, text: &str) -> anyhow::Result<String> {
+    let scopes: Vec<&str> = text.split_whitespace().collect();
+    if scopes.is_empty() {
+        bail!("{name} must list at least one scope");
+    }
+    if scopes.iter().any(|scope| {
+        !scope
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || ":-_.".contains(c))
+    }) {
+        bail!("{name} may only hold scope names separated by spaces");
+    }
+    Ok(scopes.join(" "))
+}
+
 impl Config {
     /// # Errors
     ///
@@ -145,6 +169,7 @@ impl Config {
                     "ATLASSIAN_REDIRECT_URI",
                     &required("ATLASSIAN_REDIRECT_URI")?,
                 )?,
+                scopes: parse_scopes("ATLASSIAN_SCOPES", &required("ATLASSIAN_SCOPES")?)?,
                 client_url: parse_base_url("PO_BOX_CLIENT_URL", &required("PO_BOX_CLIENT_URL")?)?,
             },
         })
@@ -156,6 +181,16 @@ impl Config {
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scopes_are_a_space_separated_list_of_plain_names() {
+        assert_eq!(
+            parse_scopes("X", "  read:jira-work   write:jira-work ").expect("valid"),
+            "read:jira-work write:jira-work"
+        );
+        assert!(parse_scopes("X", "  ").is_err());
+        assert!(parse_scopes("X", "read:jira-work&admin=true").is_err());
+    }
 
     #[test]
     fn a_secret_never_prints() {
