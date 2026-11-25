@@ -87,8 +87,7 @@ constrains the addresses:
 
 ## Deploying
 
-Rolled out to the test environment like every other app (`docs/deployment.md`, which lives on
-`main`): add two entries to the `DEPLOYMENTS` variable of the `test` environment,
+Rolled out to the test environment like every other app (`docs/deployment.md`): add two entries to the `DEPLOYMENTS` variable of the `test` environment,
 
 ```json
 {
