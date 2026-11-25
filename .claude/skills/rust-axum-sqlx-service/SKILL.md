@@ -336,7 +336,11 @@ records itself:
   A handler that writes through `state.db` directly moves into a transaction to do this.
 - **Refusals too.** Run the policy through `audit::refuse_unless(&state.db, &principal, allowed,
 change)` instead of `?`: a `403` is recorded on a connection of its own, since the change's
-  transaction is abandoned.
+  transaction is abandoned. A handler that checks the policy while already holding a transaction
+  (`update` and `publish` lock the row first) rolls it back, then calls `audit::refused`: needing a
+  second connection while holding the first lets a burst of refusals stall the whole pool.
+- **Every effect of the change, not just the headline.** A save that also adds or drops schema links
+  records those too (`resources::relink`), so an admin can find who unlinked a record.
 - **Names, never values.** An edit lists the fields it changed (`audit::changed_fields` for a
   record), not what they held: a record's content must not become a second copy of personal data.
 - **A new action is one line in `named_enum!`** plus the same name in the `audit_entries.action`
