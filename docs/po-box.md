@@ -11,10 +11,13 @@ claude.ai artifact; it proved the templates and the prompt, and is replaced by t
 
 ## Decisions
 
-**Who can use it.** Keycloak login (realm `healthri`, a new public + PKCE client with an audience
-mapper). Using the app needs the `product-owner` realm role. The role name is a constant in the
-server's own code, next to what it protects, not a method on `Principal`. To create tickets they also
-sign in to Atlassian themselves (below), with an account that can use the Jira site.
+**Who can use it.** Anyone who signs in with Atlassian and can reach the Jira site. There is no
+login of its own and no Keycloak here: Atlassian is the only identity provider, and the person is
+their Atlassian account. This is a deliberate exception to the rest of the repo, where every app
+authenticates against the `healthri` realm. There is also no role: what limits a person is their own
+Jira permissions (a ticket is created as them) and the Anthropic key's spend limit, which is the
+hard stop on what the chat can cost. An allowlist of Atlassian accounts or a Jira group would be the
+way to narrow it, and was left out for now.
 
 **One Claude account for everyone.** The server holds one Anthropic API key (an env var, no
 fallback). Product Owners need no Claude account. The key belongs to an Anthropic workspace used
@@ -63,27 +66,36 @@ Each Product Owner signs in to Atlassian themselves (OAuth 2.0 authorization cod
 server creates their tickets with their own access token. There is no shared Jira account, password
 or API token.
 
-1. **The flow.** The client calls `POST /jira/connection/authorize` with the path to come back to
-   and gets an Atlassian address. Its `state` is unguessable, single-use, valid for ten minutes and
-   tied to the Keycloak subject that asked. The browser goes there and the person approves. Atlassian
-   sends the browser to `GET /oauth/atlassian/callback`, which is public because a redirect cannot
-   carry the Keycloak token, so it trusts nothing but the `state`. The server trades the code for
-   tokens (the client secret never leaves it), finds the Jira site the person can reach, reads their
-   name from Jira's `/myself`, remembers the connection and redirects to the client with `?jira=connected`,
-   `failed` or `no_site`. Nothing from the callback's query is echoed or logged, and `return_to`
-   must be a path in the client.
-2. **Reporter = whoever signed in.** The request carries no reporter: Jira sets it from the token.
+1. **The flow.** The client sends the browser to `GET /oauth/atlassian/login` with the path to come
+   back to, which sends it on to Atlassian. Its `state` is unguessable, single-use and valid for ten
+   minutes, and a short-lived cookie holds the same value, so only the browser that started the
+   sign-in can finish it (otherwise a callback could be used to sign someone in as somebody else).
+   The person approves, and Atlassian sends the browser to `GET /oauth/atlassian/callback`. Both
+   routes are plain browser navigations with no session yet, so they are public and trust nothing
+   but the `state`. The server trades the code for tokens (the client secret never leaves it), finds
+   the Jira site the person can reach, reads who they are from Jira's `/myself`, remembers the
+   connection under their account id, starts their PO Box session and redirects to the client with
+   `?jira=connected`, `failed` or `no_site`. Nothing from the callback's query is echoed or logged,
+   and `return_to` must be a path in the client.
+2. **The session** is an opaque id in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` when the server
+   is reached over https), kept in server memory for twelve hours and ended by logging out, which
+   also makes the server forget the Atlassian tokens. A request that changes something is refused
+   when its `Origin` is not the client's, and CORS allows only the client's origin, with
+   credentials. The server and the client therefore need to be on the same site (the same
+   registrable domain; the ports may differ), or the browser will not send the cookie.
+3. **Reporter = whoever signed in.** The request carries no reporter: Jira sets it from the token.
    No email lookup, so Atlassian's privacy settings on emails cannot get in the way. The preview
-   shows the name the ticket will be reported by. Not signed in: `412`, and the client shows a
-   sign-in step instead of the epic picker. The ticket gets the label `po-box`.
-3. **Tokens live in server memory**, one connection per Keycloak subject; nothing is at rest. Atlassian's
+   shows the name the ticket will be reported by. No session: `401`. A session whose
+   Atlassian sign-in has ended (a token that cannot be renewed runs out after an hour): `412`, and the
+   client shows a sign-in step instead of the epic picker. The ticket gets the label `po-box`.
+4. **Tokens live in server memory**, one connection per Atlassian account; nothing is at rest. Atlassian's
    refresh tokens rotate (scope `offline_access`), so each person's refresh runs behind its own lock.
    A refresh Atlassian refuses, or a `401` from Jira, forgets the connection (`412`, sign in again).
    A restart forgets everyone's: one click each. It also means **one server instance**, or sticky
    routing, until tokens are stored somewhere (see "What we left out").
-4. **Epics are cached per person and project** for a minute, since what a person may see in Jira is
+5. **Epics are cached per person and project** for a minute, since what a person may see in Jira is
    their own business.
-5. **Scopes are configuration** (`ATLASSIAN_SCOPES`): they must be ones the registered app has
+6. **Scopes are configuration** (`ATLASSIAN_SCOPES`): they must be ones the registered app has
    been given. The server needs `read:jira-work` and `write:jira-work` (epics, creating issues)
    and `read:jira-user` (the person's name, from Jira's `/myself`). `offline_access` is optional:
    with it a sign-in is renewed by refresh token; without it the sign-in lasts as long as the
@@ -136,15 +148,15 @@ templates require.
 
 | Endpoint                            | Purpose                                                                                                                              |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /me`                           | identity and roles from the token                                                                                                    |
+| `GET /me`                           | who is signed in (`401` without a session)                                                                                           |
 | `GET /products`                     | the configured products (bounded, not paged)                                                                                         |
 | `GET /templates`                    | the ticket type templates                                                                                                            |
 | `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                              |
 | `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                            |
 | `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                |
 | `GET /jira/connection`              | whether the person is signed in to Atlassian, and as whom (never cached)                                                             |
-| `POST /jira/connection/authorize`   | `{return_to}` to `{url}`: where to send the browser to approve PO Box in Atlassian                                                   |
-| `DELETE /jira/connection`           | the server forgets the person's Atlassian sign-in                                                                                    |
+| `POST /auth/logout`                 | ends the session and makes the server forget the Atlassian tokens                                                                    |
+| `GET /oauth/atlassian/login`        | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                          |
 | `GET /oauth/atlassian/callback`     | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                |
 | `POST /tickets/preview`             | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing |
 | `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                            |
@@ -204,7 +216,8 @@ about 6,000 Haiku turns.
 ## Logging
 
 Metadata only: the opaque user id, product, ticket type, Jira key, token counts, status, latency.
-Never the chat text, drafts, JWTs or claims, following `keycloak-auth`'s pattern.
+Never the chat text, drafts, session ids, tokens or the person's name, following `keycloak-auth`'s
+pattern.
 
 ## Testing
 
@@ -220,8 +233,8 @@ product, chat, see the draft, confirm the epic, create.
 Split by structure, as stacked PRs, each reviewable on its own. Nothing is usable end to end until
 PR 3.
 
-1. **Scaffold.** Both Nx projects, the Keycloak client and `product-owner` role, `.env.example`,
-   auth wiring, the products config loader, the template constants and `GET /templates`, and a
+1. **Scaffold.** Both Nx projects, a Keycloak client and `product-owner` role (since removed, see
+   step 7), `.env.example`, auth wiring, the products config loader, the template constants and `GET /templates`, and a
    login-only e2e smoke test.
 2. **Server API.** `/chat` with structured outputs, the epic list, the
    preview and create endpoints, the ADF renderer, the Jira and Anthropic clients, `jira-mock` and
@@ -231,7 +244,10 @@ PR 3.
 4. **Personal-data warning.** Built as its own PR on top of the client.
 5. **Atlassian sign-in.** Per-person OAuth replaces the shared Jira account: the sign-in flow, the
    token store, the connection endpoints, the client's sign-in step, and the mock as an OAuth server.
-6. **Still to do:** product context from GitHub (waiting on the path allowlist below) and the
+6. **Scopes from config.** `ATLASSIAN_SCOPES`, and the name from Jira's `/myself`.
+7. **Atlassian is the only login.** Keycloak, the `product-owner` role and the realm client are
+   removed; the server has its own session (above).
+8. **Still to do:** product context from GitHub (waiting on the path allowlist below) and the
    Jira sandbox smoke test.
 
 ## Still open

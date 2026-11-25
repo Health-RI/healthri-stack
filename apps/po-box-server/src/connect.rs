@@ -1,20 +1,24 @@
-//! Signing in to Atlassian from PO Box, and the helpers that call Jira as the person who did.
+//! Signing in to PO Box with Atlassian, and the helpers that call Jira as the person who did.
 //!
-//! The flow: the client asks `POST /api/jira/connection/authorize` for an address, the browser
-//! goes there and the person approves PO Box in Atlassian, Atlassian sends the browser to
-//! `GET /oauth/atlassian/callback` on this server, which trades the code for tokens and sends the
-//! browser back to the client. The callback cannot carry the person's Keycloak token (it is a
-//! plain browser redirect), so it is public and trusts nothing but its `state`: unguessable,
-//! single-use, short-lived and tied to the Keycloak subject that asked.
+//! The flow: the browser goes to `GET /oauth/atlassian/login`, which sends it on to Atlassian to
+//! approve PO Box, and Atlassian sends it to `GET /oauth/atlassian/callback`. That trades the code
+//! for tokens, finds who the person is and whether they can reach the Jira site, starts their PO
+//! Box session (see `session`) and sends the browser back to the client. Both routes are plain
+//! browser navigations, so they carry no session and are public: they trust nothing but the
+//! `state`, which is unguessable, single-use, short-lived and tied by a cookie to the browser that
+//! started the sign-in.
 
 use std::time::Instant;
 
 use auth_core::Principal;
 use axum::{
-    Json,
+    Extension, Json,
     extract::{Query, State},
-    http::{HeaderValue, StatusCode, header::CACHE_CONTROL},
-    response::{IntoResponse, Redirect, Response},
+    http::{
+        HeaderMap, HeaderValue, StatusCode,
+        header::{CACHE_CONTROL, SET_COOKIE},
+    },
+    response::{AppendHeaders, IntoResponse, Redirect, Response},
 };
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -22,11 +26,14 @@ use utoipa::ToSchema;
 
 use crate::{
     AppState,
-    access::require_product_owner,
     atlassian::AtlassianError,
     connections::SessionError,
     error::{ApiErrorBody, AppError},
     jira::{Epic, JiraError},
+    session::{
+        LOGIN_COOKIE, SessionId, SessionInfo, clear_cookie, cookie_value, login_cookie_ttl,
+        session_cookie, set_cookie,
+    },
 };
 
 /// Where the browser lands after the callback, and how: `?jira=connected` and the like.
@@ -39,7 +46,7 @@ const MAX_RETURN_PATH_CHARS: usize = 200;
 /// an earlier answer.
 const NO_STORE: &str = "no-store";
 
-/// Whether the person is signed in to Atlassian, and as whom.
+/// Whether the person's Atlassian sign-in is still good, and as whom.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct JiraConnection {
     pub connected: bool,
@@ -47,21 +54,16 @@ pub struct JiraConnection {
     pub name: Option<String>,
 }
 
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct AuthorizeRequest {
-    /// The path in the client to come back to afterwards, e.g. `/products/img2catalog`.
-    pub return_to: String,
-}
-
+/// `GET /api/me`'s response shape.
 #[derive(Debug, Serialize, ToSchema)]
-pub struct AuthorizeResponse {
-    /// Where to send the browser so the person can approve PO Box in Atlassian.
-    pub url: String,
+pub struct Me {
+    /// The name the person's Atlassian account goes by.
+    pub name: String,
 }
 
-/// Whether `path` is a path inside the client and nothing else: a leading slash, no scheme,
-/// authority or backslash tricks (`//evil.example`, `/\evil.example`), no whitespace or control
-/// characters. The browser is sent back to it, so it must not be a way to send people elsewhere.
+/// A path in the client is the only thing a sign-in may send the browser back to: no authority or
+/// backslash tricks (`//evil.example`, `/\evil.example`), no whitespace or control characters.
+/// The browser is sent back to it, so it must not be a way to send people elsewhere.
 fn is_safe_return_path(path: &str) -> bool {
     path.starts_with('/')
         && !path.starts_with("//")
@@ -80,90 +82,120 @@ fn back_to_client(client_url: &Url, return_to: &str, outcome: &str) -> String {
     url.to_string()
 }
 
-/// `GET /api/jira/connection`: whether the person is signed in to Atlassian.
+/// `GET /api/me`: who is signed in.
 ///
 /// # Errors
 ///
-/// 403 without the Product Owner role.
+/// 401 without a session.
+#[utoipa::path(
+    get,
+    path = "/me",
+    operation_id = "me",
+    responses(
+        (status = axum::http::StatusCode::OK, body = Me),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
+    )
+)]
+pub async fn me(principal: Principal) -> Json<Me> {
+    Json(Me {
+        name: principal.display_name.unwrap_or_default(),
+    })
+}
+
+/// `GET /api/jira/connection`: whether the person's Atlassian sign-in is still good. A session
+/// outlives the Atlassian token when the app has no refresh token, so the two can differ.
+///
+/// # Errors
+///
+/// 401 without a session.
 #[utoipa::path(
     get,
     path = "/jira/connection",
     operation_id = "get_jira_connection",
     responses(
         (status = axum::http::StatusCode::OK, body = JiraConnection),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
     )
 )]
-pub async fn get_jira_connection(
-    State(state): State<AppState>,
-    principal: Principal,
-) -> Result<Response, AppError> {
-    require_product_owner(&principal)?;
+pub async fn get_jira_connection(State(state): State<AppState>, principal: Principal) -> Response {
     let name = state.connections.name(&principal.subject).await;
     let body = Json(JiraConnection {
         connected: name.is_some(),
         name,
     });
-    Ok(([(CACHE_CONTROL, HeaderValue::from_static(NO_STORE))], body).into_response())
+    ([(CACHE_CONTROL, HeaderValue::from_static(NO_STORE))], body).into_response()
 }
 
-/// `POST /api/jira/connection/authorize`: starts signing in to Atlassian.
+/// `POST /api/auth/logout`: ends the person's session and makes the server forget their Atlassian
+/// tokens. (Taking PO Box's access away from their Atlassian account is done in Atlassian.)
 ///
 /// # Errors
 ///
-/// 403 without the Product Owner role, 422 for a `return_to` that is not a path in the client.
+/// 401 without a session.
 #[utoipa::path(
     post,
-    path = "/jira/connection/authorize",
-    operation_id = "authorize_jira",
-    request_body = AuthorizeRequest,
+    path = "/auth/logout",
+    operation_id = "logout",
     responses(
-        (status = axum::http::StatusCode::OK, body = AuthorizeResponse),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
-        (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
+        (status = axum::http::StatusCode::NO_CONTENT),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
     )
 )]
-pub async fn authorize_jira(
+pub async fn logout(
     State(state): State<AppState>,
     principal: Principal,
-    Json(request): Json<AuthorizeRequest>,
-) -> Result<Json<AuthorizeResponse>, AppError> {
-    require_product_owner(&principal)?;
-    if !is_safe_return_path(&request.return_to) {
+    Extension(SessionId(id)): Extension<SessionId>,
+) -> Response {
+    state.sessions.end(&id);
+    state.connections.forget(&principal.subject).await;
+    state.epics.forget(&principal.subject).await;
+    (
+        StatusCode::NO_CONTENT,
+        AppendHeaders([(
+            SET_COOKIE,
+            clear_cookie(crate::session::SESSION_COOKIE, state.secure_cookies),
+        )]),
+    )
+        .into_response()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LoginQuery {
+    /// The path in the client to come back to afterwards; the home page when absent.
+    return_to: Option<String>,
+}
+
+/// `GET /oauth/atlassian/login`: sends the browser to Atlassian to approve PO Box.
+///
+/// # Errors
+///
+/// 422 for a `return_to` that is not a path in the client.
+pub async fn login(
+    State(state): State<AppState>,
+    Query(query): Query<LoginQuery>,
+) -> Result<Response, AppError> {
+    let return_to = query.return_to.unwrap_or_else(|| "/".to_owned());
+    if !is_safe_return_path(&return_to) {
         return Err(AppError::InvalidRequest(
             "return_to must be a path in this app".to_owned(),
         ));
     }
-    let url = state
-        .connections
-        .begin(&principal.subject, request.return_to, Instant::now());
-    Ok(Json(AuthorizeResponse {
-        url: url.to_string(),
-    }))
-}
-
-/// `DELETE /api/jira/connection`: forgets the person's Atlassian sign-in on this server. (Taking
-/// PO Box's access away from their Atlassian account is done in Atlassian.)
-///
-/// # Errors
-///
-/// 403 without the Product Owner role.
-#[utoipa::path(
-    delete,
-    path = "/jira/connection",
-    operation_id = "disconnect_jira",
-    responses(
-        (status = axum::http::StatusCode::NO_CONTENT),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+    let (token, url) = state.connections.begin(return_to, Instant::now());
+    Ok((
+        // The same value comes back on the callback, which proves it is the browser that started
+        // this sign-in that finishes it.
+        AppendHeaders([(
+            SET_COOKIE,
+            set_cookie(
+                LOGIN_COOKIE,
+                &token,
+                login_cookie_ttl(),
+                state.secure_cookies,
+            ),
+        )]),
+        Redirect::to(url.as_str()),
     )
-)]
-pub async fn disconnect_jira(
-    State(state): State<AppState>,
-    principal: Principal,
-) -> Result<StatusCode, AppError> {
-    require_product_owner(&principal)?;
-    state.connections.forget(&principal.subject).await;
-    Ok(StatusCode::NO_CONTENT)
+        .into_response())
 }
 
 #[derive(Debug, Deserialize)]
@@ -176,23 +208,44 @@ pub struct CallbackQuery {
 /// `GET /oauth/atlassian/callback`: where Atlassian sends the browser after the consent screen.
 ///
 /// Always answers with a redirect back to the client, saying how it went in `?jira=`; nothing from
-/// the query is echoed.
+/// the query is echoed. When it went well the answer also starts the person's session.
 pub async fn callback(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(query): Query<CallbackQuery>,
-) -> Redirect {
+) -> Response {
+    let clear_login = (SET_COOKIE, clear_cookie(LOGIN_COOKIE, state.secure_cookies));
     let pending = query
         .state
         .as_deref()
         .and_then(|value| state.connections.take_pending(value, Instant::now()));
-    let Some(pending) = pending else {
-        tracing::info!("Atlassian callback with an unknown or expired state");
-        return Redirect::to(&back_to_client(&state.client_url, "/", OUTCOME_FAILED));
+    // The browser must be the one that started this sign-in, or the callback could be used to sign
+    // a person in as someone else.
+    let same_browser = query.state.is_some()
+        && cookie_value(&headers, LOGIN_COOKIE).as_deref() == query.state.as_deref();
+    let Some(pending) = pending.filter(|_| same_browser) else {
+        tracing::info!("Atlassian callback with an unknown, expired or foreign state");
+        return (
+            AppendHeaders([clear_login]),
+            Redirect::to(&back_to_client(&state.client_url, "/", OUTCOME_FAILED)),
+        )
+            .into_response();
     };
 
+    let mut session = None;
     let outcome = if let (None, Some(code)) = (&query.error, &query.code) {
-        match state.connections.complete(&pending.subject, code).await {
-            Ok(_) => OUTCOME_CONNECTED,
+        match state.connections.complete(code).await {
+            Ok(identity) => {
+                state.epics.forget(&identity.account_id).await;
+                session = Some(state.sessions.start(
+                    SessionInfo {
+                        subject: identity.account_id,
+                        name: identity.display_name,
+                    },
+                    Instant::now(),
+                ));
+                OUTCOME_CONNECTED
+            }
             Err(AtlassianError::NoSite) => {
                 tracing::info!("the person's Atlassian account cannot reach the Jira site");
                 OUTCOME_NO_SITE
@@ -207,11 +260,19 @@ pub async fn callback(
         tracing::info!("the person did not approve PO Box in Atlassian");
         OUTCOME_FAILED
     };
-    Redirect::to(&back_to_client(
-        &state.client_url,
-        &pending.return_to,
-        outcome,
-    ))
+    let mut cookies = vec![clear_login];
+    if let Some(id) = session {
+        cookies.push((SET_COOKIE, session_cookie(&id, state.secure_cookies)));
+    }
+    (
+        AppendHeaders(cookies),
+        Redirect::to(&back_to_client(
+            &state.client_url,
+            &pending.return_to,
+            outcome,
+        )),
+    )
+        .into_response()
 }
 
 impl AppState {

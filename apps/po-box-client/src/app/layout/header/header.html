@@ -5,10 +5,8 @@
   </a>
 
   <div class="header__auth">
-    @if (keycloak.authenticated) {
-      @if (!me.error() && me.value(); as user) {
-        <span class="header__user">{{ user.preferred_username ?? user.sub }}</span>
-      }
+    @if (session.me.hasValue() && session.me.value(); as user) {
+      <span class="header__user">{{ user.name }}</span>
       <button
         uiButton
         variant="outline"
@@ -18,8 +16,8 @@
       >
         Log out
       </button>
-    } @else {
-      <button uiButton type="button" (click)="login()">Log in</button>
+    } @else if (session.me.hasValue()) {
+      <button uiButton type="button" (click)="login()">Sign in with Atlassian</button>
     }
   </div>
 </header>

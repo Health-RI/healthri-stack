@@ -1,27 +1,31 @@
 //! The two mocks in `tools/` (the ones `pnpm nx serve` runs) and this server's router, each on a
 //! free local port, so a test drives the real HTTP stack end to end, including the sign-in to
 //! Atlassian.
+//!
+//! Most tests run the handlers behind an identity the harness puts in, which is who the mock's
+//! consent screen approves as. The sign-in tests run the real session middleware instead
+//! ([`start_with_sessions`]) and keep the cookies the server sets, as a browser would.
 
 // Each test binary uses a different part of these helpers.
 #![allow(dead_code)]
 // A failed unwrap or panic is the failed assertion in a test.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::{collections::HashMap, collections::HashSet, sync::Mutex};
 
 use anthropic_mock::Mock as AnthropicMock;
 use auth_core::Principal;
-use axum::{Extension, Router};
+use axum::{Extension, Router, middleware};
 use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
     AppState,
-    access::ROLE_PRODUCT_OWNER,
     config::{AnthropicConfig, AtlassianConfig, Config, Secret},
     products::ProductCatalog,
     protected_router, public_router,
+    session::require_session,
 };
-use reqwest::redirect::Policy;
-use serde_json::{Value, json};
+use reqwest::{Method, RequestBuilder, Response, redirect::Policy};
+use serde_json::Value;
 use url::Url;
 
 pub const PRODUCTS: &str = r#"{"products": [
@@ -52,6 +56,14 @@ fn spawn(listener: tokio::net::TcpListener, router: Router) {
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
 }
 
+/// How the requests are let in.
+enum Auth {
+    /// The harness says who is calling, without a session.
+    Injected,
+    /// The real session middleware, so a request needs the cookie signing in sets.
+    Sessions,
+}
+
 pub struct Harness {
     pub client: reqwest::Client,
     /// A client that does not follow redirects, to walk the sign-in one step at a time.
@@ -59,17 +71,111 @@ pub struct Harness {
     pub base: Url,
     pub anthropic: AnthropicMock,
     pub jira: JiraMock,
+    /// The cookies this "browser" holds for the server, by name.
+    jar: Mutex<HashMap<String, String>>,
+    /// Every `Set-Cookie` the server has sent, as sent.
+    set_cookies: Mutex<Vec<String>>,
 }
 
 impl Harness {
+    fn builder(&self, client: &reqwest::Client, method: Method, url: &str) -> RequestBuilder {
+        let url = self.base.join(url).unwrap();
+        let mut request = client.request(method, url.clone());
+        // Cookies go only to this server, never to the mocks.
+        if url.port() == self.base.port() {
+            let header = self
+                .jar
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|(name, value)| format!("{name}={value}"))
+                .collect::<Vec<_>>()
+                .join("; ");
+            if !header.is_empty() {
+                request = request.header("cookie", header);
+            }
+        }
+        request
+    }
+
+    async fn send(&self, request: RequestBuilder) -> Response {
+        let response = request.send().await.unwrap();
+        for value in response.headers().get_all("set-cookie") {
+            let text = value.to_str().unwrap().to_owned();
+            let (pair, attributes) = text.split_once(';').unwrap();
+            let (name, value) = pair.split_once('=').unwrap();
+            if attributes.contains("Max-Age=0") {
+                self.jar.lock().unwrap().remove(name);
+            } else {
+                self.jar
+                    .lock()
+                    .unwrap()
+                    .insert(name.to_owned(), value.to_owned());
+            }
+            self.set_cookies.lock().unwrap().push(text);
+        }
+        response
+    }
+
+    /// The value of the cookie `name` this browser holds.
+    pub fn cookie(&self, name: &str) -> Option<String> {
+        self.jar.lock().unwrap().get(name).cloned()
+    }
+
+    /// Every `Set-Cookie` the server has sent for the cookie `name`, as sent.
+    pub fn set_cookies_for(&self, name: &str) -> Vec<String> {
+        self.set_cookies
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|text| text.starts_with(&format!("{name}=")))
+            .cloned()
+            .collect()
+    }
+
+    /// Puts a session cookie back, to show a kept copy of an ended session is no use.
+    pub fn set_session_cookie(&self, value: &str) {
+        self.jar
+            .lock()
+            .unwrap()
+            .insert("pob_session".to_owned(), value.to_owned());
+    }
+
+    /// `POST /auth/logout` saying which site the browser says it came from.
+    pub async fn logout_from(&self, origin: &str) -> u16 {
+        self.send(
+            self.builder(&self.client, Method::POST, "/auth/logout")
+                .header("origin", origin),
+        )
+        .await
+        .status()
+        .as_u16()
+    }
+
+    /// Puts the sign-in cookie back as it was, to show the `state` alone does not get anyone in.
+    pub fn set_login_cookie(&self, value: &str) {
+        self.jar
+            .lock()
+            .unwrap()
+            .insert("pob_login".to_owned(), value.to_owned());
+    }
+
+    /// Forgets every cookie, as a browser that has never been here.
+    pub fn forget_cookies(&self) {
+        self.jar.lock().unwrap().clear();
+    }
+
     pub async fn post(&self, path: &str, body: &Value) -> (u16, Value) {
-        let response = self
-            .client
-            .post(self.base.join(path).unwrap())
-            .json(body)
-            .send()
-            .await
-            .unwrap();
+        self.post_from(path, body, None).await
+    }
+
+    /// As [`Harness::post`], saying which site the browser says the request came from.
+    pub async fn post_from(&self, path: &str, body: &Value, origin: Option<&str>) -> (u16, Value) {
+        let mut request = self.builder(&self.client, Method::POST, path).json(body);
+        if let Some(origin) = origin {
+            request = request.header("origin", origin);
+        }
+        let response = self.send(request).await;
         (
             response.status().as_u16(),
             response.json().await.unwrap_or(Value::Null),
@@ -78,62 +184,89 @@ impl Harness {
 
     pub async fn get(&self, path: &str) -> (u16, Value) {
         let response = self
-            .client
-            .get(self.base.join(path).unwrap())
-            .send()
-            .await
-            .unwrap();
+            .send(self.builder(&self.client, Method::GET, path))
+            .await;
         (
             response.status().as_u16(),
             response.json().await.unwrap_or(Value::Null),
         )
     }
 
-    pub async fn delete(&self, path: &str) -> u16 {
-        self.client
-            .delete(self.base.join(path).unwrap())
-            .send()
+    /// `POST` with no body, answering with the status alone.
+    pub async fn post_empty(&self, path: &str) -> u16 {
+        self.send(self.builder(&self.client, Method::POST, path))
             .await
-            .unwrap()
             .status()
             .as_u16()
     }
 
-    /// The first step of signing in: the address to send the browser to.
-    pub async fn authorize_url(&self, return_to: &str) -> String {
-        let (status, body) = self
-            .post(
-                "/jira/connection/authorize",
-                &json!({"return_to": return_to}),
+    /// The first step of signing in: where the server sends the browser (Atlassian's address).
+    pub async fn login_redirect(&self, return_to: &str) -> String {
+        let response = self
+            .send(
+                self.builder(&self.plain, Method::GET, "/oauth/atlassian/login")
+                    .query(&[("return_to", return_to)]),
             )
             .await;
-        assert_eq!(status, 200, "{body}");
-        body["url"].as_str().unwrap().to_owned()
-    }
-
-    /// Follows one redirect and returns where it pointed.
-    pub async fn redirect_of(&self, url: &str) -> String {
-        let response = self.plain.get(url).send().await.unwrap();
         assert!(response.status().is_redirection(), "{}", response.status());
         response.headers()["location"].to_str().unwrap().to_owned()
     }
 
-    /// Signs the person in to Atlassian the way a browser would (the mock approves the consent
-    /// screen) and returns where the callback sent the browser back to.
+    /// The status of starting a sign-in with this `return_to`.
+    pub async fn login_status(&self, return_to: &str) -> u16 {
+        self.send(
+            self.builder(&self.plain, Method::GET, "/oauth/atlassian/login")
+                .query(&[("return_to", return_to)]),
+        )
+        .await
+        .status()
+        .as_u16()
+    }
+
+    /// Follows one redirect and returns where it pointed.
+    pub async fn redirect_of(&self, url: &str) -> String {
+        let response = self.send(self.builder(&self.plain, Method::GET, url)).await;
+        assert!(response.status().is_redirection(), "{}", response.status());
+        response.headers()["location"].to_str().unwrap().to_owned()
+    }
+
+    /// Signs the person in the way a browser would (the mock approves the consent screen) and
+    /// returns where the callback sent the browser back to.
     pub async fn connect(&self, return_to: &str) -> String {
-        let authorize = self.authorize_url(return_to).await;
+        let authorize = self.login_redirect(return_to).await;
         let callback = self.redirect_of(&authorize).await;
         self.redirect_of(&callback).await
     }
+
+    /// Ends the session and makes the server forget the Atlassian tokens.
+    pub async fn logout(&self) -> u16 {
+        self.post_empty("/auth/logout").await
+    }
 }
 
-/// Starts the mocks and the server, signed in to PO Box as `principal` but **not** to Atlassian.
-pub async fn start(principal: Principal) -> Harness {
-    start_with_site(principal, None).await
+/// Starts the mocks and the server, with the harness saying who is calling (the Jira user the
+/// mock's consent screen approves as) but **not** signed in to Atlassian.
+pub async fn start() -> Harness {
+    start_inner(Auth::Injected, None).await
 }
 
 /// As [`start`], but the server believes the Jira site is at `site` instead of at the mock.
-pub async fn start_with_site(principal: Principal, site: Option<&str>) -> Harness {
+pub async fn start_with_site(site: &str) -> Harness {
+    start_inner(Auth::Injected, Some(site)).await
+}
+
+/// The mocks and the server with the real session middleware: nobody is signed in until they sign
+/// in to Atlassian.
+pub async fn start_with_sessions() -> Harness {
+    start_inner(Auth::Sessions, None).await
+}
+
+/// As [`start_with_sessions`], but the server believes the Jira site is at `site`.
+pub async fn start_with_sessions_at(site: &str) -> Harness {
+    start_inner(Auth::Sessions, Some(site)).await
+}
+
+async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     let (anthropic_router, anthropic) = anthropic_mock::app();
     anthropic.expect_api_key(API_KEY);
     let (jira_router, jira) = jira_mock::app();
@@ -186,12 +319,15 @@ pub async fn start_with_site(principal: Principal, site: Option<&str>) -> Harnes
     let state = AppState::new(ProductCatalog::from_json(PRODUCTS).unwrap(), &config).unwrap();
     let (protected, _) = protected_router().split_for_parts();
     let (public, _) = public_router().split_for_parts();
-    // The real server puts the Keycloak middleware here; the tests put the identity it would.
-    let app = protected
-        .layer(Extension(principal))
-        .merge(public)
-        .with_state(state);
-    spawn(listener, app);
+    let protected = match auth {
+        // The real server puts the session check here; these tests put the identity it would.
+        Auth::Injected => protected.layer(Extension(owner())),
+        Auth::Sessions => protected.route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            require_session,
+        )),
+    };
+    spawn(listener, protected.merge(public).with_state(state));
 
     Harness {
         client: reqwest::Client::new(),
@@ -202,29 +338,26 @@ pub async fn start_with_site(principal: Principal, site: Option<&str>) -> Harnes
         base,
         anthropic,
         jira,
+        jar: Mutex::new(HashMap::new()),
+        set_cookies: Mutex::new(Vec::new()),
     }
 }
 
-/// [`start`], then signed in to Atlassian as the Product Owner's own Jira user.
+/// [`start`], then signed in to Atlassian as the Jira user the consent screen approves.
 pub async fn start_connected() -> Harness {
-    let harness = start(product_owner()).await;
+    let harness = start().await;
     let back = harness.connect("/products/alpha").await;
     assert!(back.ends_with("jira=connected"), "{back}");
     harness
 }
 
-pub fn principal(roles: &[&str], email: Option<&str>) -> Principal {
+/// Who calls when the harness says so: the Jira user the mock's consent screen approves, as the
+/// real session would make them.
+pub fn owner() -> Principal {
     Principal {
-        subject: "subject-1".to_owned(),
-        email: email.map(str::to_owned),
-        display_name: Some("owner".to_owned()),
-        roles: roles
-            .iter()
-            .map(|r| (*r).to_owned())
-            .collect::<HashSet<_>>(),
+        subject: OWNER_ACCOUNT.to_owned(),
+        email: None,
+        display_name: Some(OWNER_NAME.to_owned()),
+        roles: HashSet::new(),
     }
-}
-
-pub fn product_owner() -> Principal {
-    principal(&[ROLE_PRODUCT_OWNER], Some("owner@example.org"))
 }

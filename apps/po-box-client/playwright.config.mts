@@ -3,7 +3,6 @@ import { nxE2EPreset } from '@nx/playwright/preset';
 import { workspaceRoot } from '@nx/devkit';
 
 const baseURL = process.env['BASE_URL'] || 'http://localhost:4204';
-const ownerAuthFile = './e2e/.auth/owner.json';
 const jiraMockUrl = 'http://localhost:8095';
 const anthropicMockUrl = 'http://localhost:8096';
 // The OAuth app the Atlassian mock accepts and the server signs in with: both sides must match.
@@ -15,12 +14,11 @@ const atlassianClientSecret = 'mock-secret-not-a-secret';
  *
  * Generated as a .mts file so Node forces ESM regardless of workspace `type`.
  *
- * Requires `docker compose up -d` (Keycloak) running separately, with the realm that has the
- * `po-box-client` client and the `product-owner` role (`docker compose up -d --force-recreate
- * keycloak` after pulling a realm change) - see the `e2e-playwright-testing` skill. Playwright
- * itself starts the paired Rust API, the Jira and Anthropic stand-ins it calls (`tools/jira-mock`,
- * `tools/anthropic-mock`: no real Jira site is written to and no API key is spent) and the Angular
- * dev server below. PO Box keeps no database.
+ * Needs nothing running beforehand: PO Box has no login of its own, a person signs in with
+ * Atlassian, so no Keycloak is involved. Playwright itself starts the paired Rust API, the
+ * Atlassian/Jira and Anthropic stand-ins it calls (`tools/jira-mock`, `tools/anthropic-mock`: the
+ * stand-in's consent screen approves at once, no real Jira site is written to and no API key is
+ * spent) and the Angular dev server below. PO Box keeps no database.
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './e2e' }),
@@ -54,8 +52,6 @@ export default defineConfig({
       reuseExistingServer: true,
       cwd: workspaceRoot,
       env: {
-        KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/healthri',
-        KEYCLOAK_AUDIENCE: 'po-box-client',
         PORT: '8094',
         PRODUCTS_FILE: 'apps/po-box-server/products.json',
         ANTHROPIC_BASE_URL: anthropicMockUrl,
@@ -82,13 +78,8 @@ export default defineConfig({
   ],
   projects: [
     {
-      name: 'setup',
-      testMatch: /.*\.setup\.ts/,
-    },
-    {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], storageState: ownerAuthFile },
-      dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
 });

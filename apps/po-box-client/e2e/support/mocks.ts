@@ -27,3 +27,8 @@ export async function assistantRequestCount(): Promise<number> {
   const body = (await response.json()) as { requests: unknown[] };
   return body.requests.length;
 }
+
+/** Makes the Atlassian stand-in forget every token it has issued, as removing the app from an Atlassian account does. */
+export async function revokeAtlassianAccess(): Promise<void> {
+  await fetch(`${jiraMockUrl}/__mock/revoke`, { method: 'POST' });
+}

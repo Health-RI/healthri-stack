@@ -6,6 +6,7 @@ import { errorMessage, isJiraNotConnected } from '../../core/api-error';
 import type { CreatedTicket, Draft, EpicView } from '../../core/chat.model';
 import { EpicService } from '../../core/epic.service';
 import { JiraConnectionService } from '../../core/jira-connection.service';
+import { SessionService } from '../../core/session.service';
 import type { Product } from '../../core/product.model';
 import { TicketService } from '../../core/ticket.service';
 import { EpicPicker } from '../epic-picker/epic-picker';
@@ -14,7 +15,7 @@ import { EpicPicker } from '../epic-picker/epic-picker';
  * Turns one draft into a Jira ticket, in the order the person must see it: the epic (suggested by
  * the assistant, chosen by the person), then exactly what will be created and by whom, then the
  * button. Nothing is created until that last click; the server re-checks everything then. A
- * ticket is created as the person, so before any of that they must be signed in to Jira.
+ * ticket is created as the person, so before any of that their Atlassian sign-in must be good.
  */
 @Component({
   selector: 'pob-ticket-creation',
@@ -26,6 +27,7 @@ export class TicketCreation {
   private readonly epicService = inject(EpicService);
   private readonly ticketService = inject(TicketService);
   protected readonly jira = inject(JiraConnectionService);
+  private readonly session = inject(SessionService);
 
   readonly product = input.required<Product>();
   readonly draft = input.required<Draft>();
@@ -71,13 +73,8 @@ export class TicketCreation {
     });
   }
 
-  protected async signIn(): Promise<void> {
-    this.error.set(null);
-    try {
-      await this.jira.connect();
-    } catch (error) {
-      this.error.set(errorMessage(error));
-    }
+  protected signIn(): void {
+    this.session.login();
   }
 
   protected chooseEpic(epic: EpicView | null): void {

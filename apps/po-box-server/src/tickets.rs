@@ -20,9 +20,7 @@ use tokio::sync::OnceCell;
 use utoipa::ToSchema;
 
 use crate::{
-    AppState,
-    access::require_product_owner,
-    adf,
+    AppState, adf,
     draft::Draft,
     epics::EpicView,
     error::{ApiErrorBody, AppError},
@@ -170,7 +168,7 @@ async fn check(
 ///
 /// # Errors
 ///
-/// 403 without the Product Owner role, 404 for an unknown product, 502 when Jira is unavailable.
+/// 401 without a session, 404 for an unknown product, 502 when Jira is unavailable.
 /// A draft that is not ready is not an error: it comes back with `ready: false` and its problems.
 #[utoipa::path(
     post,
@@ -179,7 +177,7 @@ async fn check(
     request_body = PreviewRequest,
     responses(
         (status = axum::http::StatusCode::OK, body = TicketPreview),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
         (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
     )
@@ -189,7 +187,6 @@ pub async fn preview_ticket(
     principal: Principal,
     Json(request): Json<PreviewRequest>,
 ) -> Result<Json<TicketPreview>, AppError> {
-    require_product_owner(&principal)?;
     let product = state
         .products
         .get(&request.product_id)
@@ -216,7 +213,7 @@ pub async fn preview_ticket(
 ///
 /// # Errors
 ///
-/// 403 without the Product Owner role, 404 for an unknown product, 422 when the ticket is not
+/// 401 without a session, 404 for an unknown product, 422 when the ticket is not
 /// ready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.
 #[utoipa::path(
     post,
@@ -225,7 +222,7 @@ pub async fn preview_ticket(
     request_body = CreateRequest,
     responses(
         (status = axum::http::StatusCode::OK, body = CreatedTicket),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
         (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
@@ -236,7 +233,6 @@ pub async fn create_ticket(
     principal: Principal,
     Json(request): Json<CreateRequest>,
 ) -> Result<Json<CreatedTicket>, AppError> {
-    require_product_owner(&principal)?;
     let product = state
         .products
         .get(&request.product_id)

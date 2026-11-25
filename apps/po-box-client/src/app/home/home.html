@@ -1,11 +1,15 @@
 <h1>PO Box</h1>
 
-@if (me.isLoading()) {
+@if (session.me.isLoading() && !session.me.hasValue()) {
   <p>Loading…</p>
-} @else if (me.error()) {
+} @else if (session.me.error()) {
   <ui-banner>Unable to load your account.</ui-banner>
-} @else if (productOwner() === false) {
-  <ui-banner>PO Box is for Product Owners. Ask for the product-owner role to use it.</ui-banner>
+} @else if (!session.signedIn()) {
+  <p>
+    PO Box drafts Jira tickets for the Implementation Team from a conversation. You sign in with
+    your Atlassian account, and the tickets are created in Jira as you.
+  </p>
+  <button uiButton type="button" (click)="login()">Sign in with Atlassian</button>
 } @else {
   <p>Drafting tickets for the Implementation Team starts here. The products you can write for:</p>
 

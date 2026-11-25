@@ -1,32 +1,28 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Banner } from '@health-ri/ui';
-import { MeService } from '../core/me.service';
+import { Banner, Button } from '@health-ri/ui';
 import { ProductService } from '../core/product.service';
-import { isProductOwner } from '../core/roles';
+import { SessionService } from '../core/session.service';
 
 @Component({
   selector: 'pob-home',
-  imports: [Banner, RouterLink],
+  imports: [Banner, Button, RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class Home {
-  private readonly meService = inject(MeService);
   private readonly productService = inject(ProductService);
+  protected readonly session = inject(SessionService);
 
-  protected readonly me = rxResource({ stream: () => this.meService.get() });
-
-  /** `undefined` until we know who is signed in; then whether they hold the Product Owner role. */
-  protected readonly productOwner = computed(() => {
-    const me = this.me.error() ? undefined : this.me.value();
-    return me ? isProductOwner(me) : undefined;
-  });
-
-  // Only asked once the person is known to be a Product Owner: the server would answer 403.
+  // Only asked once someone is signed in: the server would answer 401.
   protected readonly products = rxResource({
-    params: () => (this.productOwner() ? {} : undefined),
+    params: () => (this.session.signedIn() ? {} : undefined),
     stream: () => this.productService.list(),
   });
+
+  protected login(): void {
+    this.session.login('/');
+  }
 }

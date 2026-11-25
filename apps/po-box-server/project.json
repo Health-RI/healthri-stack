@@ -4,7 +4,7 @@
   "projectType": "application",
   "sourceRoot": "apps/po-box-server/src",
   "tags": ["type:rust"],
-  "implicitDependencies": ["auth-core", "keycloak-auth"],
+  "implicitDependencies": ["auth-core"],
   "targets": {
     "build": {
       "executor": "nx:run-commands",

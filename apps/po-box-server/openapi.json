@@ -9,10 +9,32 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/auth/logout": {
+      "post": {
+        "summary": "`POST /api/auth/logout`: ends the person's session and makes the server forget their Atlassian\ntokens. (Taking PO Box's access away from their Atlassian account is done in Atlassian.)",
+        "description": "# Errors\n\n401 without a session.",
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat": {
       "post": {
         "summary": "`POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.",
-        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 409 for a latest message that\nlooks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that\nbreak the limits or an answer the assistant refused, 502 when the assistant is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 409 for a latest message that\nlooks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that\nbreak the limits or an answer the assistant refused, 502 when the assistant is unavailable.",
         "operationId": "chat",
         "requestBody": {
           "content": {
@@ -35,7 +57,7 @@
               }
             }
           },
-          "403": {
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -90,8 +112,8 @@
     },
     "/api/jira/connection": {
       "get": {
-        "summary": "`GET /api/jira/connection`: whether the person is signed in to Atlassian.",
-        "description": "# Errors\n\n403 without the Product Owner role.",
+        "summary": "`GET /api/jira/connection`: whether the person's Atlassian sign-in is still good. A session\noutlives the Atlassian token when the app has no refresh token, so the two can differ.",
+        "description": "# Errors\n\n401 without a session.",
         "operationId": "get_jira_connection",
         "responses": {
           "200": {
@@ -104,76 +126,7 @@
               }
             }
           },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorBody"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "`DELETE /api/jira/connection`: forgets the person's Atlassian sign-in on this server. (Taking\nPO Box's access away from their Atlassian account is done in Atlassian.)",
-        "description": "# Errors\n\n403 without the Product Owner role.",
-        "operationId": "disconnect_jira",
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/jira/connection/authorize": {
-      "post": {
-        "summary": "`POST /api/jira/connection/authorize`: starts signing in to Atlassian.",
-        "description": "# Errors\n\n403 without the Product Owner role, 422 for a `return_to` that is not a path in the client.",
-        "operationId": "authorize_jira",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AuthorizeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthorizeResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -188,6 +141,8 @@
     },
     "/api/me": {
       "get": {
+        "summary": "`GET /api/me`: who is signed in.",
+        "description": "# Errors\n\n401 without a session.",
         "operationId": "me",
         "responses": {
           "200": {
@@ -199,6 +154,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -206,7 +171,7 @@
     "/api/products": {
       "get": {
         "summary": "`GET /api/products`: every configured product.",
-        "description": "# Errors\n\nA 403 when the caller is not a Product Owner.",
+        "description": "Needs a session, which the middleware in front of every `/api` route checks.",
         "operationId": "list_products",
         "responses": {
           "200": {
@@ -222,7 +187,7 @@
               }
             }
           },
-          "403": {
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -238,7 +203,7 @@
     "/api/products/{id}/epics": {
       "get": {
         "summary": "`GET /api/products/{id}/epics`: a page of the product's open epics.",
-        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 422 for a bad page, 502 when\nJira is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 422 for a bad page, 502 when\nJira is unavailable.",
         "operationId": "list_epics",
         "parameters": [
           {
@@ -293,7 +258,7 @@
               }
             }
           },
-          "403": {
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -339,7 +304,7 @@
     "/api/products/{id}/epics/suggest": {
       "post": {
         "summary": "`POST /api/products/{id}/epics/suggest`: the epic the assistant would file a draft under.",
-        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 502 when the assistant or\nJira is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 502 when the assistant or\nJira is unavailable.",
         "operationId": "suggest_epic",
         "parameters": [
           {
@@ -373,7 +338,7 @@
               }
             }
           },
-          "403": {
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -419,7 +384,7 @@
     "/api/templates": {
       "get": {
         "summary": "`GET /api/templates`: the structure of each ticket type.",
-        "description": "# Errors\n\nA 403 when the caller is not a Product Owner.",
+        "description": "Needs a session, which the middleware in front of every `/api` route checks.",
         "operationId": "list_templates",
         "responses": {
           "200": {
@@ -435,7 +400,7 @@
               }
             }
           },
-          "403": {
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -451,7 +416,7 @@
     "/api/tickets": {
       "post": {
         "summary": "`POST /api/tickets`: creates the ticket in Jira, reported by the person asking.",
-        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 422 when the ticket is not\nready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 422 when the ticket is not\nready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.",
         "operationId": "create_ticket",
         "requestBody": {
           "content": {
@@ -474,7 +439,7 @@
               }
             }
           },
-          "403": {
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -520,7 +485,7 @@
     "/api/tickets/preview": {
       "post": {
         "summary": "`POST /api/tickets/preview`: what creating this draft would do, without doing it.",
-        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 502 when Jira is unavailable.\nA draft that is not ready is not an error: it comes back with `ready: false` and its problems.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 502 when Jira is unavailable.\nA draft that is not ready is not an error: it comes back with `ready: false` and its problems.",
         "operationId": "preview_ticket",
         "requestBody": {
           "content": {
@@ -543,7 +508,7 @@
               }
             }
           },
-          "403": {
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -605,30 +570,6 @@
         "properties": {
           "error": {
             "type": "string"
-          }
-        }
-      },
-      "AuthorizeRequest": {
-        "type": "object",
-        "required": [
-          "return_to"
-        ],
-        "properties": {
-          "return_to": {
-            "type": "string",
-            "description": "The path in the client to come back to afterwards, e.g. `/products/img2catalog`."
-          }
-        }
-      },
-      "AuthorizeResponse": {
-        "type": "object",
-        "required": [
-          "url"
-        ],
-        "properties": {
-          "url": {
-            "type": "string",
-            "description": "Where to send the browser so the person can approve PO Box in Atlassian."
           }
         }
       },
@@ -904,7 +845,7 @@
       },
       "JiraConnection": {
         "type": "object",
-        "description": "Whether the person is signed in to Atlassian, and as whom.",
+        "description": "Whether the person's Atlassian sign-in is still good, and as whom.",
         "required": [
           "connected"
         ],
@@ -925,30 +866,12 @@
         "type": "object",
         "description": "`GET /api/me`'s response shape.",
         "required": [
-          "sub",
-          "roles"
+          "name"
         ],
         "properties": {
-          "email": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "preferred_username": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "sub": {
-            "type": "string"
+          "name": {
+            "type": "string",
+            "description": "The name the person's Atlassian account goes by."
           }
         }
       },

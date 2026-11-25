@@ -5,14 +5,12 @@
 //! keeps drafts in the browser (they are never stored here) and lets any server instance answer
 //! any turn.
 
-use auth_core::Principal;
 use axum::{Json, extract::State};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::{
     AppState,
-    access::require_product_owner,
     anthropic::{Message, Role},
     draft::{Draft, DraftField},
     error::{ApiErrorBody, AppError, PersonalDataWarning},
@@ -171,7 +169,7 @@ pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> V
 ///
 /// # Errors
 ///
-/// 403 without the Product Owner role, 404 for an unknown product, 409 for a latest message that
+/// 401 without a session, 404 for an unknown product, 409 for a latest message that
 /// looks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that
 /// break the limits or an answer the assistant refused, 502 when the assistant is unavailable.
 #[utoipa::path(
@@ -181,7 +179,7 @@ pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> V
     request_body = ChatRequest,
     responses(
         (status = axum::http::StatusCode::OK, body = ChatResponse),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
         (status = axum::http::StatusCode::CONFLICT, body = PersonalDataWarning),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
@@ -190,10 +188,8 @@ pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> V
 )]
 pub async fn chat(
     State(state): State<AppState>,
-    principal: Principal,
     Json(request): Json<ChatRequest>,
 ) -> Result<Json<ChatResponse>, AppError> {
-    require_product_owner(&principal)?;
     let product = state
         .products
         .get(&request.product_id)
