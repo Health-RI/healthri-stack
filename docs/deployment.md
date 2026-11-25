@@ -15,6 +15,14 @@ configuration, not a change to the workflow.
 keeps the configured apps that have an image for the commit and drops the rest, so an unchanged
 app keeps its running revision and gets no job at all.
 
+## Publishing images by hand
+
+`images.yml` also has a manual trigger (Actions, Images, Run workflow). Run on a ref it builds
+every project with a `docker-push` target, not only the affected ones: use it to publish images for
+a commit the push trigger never built, then run `deploy-test.yml` with that SHA. It is idempotent:
+a project that already has `ghcr.io/health-ri/<project>:<sha>` is skipped, never rebuilt or
+overwritten, so re-running is always safe.
+
 ## Configuration
 
 The `test` GitHub environment holds:
