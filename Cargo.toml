@@ -7,6 +7,7 @@ members = [
     "apps/ncp-sync-server",
     "apps/po-box-server",
     "apps/portal-server",
+    "crates/atlassian-oauth",
     "crates/auth-core",
     "crates/dataverse",
     "crates/keycloak-auth",

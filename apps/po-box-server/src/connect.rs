@@ -10,6 +10,7 @@
 
 use std::time::Instant;
 
+use atlassian_oauth::{AtlassianError, Session, SessionError};
 use auth_core::Principal;
 use axum::{
     Extension, Json,
@@ -26,8 +27,6 @@ use utoipa::ToSchema;
 
 use crate::{
     AppState,
-    atlassian::AtlassianError,
-    connections::SessionError,
     error::{ApiErrorBody, AppError},
     jira::{Epic, JiraError},
     session::{
@@ -282,10 +281,7 @@ impl AppState {
     ///
     /// [`AppError::JiraNotConnected`] when they have not signed in to Atlassian (or it ended),
     /// [`AppError::JiraUnavailable`] when Atlassian cannot be reached.
-    pub async fn jira_session(
-        &self,
-        subject: &str,
-    ) -> Result<crate::connections::Session, AppError> {
+    pub async fn jira_session(&self, subject: &str) -> Result<Session, AppError> {
         self.connections
             .session(subject)
             .await

@@ -101,6 +101,14 @@ or API token.
    with it a sign-in is renewed by refresh token; without it the sign-in lasts as long as the
    access token (about an hour) and the person signs in again.
 
+The Atlassian side (the OAuth calls, the per-person token store with its refresh lock, the app's
+settings and their parsing) is its own crate, `crates/atlassian-oauth`, with no knowledge of PO Box:
+its routes, its sessions and what it does with Jira stay in `po-box-server`. It was split out to
+keep the server's code about PO Box and the OAuth code testable and reusable on its own. The
+client has no counterpart package: what it holds (the sign-in address, who is signed in, the
+outcome in `?jira=`) is a few lines bound to PO Box's own API, and a package should wait for a
+second app that needs it.
+
 ### Registering the app (once, by someone with an Atlassian account)
 
 1. developer.atlassian.com, then Create, then OAuth 2.0 integration; name it PO Box.

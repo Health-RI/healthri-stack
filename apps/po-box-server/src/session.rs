@@ -140,7 +140,7 @@ pub fn session_cookie(id: &str, secure: bool) -> HeaderValue {
 /// lives.
 #[must_use]
 pub const fn login_cookie_ttl() -> Duration {
-    crate::connections::PENDING_TTL
+    atlassian_oauth::PENDING_TTL
 }
 
 const fn changes_something(method: &Method) -> bool {

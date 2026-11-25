@@ -9,11 +9,9 @@
 pub mod adf;
 pub mod anthropic;
 pub mod api;
-pub mod atlassian;
 pub mod chat;
 pub mod config;
 pub mod connect;
-pub mod connections;
 pub mod draft;
 pub mod epics;
 pub mod error;
@@ -40,7 +38,7 @@ pub struct AppState {
     pub products: Arc<products::ProductCatalog>,
     pub anthropic: Arc<anthropic::AnthropicClient>,
     pub jira: Arc<jira::JiraClient>,
-    pub connections: Arc<connections::Connections>,
+    pub connections: Arc<atlassian_oauth::Connections>,
     pub epics: Arc<epics::EpicCache>,
     /// Who is signed in to PO Box.
     pub sessions: Arc<session::Sessions>,
@@ -66,14 +64,14 @@ impl AppState {
         config: &config::Config,
     ) -> anyhow::Result<Self> {
         let jira = Arc::new(jira::JiraClient::new(&config.atlassian)?);
-        let atlassian = Arc::new(atlassian::AtlassianClient::new(&config.atlassian)?);
+        let atlassian = Arc::new(atlassian_oauth::AtlassianClient::new(&config.atlassian)?);
         Ok(Self {
             products: Arc::new(products),
             anthropic: Arc::new(anthropic::AnthropicClient::new(&config.anthropic)?),
-            connections: Arc::new(connections::Connections::new(atlassian)),
+            connections: Arc::new(atlassian_oauth::Connections::new(atlassian)),
             epics: Arc::new(epics::EpicCache::new(Arc::clone(&jira))),
             sessions: Arc::new(session::Sessions::default()),
-            client_url: Arc::new(config.atlassian.client_url.clone()),
+            client_url: Arc::new(config.client_url.clone()),
             secure_cookies: config.atlassian.redirect_uri.scheme() == "https",
             jira,
             created: Arc::new(tickets::CreatedStore::default()),

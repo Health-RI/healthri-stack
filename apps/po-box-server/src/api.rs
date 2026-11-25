@@ -72,11 +72,12 @@ pub async fn list_templates() -> Json<&'static [Template]> {
 // A failed `expect` in a test is the test failing, which is the point.
 #[allow(clippy::expect_used)]
 mod tests {
+    use atlassian_oauth::{AtlassianConfig, Secret};
     use url::Url;
 
     use super::*;
     use crate::{
-        config::{AnthropicConfig, AtlassianConfig, Config, Secret},
+        config::{AnthropicConfig, Config},
         products::ProductCatalog,
     };
 
@@ -104,8 +105,8 @@ mod tests {
                 client_secret: Secret::new("s".to_owned()),
                 redirect_uri: nowhere.join("cb").expect("valid"),
                 scopes: "read:jira-work".to_owned(),
-                client_url: nowhere,
             },
+            client_url: nowhere,
         };
         AppState::new(ProductCatalog::from_json(PRODUCTS).expect("valid"), &config).expect("builds")
     }
