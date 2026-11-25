@@ -88,6 +88,31 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
   await expect(page.getByRole('button', { name: 'Create in Jira…' })).toBeHidden();
 });
 
+test('creates several tickets from one conversation, each as its own ticket', async ({ page }) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await say(page, 'As a data steward I want to see my draft records so that I know what to finish');
+  await expect(page.getByRole('article')).toHaveCount(2);
+
+  const created: string[] = [];
+  for (const name of [/^Task:/, /^User story:/]) {
+    const draft = page.getByRole('article', { name });
+    await draft.getByRole('button', { name: 'Create in Jira…' }).click();
+    await draft.getByRole('button', { name: 'Use this epic' }).click();
+    await draft.getByRole('button', { name: 'Create ticket' }).click();
+    const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
+    await expect(link).toBeVisible();
+    created.push((await link.textContent()) ?? '');
+  }
+
+  // Two different tickets, one per draft, of the type each draft was.
+  expect(new Set(created).size).toBe(2);
+  const issues = await createdIssues();
+  expect(issues.find((issue) => issue.key === created[0])).toMatchObject({ issue_type: 'Task' });
+  expect(issues.find((issue) => issue.key === created[1])).toMatchObject({ issue_type: 'Story' });
+});
+
 test('asks to sign in on the way to a product, comes back to it, and says so once', async ({
   page,
 }) => {
