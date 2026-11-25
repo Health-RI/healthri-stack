@@ -66,6 +66,7 @@ export default defineConfig({
         JIRA_BASE_URL: jiraMockUrl,
         ATLASSIAN_AUTH_BASE_URL: jiraMockUrl,
         ATLASSIAN_API_BASE_URL: jiraMockUrl,
+        ATLASSIAN_SCOPES: 'read:jira-work write:jira-work read:jira-user offline_access',
         ATLASSIAN_CLIENT_ID: atlassianClientId,
         ATLASSIAN_CLIENT_SECRET: atlassianClientSecret,
         ATLASSIAN_REDIRECT_URI: 'http://localhost:8094/oauth/atlassian/callback',
