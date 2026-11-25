@@ -21,6 +21,9 @@ nav:
           - Overview: development/portal/index.md
           - Caveats & Remaining Work: development/portal/remaining-work.md
       - NCP Sync: development/ncp-sync/index.md
+      - Access Control:
+          - Concept: development/access-control/index.md
+          - Remaining Work: development/access-control/remaining-work.md
       - Frontend Styling: development/frontend-styling.md
   - Packages:
       - Overview: packages/index.md

@@ -451,7 +451,9 @@ function — never add a role-specific method to `Principal`. The Angular client
 constant defined next to that UI feature, not a hardcoded `isAdmin` field on `Me` or a service.
 If the number of roles/resources grows enough that spelling out raw role names at each call
 site gets unwieldy, the next step is a `Permission` layer between role names and authorization
-checks — not a bigger `Principal`.
+checks — not a bigger `Principal`. That layer, together with sharing a record with other people
+(record roles, invitations, decided inside the transaction that makes the change), is worked out as
+a concept in `docs/development/access-control/index.md`; build on it rather than designing another.
 
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
 `fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,

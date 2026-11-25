@@ -13,3 +13,7 @@ left, a remaining-work tracker. Build on these decisions rather than re-deciding
 
 Across all clients: [Frontend styling](frontend-styling.md), the lessons learned on tokens,
 units, accessibility, dark mode and screenshot tests.
+
+Across all services: [Access control and sharing](access-control/index.md), the concept for record
+roles, sharing and invitations, decided inside the transaction that makes the change
+([remaining work](access-control/remaining-work.md)).
