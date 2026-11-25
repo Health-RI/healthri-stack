@@ -128,7 +128,7 @@ authenticated client (see that tool's `main.rs` module doc for the full design a
 slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
 what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors), and
 `tools/piveau-mock`, `tools/ncp-dispatcher-mock` and `tools/ckan-mock`, the same kind of stand-ins
-for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
+for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). `tools/jira-mock` and `tools/anthropic-mock` are the same for the Jira Cloud and Anthropic Messages APIs that `po-box-server` calls (its `tests/flow.rs` runs against them; see `docs/po-box.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 
@@ -445,5 +445,5 @@ checks — not a bigger `Principal`.
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
 `fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
 `data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`, `portal-client` `4203`,
-`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`, `po-box-client` `4204`, `po-box-server` `8094`. The federated catalog's e2e
+`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`, `po-box-client` `4204`, `po-box-server` `8094`, `jira-mock` `8095`, `anthropic-mock` `8096`. The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).

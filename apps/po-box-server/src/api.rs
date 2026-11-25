@@ -85,20 +85,40 @@ pub async fn list_templates(principal: Principal) -> Result<Json<&'static [Templ
 // A failed `expect` in a test is the test failing, which is the point.
 #[allow(clippy::expect_used)]
 mod tests {
-    use std::{collections::HashSet, sync::Arc};
+    use std::collections::HashSet;
+
+    use url::Url;
 
     use super::*;
-    use crate::{access::ROLE_PRODUCT_OWNER, products::ProductCatalog};
+    use crate::{
+        access::ROLE_PRODUCT_OWNER,
+        config::{AnthropicConfig, Config, JiraConfig, Secret},
+        products::ProductCatalog,
+    };
 
     const PRODUCTS: &str = r#"{"products": [{
         "id": "a", "name": "A", "description": "private background",
         "jira": {"project_key": "IMPL", "board_id": 41, "issue_types": {"task": "Task", "bug": "Bug"}}
     }]}"#;
 
+    // These routes never call out, so the clients point at an address nothing listens on.
     fn state() -> AppState {
-        AppState {
-            products: Arc::new(ProductCatalog::from_json(PRODUCTS).expect("valid")),
-        }
+        let nowhere = Url::parse("http://127.0.0.1:9").expect("valid");
+        let config = Config {
+            anthropic: AnthropicConfig {
+                base_url: nowhere.clone(),
+                api_key: Secret::new("test".to_owned()),
+                model: "m".to_owned(),
+                effort: "medium".to_owned(),
+                max_tokens: 1,
+            },
+            jira: JiraConfig {
+                base_url: nowhere,
+                user_email: "e".to_owned(),
+                api_token: Secret::new("t".to_owned()),
+            },
+        };
+        AppState::new(ProductCatalog::from_json(PRODUCTS).expect("valid"), &config).expect("builds")
     }
 
     fn principal(roles: &[&str]) -> Principal {

@@ -9,6 +9,75 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/chat": {
+      "post": {
+        "summary": "`POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.",
+        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 422 for a conversation or\ndrafts that break the limits or an answer the assistant refused, 502 when the assistant is\nunavailable.",
+        "operationId": "chat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me": {
       "get": {
         "operationId": "me",
@@ -58,6 +127,187 @@
         }
       }
     },
+    "/api/products/{id}/epics": {
+      "get": {
+        "summary": "`GET /api/products/{id}/epics`: a page of the product's open epics.",
+        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 422 for a bad page, 502 when\nJira is unavailable.",
+        "operationId": "list_epics",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The product's id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Only epics whose key or summary contains this text, ignoring case.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many epics a page holds, at most 50. Absent means 20.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpicPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/epics/suggest": {
+      "post": {
+        "summary": "`POST /api/products/{id}/epics/suggest`: the epic the assistant would file a draft under.",
+        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 502 when the assistant or\nJira is unavailable.",
+        "operationId": "suggest_epic",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The product's id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestEpicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpicSuggestion"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/templates": {
       "get": {
         "summary": "`GET /api/templates`: the structure of each ticket type.",
@@ -78,6 +328,134 @@
             }
           },
           "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets": {
+      "post": {
+        "summary": "`POST /api/tickets`: creates the ticket in Jira, reported by the person asking.",
+        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 422 when the ticket is not\nready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.",
+        "operationId": "create_ticket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedTicket"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/preview": {
+      "post": {
+        "summary": "`POST /api/tickets/preview`: what creating this draft would do, without doing it.",
+        "description": "# Errors\n\n403 without the Product Owner role, 404 for an unknown product, 502 when Jira is unavailable.\nA draft that is not ready is not an error: it comes back with `ready: false` and its problems.",
+        "operationId": "preview_ticket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketPreview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
             "description": "",
             "content": {
               "application/json": {
@@ -118,6 +496,220 @@
         ],
         "properties": {
           "error": {
+            "type": "string"
+          }
+        }
+      },
+      "ChatMessage": {
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "ChatRequest": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "messages",
+          "drafts"
+        ],
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "description": "The drafts as they stand before this turn."
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "description": "The conversation so far, oldest first, ending with what the person just wrote."
+          },
+          "product_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ChatResponse": {
+        "type": "object",
+        "required": [
+          "reply",
+          "drafts"
+        ],
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "description": "The drafts after this turn, in the order they should be shown."
+          },
+          "reply": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateRequest": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "draft",
+          "idempotency_key"
+        ],
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          },
+          "epic_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "A fresh random value per attempt to create this ticket; a repeat returns the same ticket."
+          },
+          "product_id": {
+            "type": "string"
+          }
+        }
+      },
+      "CreatedTicket": {
+        "type": "object",
+        "required": [
+          "key",
+          "url"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The Jira key, e.g. `IMPL-123`."
+          },
+          "url": {
+            "type": "string",
+            "description": "Where to open it in Jira."
+          }
+        }
+      },
+      "Draft": {
+        "type": "object",
+        "required": [
+          "id",
+          "ticket_type",
+          "title",
+          "fields"
+        ],
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftField"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "ticket_type": {
+            "$ref": "#/components/schemas/TicketType"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftField": {
+        "type": "object",
+        "description": "One field's value. `text` holds the value of a text or line field, `items` that of a list or\nnumbered-steps field; the other stays empty.",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "key": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "EpicPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EpicView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many epics match across all pages.",
+            "minimum": 0
+          }
+        }
+      },
+      "EpicSuggestion": {
+        "type": "object",
+        "properties": {
+          "epic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EpicView",
+                "description": "The epic the assistant thinks the ticket belongs under, or none when nothing fits clearly."
+              }
+            ]
+          }
+        }
+      },
+      "EpicView": {
+        "type": "object",
+        "required": [
+          "key",
+          "summary"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "summary": {
             "type": "string"
           }
         }
@@ -205,6 +797,28 @@
           }
         }
       },
+      "PreviewRequest": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "draft"
+        ],
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          },
+          "epic_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The epic the person chose or accepted, by key."
+          },
+          "product_id": {
+            "type": "string"
+          }
+        }
+      },
       "ProductView": {
         "type": "object",
         "description": "A product as the client sees it. The product's description is background for the assistant\nand stays on the server.",
@@ -239,12 +853,30 @@
           }
         }
       },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "user",
+          "assistant"
+        ]
+      },
       "Status": {
         "type": "string",
         "description": "The value of [`HealthStatus`]'s `status` field.",
         "enum": [
           "ok"
         ]
+      },
+      "SuggestEpicRequest": {
+        "type": "object",
+        "required": [
+          "draft"
+        ],
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          }
+        }
       },
       "Template": {
         "type": "object",
@@ -271,6 +903,54 @@
           "when_to_use": {
             "type": "string",
             "description": "When this type, and not another, is the right one."
+          }
+        }
+      },
+      "TicketPreview": {
+        "type": "object",
+        "required": [
+          "ready",
+          "problems",
+          "project_key"
+        ],
+        "properties": {
+          "epic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EpicView"
+              }
+            ]
+          },
+          "issue_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Jira issue type the ticket will have."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Everything that would stop it, each in words a person can act on."
+          },
+          "project_key": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Whether creating it now would go through."
+          },
+          "reporter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Jira name of the person the ticket will be reported by."
           }
         }
       },

@@ -1,10 +1,10 @@
-use std::{env, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
+use std::{env, net::SocketAddr, path::PathBuf, time::Duration};
 
 use anyhow::Context;
 use axum::middleware;
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
-use po_box_server::products::ProductCatalog;
 use po_box_server::{AppState, health_router, protected_router};
+use po_box_server::{config::Config, products::ProductCatalog};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 /// How long the realm's signing keys are cached before they are fetched again.
@@ -29,9 +29,8 @@ async fn main() -> anyhow::Result<()> {
         jwks_cache_ttl: JWKS_CACHE_TTL,
     });
 
-    let state = AppState {
-        products: Arc::new(products),
-    };
+    let config = Config::from_env()?;
+    let state = AppState::new(products, &config)?;
 
     // The auth layer wraps the protected routes alone; `/health` stays public.
     let api =

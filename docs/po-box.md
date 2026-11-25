@@ -103,15 +103,16 @@ templates require.
 
 ## API
 
-| Endpoint                   | Purpose                                                                   |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `GET /me`                  | identity and roles from the token                                         |
-| `GET /products`            | the configured products (bounded, not paged)                              |
-| `GET /templates`           | the ticket type templates                                                 |
-| `POST /chat`               | `{product_id, type_pref, messages, drafts}` to `{reply, tickets, remove}` |
-| `GET /products/{id}/epics` | paged, searchable epic list                                               |
-| `POST /tickets/preview`    | resolves project, issue type, reporter match and epic suggestion          |
-| `POST /tickets`            | creates the issue with the confirmed epic; returns Jira key and URL       |
+| Endpoint                            | Purpose                                                                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me`                           | identity and roles from the token                                                                                                         |
+| `GET /products`                     | the configured products (bounded, not paged)                                                                                              |
+| `GET /templates`                    | the ticket type templates                                                                                                                 |
+| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                                   |
+| `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                 |
+| `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                     |
+| `POST /tickets/preview`             | runs the checks creation runs (draft complete, issue type, epic, reporter match) and returns `ready` and the `problems`, creating nothing |
+| `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                 |
 
 DTOs are defined once in Rust (utoipa); the client generates its types from the OpenAPI document.
 The server builds the prompt, so the instructions live in one place. `POST /tickets` takes an
@@ -167,7 +168,7 @@ Never the chat text, drafts, JWTs or claims, following `keycloak-auth`'s pattern
 ## Testing
 
 Server tests run against stand-ins, as the other services do: `tools/jira-mock` (create issue, user
-search, watchers, epics), `tools/anthropic-mock` and a fixture for the GitHub fetch. Each mock's
+search, epics; it also has the watchers call, which the server does not use), `tools/anthropic-mock` and a fixture for the GitHub fetch. Each mock's
 crate doc says what it does not prove. One manual smoke test creates a ticket in a Jira sandbox
 project. The client gets unit tests for its services and a Playwright spec for the flow: pick a
 product, chat, see the draft, confirm the epic, create.

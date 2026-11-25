@@ -1,0 +1,24 @@
+{
+  "users": [
+    {
+      "account_id": "acc-testuser",
+      "display_name": "Test User",
+      "email": "testuser@example.org"
+    },
+    {
+      "account_id": "acc-adminuser",
+      "display_name": "Admin User",
+      "email": "adminuser@example.org"
+    }
+  ],
+  "projects": [
+    { "key": "IMPL", "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"] },
+    { "key": "FDP", "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"] }
+  ],
+  "epics": [
+    { "key": "IMPL-1", "project": "IMPL", "summary": "Metadata automation" },
+    { "key": "IMPL-2", "project": "IMPL", "summary": "XNAT to FAIR Data Point" },
+    { "key": "IMPL-3", "project": "IMPL", "summary": "Retired epic", "done": true },
+    { "key": "FDP-1", "project": "FDP", "summary": "FAIR Data Point client" }
+  ]
+}
