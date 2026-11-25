@@ -45,8 +45,6 @@ description states:
   keep it accurate rather than flattering.
 - **How to test it**: the setup (services to start, the seeded user and data) and the exact
   commands or steps, whether automated or manual.
-- **Unhappy flows**: which failure paths were exercised (invalid input, unauthorised user, empty or
-  error states, a failing dependency) and which were not. Say plainly what was not verified.
 
 A pull request that changes what a person sees or does (a page, a component's appearance, a flow,
 an error message, a layout at phone width) includes screenshots in its description, so a reviewer
