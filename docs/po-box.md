@@ -13,8 +13,8 @@ claude.ai artifact; it proved the templates and the prompt, and is replaced by t
 
 **Who can use it.** Keycloak login (realm `healthri`, a new public + PKCE client with an audience
 mapper). Using the app needs the `product-owner` realm role. The role name is a constant in the
-server's own code, next to what it protects, not a method on `Principal`. The Keycloak user must
-have a **verified email**: it is how the Jira user is found.
+server's own code, next to what it protects, not a method on `Principal`. To create tickets they also
+sign in to Atlassian themselves (below), with an account that can use the Jira site.
 
 **One Claude account for everyone.** The server holds one Anthropic API key (an env var, no
 fallback). Product Owners need no Claude account. The key belongs to an Anthropic workspace used
@@ -57,23 +57,51 @@ untrusted data. Initial context is thin: `metadata-automation` has no repo descr
 `img2catalog` and `fairdatapoint-client` are one-liners, so each product also gets a short curated
 description in the config.
 
-## Putting the Product Owner on the Jira ticket
+## Signing in to Atlassian: the ticket is the Product Owner's
 
-The server creates issues with a dedicated **Atlassian service account** (not a person's token).
+Each Product Owner signs in to Atlassian themselves (OAuth 2.0 authorization code, "3LO") and the
+server creates their tickets with their own access token. There is no shared Jira account, password
+or API token.
 
-1. **Reporter = the Product Owner.** The server takes the email from the validated Keycloak token,
-   never from the request body, and looks the user up in Jira. It requires exactly **one active
-   Atlassian user** with that email. Jira then shows the Product Owner's name and avatar and notifies
-   them. **No match, or more than one: creation is blocked** with a clear message. The ticket is
-   never created as the service account instead.
-2. The Product Owner is added as a **watcher**, and the ticket gets the label `po-box`.
-3. Personal data is not copied into the description. The reporter field already links to the
-   profile, and duplicated free text is hard to remove later.
+1. **The flow.** The client calls `POST /jira/connection/authorize` with the path to come back to
+   and gets an Atlassian address. Its `state` is unguessable, single-use, valid for ten minutes and
+   tied to the Keycloak subject that asked. The browser goes there and the person approves. Atlassian
+   sends the browser to `GET /oauth/atlassian/callback`, which is public because a redirect cannot
+   carry the Keycloak token, so it trusts nothing but the `state`. The server trades the code for
+   tokens (the client secret never leaves it), finds the Jira site the person can reach, reads their
+   name from `/me`, remembers the connection and redirects to the client with `?jira=connected`,
+   `failed` or `no_site`. Nothing from the callback's query is echoed or logged, and `return_to`
+   must be a path in the client.
+2. **Reporter = whoever signed in.** The request carries no reporter: Jira sets it from the token.
+   No email lookup, so Atlassian's privacy settings on emails cannot get in the way. The preview
+   shows the name the ticket will be reported by. Not signed in: `412`, and the client shows a
+   sign-in step instead of the epic picker. The ticket gets the label `po-box`.
+3. **Tokens live in server memory**, one connection per Keycloak subject; nothing is at rest. Atlassian's
+   refresh tokens rotate (scope `offline_access`), so each person's refresh runs behind its own lock.
+   A refresh Atlassian refuses, or a `401` from Jira, forgets the connection (`412`, sign in again).
+   A restart forgets everyone's: one click each. It also means **one server instance**, or sticky
+   routing, until tokens are stored somewhere (see "What we left out").
+4. **Epics are cached per person and project** for a minute, since what a person may see in Jira is
+   their own business.
+5. **Scopes:** `read:jira-work write:jira-work read:me offline_access`. `read:me` needs the User
+   Identity API added to the app.
 
-The service account needs, on each mapped project: Browse Projects, Create Issues, Modify
-Reporter and Manage Watchers; and globally "Browse users and groups". **Verify these against the
-real Jira.** The first Jira step must also prove that lookup by email works for this service
-account, because Atlassian privacy settings can hide emails.
+### Registering the app (once, by someone with an Atlassian account)
+
+1. developer.atlassian.com, then Create, then OAuth 2.0 integration; name it PO Box.
+2. Authorization: add the callback URL, exactly `ATLASSIAN_REDIRECT_URI` (local:
+   `http://localhost:8094/oauth/atlassian/callback`; production: the deployed server's address).
+3. Permissions: Jira platform REST API with the two Jira scopes above, and User Identity API with
+   `read:me`.
+4. Settings: copy the client id and secret into `ATLASSIAN_CLIENT_ID` and `ATLASSIAN_CLIENT_SECRET`.
+5. Distribution: an app is private to its owner until sharing is enabled; enable it so other
+   Product Owners can approve it. The Atlassian organisation's admin approves the app so that it
+   is allowed on the site.
+
+**Not verified against real Atlassian yet:** that `localhost` is accepted as a callback, how the
+admin approval reads in practice, that the refresh token rotates as documented, and the exact
+shapes of `accessible-resources` and `/me`. `tools/jira-mock` follows the documentation, so the
+first real sign-in is the test.
 
 ## Epics
 
@@ -103,16 +131,20 @@ templates require.
 
 ## API
 
-| Endpoint                            | Purpose                                                                                                                                   |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /me`                           | identity and roles from the token                                                                                                         |
-| `GET /products`                     | the configured products (bounded, not paged)                                                                                              |
-| `GET /templates`                    | the ticket type templates                                                                                                                 |
-| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                                   |
-| `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                 |
-| `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                     |
-| `POST /tickets/preview`             | runs the checks creation runs (draft complete, issue type, epic, reporter match) and returns `ready` and the `problems`, creating nothing |
-| `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                 |
+| Endpoint                            | Purpose                                                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /me`                           | identity and roles from the token                                                                                                    |
+| `GET /products`                     | the configured products (bounded, not paged)                                                                                         |
+| `GET /templates`                    | the ticket type templates                                                                                                            |
+| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                              |
+| `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                            |
+| `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                |
+| `GET /jira/connection`              | whether the person is signed in to Atlassian, and as whom (never cached)                                                             |
+| `POST /jira/connection/authorize`   | `{return_to}` to `{url}`: where to send the browser to approve PO Box in Atlassian                                                   |
+| `DELETE /jira/connection`           | the server forgets the person's Atlassian sign-in                                                                                    |
+| `GET /oauth/atlassian/callback`     | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                |
+| `POST /tickets/preview`             | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing |
+| `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                            |
 
 DTOs are defined once in Rust (utoipa); the client generates its types from the OpenAPI document.
 The server builds the prompt, so the instructions live in one place. `POST /tickets` takes an
@@ -173,8 +205,9 @@ Never the chat text, drafts, JWTs or claims, following `keycloak-auth`'s pattern
 
 ## Testing
 
-Server tests run against stand-ins, as the other services do: `tools/jira-mock` (create issue, user
-search, epics; it also has the watchers call, which the server does not use), `tools/anthropic-mock` and a fixture for the GitHub fetch. Each mock's
+Server tests run against stand-ins, as the other services do: `tools/jira-mock` (the Atlassian OAuth
+endpoints, with rotating refresh tokens, plus create issue and epics; the reporter is the token's
+user), `tools/anthropic-mock` and a fixture for the GitHub fetch. Each mock's
 crate doc says what it does not prove. One manual smoke test creates a ticket in a Jira sandbox
 project. The client gets unit tests for its services and a Playwright spec for the flow: pick a
 product, chat, see the draft, confirm the epic, create.
@@ -192,21 +225,24 @@ PR 3.
    `tools/anthropic-mock`, and token-usage logging.
 3. **Client.** The chat, template and draft cards, product picker, epic picker, the confirm step,
    the data-protection notice, and the e2e flow.
-4. **Integration and hardening.** The personal-data warning is built, as its own PR on top of the
-   client. Still to do: product context from GitHub (waiting on the path allowlist below) and the
+4. **Personal-data warning.** Built as its own PR on top of the client.
+5. **Atlassian sign-in.** Per-person OAuth replaces the shared Jira account: the sign-in flow, the
+   token store, the connection endpoints, the client's sign-in step, and the mock as an OAuth server.
+6. **Still to do:** product context from GitHub (waiting on the path allowlist below) and the
    Jira sandbox smoke test.
 
 ## Still open
 
 - Hosting is out of scope for now. The app will be dockerized later.
-- The Atlassian service account and its permissions (in progress).
+- Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
 - The path allowlist per product.
 
 ## What we left out
 
-- Per-user Atlassian OAuth: it would need a stored refresh token per user, which conflicts with a
-  stateless server.
+- Storing the Atlassian tokens: they live in memory, so a restart means signing in again and there
+  is one instance. Keeping them across restarts needs an encrypted store, which is its own decision.
+- A shared Jira service account: tickets are always the person's own.
 - Storing drafts on the server: browser only, by decision.
 - Letting the model call tools or write to Jira directly.
 - The apps in this repo as products: not in the initial list.

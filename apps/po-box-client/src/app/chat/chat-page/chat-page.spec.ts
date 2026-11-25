@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { ChatService } from '../../core/chat.service';
 import { ConversationService } from '../../core/conversation.service';
 import { EpicService } from '../../core/epic.service';
+import { JiraConnectionService } from '../../core/jira-connection.service';
 import type { Product } from '../../core/product.model';
 import { ProductService } from '../../core/product.service';
 import { TemplateService } from '../../core/template.service';
@@ -24,6 +25,18 @@ describe('ChatPage', () => {
         { provide: ChatService, useValue: {} },
         { provide: EpicService, useValue: {} },
         { provide: TicketService, useValue: {} },
+        {
+          provide: JiraConnectionService,
+          useValue: {
+            connection: {
+              hasValue: () => true,
+              value: () => ({ connected: true, name: 'Olivia Owner' }),
+              error: () => undefined,
+              isLoading: () => false,
+            },
+            connected: () => true,
+          },
+        },
       ],
     });
     localStorage.clear();
@@ -43,6 +56,16 @@ describe('ChatPage', () => {
     expect(text).toContain('Jira project IMPL, board 41');
     expect(text).toContain('Your message');
     expect(TestBed.inject(ConversationService)).toBeTruthy();
+  });
+
+  it('says whether they are signed in to Jira, since tickets are created as them', async () => {
+    const fixture = render('alpha');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Signed in to Jira as Olivia Owner',
+    );
   });
 
   it('says so for a product that does not exist', async () => {

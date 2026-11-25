@@ -3,7 +3,7 @@ use std::{env, net::SocketAddr, path::PathBuf, time::Duration};
 use anyhow::Context;
 use axum::middleware;
 use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware};
-use po_box_server::{AppState, health_router, protected_router};
+use po_box_server::{AppState, health_router, protected_router, public_router};
 use po_box_server::{config::Config, products::ProductCatalog};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
@@ -37,6 +37,7 @@ async fn main() -> anyhow::Result<()> {
         protected_router().route_layer(middleware::from_fn_with_state(keycloak, auth_middleware));
 
     let (router, _openapi) = health_router()
+        .merge(public_router())
         .nest("/api", api)
         .with_state(state)
         .split_for_parts();

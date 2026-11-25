@@ -92,7 +92,7 @@ mod tests {
     use super::*;
     use crate::{
         access::ROLE_PRODUCT_OWNER,
-        config::{AnthropicConfig, Config, JiraConfig, Secret},
+        config::{AnthropicConfig, AtlassianConfig, Config, Secret},
         products::ProductCatalog,
     };
 
@@ -112,10 +112,14 @@ mod tests {
                 effort: "medium".to_owned(),
                 max_tokens: 1,
             },
-            jira: JiraConfig {
-                base_url: nowhere,
-                user_email: "e".to_owned(),
-                api_token: Secret::new("t".to_owned()),
+            atlassian: AtlassianConfig {
+                site_url: nowhere.clone(),
+                auth_base_url: nowhere.clone(),
+                api_base_url: nowhere.clone(),
+                client_id: "c".to_owned(),
+                client_secret: Secret::new("s".to_owned()),
+                redirect_uri: nowhere.join("cb").expect("valid"),
+                client_url: nowhere,
             },
         };
         AppState::new(ProductCatalog::from_json(PRODUCTS).expect("valid"), &config).expect("builds")

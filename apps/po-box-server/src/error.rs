@@ -42,6 +42,8 @@ pub enum AppError {
     JiraRejected(String),
     #[error("Jira is unavailable right now, try again in a moment")]
     JiraUnavailable,
+    #[error("sign in to Atlassian first: tickets are created in Jira as you")]
+    JiraNotConnected,
 }
 
 impl From<AnthropicError> for AppError {
@@ -90,6 +92,8 @@ impl IntoResponse for AppError {
             Self::AssistantUnavailable | Self::AssistantTooLong | Self::JiraUnavailable => {
                 StatusCode::BAD_GATEWAY
             }
+            // The call needs something that is not there yet: the person's own Jira sign-in.
+            Self::JiraNotConnected => StatusCode::PRECONDITION_FAILED,
         };
         (
             status,

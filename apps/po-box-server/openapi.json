@@ -88,6 +88,104 @@
         }
       }
     },
+    "/api/jira/connection": {
+      "get": {
+        "summary": "`GET /api/jira/connection`: whether the person is signed in to Atlassian.",
+        "description": "# Errors\n\n403 without the Product Owner role.",
+        "operationId": "get_jira_connection",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraConnection"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "`DELETE /api/jira/connection`: forgets the person's Atlassian sign-in on this server. (Taking\nPO Box's access away from their Atlassian account is done in Atlassian.)",
+        "description": "# Errors\n\n403 without the Product Owner role.",
+        "operationId": "disconnect_jira",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jira/connection/authorize": {
+      "post": {
+        "summary": "`POST /api/jira/connection/authorize`: starts signing in to Atlassian.",
+        "description": "# Errors\n\n403 without the Product Owner role, 422 for a `return_to` that is not a path in the client.",
+        "operationId": "authorize_jira",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizeResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me": {
       "get": {
         "operationId": "me",
@@ -510,6 +608,30 @@
           }
         }
       },
+      "AuthorizeRequest": {
+        "type": "object",
+        "required": [
+          "return_to"
+        ],
+        "properties": {
+          "return_to": {
+            "type": "string",
+            "description": "The path in the client to come back to afterwards, e.g. `/products/img2catalog`."
+          }
+        }
+      },
+      "AuthorizeResponse": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Where to send the browser so the person can approve PO Box in Atlassian."
+          }
+        }
+      },
       "ChatMessage": {
         "type": "object",
         "required": [
@@ -777,6 +899,25 @@
         "properties": {
           "status": {
             "$ref": "#/components/schemas/Status"
+          }
+        }
+      },
+      "JiraConnection": {
+        "type": "object",
+        "description": "Whether the person is signed in to Atlassian, and as whom.",
+        "required": [
+          "connected"
+        ],
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name Atlassian knows them by, when connected."
           }
         }
       },

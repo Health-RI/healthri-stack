@@ -6,6 +6,9 @@ const baseURL = process.env['BASE_URL'] || 'http://localhost:4204';
 const ownerAuthFile = './e2e/.auth/owner.json';
 const jiraMockUrl = 'http://localhost:8095';
 const anthropicMockUrl = 'http://localhost:8096';
+// The OAuth app the Atlassian mock accepts and the server signs in with: both sides must match.
+const atlassianClientId = 'po-box-mock-client';
+const atlassianClientSecret = 'mock-secret-not-a-secret';
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -34,6 +37,8 @@ export default defineConfig({
       env: {
         PORT: '8095',
         JIRA_MOCK_FIXTURE: 'tools/jira-mock/fixtures/jira.json',
+        JIRA_MOCK_CLIENT_ID: atlassianClientId,
+        JIRA_MOCK_CLIENT_SECRET: atlassianClientSecret,
       },
     },
     {
@@ -59,8 +64,12 @@ export default defineConfig({
         ANTHROPIC_EFFORT: 'medium',
         ANTHROPIC_MAX_TOKENS: '8000',
         JIRA_BASE_URL: jiraMockUrl,
-        JIRA_USER_EMAIL: 'service-account@example.org',
-        JIRA_API_TOKEN: 'mock-token-not-a-secret',
+        ATLASSIAN_AUTH_BASE_URL: jiraMockUrl,
+        ATLASSIAN_API_BASE_URL: jiraMockUrl,
+        ATLASSIAN_CLIENT_ID: atlassianClientId,
+        ATLASSIAN_CLIENT_SECRET: atlassianClientSecret,
+        ATLASSIAN_REDIRECT_URI: 'http://localhost:8094/oauth/atlassian/callback',
+        PO_BOX_CLIENT_URL: 'http://localhost:4204',
       },
     },
     {

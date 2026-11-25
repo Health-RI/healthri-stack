@@ -1,4 +1,5 @@
 {
+  "consent_user": "acc-testuser",
   "users": [
     {
       "account_id": "acc-testuser",
@@ -12,13 +13,36 @@
     }
   ],
   "projects": [
-    { "key": "IMPL", "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"] },
-    { "key": "FDP", "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"] }
+    {
+      "key": "IMPL",
+      "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"]
+    },
+    {
+      "key": "FDP",
+      "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"]
+    }
   ],
   "epics": [
-    { "key": "IMPL-1", "project": "IMPL", "summary": "Metadata automation" },
-    { "key": "IMPL-2", "project": "IMPL", "summary": "XNAT to FAIR Data Point" },
-    { "key": "IMPL-3", "project": "IMPL", "summary": "Retired epic", "done": true },
-    { "key": "FDP-1", "project": "FDP", "summary": "FAIR Data Point client" }
+    {
+      "key": "IMPL-1",
+      "project": "IMPL",
+      "summary": "Metadata automation"
+    },
+    {
+      "key": "IMPL-2",
+      "project": "IMPL",
+      "summary": "XNAT to FAIR Data Point"
+    },
+    {
+      "key": "IMPL-3",
+      "project": "IMPL",
+      "summary": "Retired epic",
+      "done": true
+    },
+    {
+      "key": "FDP-1",
+      "project": "FDP",
+      "summary": "FAIR Data Point client"
+    }
   ]
 }

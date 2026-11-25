@@ -13,6 +13,7 @@
   <p class="chat-page__target">
     Tickets go to Jira project {{ current.project_key }}, board {{ current.board_id }}.
   </p>
+  <pob-jira-status [outcome]="jira()" />
 
   <div class="chat-page__columns">
     <pob-chat-panel [product]="current" />

@@ -1,10 +1,9 @@
-//! The slice of the Jira Cloud REST API (v3) this server uses: finding the account of the
-//! Product Owner, listing a project's open epics, and creating an issue.
+//! The slice of the Jira Cloud REST API (v3) this server uses, called with a Product Owner's own
+//! OAuth token: listing a project's open epics and creating an issue.
 //!
-//! The server authenticates as one service account (Basic auth, email and API token), but a
-//! ticket is created with the Product Owner as its *reporter*, so Jira shows their name and
-//! avatar. Which Jira account is theirs is found by their Keycloak email address; if no active
-//! account matches, creation is refused rather than falling back to the service account.
+//! Calls go through `api.atlassian.com/ex/jira/{cloudid}`, the only address an OAuth token works
+//! on. Because the token is the person's, an issue they create has them as its reporter without
+//! this code naming a reporter, and the epics they can pick from are the ones they may see.
 
 use std::time::Duration;
 
@@ -12,9 +11,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use url::Url;
 
-use crate::config::{JiraConfig, Secret};
+use crate::{config::AtlassianConfig, connections::Session};
 
-const USER_SEARCH_PATH: &str = "rest/api/3/user/search";
 const ISSUE_SEARCH_PATH: &str = "rest/api/3/search/jql";
 const ISSUE_PATH: &str = "rest/api/3/issue";
 const BROWSE_PATH: &str = "browse";
@@ -37,13 +35,6 @@ pub enum JiraError {
     Malformed,
 }
 
-/// A Jira account.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Account {
-    pub account_id: String,
-    pub display_name: String,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Epic {
     pub key: String,
@@ -58,21 +49,8 @@ pub struct NewIssue<'a> {
     pub summary: &'a str,
     /// An Atlassian Document Format document.
     pub description: Value,
-    pub reporter_account_id: &'a str,
     pub epic_key: &'a str,
     pub labels: &'a [&'a str],
-}
-
-#[derive(Debug, Deserialize)]
-struct UserHit {
-    #[serde(rename = "accountId")]
-    account_id: String,
-    #[serde(rename = "displayName")]
-    display_name: String,
-    #[serde(rename = "emailAddress")]
-    email_address: Option<String>,
-    #[serde(default)]
-    active: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -111,67 +89,41 @@ struct JiraErrorBody {
 #[derive(Debug, Clone)]
 pub struct JiraClient {
     http: reqwest::Client,
-    base: Url,
-    user_email: String,
-    api_token: Secret,
+    api_base: Url,
+    site_url: Url,
 }
 
 impl JiraClient {
     /// # Errors
     ///
     /// When the HTTP client cannot be built.
-    pub fn new(config: &JiraConfig) -> anyhow::Result<Self> {
+    pub fn new(config: &AtlassianConfig) -> anyhow::Result<Self> {
         Ok(Self {
             http: reqwest::Client::builder()
                 .timeout(REQUEST_TIMEOUT)
                 .build()?,
-            base: config.base_url.clone(),
-            user_email: config.user_email.clone(),
-            api_token: config.api_token.clone(),
+            api_base: config.api_base_url.clone(),
+            site_url: config.site_url.clone(),
         })
     }
 
-    fn url(&self, path: &str) -> Result<Url, JiraError> {
-        self.base.join(path).map_err(|_| JiraError::Malformed)
+    fn url(&self, session: &Session, path: &str) -> Result<Url, JiraError> {
+        self.api_base
+            .join(&format!("ex/jira/{}/{path}", session.cloud_id))
+            .map_err(|_| JiraError::Malformed)
     }
 
-    fn authorized(&self, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+    fn authorized(session: &Session, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
         // reqwest marks the Authorization header sensitive, so it is never printed.
-        request.basic_auth(&self.user_email, Some(self.api_token.expose()))
+        request.bearer_auth(session.access.expose())
     }
 
     /// Where a person opens a ticket.
     #[must_use]
     pub fn browse_url(&self, issue_key: &str) -> String {
-        self.base
+        self.site_url
             .join(&format!("{BROWSE_PATH}/{issue_key}"))
-            .map_or_else(|_| self.base.to_string(), |url| url.to_string())
-    }
-
-    /// The active Jira account whose email is exactly `email`, if there is one.
-    ///
-    /// # Errors
-    ///
-    /// [`JiraError`] when Jira cannot be asked or answers oddly.
-    pub async fn find_account(&self, email: &str) -> Result<Option<Account>, JiraError> {
-        let response = self
-            .authorized(self.http.get(self.url(USER_SEARCH_PATH)?))
-            .query(&[("query", email)])
-            .send()
-            .await?;
-        let hits: Vec<UserHit> = read_json(response).await?;
-        Ok(hits
-            .into_iter()
-            .filter(|hit| hit.active)
-            .find(|hit| {
-                hit.email_address
-                    .as_deref()
-                    .is_some_and(|found| found.eq_ignore_ascii_case(email))
-            })
-            .map(|hit| Account {
-                account_id: hit.account_id,
-                display_name: hit.display_name,
-            }))
+            .map_or_else(|_| self.site_url.to_string(), |url| url.to_string())
     }
 
     /// Every open epic of a project, ordered by summary.
@@ -179,7 +131,11 @@ impl JiraClient {
     /// # Errors
     ///
     /// [`JiraError`] when Jira cannot be asked or answers oddly.
-    pub async fn open_epics(&self, project_key: &str) -> Result<Vec<Epic>, JiraError> {
+    pub async fn open_epics(
+        &self,
+        session: &Session,
+        project_key: &str,
+    ) -> Result<Vec<Epic>, JiraError> {
         let jql = format!(
             "project = \"{project_key}\" AND issuetype = Epic AND statusCategory != Done ORDER BY summary ASC"
         );
@@ -194,11 +150,13 @@ impl JiraClient {
             if let Some(token) = token.as_deref() {
                 query.push(("nextPageToken", token));
             }
-            let response = self
-                .authorized(self.http.get(self.url(ISSUE_SEARCH_PATH)?))
-                .query(&query)
-                .send()
-                .await?;
+            let response = Self::authorized(
+                session,
+                self.http.get(self.url(session, ISSUE_SEARCH_PATH)?),
+            )
+            .query(&query)
+            .send()
+            .await?;
             let page: SearchPage = read_json(response).await?;
             epics.extend(page.issues.into_iter().map(|issue| Epic {
                 key: issue.key,
@@ -218,18 +176,20 @@ impl JiraClient {
     ///
     /// [`JiraError::Rejected`] when Jira refuses the ticket, other [`JiraError`]s when Jira
     /// cannot be reached.
-    pub async fn create_issue(&self, issue: &NewIssue<'_>) -> Result<String, JiraError> {
+    pub async fn create_issue(
+        &self,
+        session: &Session,
+        issue: &NewIssue<'_>,
+    ) -> Result<String, JiraError> {
         let body = json!({"fields": {
             "project": {"key": issue.project_key},
             "issuetype": {"name": issue.issue_type},
             "summary": issue.summary,
             "description": issue.description,
-            "reporter": {"accountId": issue.reporter_account_id},
             "parent": {"key": issue.epic_key},
             "labels": issue.labels,
         }});
-        let response = self
-            .authorized(self.http.post(self.url(ISSUE_PATH)?))
+        let response = Self::authorized(session, self.http.post(self.url(session, ISSUE_PATH)?))
             .json(&body)
             .send()
             .await?;

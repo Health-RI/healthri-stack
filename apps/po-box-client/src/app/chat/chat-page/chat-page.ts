@@ -4,13 +4,14 @@ import { RouterLink } from '@angular/router';
 import { Banner } from '@health-ri/ui';
 import { ConversationService } from '../../core/conversation.service';
 import { ProductService } from '../../core/product.service';
+import { JiraStatus } from '../jira-status/jira-status';
 import { DraftsPanel } from '../../drafts/drafts-panel/drafts-panel';
 import { ChatPanel } from '../chat-panel/chat-panel';
 
 /** One product's workspace: talk on the left, drafts on the right. */
 @Component({
   selector: 'pob-chat-page',
-  imports: [Banner, RouterLink, ChatPanel, DraftsPanel],
+  imports: [Banner, RouterLink, ChatPanel, DraftsPanel, JiraStatus],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.scss',
 })
@@ -20,6 +21,9 @@ export class ChatPage {
 
   /** The product's id, from the route (`products/:id`). */
   readonly id = input.required<string>();
+
+  /** How coming back from Atlassian went, from the `?jira=` the server's redirect adds. */
+  readonly jira = input<string | undefined>();
 
   protected readonly products = rxResource({ stream: () => this.productService.list() });
 

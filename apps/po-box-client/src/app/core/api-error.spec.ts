@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { errorMessage } from './api-error';
+import { errorMessage, isJiraNotConnected } from './api-error';
 
 describe('errorMessage', () => {
   it("shows the server's own explanation as it is", () => {
@@ -18,5 +18,14 @@ describe('errorMessage', () => {
     ['something that is not an HTTP error', new Error('boom')],
   ])('gives a generic line for %s, never a status code or a stack', (_name, error) => {
     expect(errorMessage(error)).toBe('Something went wrong. Try again in a moment.');
+  });
+});
+
+describe('isJiraNotConnected', () => {
+  it('is true only for the server saying the person has not signed in to Atlassian', () => {
+    expect(isJiraNotConnected(new HttpErrorResponse({ status: 412 }))).toBe(true);
+    expect(isJiraNotConnected(new HttpErrorResponse({ status: 409 }))).toBe(false);
+    expect(isJiraNotConnected(new Error('412'))).toBe(false);
+    expect(isJiraNotConnected(undefined)).toBe(false);
   });
 });

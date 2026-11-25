@@ -41,19 +41,29 @@ pub struct AnthropicConfig {
     pub max_tokens: u32,
 }
 
+/// The OAuth 2.0 (3LO) app registered at developer.atlassian.com, and the site it is used on.
+/// Each Product Owner signs in to it themselves; there is no shared Jira account.
 #[derive(Debug, Clone)]
-pub struct JiraConfig {
-    pub base_url: Url,
-    /// The service account the server authenticates as; tickets are still created *as* the
-    /// Product Owner through the reporter field.
-    pub user_email: String,
-    pub api_token: Secret,
+pub struct AtlassianConfig {
+    /// The Jira site's own address (`https://health-ri.atlassian.net`). Only the site at this
+    /// address is used, even if the person has others.
+    pub site_url: Url,
+    /// Where people sign in (`https://auth.atlassian.com`).
+    pub auth_base_url: Url,
+    /// Where the APIs are called with the person's token (`https://api.atlassian.com`).
+    pub api_base_url: Url,
+    pub client_id: String,
+    pub client_secret: Secret,
+    /// This server's callback, exactly as registered with the app.
+    pub redirect_uri: Url,
+    /// The address of the PO Box client, where the browser is sent back to after signing in.
+    pub client_url: Url,
 }
 
 #[derive(Debug, Clone)]
 pub struct Config {
     pub anthropic: AnthropicConfig,
-    pub jira: JiraConfig,
+    pub atlassian: AtlassianConfig,
 }
 
 fn required(name: &str) -> anyhow::Result<String> {
@@ -76,6 +86,22 @@ pub fn parse_base_url(name: &str, text: &str) -> anyhow::Result<Url> {
     }
     if url.path() != "/" || url.query().is_some() || url.fragment().is_some() {
         bail!("{name} must be an origin only, with no path, query or fragment");
+    }
+    Ok(url)
+}
+
+/// A callback address: an http(s) URL with a path, no query and no fragment.
+///
+/// # Errors
+///
+/// When the text is not such a URL.
+pub fn parse_callback_url(name: &str, text: &str) -> anyhow::Result<Url> {
+    let url = Url::parse(text).with_context(|| format!("{name} must be a URL"))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        bail!("{name} must be an http or https URL");
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        bail!("{name} must have no query or fragment");
     }
     Ok(url)
 }
@@ -103,10 +129,23 @@ impl Config {
                 effort,
                 max_tokens,
             },
-            jira: JiraConfig {
-                base_url: parse_base_url("JIRA_BASE_URL", &required("JIRA_BASE_URL")?)?,
-                user_email: required("JIRA_USER_EMAIL")?,
-                api_token: Secret::new(required("JIRA_API_TOKEN")?),
+            atlassian: AtlassianConfig {
+                site_url: parse_base_url("JIRA_BASE_URL", &required("JIRA_BASE_URL")?)?,
+                auth_base_url: parse_base_url(
+                    "ATLASSIAN_AUTH_BASE_URL",
+                    &required("ATLASSIAN_AUTH_BASE_URL")?,
+                )?,
+                api_base_url: parse_base_url(
+                    "ATLASSIAN_API_BASE_URL",
+                    &required("ATLASSIAN_API_BASE_URL")?,
+                )?,
+                client_id: required("ATLASSIAN_CLIENT_ID")?,
+                client_secret: Secret::new(required("ATLASSIAN_CLIENT_SECRET")?),
+                redirect_uri: parse_callback_url(
+                    "ATLASSIAN_REDIRECT_URI",
+                    &required("ATLASSIAN_REDIRECT_URI")?,
+                )?,
+                client_url: parse_base_url("PO_BOX_CLIENT_URL", &required("PO_BOX_CLIENT_URL")?)?,
             },
         })
     }
@@ -123,6 +162,14 @@ mod tests {
         let secret = Secret::new("sk-very-secret".to_owned());
         assert!(!format!("{secret:?}").contains("sk-very-secret"));
         assert_eq!(secret.expose(), "sk-very-secret");
+    }
+
+    #[test]
+    fn a_callback_url_is_a_full_url_without_query_or_fragment() {
+        assert!(parse_callback_url("X", "http://localhost:8094/oauth/atlassian/callback").is_ok());
+        assert!(parse_callback_url("X", "https://x.example/cb?a=1").is_err());
+        assert!(parse_callback_url("X", "https://x.example/cb#f").is_err());
+        assert!(parse_callback_url("X", "ftp://x.example/cb").is_err());
     }
 
     #[test]
