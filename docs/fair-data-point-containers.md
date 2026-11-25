@@ -77,3 +77,9 @@ and web origin (the dev realm allows `http://localhost:4200`). The server answer
 Development needs no file of its own: `public/config.json` holds localhost values, and `nx serve`,
 `nx serve-static` and the e2e and visual suites all use it. It is removed from the image at build
 time. Unit tests get their settings from `src/testing/test-config.ts`.
+
+## Deploying
+
+The images are rolled out to the test environment like every other app's; see
+`docs/deployment.md`. The server is probed at `/health`, the client at `/config.json` (it refuses
+to start without it).
