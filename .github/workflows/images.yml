@@ -2,10 +2,20 @@ name: Images
 
 # Builds and pushes the container image of every project with an Nx `docker-push` target that the
 # push affects. Kept out of ci.yml, which only checks: this one publishes.
+#
+# Run by hand (`workflow_dispatch`) it builds every such project instead, for the chosen ref: how
+# to publish images for a commit the push trigger never saw (nothing was affected, the images were
+# added before this workflow ran on main), or to rebuild everything.
+#
+# Idempotent: an image is tagged with the commit SHA, and a project whose
+# ghcr.io/health-ri/<project>:<sha> already exists is skipped, never rebuilt or overwritten. So a
+# re-run, a retry after a partial failure, or a manual run on an already-published commit pushes
+# nothing twice and leaves what an environment pinned by digest untouched.
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   # nrwl/nx-set-shas looks up this workflow's last successful run on main.
@@ -41,14 +51,14 @@ jobs:
 
       # Sets NX_BASE to the commit of this workflow's last successful run on main (and NX_HEAD
       # to this one), so a failed run's changes are published by the next one rather than skipped.
-      - if: github.ref_name == 'main'
+      - if: github.event_name == 'push' && github.ref_name == 'main'
         uses: nrwl/nx-set-shas@v4
         with:
           main-branch-name: main
 
       # Any other branch: everything that changed since the branch left main counts, so its images
       # are pushed on every push.
-      - if: github.ref_name != 'main'
+      - if: github.event_name == 'push' && github.ref_name != 'main'
         run: |
           echo "NX_BASE=$(git merge-base origin/main HEAD)" >> "$GITHUB_ENV"
           echo "NX_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
@@ -60,8 +70,25 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Images are tagged with the full commit SHA, as every Health-RI image on ghcr.io is, so
-      # an environment pins exactly what it runs.
-      - run: pnpm nx affected -t docker-push --parallel=1
+      # an environment pins exactly what it runs. A push publishes the affected projects, a manual
+      # run all of them; either way a project that already has this SHA's image is skipped.
+      - name: Build and push the images that do not exist yet
         env:
           IMAGE_REGISTRY: ghcr.io/health-ri
           IMAGE_TAG: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            projects=$(pnpm -s nx show projects -t docker-push --json)
+          else
+            projects=$(pnpm -s nx show projects --affected -t docker-push --json)
+          fi
+          echo "Candidates: $projects"
+          for project in $(jq -r '.[]' <<< "$projects"); do
+            image="$IMAGE_REGISTRY/$project:$IMAGE_TAG"
+            if docker buildx imagetools inspect "$image" > /dev/null 2>&1; then
+              echo "::notice::$image already exists; skipped."
+            else
+              pnpm nx run "$project:docker-push"
+            fi
+          done
