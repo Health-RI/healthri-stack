@@ -5,9 +5,9 @@ Jira ticket drafts in the Implementation Team's templates (spike, task, user sto
 drafts are right, the Product Owner creates them in Jira from the same screen, as themselves.
 
 It is two projects, following the repo's pair pattern: `apps/po-box-client` (Angular) and
-`apps/po-box-server` (Rust, axum). **Neither exists yet.** This document records the decisions and
-the plan, so later work builds on them instead of deciding them again. A first prototype ran as a
-claude.ai artifact; it proved the templates and the prompt, and is replaced by this app.
+`apps/po-box-server` (Rust, axum). This document records the decisions, so later work builds on
+them instead of deciding them again. A first prototype ran as a claude.ai artifact; it proved the
+templates and the prompt, and is replaced by this app.
 
 ## Decisions
 
@@ -236,37 +236,14 @@ crate doc says what it does not prove. One manual smoke test creates a ticket in
 project. The client gets unit tests for its services and a Playwright spec for the flow: pick a
 product, chat, see the draft, confirm the epic, create.
 
-## Plan
-
-Split by structure, as stacked PRs, each reviewable on its own. Nothing is usable end to end until
-PR 3.
-
-1. **Scaffold.** Both Nx projects, a Keycloak client and `product-owner` role (since removed, see
-   step 7), `.env.example`, auth wiring, the products config loader, the template constants and `GET /templates`, and a
-   login-only e2e smoke test.
-2. **Server API.** `/chat` with structured outputs, the epic list, the
-   preview and create endpoints, the ADF renderer, the Jira and Anthropic clients, `jira-mock` and
-   `tools/anthropic-mock`, and token-usage logging.
-3. **Client.** The chat, template and draft cards, product picker, epic picker, the confirm step,
-   the data-protection notice, and the e2e flow.
-4. **Personal-data warning.** Built as its own PR on top of the client.
-5. **Atlassian sign-in.** Per-person OAuth replaces the shared Jira account: the sign-in flow, the
-   token store, the connection endpoints, the client's sign-in step, and the mock as an OAuth server.
-6. **Scopes from config.** `ATLASSIAN_SCOPES`, and the name from Jira's `/myself`.
-7. **Atlassian is the only login.** Keycloak, the `product-owner` role and the realm client are
-   removed; the server has its own session (above).
-8. **Container images.** One per project, in the pattern of the FAIR Data Point's, and the client
-   reads its settings from a `config.json` at start-up instead of a build-time environment file.
-9. **Still to do:** product context from GitHub (waiting on the path allowlist below) and the
-   Jira sandbox smoke test.
-
 ## Still open
 
 - Hosting beyond the container images is out of scope for now: the images and what a deployment
   needs are in `docs/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
-- The path allowlist per product.
+- The path allowlist per product, which product context from GitHub is waiting on.
+- A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
 ## What we left out
 
