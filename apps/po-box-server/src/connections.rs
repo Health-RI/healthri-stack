@@ -1,7 +1,7 @@
 //! Who is signed in to Atlassian, and the tokens to act as them.
 //!
-//! The server keeps no database, so the tokens live in memory, one connection per Keycloak
-//! subject. The price is that a restart forgets them and each person signs in to Atlassian again
+//! The server keeps no database, so the tokens live in memory, one connection per person (their
+//! Atlassian account id). The price is that a restart forgets them and each person signs in to Atlassian again
 //! (one click), and that there must be one instance of the server, or sticky routing. In return
 //! no token is ever at rest anywhere.
 //!
@@ -32,11 +32,10 @@ const MAX_PENDING: usize = 1_000;
 /// An access token this close to running out is refreshed before it is used.
 const REFRESH_LEEWAY: Duration = Duration::from_secs(60);
 
-/// A sign-in that was started and is waiting for the person to approve it.
+/// A sign-in that was started and is waiting for the person to approve it. Who it is for is not
+/// known until they have: the tokens belong to whoever Atlassian says approved it.
 #[derive(Debug, Clone)]
 pub struct Pending {
-    /// The Keycloak subject that asked, which the tokens will belong to.
-    pub subject: String,
     /// The path in the client to send the browser back to.
     pub return_to: String,
     created: Instant,
@@ -91,9 +90,10 @@ impl Connections {
         Arc::clone(slots.entry(subject.to_owned()).or_default())
     }
 
-    /// Starts a sign-in for `subject` and returns where to send their browser.
-    pub fn begin(&self, subject: &str, return_to: String, now: Instant) -> Url {
-        // Unguessable, single-use, and bound to the person who asked.
+    /// Starts a sign-in and returns its `state` and where to send the browser. The `state` is also
+    /// what ties the callback to the browser that started it (see `session`).
+    pub fn begin(&self, return_to: String, now: Instant) -> (String, Url) {
+        // Unguessable and single-use.
         let state = Uuid::new_v4().to_string();
         let mut pending = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
         pending.retain(|_, entry| now.saturating_duration_since(entry.created) < PENDING_TTL);
@@ -103,13 +103,13 @@ impl Connections {
         pending.insert(
             state.clone(),
             Pending {
-                subject: subject.to_owned(),
                 return_to,
                 created: now,
             },
         );
         drop(pending);
-        self.client.authorize_url(&state)
+        let url = self.client.authorize_url(&state);
+        (state, url)
     }
 
     /// Takes the sign-in a callback's `state` belongs to. A `state` works once, and only while it
@@ -124,12 +124,12 @@ impl Connections {
     }
 
     /// Finishes a sign-in: trades the code for tokens, checks the person can reach the Jira site,
-    /// and remembers the connection for `subject`.
+    /// finds out who they are and remembers the connection under their account id.
     ///
     /// # Errors
     ///
     /// [`AtlassianError`] when the code is refused, the site is not theirs, or Atlassian fails.
-    pub async fn complete(&self, subject: &str, code: &str) -> Result<Identity, AtlassianError> {
+    pub async fn complete(&self, code: &str) -> Result<Identity, AtlassianError> {
         let tokens = self.client.exchange_code(code).await?;
         let cloud_id = self.client.cloud_id(&tokens.access).await?;
         let identity = self.client.identity(&tokens.access, &cloud_id).await?;
@@ -140,7 +140,7 @@ impl Connections {
             cloud_id,
             display_name: identity.display_name.clone(),
         };
-        *self.slot(subject).lock().await = Some(connection);
+        *self.slot(&identity.account_id).lock().await = Some(connection);
         Ok(identity)
     }
 
@@ -220,23 +220,18 @@ mod tests {
         Connections::new(Arc::new(AtlassianClient::new(&config).expect("builds")))
     }
 
-    fn state_of(url: &Url) -> String {
-        url.query_pairs()
-            .find(|(key, _)| key == "state")
-            .map(|(_, value)| value.into_owned())
-            .expect("has a state")
-    }
-
     #[test]
-    fn a_sign_in_is_bound_to_the_person_who_started_it() {
+    fn a_sign_in_remembers_where_to_send_the_browser_back() {
         let connections = connections();
         let now = Instant::now();
-        let url = connections.begin("subject-1", "/products/a".to_owned(), now);
+        let (state, url) = connections.begin("/products/a".to_owned(), now);
 
-        let pending = connections
-            .take_pending(&state_of(&url), now)
-            .expect("fresh state");
-        assert_eq!(pending.subject, "subject-1");
+        // The address Atlassian is sent to carries the same state the callback will bring back.
+        assert!(
+            url.query_pairs()
+                .any(|(key, value)| key == "state" && value == state)
+        );
+        let pending = connections.take_pending(&state, now).expect("fresh state");
         assert_eq!(pending.return_to, "/products/a");
     }
 
@@ -244,7 +239,7 @@ mod tests {
     fn a_state_works_once() {
         let connections = connections();
         let now = Instant::now();
-        let state = state_of(&connections.begin("s", "/".to_owned(), now));
+        let (state, _) = connections.begin("/".to_owned(), now);
 
         assert!(connections.take_pending(&state, now).is_some());
         assert!(connections.take_pending(&state, now).is_none());
@@ -264,7 +259,7 @@ mod tests {
     fn a_state_expires() {
         let connections = connections();
         let now = Instant::now();
-        let state = state_of(&connections.begin("s", "/".to_owned(), now));
+        let (state, _) = connections.begin("/".to_owned(), now);
 
         assert!(
             connections
@@ -274,20 +269,20 @@ mod tests {
     }
 
     #[test]
-    fn two_people_get_different_states() {
+    fn every_sign_in_gets_its_own_state() {
         let connections = connections();
         let now = Instant::now();
-        let first = state_of(&connections.begin("a", "/".to_owned(), now));
-        let second = state_of(&connections.begin("b", "/".to_owned(), now));
+        let (first, _) = connections.begin("/a".to_owned(), now);
+        let (second, _) = connections.begin("/b".to_owned(), now);
 
         assert_ne!(first, second);
         assert_eq!(
-            connections.take_pending(&second, now).map(|p| p.subject),
-            Some("b".to_owned())
+            connections.take_pending(&second, now).map(|p| p.return_to),
+            Some("/b".to_owned())
         );
         assert_eq!(
-            connections.take_pending(&first, now).map(|p| p.subject),
-            Some("a".to_owned())
+            connections.take_pending(&first, now).map(|p| p.return_to),
+            Some("/a".to_owned())
         );
     }
 

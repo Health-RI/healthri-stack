@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import type { Draft, TicketPreview } from '../../core/chat.model';
 import { EpicService } from '../../core/epic.service';
 import { JiraConnectionService } from '../../core/jira-connection.service';
+import { SessionService } from '../../core/session.service';
 import type { Product } from '../../core/product.model';
 import { TicketService } from '../../core/ticket.service';
 import { TicketCreation } from './ticket-creation';
@@ -33,12 +34,12 @@ describe('TicketCreation', () => {
   let create: jest.Mock;
 
   let connected: boolean;
-  let connect: jest.Mock;
+  let login: jest.Mock;
   let reload: jest.Mock;
 
   function render(signedIn = true) {
     connected = signedIn;
-    connect = jest.fn(() => Promise.resolve());
+    login = jest.fn();
     reload = jest.fn();
     suggest = jest.fn(() => of({ epic }));
     preview = jest.fn((_p: string, _d: Draft, epicKey: string | null) =>
@@ -56,10 +57,10 @@ describe('TicketCreation', () => {
           useValue: {
             connection: { isLoading: () => false, hasValue: () => true },
             connected: () => connected,
-            connect,
             reload,
           },
         },
+        { provide: SessionService, useValue: { login } },
         { provide: EpicService, useValue: { suggest, list: () => of({ items: [], total: 0 }) } },
         {
           provide: TicketService,
@@ -178,17 +179,17 @@ describe('TicketCreation', () => {
     expect(host(fixture).textContent).toContain('Suggested: IMPL-2');
   });
 
-  it('asks the person to sign in to Jira first, and checks nothing until they have', async () => {
+  it('asks the person to sign in again when their Atlassian sign-in has ended, and checks nothing until then', async () => {
     const fixture = render(false);
     await open(fixture);
 
-    expect(host(fixture).textContent).toContain('Sign in to Jira first');
+    expect(host(fixture).textContent).toContain('Sign in with Atlassian again');
     expect(suggest).not.toHaveBeenCalled();
     expect(preview).not.toHaveBeenCalled();
     expect(button(fixture, 'Create ticket')).toBeUndefined();
 
-    button(fixture, 'Sign in to Jira')?.click();
-    expect(connect).toHaveBeenCalledTimes(1);
+    button(fixture, 'Sign in with Atlassian')?.click();
+    expect(login).toHaveBeenCalledTimes(1);
   });
 
   it('asks again whether they are signed in when creating says they are not', async () => {

@@ -1,26 +1,30 @@
 import { test, expect } from '@playwright/test';
 
-import { visitorAuthFile } from './support/auth-files';
+import { signIn } from './support/sign-in';
 
-test('shows a Product Owner who they are and the products they can write for', async ({ page }) => {
+test('offers to sign in with Atlassian and lists nothing until someone has', async ({ page }) => {
   await page.goto('/');
 
-  // Confirms the session from auth.setup.ts carried over: GET /api/me and GET /api/products
-  // both succeeded, so the Keycloak token's audience and role are accepted by the server.
-  await expect(page.getByText('testuser', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'PO Box' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in with Atlassian' }).first()).toBeVisible();
+  await expect(page.getByText('img2catalog', { exact: true })).toBeHidden();
+});
+
+test('shows who signed in and the products they can write for', async ({ page }) => {
+  await signIn(page);
+
+  // GET /api/me and GET /api/products both succeeded, so the session cookie carried over from the
+  // API's origin to the client's calls.
   await expect(page.getByText('img2catalog', { exact: true })).toBeVisible();
   await expect(page.getByText('fairdatapoint-client', { exact: true })).toBeVisible();
   await expect(page.getByText('Jira project FDP, board 176')).toBeVisible();
 });
 
-test.describe('without the product-owner role', () => {
-  test.use({ storageState: visitorAuthFile });
+test('logging out ends the session', async ({ page }) => {
+  await signIn(page);
 
-  test('tells the person why there is nothing to do, and lists no products', async ({ page }) => {
-    await page.goto('/');
+  await page.getByRole('button', { name: 'Log out' }).click();
 
-    await expect(page.getByText('PO Box is for Product Owners.')).toBeVisible();
-    await expect(page.getByText('img2catalog', { exact: true })).toBeHidden();
-  });
+  await expect(page.getByRole('button', { name: 'Sign in with Atlassian' }).first()).toBeVisible();
+  await expect(page.getByText('img2catalog', { exact: true })).toBeHidden();
 });

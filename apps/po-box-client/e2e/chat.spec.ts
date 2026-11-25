@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
-import { assistantRequestCount, createdIssues } from './support/mocks';
-import { visitorAuthFile } from './support/auth-files';
+import { assistantRequestCount, createdIssues, revokeAtlassianAccess } from './support/mocks';
+import { signIn } from './support/sign-in';
 
 // The tests share one signed-in person, and the server keeps that person's Atlassian sign-in in
 // memory: one test signing out would pull it from under another that is running beside it. So the
@@ -9,7 +9,7 @@ import { visitorAuthFile } from './support/auth-files';
 test.describe.configure({ mode: 'default' });
 
 async function openProduct(page: Page, name: string): Promise<void> {
-  await page.goto('/');
+  await signIn(page);
   await page.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 }
@@ -17,28 +17,6 @@ async function openProduct(page: Page, name: string): Promise<void> {
 async function say(page: Page, text: string): Promise<void> {
   await page.getByLabel('Your message').fill(text);
   await page.getByRole('button', { name: 'Send' }).click();
-}
-
-const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in to Jira' }).first();
-const signOutButton = (page: Page) => page.getByRole('button', { name: 'Sign out of Jira' });
-
-/** Signs in to Atlassian (the mock approves as the seeded user) unless the server already has the sign-in. */
-async function signInToJira(page: Page): Promise<void> {
-  await expect(signInButton(page).or(signOutButton(page))).toBeVisible();
-  if (await signInButton(page).isVisible()) {
-    await signInButton(page).click();
-    await expect(page.getByText('You are signed in to Jira.')).toBeVisible();
-  }
-  await expect(signOutButton(page)).toBeVisible();
-}
-
-/** Makes the server forget the sign-in, whichever state the previous test left it in. */
-async function signOutOfJira(page: Page): Promise<void> {
-  await expect(signInButton(page).or(signOutButton(page))).toBeVisible();
-  if (await signOutButton(page).isVisible()) {
-    await signOutButton(page).click();
-  }
-  await expect(page.getByText('You are not signed in to Jira')).toBeVisible();
 }
 
 test('shows the empty templates, and the data-protection notice, before anything is drafted', async ({
@@ -56,7 +34,6 @@ test('shows the empty templates, and the data-protection notice, before anything
 
 test('turns a message into a draft, and says what still blocks creating it', async ({ page }) => {
   await openProduct(page, 'img2catalog');
-  await signInToJira(page);
   await say(page, 'There is a bug in the dataset count');
 
   await expect(page.getByText('I drafted a bug.')).toBeVisible();
@@ -75,7 +52,6 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
   page,
 }) => {
   await openProduct(page, 'img2catalog');
-  await signInToJira(page);
   await say(page, 'Move the catalogue to the new hosting');
   const draft = page.getByRole('article');
   await expect(draft.getByText('Agree the approach')).toBeVisible();
@@ -112,39 +88,38 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
   await expect(page.getByRole('button', { name: 'Create in Jira…' })).toBeHidden();
 });
 
-test('signs in to Atlassian as the person, shows it once, and signs out again', async ({
+test('asks to sign in on the way to a product, comes back to it, and says so once', async ({
   page,
 }) => {
-  await openProduct(page, 'img2catalog');
-  await signOutOfJira(page);
+  await page.goto('/products/img2catalog');
 
-  await signInToJira(page);
-  await expect(page.getByText('Signed in to Jira as Test User')).toBeVisible();
+  // Not signed in: the guard sends the browser through Atlassian and back to the same page.
+  await expect(page.getByRole('heading', { name: 'img2catalog', level: 1 })).toBeVisible();
+  await expect(page.getByText('You are signed in with Atlassian.')).toBeVisible();
+  await expect(page.getByText('Test User', { exact: true })).toBeVisible();
   // The outcome is taken out of the address, so a reload does not announce it again.
   await expect(page).not.toHaveURL(/jira=/);
   await page.reload();
-  await expect(page.getByText('Signed in to Jira as Test User')).toBeVisible();
-  await expect(page.getByText('You are signed in to Jira.')).toBeHidden();
-
-  await signOutOfJira(page);
-  await signInToJira(page);
+  await expect(page.getByRole('heading', { name: 'img2catalog', level: 1 })).toBeVisible();
+  await expect(page.getByText('You are signed in with Atlassian.')).toBeHidden();
 });
 
-test('asks for the Jira sign-in before a draft can be created, and comes back to the draft', async ({
+test('asks to sign in again when the Atlassian sign-in ends, and comes back to the draft', async ({
   page,
 }) => {
   await openProduct(page, 'img2catalog');
-  await signOutOfJira(page);
   await say(page, 'Move the catalogue to the new hosting');
   const draft = page.getByRole('article');
   await expect(draft.getByText('Agree the approach')).toBeVisible();
 
+  // The person removes the app from their Atlassian account while PO Box is open.
+  await revokeAtlassianAccess();
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-  await expect(draft.getByText('Sign in to Jira first')).toBeVisible();
+  await expect(draft.getByText('Sign in with Atlassian again')).toBeVisible();
   await expect(draft.getByRole('button', { name: 'Create ticket' })).toBeHidden();
 
-  await draft.getByRole('button', { name: 'Sign in to Jira' }).click();
-  await expect(page.getByText('You are signed in to Jira.')).toBeVisible();
+  await draft.getByRole('button', { name: 'Sign in with Atlassian' }).click();
+  await expect(page.getByText('You are signed in with Atlassian.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'img2catalog', level: 1 })).toBeVisible();
   await expect(page.getByRole('article').getByText('Agree the approach')).toBeVisible();
 });
@@ -184,15 +159,4 @@ test('holds back a message that looks like personal data until the person confir
   await page.getByRole('button', { name: 'Send anyway' }).click();
   await expect(page.getByRole('article')).toBeVisible();
   expect(await assistantRequestCount()).toBe(before + 1);
-});
-
-test.describe('without the product-owner role', () => {
-  test.use({ storageState: visitorAuthFile });
-
-  test('is sent back to the home page, which explains why', async ({ page }) => {
-    await page.goto('/products/img2catalog');
-
-    await expect(page.getByText('PO Box is for Product Owners.')).toBeVisible();
-    await expect(page.getByLabel('Your message')).toBeHidden();
-  });
 });

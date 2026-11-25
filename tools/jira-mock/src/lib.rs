@@ -26,7 +26,9 @@
 //!   look like someone else's) and refuses, with `400 {errorMessages, errors}`, an unknown project,
 //!   an issue type the project lacks, an empty summary, a description that is not an Atlassian
 //!   Document Format document, and a `parent` that is not an open epic of the same project.
-//! - `GET /__mock/issues` lists what was created, for a person or an end-to-end test.
+//! - `GET /__mock/issues` lists what was created, for a person or an end-to-end test, and
+//!   `POST /__mock/revoke` revokes every token issued so far, as a person removing the app from
+//!   their Atlassian account would.
 //!
 //! [`Mock`] offers the same dataset editing, plus failure injection, to Rust tests.
 //!
@@ -313,6 +315,7 @@ pub fn app() -> (Router, Mock) {
         .route(&format!("{jira}/search/jql"), get(search_issues))
         .route(&format!("{jira}/issue"), post(create_issue))
         .route("/__mock/issues", get(list_issues))
+        .route("/__mock/revoke", post(revoke))
         .with_state(mock.clone());
     (router, mock)
 }
@@ -506,6 +509,12 @@ async fn accessible_resources(State(mock): State<Mock>, headers: HeaderMap) -> R
         "avatarUrl": "",
     }]))
     .into_response()
+}
+
+/// `POST /__mock/revoke`: every access and refresh token issued so far stops working.
+async fn revoke(State(mock): State<Mock>) -> StatusCode {
+    mock.revoke_all();
+    StatusCode::NO_CONTENT
 }
 
 async fn myself(State(mock): State<Mock>, headers: HeaderMap) -> Response {

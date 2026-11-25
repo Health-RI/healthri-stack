@@ -1,10 +1,7 @@
 import { Component, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Button } from '@health-ri/ui';
-import Keycloak from 'keycloak-js';
-import { of } from 'rxjs';
-import { MeService } from '../../core/me.service';
+import { SessionService } from '../../core/session.service';
 
 @Component({
   selector: 'pob-header',
@@ -13,22 +10,13 @@ import { MeService } from '../../core/me.service';
   styleUrl: './header.scss',
 })
 export class Header {
-  protected readonly keycloak = inject(Keycloak);
-
-  private readonly meService = inject(MeService);
-
-  // `provideKeycloak`'s `onLoad: 'check-sso'` (see app.config.ts) has already resolved by the
-  // time this field initializer runs, so `keycloak.authenticated` is reliable here. A logout
-  // triggers a full-page redirect, so there's no need to reset this resource by hand afterwards.
-  protected readonly me = rxResource({
-    stream: () => (this.keycloak.authenticated ? this.meService.get() : of(null)),
-  });
+  protected readonly session = inject(SessionService);
 
   protected login(): void {
-    this.keycloak.login();
+    this.session.login();
   }
 
-  protected logout(): void {
-    this.keycloak.logout({ redirectUri: window.location.origin });
+  protected async logout(): Promise<void> {
+    await this.session.logout();
   }
 }

@@ -58,6 +58,8 @@ pub struct Tokens {
 /// Who the person is in Atlassian.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Identity {
+    /// Their Atlassian account id: stable, and what everything of theirs here is kept under.
+    pub account_id: String,
     pub display_name: String,
 }
 
@@ -77,6 +79,7 @@ struct Resource {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct IdentityResponse {
+    account_id: String,
     display_name: String,
 }
 
@@ -243,6 +246,7 @@ impl AtlassianClient {
             .await
             .map_err(|_| AtlassianError::Malformed)?;
         Ok(Identity {
+            account_id: identity.account_id,
             display_name: identity.display_name,
         })
     }

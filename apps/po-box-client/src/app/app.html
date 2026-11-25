@@ -1,5 +1,11 @@
 <pob-header />
 
 <main class="app-content">
+  @if (session.expired()) {
+    <ui-banner>
+      Your session has ended.
+      <button uiButton type="button" (click)="login()">Sign in with Atlassian</button>
+    </ui-banner>
+  }
   <router-outlet />
 </main>

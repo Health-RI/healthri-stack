@@ -1,15 +1,13 @@
 //! The read-only routes the client needs before anything is drafted: which products exist and
 //! what a ticket of each type looks like.
 
-use auth_core::Principal;
 use axum::{Json, extract::State};
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::{
     AppState,
-    access::require_product_owner,
-    error::{ApiErrorBody, AppError},
+    error::ApiErrorBody,
     products::Product,
     templates::{TEMPLATES, Template, TicketType},
 };
@@ -40,58 +38,44 @@ impl From<&Product> for ProductView {
 
 /// `GET /api/products`: every configured product.
 ///
-/// # Errors
-///
-/// A 403 when the caller is not a Product Owner.
+/// Needs a session, which the middleware in front of every `/api` route checks.
 #[utoipa::path(
     get,
     path = "/products",
     operation_id = "list_products",
     responses(
         (status = axum::http::StatusCode::OK, body = Vec<ProductView>),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
     )
 )]
-pub async fn list_products(
-    State(state): State<AppState>,
-    principal: Principal,
-) -> Result<Json<Vec<ProductView>>, AppError> {
-    require_product_owner(&principal)?;
-    Ok(Json(
-        state.products.all().iter().map(ProductView::from).collect(),
-    ))
+pub async fn list_products(State(state): State<AppState>) -> Json<Vec<ProductView>> {
+    Json(state.products.all().iter().map(ProductView::from).collect())
 }
 
 /// `GET /api/templates`: the structure of each ticket type.
 ///
-/// # Errors
-///
-/// A 403 when the caller is not a Product Owner.
+/// Needs a session, which the middleware in front of every `/api` route checks.
 #[utoipa::path(
     get,
     path = "/templates",
     operation_id = "list_templates",
     responses(
         (status = axum::http::StatusCode::OK, body = Vec<Template>),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
     )
 )]
-pub async fn list_templates(principal: Principal) -> Result<Json<&'static [Template]>, AppError> {
-    require_product_owner(&principal)?;
-    Ok(Json(&TEMPLATES))
+pub async fn list_templates() -> Json<&'static [Template]> {
+    Json(&TEMPLATES)
 }
 
 #[cfg(test)]
 // A failed `expect` in a test is the test failing, which is the point.
 #[allow(clippy::expect_used)]
 mod tests {
-    use std::collections::HashSet;
-
     use url::Url;
 
     use super::*;
     use crate::{
-        access::ROLE_PRODUCT_OWNER,
         config::{AnthropicConfig, AtlassianConfig, Config, Secret},
         products::ProductCatalog,
     };
@@ -126,23 +110,9 @@ mod tests {
         AppState::new(ProductCatalog::from_json(PRODUCTS).expect("valid"), &config).expect("builds")
     }
 
-    fn principal(roles: &[&str]) -> Principal {
-        Principal {
-            subject: "s".to_owned(),
-            email: None,
-            display_name: None,
-            roles: roles
-                .iter()
-                .map(|r| (*r).to_owned())
-                .collect::<HashSet<_>>(),
-        }
-    }
-
     #[tokio::test]
     async fn lists_products_with_the_ticket_types_their_project_supports() {
-        let Json(products) = list_products(State(state()), principal(&[ROLE_PRODUCT_OWNER]))
-            .await
-            .expect("allowed");
+        let Json(products) = list_products(State(state())).await;
         assert_eq!(products.len(), 1);
         assert_eq!(products[0].project_key, "IMPL");
         assert_eq!(products[0].board_id, 41);
@@ -154,24 +124,14 @@ mod tests {
 
     #[tokio::test]
     async fn never_exposes_the_description_to_the_client() {
-        let Json(products) = list_products(State(state()), principal(&[ROLE_PRODUCT_OWNER]))
-            .await
-            .expect("allowed");
+        let Json(products) = list_products(State(state())).await;
         let json = serde_json::to_string(&products).expect("serializes");
         assert!(!json.contains("private background"));
     }
 
     #[tokio::test]
-    async fn refuses_products_and_templates_to_someone_without_the_role() {
-        assert!(list_products(State(state()), principal(&[])).await.is_err());
-        assert!(list_templates(principal(&[])).await.is_err());
-    }
-
-    #[tokio::test]
     async fn serves_all_four_templates() {
-        let Json(templates) = list_templates(principal(&[ROLE_PRODUCT_OWNER]))
-            .await
-            .expect("allowed");
+        let Json(templates) = list_templates().await;
         assert_eq!(templates.len(), 4);
     }
 }

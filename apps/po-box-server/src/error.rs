@@ -24,8 +24,10 @@ pub struct PersonalDataWarning {
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
-    #[error("using PO Box needs the {0} role")]
-    MissingRole(&'static str),
+    #[error("sign in to PO Box with your Atlassian account")]
+    Unauthenticated,
+    #[error("this request did not come from the PO Box client")]
+    ForeignOrigin,
     #[error("there is no such product")]
     UnknownProduct,
     #[error("{0}")]
@@ -82,7 +84,8 @@ impl IntoResponse for AppError {
             return (StatusCode::CONFLICT, Json(body)).into_response();
         }
         let status = match &self {
-            Self::MissingRole(_) => StatusCode::FORBIDDEN,
+            Self::Unauthenticated => StatusCode::UNAUTHORIZED,
+            Self::ForeignOrigin => StatusCode::FORBIDDEN,
             // Answered above, with a body of its own.
             Self::PersonalDataSuspected(_) => StatusCode::CONFLICT,
             Self::UnknownProduct => StatusCode::NOT_FOUND,

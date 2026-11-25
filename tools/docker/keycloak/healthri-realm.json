@@ -89,27 +89,6 @@
           }
         }
       ]
-    },
-    {
-      "clientId": "po-box-client",
-      "publicClient": true,
-      "enabled": true,
-      "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": true,
-      "redirectUris": ["http://localhost:4204/*"],
-      "webOrigins": ["http://localhost:4204"],
-      "protocolMappers": [
-        {
-          "name": "aud-mapper",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "config": {
-            "included.client.audience": "po-box-client",
-            "id.token.claim": "false",
-            "access.token.claim": "true"
-          }
-        }
-      ]
     }
   ],
   "roles": {
@@ -121,10 +100,6 @@
       {
         "name": "schema-curator",
         "description": "May create schemas, edit their drafts and release versions."
-      },
-      {
-        "name": "product-owner",
-        "description": "May draft Jira tickets in PO Box and create them in Jira."
       }
     ]
   },
@@ -144,7 +119,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["schema-curator", "product-owner"]
+      "realmRoles": ["schema-curator"]
     },
     {
       "username": "otheruser",

@@ -3,16 +3,13 @@
 } @else if (jira.connection.isLoading() && !jira.connection.hasValue()) {
   <p class="creation__note">Checking your Jira sign-in…</p>
 } @else if (!jira.connected()) {
-  <section class="creation" aria-label="Sign in to Jira">
-    <h4 class="creation__heading">Sign in to Jira first</h4>
+  <section class="creation" aria-label="Sign in again">
+    <h4 class="creation__heading">Sign in with Atlassian again</h4>
     <p class="creation__summary">
-      A ticket is created as you, with your own Jira account, so you are its reporter. PO Box sends
-      you to Atlassian to approve that once; you come back to this draft afterwards.
+      A ticket is created as you, with your own Jira account, and your Atlassian sign-in has ended.
+      You come back to this draft afterwards.
     </p>
-    <button uiButton type="button" (click)="signIn()">Sign in to Jira</button>
-    @if (error(); as message) {
-      <ui-banner>{{ message }}</ui-banner>
-    }
+    <button uiButton type="button" (click)="signIn()">Sign in with Atlassian</button>
   </section>
 } @else {
   <section class="creation" aria-label="Create in Jira">

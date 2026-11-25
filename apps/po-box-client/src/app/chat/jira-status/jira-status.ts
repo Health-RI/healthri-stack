@@ -1,13 +1,13 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { Banner, Button, type BannerVariant } from '@health-ri/ui';
-import { errorMessage } from '../../core/api-error';
 import {
   JIRA_OUTCOME_PARAM,
   JiraConnectionService,
   JiraOutcome,
   parseJiraOutcome,
 } from '../../core/jira-connection.service';
+import { SessionService } from '../../core/session.service';
 
 interface OutcomeMessage {
   variant: BannerVariant;
@@ -15,10 +15,10 @@ interface OutcomeMessage {
 }
 
 const OUTCOME_MESSAGES = new Map<JiraOutcome, OutcomeMessage>([
-  [JiraOutcome.connected, { variant: 'success', text: 'You are signed in to Jira.' }],
+  [JiraOutcome.connected, { variant: 'success', text: 'You are signed in with Atlassian.' }],
   [
     JiraOutcome.failed,
-    { variant: 'danger', text: 'Signing in to Jira did not work, or was not approved. Try again.' },
+    { variant: 'danger', text: 'Signing in did not work, or was not approved. Try again.' },
   ],
   [
     JiraOutcome.noSite,
@@ -30,8 +30,8 @@ const OUTCOME_MESSAGES = new Map<JiraOutcome, OutcomeMessage>([
 ]);
 
 /**
- * Says whether the person is signed in to Jira (the tickets are created as them, so they must
- * be), lets them sign in or out, and shows how coming back from Atlassian went.
+ * Shows how coming back from Atlassian went, and says so when the person's Atlassian sign-in has
+ * ended while their PO Box session carries on (tickets are created as them, so they sign in again).
  */
 @Component({
   selector: 'pob-jira-status',
@@ -40,16 +40,15 @@ const OUTCOME_MESSAGES = new Map<JiraOutcome, OutcomeMessage>([
   styleUrl: './jira-status.scss',
 })
 export class JiraStatus {
-  private readonly jira = inject(JiraConnectionService);
+  private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+
+  protected readonly jira = inject(JiraConnectionService);
 
   /** The `?jira=` value the sign-in redirect came back with, when it did. */
   readonly outcome = input<string | undefined>();
 
-  protected readonly connection = this.jira.connection;
   protected readonly shown = signal<OutcomeMessage | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly working = signal(false);
 
   constructor() {
     // The outcome is shown once and taken out of the address, so a reload does not repeat it.
@@ -69,24 +68,7 @@ export class JiraStatus {
     });
   }
 
-  protected async signIn(): Promise<void> {
-    await this.run(() => this.jira.connect());
-  }
-
-  protected async signOut(): Promise<void> {
-    this.shown.set(null);
-    await this.run(() => this.jira.disconnect());
-  }
-
-  private async run(action: () => Promise<void>): Promise<void> {
-    this.working.set(true);
-    this.error.set(null);
-    try {
-      await action();
-    } catch (error) {
-      this.error.set(errorMessage(error));
-    } finally {
-      this.working.set(false);
-    }
+  protected signIn(): void {
+    this.session.login();
   }
 }

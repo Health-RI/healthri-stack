@@ -1,20 +1,11 @@
-import type { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
-import { type AuthGuardData, createAuthGuard } from 'keycloak-angular';
+import { inject } from '@angular/core';
+import type { CanActivateFn } from '@angular/router';
+import { SessionService } from './session.service';
 
 /**
- * Every route in this app needs this guard: `po-box-server`'s `/api` sits behind Keycloak auth,
- * so there is no anonymous-browsing mode. Sends an unauthenticated visitor to Keycloak login,
- * then back to the route they originally asked for.
+ * Keeps the product pages for someone who is signed in. The server refuses every call without a
+ * session; this sends a visitor to sign in with Atlassian and then back to the page they asked
+ * for, instead of showing a page that could not work.
  */
-const isAccessAllowed = async (
-  _route: ActivatedRouteSnapshot,
-  state: RouterStateSnapshot,
-  { authenticated, keycloak }: AuthGuardData,
-): Promise<boolean> => {
-  if (!authenticated) {
-    await keycloak.login({ redirectUri: `${window.location.origin}${state.url}` });
-  }
-  return authenticated;
-};
-
-export const authGuard = createAuthGuard(isAccessAllowed);
+export const authGuard: CanActivateFn = (_route, state) =>
+  inject(SessionService).requireSignIn(state.url);

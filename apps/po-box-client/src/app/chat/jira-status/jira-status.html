@@ -1,27 +1,12 @@
 @if (shown(); as message) {
   <ui-banner [variant]="message.variant">{{ message.text }}</ui-banner>
 }
-@if (error(); as message) {
-  <ui-banner>{{ message }}</ui-banner>
-}
 
-@if (connection.hasValue()) {
+@if (jira.connection.hasValue() && !jira.connection.value().connected) {
   <p class="jira-status">
-    @if (connection.value().connected) {
-      <span>
-        Signed in to Jira as <strong>{{ connection.value().name }}</strong
-        >. Tickets are created as you.
-      </span>
-      <button uiButton variant="outline" type="button" [disabled]="working()" (click)="signOut()">
-        Sign out of Jira
-      </button>
-    } @else {
-      <span>You are not signed in to Jira. Tickets are created as you, so sign in first.</span>
-      <button uiButton type="button" [disabled]="working()" (click)="signIn()">
-        Sign in to Jira
-      </button>
-    }
+    <span>
+      Your Jira sign-in has ended. Tickets are created as you, so sign in with Atlassian again.
+    </span>
+    <button uiButton type="button" (click)="signIn()">Sign in with Atlassian</button>
   </p>
-} @else if (connection.error()) {
-  <ui-banner>Unable to check whether you are signed in to Jira.</ui-banner>
 }

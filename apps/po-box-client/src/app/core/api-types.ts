@@ -4,903 +4,859 @@
  */
 
 export interface paths {
-  '/api/chat': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/auth/logout`: ends the person's session and makes the server forget their Atlassian
+         *     tokens. (Taking PO Box's access away from their Atlassian account is done in Atlassian.)
+         * @description # Errors
+         *
+         *     401 without a session.
+         */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * `POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.
-     * @description # Errors
-     *
-     *     403 without the Product Owner role, 404 for an unknown product, 409 for a latest message that
-     *     looks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that
-     *     break the limits or an answer the assistant refused, 502 when the assistant is unavailable.
-     */
-    post: operations['chat'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/jira/connection': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.
+         * @description # Errors
+         *
+         *     401 without a session, 404 for an unknown product, 409 for a latest message that
+         *     looks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that
+         *     break the limits or an answer the assistant refused, 502 when the assistant is unavailable.
+         */
+        post: operations["chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * `GET /api/jira/connection`: whether the person is signed in to Atlassian.
-     * @description # Errors
-     *
-     *     403 without the Product Owner role.
-     */
-    get: operations['get_jira_connection'];
-    put?: never;
-    post?: never;
-    /**
-     * `DELETE /api/jira/connection`: forgets the person's Atlassian sign-in on this server. (Taking
-     *     PO Box's access away from their Atlassian account is done in Atlassian.)
-     * @description # Errors
-     *
-     *     403 without the Product Owner role.
-     */
-    delete: operations['disconnect_jira'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/jira/connection/authorize': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/jira/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/jira/connection`: whether the person's Atlassian sign-in is still good. A session
+         *     outlives the Atlassian token when the app has no refresh token, so the two can differ.
+         * @description # Errors
+         *
+         *     401 without a session.
+         */
+        get: operations["get_jira_connection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * `POST /api/jira/connection/authorize`: starts signing in to Atlassian.
-     * @description # Errors
-     *
-     *     403 without the Product Owner role, 422 for a `return_to` that is not a path in the client.
-     */
-    post: operations['authorize_jira'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/me': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/me`: who is signed in.
+         * @description # Errors
+         *
+         *     401 without a session.
+         */
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['me'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/products': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/products`: every configured product.
+         * @description Needs a session, which the middleware in front of every `/api` route checks.
+         */
+        get: operations["list_products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * `GET /api/products`: every configured product.
-     * @description # Errors
-     *
-     *     A 403 when the caller is not a Product Owner.
-     */
-    get: operations['list_products'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/products/{id}/epics': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/products/{id}/epics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/products/{id}/epics`: a page of the product's open epics.
+         * @description # Errors
+         *
+         *     401 without a session, 404 for an unknown product, 422 for a bad page, 502 when
+         *     Jira is unavailable.
+         */
+        get: operations["list_epics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * `GET /api/products/{id}/epics`: a page of the product's open epics.
-     * @description # Errors
-     *
-     *     403 without the Product Owner role, 404 for an unknown product, 422 for a bad page, 502 when
-     *     Jira is unavailable.
-     */
-    get: operations['list_epics'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/products/{id}/epics/suggest': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/products/{id}/epics/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/products/{id}/epics/suggest`: the epic the assistant would file a draft under.
+         * @description # Errors
+         *
+         *     401 without a session, 404 for an unknown product, 502 when the assistant or
+         *     Jira is unavailable.
+         */
+        post: operations["suggest_epic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * `POST /api/products/{id}/epics/suggest`: the epic the assistant would file a draft under.
-     * @description # Errors
-     *
-     *     403 without the Product Owner role, 404 for an unknown product, 502 when the assistant or
-     *     Jira is unavailable.
-     */
-    post: operations['suggest_epic'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/templates': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/templates`: the structure of each ticket type.
+         * @description Needs a session, which the middleware in front of every `/api` route checks.
+         */
+        get: operations["list_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * `GET /api/templates`: the structure of each ticket type.
-     * @description # Errors
-     *
-     *     A 403 when the caller is not a Product Owner.
-     */
-    get: operations['list_templates'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/tickets': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/tickets`: creates the ticket in Jira, reported by the person asking.
+         * @description # Errors
+         *
+         *     401 without a session, 404 for an unknown product, 422 when the ticket is not
+         *     ready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.
+         */
+        post: operations["create_ticket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * `POST /api/tickets`: creates the ticket in Jira, reported by the person asking.
-     * @description # Errors
-     *
-     *     403 without the Product Owner role, 404 for an unknown product, 422 when the ticket is not
-     *     ready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.
-     */
-    post: operations['create_ticket'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/tickets/preview': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/tickets/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/tickets/preview`: what creating this draft would do, without doing it.
+         * @description # Errors
+         *
+         *     401 without a session, 404 for an unknown product, 502 when Jira is unavailable.
+         *     A draft that is not ready is not an error: it comes back with `ready: false` and its problems.
+         */
+        post: operations["preview_ticket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * `POST /api/tickets/preview`: what creating this draft would do, without doing it.
-     * @description # Errors
-     *
-     *     403 without the Product Owner role, 404 for an unknown product, 502 when Jira is unavailable.
-     *     A draft that is not ready is not an error: it comes back with `ready: false` and its problems.
-     */
-    post: operations['preview_ticket'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/health': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['health'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /** @description Every non-2xx JSON response from this server uses this shape. */
-    ApiErrorBody: {
-      error: string;
+    schemas: {
+        /** @description Every non-2xx JSON response from this server uses this shape. */
+        ApiErrorBody: {
+            error: string;
+        };
+        ChatMessage: {
+            content: string;
+            role: components["schemas"]["Role"];
+        };
+        ChatRequest: {
+            /**
+             * @description Set when the person has been told the latest message looks like it holds personal data and
+             *     chose to send it anyway. Without it such a message is held back with a `409`.
+             */
+            acknowledge_personal_data?: boolean;
+            /** @description The drafts as they stand before this turn. */
+            drafts: components["schemas"]["Draft"][];
+            /** @description The conversation so far, oldest first, ending with what the person just wrote. */
+            messages: components["schemas"]["ChatMessage"][];
+            product_id: string;
+        };
+        ChatResponse: {
+            /** @description The drafts after this turn, in the order they should be shown. */
+            drafts: components["schemas"]["Draft"][];
+            reply: string;
+        };
+        CreateRequest: {
+            draft: components["schemas"]["Draft"];
+            epic_key?: string | null;
+            /** @description A fresh random value per attempt to create this ticket; a repeat returns the same ticket. */
+            idempotency_key: string;
+            product_id: string;
+        };
+        CreatedTicket: {
+            /** @description The Jira key, e.g. `IMPL-123`. */
+            key: string;
+            /** @description Where to open it in Jira. */
+            url: string;
+        };
+        Draft: {
+            fields: components["schemas"]["DraftField"][];
+            id: string;
+            ticket_type: components["schemas"]["TicketType"];
+            title: string;
+        };
+        /**
+         * @description One field's value. `text` holds the value of a text or line field, `items` that of a list or
+         *     numbered-steps field; the other stays empty.
+         */
+        DraftField: {
+            items?: string[];
+            key: string;
+            text?: string;
+        };
+        EpicPage: {
+            items: components["schemas"]["EpicView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            page_size: number;
+            /** @description How many epics match across all pages. */
+            total: number;
+        };
+        EpicSuggestion: {
+            epic?: null | components["schemas"]["EpicView"];
+        };
+        EpicView: {
+            key: string;
+            summary: string;
+        };
+        /**
+         * @description How a field's value is shaped.
+         * @enum {string}
+         */
+        FieldKind: "text" | "line" | "list" | "steps";
+        /** @description One field of a template. */
+        FieldSpec: {
+            /** @description What goes in the field, for the person and for the model. */
+            hint: string;
+            key: string;
+            kind: components["schemas"]["FieldKind"];
+            label: string;
+            /** @description An optional field may stay empty; every other field must have content. */
+            optional: boolean;
+        };
+        /** @description `GET /health`'s response shape. */
+        HealthStatus: {
+            status: components["schemas"]["Status"];
+        };
+        /** @description Whether the person's Atlassian sign-in is still good, and as whom. */
+        JiraConnection: {
+            connected: boolean;
+            /** @description The name Atlassian knows them by, when connected. */
+            name?: string | null;
+        };
+        /** @description `GET /api/me`'s response shape. */
+        Me: {
+            /** @description The name the person's Atlassian account goes by. */
+            name: string;
+        };
+        /**
+         * @description The kinds of personal data [`find`] recognises.
+         * @enum {string}
+         */
+        PersonalDataKind: "email" | "iban" | "bsn" | "phone";
+        /**
+         * @description The `409` answer to a message that looks like it holds personal data: what was recognised,
+         *     so the client can say so and ask the person to confirm.
+         */
+        PersonalDataWarning: {
+            error: string;
+            kinds: components["schemas"]["PersonalDataKind"][];
+        };
+        PreviewRequest: {
+            draft: components["schemas"]["Draft"];
+            /** @description The epic the person chose or accepted, by key. */
+            epic_key?: string | null;
+            product_id: string;
+        };
+        /**
+         * @description A product as the client sees it. The product's description is background for the assistant
+         *     and stays on the server.
+         */
+        ProductView: {
+            /** Format: int64 */
+            board_id: number;
+            id: string;
+            name: string;
+            project_key: string;
+            /** @description The ticket types this product's Jira project can take. */
+            ticket_types: components["schemas"]["TicketType"][];
+        };
+        /** @enum {string} */
+        Role: "user" | "assistant";
+        /**
+         * @description The value of [`HealthStatus`]'s `status` field.
+         * @enum {string}
+         */
+        Status: "ok";
+        SuggestEpicRequest: {
+            draft: components["schemas"]["Draft"];
+        };
+        /** @description The structure of one ticket type. */
+        Template: {
+            fields: components["schemas"]["FieldSpec"][];
+            label: string;
+            ticket_type: components["schemas"]["TicketType"];
+            /** @description When this type, and not another, is the right one. */
+            when_to_use: string;
+        };
+        TicketPreview: {
+            epic?: null | components["schemas"]["EpicView"];
+            /** @description The Jira issue type the ticket will have. */
+            issue_type?: string | null;
+            /** @description Everything that would stop it, each in words a person can act on. */
+            problems: string[];
+            project_key: string;
+            /** @description Whether creating it now would go through. */
+            ready: boolean;
+            /** @description The Jira name of the person the ticket will be reported by. */
+            reporter?: string | null;
+        };
+        /**
+         * @description The four kinds of ticket the team writes.
+         * @enum {string}
+         */
+        TicketType: "spike" | "task" | "story" | "bug";
     };
-    AuthorizeRequest: {
-      /** @description The path in the client to come back to afterwards, e.g. `/products/img2catalog`. */
-      return_to: string;
-    };
-    AuthorizeResponse: {
-      /** @description Where to send the browser so the person can approve PO Box in Atlassian. */
-      url: string;
-    };
-    ChatMessage: {
-      content: string;
-      role: components['schemas']['Role'];
-    };
-    ChatRequest: {
-      /**
-       * @description Set when the person has been told the latest message looks like it holds personal data and
-       *     chose to send it anyway. Without it such a message is held back with a `409`.
-       */
-      acknowledge_personal_data?: boolean;
-      /** @description The drafts as they stand before this turn. */
-      drafts: components['schemas']['Draft'][];
-      /** @description The conversation so far, oldest first, ending with what the person just wrote. */
-      messages: components['schemas']['ChatMessage'][];
-      product_id: string;
-    };
-    ChatResponse: {
-      /** @description The drafts after this turn, in the order they should be shown. */
-      drafts: components['schemas']['Draft'][];
-      reply: string;
-    };
-    CreateRequest: {
-      draft: components['schemas']['Draft'];
-      epic_key?: string | null;
-      /** @description A fresh random value per attempt to create this ticket; a repeat returns the same ticket. */
-      idempotency_key: string;
-      product_id: string;
-    };
-    CreatedTicket: {
-      /** @description The Jira key, e.g. `IMPL-123`. */
-      key: string;
-      /** @description Where to open it in Jira. */
-      url: string;
-    };
-    Draft: {
-      fields: components['schemas']['DraftField'][];
-      id: string;
-      ticket_type: components['schemas']['TicketType'];
-      title: string;
-    };
-    /**
-     * @description One field's value. `text` holds the value of a text or line field, `items` that of a list or
-     *     numbered-steps field; the other stays empty.
-     */
-    DraftField: {
-      items?: string[];
-      key: string;
-      text?: string;
-    };
-    EpicPage: {
-      items: components['schemas']['EpicView'][];
-      /** Format: int32 */
-      page: number;
-      /** Format: int32 */
-      page_size: number;
-      /** @description How many epics match across all pages. */
-      total: number;
-    };
-    EpicSuggestion: {
-      epic?: null | components['schemas']['EpicView'];
-    };
-    EpicView: {
-      key: string;
-      summary: string;
-    };
-    /**
-     * @description How a field's value is shaped.
-     * @enum {string}
-     */
-    FieldKind: 'text' | 'line' | 'list' | 'steps';
-    /** @description One field of a template. */
-    FieldSpec: {
-      /** @description What goes in the field, for the person and for the model. */
-      hint: string;
-      key: string;
-      kind: components['schemas']['FieldKind'];
-      label: string;
-      /** @description An optional field may stay empty; every other field must have content. */
-      optional: boolean;
-    };
-    /** @description `GET /health`'s response shape. */
-    HealthStatus: {
-      status: components['schemas']['Status'];
-    };
-    /** @description Whether the person is signed in to Atlassian, and as whom. */
-    JiraConnection: {
-      connected: boolean;
-      /** @description The name Atlassian knows them by, when connected. */
-      name?: string | null;
-    };
-    /** @description `GET /api/me`'s response shape. */
-    Me: {
-      email?: string | null;
-      preferred_username?: string | null;
-      roles: string[];
-      sub: string;
-    };
-    /**
-     * @description The kinds of personal data [`find`] recognises.
-     * @enum {string}
-     */
-    PersonalDataKind: 'email' | 'iban' | 'bsn' | 'phone';
-    /**
-     * @description The `409` answer to a message that looks like it holds personal data: what was recognised,
-     *     so the client can say so and ask the person to confirm.
-     */
-    PersonalDataWarning: {
-      error: string;
-      kinds: components['schemas']['PersonalDataKind'][];
-    };
-    PreviewRequest: {
-      draft: components['schemas']['Draft'];
-      /** @description The epic the person chose or accepted, by key. */
-      epic_key?: string | null;
-      product_id: string;
-    };
-    /**
-     * @description A product as the client sees it. The product's description is background for the assistant
-     *     and stays on the server.
-     */
-    ProductView: {
-      /** Format: int64 */
-      board_id: number;
-      id: string;
-      name: string;
-      project_key: string;
-      /** @description The ticket types this product's Jira project can take. */
-      ticket_types: components['schemas']['TicketType'][];
-    };
-    /** @enum {string} */
-    Role: 'user' | 'assistant';
-    /**
-     * @description The value of [`HealthStatus`]'s `status` field.
-     * @enum {string}
-     */
-    Status: 'ok';
-    SuggestEpicRequest: {
-      draft: components['schemas']['Draft'];
-    };
-    /** @description The structure of one ticket type. */
-    Template: {
-      fields: components['schemas']['FieldSpec'][];
-      label: string;
-      ticket_type: components['schemas']['TicketType'];
-      /** @description When this type, and not another, is the right one. */
-      when_to_use: string;
-    };
-    TicketPreview: {
-      epic?: null | components['schemas']['EpicView'];
-      /** @description The Jira issue type the ticket will have. */
-      issue_type?: string | null;
-      /** @description Everything that would stop it, each in words a person can act on. */
-      problems: string[];
-      project_key: string;
-      /** @description Whether creating it now would go through. */
-      ready: boolean;
-      /** @description The Jira name of the person the ticket will be reported by. */
-      reporter?: string | null;
-    };
-    /**
-     * @description The four kinds of ticket the team writes.
-     * @enum {string}
-     */
-    TicketType: 'spike' | 'task' | 'story' | 'bug';
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  chat: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ChatRequest'];
-      };
+    chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalDataWarning"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
     };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    get_jira_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ChatResponse'];
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraConnection"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['PersonalDataWarning'];
-        };
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
     };
-  };
-  get_jira_connection: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    list_products: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['JiraConnection'];
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
     };
-  };
-  disconnect_jira: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    list_epics: {
+        parameters: {
+            query?: {
+                /** @description Only epics whose key or summary contains this text, ignoring case. */
+                q?: string;
+                /** @description The page to return, counting from 1. Absent means the first. */
+                page?: number;
+                /** @description How many epics a page holds, at most 50. Absent means 20. */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The product's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpicPage"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown;
+    suggest_epic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The product's id */
+                id: string;
+            };
+            cookie?: never;
         };
-        content?: never;
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestEpicRequest"];
+            };
         };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpicSuggestion"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
-      };
     };
-  };
-  authorize_jira: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    list_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AuthorizeRequest'];
-      };
+    create_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedTicket"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
     };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
+    preview_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['AuthorizeResponse'];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
         };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketPreview"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
     };
-  };
-  me: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthStatus"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Me'];
-        };
-      };
-    };
-  };
-  list_products: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ProductView'][];
-        };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-    };
-  };
-  list_epics: {
-    parameters: {
-      query?: {
-        /** @description Only epics whose key or summary contains this text, ignoring case. */
-        q?: string;
-        /** @description The page to return, counting from 1. Absent means the first. */
-        page?: number;
-        /** @description How many epics a page holds, at most 50. Absent means 20. */
-        page_size?: number;
-      };
-      header?: never;
-      path: {
-        /** @description The product's id */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['EpicPage'];
-        };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-    };
-  };
-  suggest_epic: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The product's id */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SuggestEpicRequest'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['EpicSuggestion'];
-        };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-    };
-  };
-  list_templates: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Template'][];
-        };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-    };
-  };
-  create_ticket: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateRequest'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['CreatedTicket'];
-        };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-    };
-  };
-  preview_ticket: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PreviewRequest'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['TicketPreview'];
-        };
-      };
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ApiErrorBody'];
-        };
-      };
-    };
-  };
-  health: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HealthStatus'];
-        };
-      };
-    };
-  };
 }

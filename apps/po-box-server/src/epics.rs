@@ -25,7 +25,6 @@ use utoipa::{IntoParams, ToSchema};
 
 use crate::{
     AppState,
-    access::require_product_owner,
     anthropic::{Message, Role},
     connections::Session,
     draft::Draft,
@@ -62,6 +61,15 @@ impl EpicCache {
             jira,
             entries: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// Drops what is remembered for `subject`: after a sign-in or a log out their Jira access may
+    /// be different, so what they may see is asked afresh.
+    pub async fn forget(&self, subject: &str) {
+        self.entries
+            .lock()
+            .await
+            .retain(|(owner, _), _| owner != subject);
     }
 
     /// The open epics of a project, ordered by summary then key.
@@ -175,7 +183,7 @@ fn page_of(epics: &[Epic], query: &EpicQuery) -> Result<EpicPage, AppError> {
 ///
 /// # Errors
 ///
-/// 403 without the Product Owner role, 404 for an unknown product, 422 for a bad page, 502 when
+/// 401 without a session, 404 for an unknown product, 422 for a bad page, 502 when
 /// Jira is unavailable.
 #[utoipa::path(
     get,
@@ -184,7 +192,7 @@ fn page_of(epics: &[Epic], query: &EpicQuery) -> Result<EpicPage, AppError> {
     params(("id" = String, Path, description = "The product's id"), EpicQuery),
     responses(
         (status = axum::http::StatusCode::OK, body = EpicPage),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
         (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
@@ -196,7 +204,6 @@ pub async fn list_epics(
     Path(id): Path<String>,
     Query(query): Query<EpicQuery>,
 ) -> Result<Json<EpicPage>, AppError> {
-    require_product_owner(&principal)?;
     let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
     let epics = state
         .open_epics(&principal.subject, &product.jira.project_key)
@@ -248,7 +255,7 @@ fn suggestion_message(draft: &Draft, epics: &[Epic]) -> String {
 ///
 /// # Errors
 ///
-/// 403 without the Product Owner role, 404 for an unknown product, 502 when the assistant or
+/// 401 without a session, 404 for an unknown product, 502 when the assistant or
 /// Jira is unavailable.
 #[utoipa::path(
     post,
@@ -258,7 +265,7 @@ fn suggestion_message(draft: &Draft, epics: &[Epic]) -> String {
     request_body = SuggestEpicRequest,
     responses(
         (status = axum::http::StatusCode::OK, body = EpicSuggestion),
-        (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
         (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
@@ -270,7 +277,6 @@ pub async fn suggest_epic(
     Path(id): Path<String>,
     Json(request): Json<SuggestEpicRequest>,
 ) -> Result<Json<EpicSuggestion>, AppError> {
-    require_product_owner(&principal)?;
     let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
     let epics = state
         .open_epics(&principal.subject, &product.jira.project_key)

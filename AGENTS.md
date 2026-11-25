@@ -82,7 +82,9 @@ independently deployable projects:
 - `apps/<name>-client` — an Angular (standalone components, esbuild) frontend.
 - `apps/<name>-server` — a Rust (axum + sqlx/Postgres) backend.
 
-Both halves of every pair authenticate against the same Keycloak realm (`healthri`). There is
+Both halves of every pair authenticate against the same Keycloak realm (`healthri`), except PO Box,
+whose people sign in with Atlassian alone and get a session cookie from its server (no Keycloak, no
+role; see `docs/po-box.md`). There is
 currently one shared Rust library, `crates/keycloak-auth`, that both servers depend on for
 validating Keycloak-issued JWTs, and two shared TS/JS libraries so far: `packages/shacl-form`
 (framework-agnostic SHACL parsing/widget-derivation/serialization, used by
@@ -118,7 +120,7 @@ crawl of the old site, regenerated with `node scripts/crawl-healthdata.mjs`) as 
 is, how the content is modelled and what is still missing is in `docs/portal.md`.
 `ncp-sync-server` (no client) pushes an organisation's Piveau (HealthData@EU hub-repo) datasets to the
 National Contact Point (a CKAN source is kept in the code but not wired in) and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/ncp-sync.md`.
-`po-box-client`/`po-box-server` is PO Box: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira as themselves. Its server has no database and holds the one Anthropic API key; its decisions and plan are in `docs/po-box.md`.
+`po-box-client`/`po-box-server` is PO Box: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira as themselves, signing in with Atlassian. Its server has no database and holds the one Anthropic API key; its decisions and plan are in `docs/po-box.md`.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds

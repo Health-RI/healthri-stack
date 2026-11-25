@@ -9,8 +9,8 @@ mod support;
 
 use serde_json::{Value, json};
 use support::{
-    API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OTHER_ACCOUNT, OTHER_NAME, OWNER_NAME, principal,
-    product_owner, start, start_connected, start_with_site,
+    API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OWNER_NAME, start, start_connected,
+    start_with_site,
 };
 
 fn chat_body(product: &str, text: &str, drafts: &Value) -> Value {
@@ -44,7 +44,7 @@ async fn create(h: &Harness, draft: &Value, epic: Option<&str>, key: &str) -> (u
 
 #[tokio::test]
 async fn chatting_returns_a_draft_shaped_by_its_template() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     let (status, body) = h
         .post(
             "/chat",
@@ -77,7 +77,7 @@ async fn chatting_returns_a_draft_shaped_by_its_template() {
 
 #[tokio::test]
 async fn the_request_to_the_model_carries_the_key_only_as_a_header_and_the_settings_asked_for() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     h.post("/chat", &chat_body("alpha", "a task please", &json!([])))
         .await;
 
@@ -101,7 +101,7 @@ async fn the_request_to_the_model_carries_the_key_only_as_a_header_and_the_setti
 
 #[tokio::test]
 async fn the_current_drafts_go_with_the_last_message_so_the_model_can_change_them() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     h.post(
         "/chat",
         &chat_body("alpha", "change it", &json!([complete_task()])),
@@ -119,7 +119,7 @@ async fn the_current_drafts_go_with_the_last_message_so_the_model_can_change_the
 
 #[tokio::test]
 async fn a_product_without_a_spike_type_never_gets_a_spike_draft() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     let (status, body) = h
         .post(
             "/chat",
@@ -132,26 +132,8 @@ async fn a_product_without_a_spike_type_never_gets_a_spike_draft() {
 }
 
 #[tokio::test]
-async fn someone_without_the_role_is_refused_everywhere_and_the_model_is_never_called() {
-    let h = start(principal(&[], Some("owner@example.org"))).await;
-    let (chat, _) = h.post("/chat", &chat_body("alpha", "hi", &json!([]))).await;
-    let (epics, _) = h.get("/products/alpha/epics").await;
-    let (preview, _) = h
-        .post(
-            "/tickets/preview",
-            &json!({"product_id": "alpha", "draft": complete_task(), "epic_key": "IMPL-1"}),
-        )
-        .await;
-    let (made, _) = create(&h, &complete_task(), Some("IMPL-1"), "k").await;
-
-    assert_eq!([chat, epics, preview, made], [403; 4]);
-    assert!(h.anthropic.requests().is_empty());
-    assert!(h.jira.issues().is_empty());
-}
-
-#[tokio::test]
 async fn an_unknown_product_and_a_broken_conversation_are_rejected_before_any_call() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     let (unknown, _) = h.post("/chat", &chat_body("nope", "hi", &json!([]))).await;
     let (empty, _) = h
         .post(
@@ -166,7 +148,7 @@ async fn an_unknown_product_and_a_broken_conversation_are_rejected_before_any_ca
 #[tokio::test]
 async fn an_assistant_failure_becomes_a_502_a_refusal_a_422_and_never_leaks_details() {
     use anthropic_mock::Reply;
-    let h = start(product_owner()).await;
+    let h = start().await;
 
     h.anthropic.queue(Reply::Status(529));
     let (down, body) = h.post("/chat", &chat_body("alpha", "hi", &json!([]))).await;
@@ -376,7 +358,7 @@ async fn an_idempotency_key_is_required() {
 
 #[tokio::test]
 async fn a_message_that_looks_like_personal_data_is_held_back_before_the_model_sees_it() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     let body = chat_body(
         "alpha",
         "Patient jan@example.org has a wrong count, call 06-12345678",
@@ -394,7 +376,7 @@ async fn a_message_that_looks_like_personal_data_is_held_back_before_the_model_s
 
 #[tokio::test]
 async fn confirming_sends_the_held_message_and_only_the_newest_message_is_checked() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     let mut body = chat_body(
         "alpha",
         "Patient jan@example.org has a wrong count",
@@ -424,7 +406,7 @@ async fn confirming_sends_the_held_message_and_only_the_newest_message_is_checke
 
 #[tokio::test]
 async fn nothing_that_needs_jira_works_before_signing_in_to_atlassian() {
-    let h = start(product_owner()).await;
+    let h = start().await;
 
     let (connection, body) = h.get("/jira/connection").await;
     assert_eq!(
@@ -455,7 +437,7 @@ async fn nothing_that_needs_jira_works_before_signing_in_to_atlassian() {
 
 #[tokio::test]
 async fn signing_in_sends_the_browser_back_where_it_came_from_and_names_the_person() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     let back = h.connect("/products/alpha").await;
 
     assert_eq!(back, format!("{CLIENT_URL}/products/alpha?jira=connected"));
@@ -464,22 +446,25 @@ async fn signing_in_sends_the_browser_back_where_it_came_from_and_names_the_pers
 }
 
 #[tokio::test]
-async fn the_authorize_address_asks_for_the_right_things_and_never_carries_the_secret() {
-    let h = start(product_owner()).await;
-    let url = url::Url::parse(&h.authorize_url("/products/alpha").await).unwrap();
+async fn the_address_sent_to_asks_for_the_right_things_and_never_carries_the_secret() {
+    let h = start().await;
+    let url = url::Url::parse(&h.login_redirect("/products/alpha").await).unwrap();
     let query: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
 
     assert_eq!(url.path(), "/authorize");
     assert_eq!(query["audience"], "api.atlassian.com");
     assert_eq!(query["response_type"], "code");
     assert_eq!(query["prompt"], "consent");
-    assert!(query["scope"].split(' ').any(|s| s == "offline_access"));
+    assert_eq!(
+        query["scope"],
+        "read:jira-work write:jira-work read:jira-user offline_access"
+    );
     assert!(!url.as_str().contains(CLIENT_SECRET));
 }
 
 #[tokio::test]
 async fn refusing_in_atlassian_leaves_the_person_signed_out_and_says_so() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     h.jira.deny_consent(true);
 
     let back = h.connect("/products/alpha").await;
@@ -491,7 +476,7 @@ async fn refusing_in_atlassian_leaves_the_person_signed_out_and_says_so() {
 
 #[tokio::test]
 async fn a_callback_with_a_made_up_or_reused_state_does_nothing() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     let callback = format!("{}oauth/atlassian/callback", h.base);
 
     // Made up.
@@ -502,36 +487,36 @@ async fn a_callback_with_a_made_up_or_reused_state_does_nothing() {
     let (_, connection) = h.get("/jira/connection").await;
     assert_eq!(connection["connected"], false);
 
-    // Reused: the first callback signs in, the same one again is refused.
-    let authorize = h.authorize_url("/products/alpha").await;
+    // Reused: the first callback signs in, the same one again is refused even from the same
+    // browser.
+    let authorize = h.login_redirect("/products/alpha").await;
+    let state = h.cookie("pob_login").unwrap();
     let callback_url = h.redirect_of(&authorize).await;
     assert!(
         h.redirect_of(&callback_url)
             .await
             .ends_with("jira=connected")
     );
+    h.set_login_cookie(&state);
     assert!(h.redirect_of(&callback_url).await.ends_with("jira=failed"));
 }
 
 #[tokio::test]
-async fn the_callback_cannot_be_used_to_send_people_somewhere_else() {
-    let h = start(product_owner()).await;
+async fn signing_in_cannot_be_used_to_send_people_somewhere_else() {
+    let h = start().await;
     for bad in [
         "//evil.example",
         "https://evil.example",
         "/\\evil.example",
         "products",
     ] {
-        let (status, _) = h
-            .post("/jira/connection/authorize", &json!({"return_to": bad}))
-            .await;
-        assert_eq!(status, 422, "{bad}");
+        assert_eq!(h.login_status(bad).await, 422, "{bad}");
     }
 }
 
 #[tokio::test]
 async fn an_atlassian_account_without_access_to_the_site_is_told_so() {
-    let h = start_with_site(product_owner(), Some("https://another-site.example.net")).await;
+    let h = start_with_site("https://another-site.example.net").await;
 
     let back = h.connect("/products/alpha").await;
 
@@ -541,28 +526,8 @@ async fn an_atlassian_account_without_access_to_the_site_is_told_so() {
 }
 
 #[tokio::test]
-async fn the_ticket_is_reported_by_whoever_signed_in_to_atlassian_not_by_a_name_of_the_server() {
-    let h = start(product_owner()).await;
-    // The Jira user who approves is a different one from the Keycloak identity's email.
-    h.jira.set_consent_user(OTHER_ACCOUNT);
-    h.connect("/products/alpha").await;
-
-    let (_, preview) = h
-        .post(
-            "/tickets/preview",
-            &json!({"product_id": "alpha", "draft": complete_task(), "epic_key": "IMPL-1"}),
-        )
-        .await;
-    assert_eq!(preview["reporter"], OTHER_NAME);
-
-    let (status, created) = create(&h, &complete_task(), Some("IMPL-1"), "k").await;
-    assert_eq!(status, 200, "{created}");
-    assert_eq!(h.jira.issues()[0].reporter_account_id, OTHER_ACCOUNT);
-}
-
-#[tokio::test]
 async fn a_short_lived_token_is_refreshed_and_the_rotating_refresh_token_keeps_working() {
-    let h = start(product_owner()).await;
+    let h = start().await;
     // Every token this mock hands out is about to run out, so each use refreshes it first.
     h.jira.set_token_lifetime_secs(1);
     h.connect("/products/alpha").await;
@@ -592,26 +557,4 @@ async fn removing_the_app_in_atlassian_signs_the_person_out_and_they_can_sign_in
     h.connect("/products/alpha").await;
     let (status, _) = h.get("/products/alpha/epics").await;
     assert_eq!(status, 200);
-}
-
-#[tokio::test]
-async fn disconnecting_forgets_the_sign_in() {
-    let h = start_connected().await;
-    assert_eq!(h.delete("/jira/connection").await, 204);
-
-    let (status, _) = h.get("/products/alpha/epics").await;
-    assert_eq!(status, 412);
-}
-
-#[tokio::test]
-async fn only_a_product_owner_may_start_signing_in() {
-    let h = start(principal(&[], Some("owner@example.org"))).await;
-    let (authorize, _) = h
-        .post("/jira/connection/authorize", &json!({"return_to": "/"}))
-        .await;
-    let (connection, _) = h.get("/jira/connection").await;
-    assert_eq!(
-        [authorize, connection, h.delete("/jira/connection").await],
-        [403; 3]
-    );
 }
