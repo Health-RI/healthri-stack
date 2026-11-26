@@ -15,6 +15,7 @@ path = "src/bin/export_openapi.rs"
 
 [dependencies]
 anyhow = "=1.0.104"
+anthropic-client = { version = "=0.1.0", path = "../../crates/anthropic-client" }
 atlassian-oauth = { version = "=0.1.0", path = "../../crates/atlassian-oauth" }
 auth-core = { version = "=0.1.0", path = "../../crates/auth-core" }
 axum = "=0.8.9"

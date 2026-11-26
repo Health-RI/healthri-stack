@@ -13,16 +13,14 @@
 
 use std::{collections::HashMap, collections::HashSet, sync::Mutex};
 
+use anthropic_client::{AnthropicConfig, CredentialsConfig};
 use anthropic_mock::Mock as AnthropicMock;
 use atlassian_oauth::{AtlassianConfig, Secret};
 use auth_core::Principal;
 use axum::{Extension, Router, middleware};
 use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
-    AppState,
-    config::{AnthropicConfig, Config},
-    products::ProductCatalog,
-    protected_router, public_router,
+    AppState, config::Config, products::ProductCatalog, protected_router, public_router,
     session::require_session,
 };
 use reqwest::{Method, RequestBuilder, Response, redirect::Policy};
@@ -301,7 +299,9 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     let config = Config {
         anthropic: AnthropicConfig {
             base_url: anthropic_url,
-            api_key: Secret::new(API_KEY.to_owned()),
+            credentials: CredentialsConfig::ApiKey(anthropic_client::Secret::new(
+                API_KEY.to_owned(),
+            )),
             model: "claude-sonnet-5-5".to_owned(),
             effort: "medium".to_owned(),
             max_tokens: 8000,

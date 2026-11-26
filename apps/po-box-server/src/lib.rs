@@ -7,7 +7,6 @@
 //! Jira. The decisions behind it are in `docs/po-box.md`.
 
 pub mod adf;
-pub mod anthropic;
 pub mod api;
 pub mod chat;
 pub mod config;
@@ -36,7 +35,7 @@ use error::ApiErrorBody;
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub products: Arc<products::ProductCatalog>,
-    pub anthropic: Arc<anthropic::AnthropicClient>,
+    pub anthropic: Arc<anthropic_client::AnthropicClient>,
     pub jira: Arc<jira::JiraClient>,
     pub connections: Arc<atlassian_oauth::Connections>,
     pub epics: Arc<epics::EpicCache>,
@@ -67,7 +66,7 @@ impl AppState {
         let atlassian = Arc::new(atlassian_oauth::AtlassianClient::new(&config.atlassian)?);
         Ok(Self {
             products: Arc::new(products),
-            anthropic: Arc::new(anthropic::AnthropicClient::new(&config.anthropic)?),
+            anthropic: Arc::new(anthropic_client::AnthropicClient::new(&config.anthropic)?),
             connections: Arc::new(atlassian_oauth::Connections::new(atlassian)),
             epics: Arc::new(epics::EpicCache::new(Arc::clone(&jira))),
             sessions: Arc::new(session::Sessions::default()),

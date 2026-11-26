@@ -2,19 +2,22 @@
 //! follows a JSON schema.
 //!
 //! It is plain HTTP rather than an SDK because there is no official Rust SDK. What is sent is
-//! kept to what the request needs: the key travels only in the `x-api-key` header, never in a
-//! URL or a log line, and nothing here logs a message or an answer, only the token counts.
+//! kept to what the request needs: the credential travels only in a header (see
+//! [`crate::credentials`]), never in a URL or a log line, and nothing here logs a message or an
+//! answer, only the token counts.
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
-use reqwest::header::{HeaderMap, HeaderValue};
+use reqwest::{
+    StatusCode,
+    header::{HeaderMap, HeaderValue},
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use url::Url;
 
-use crate::config::AnthropicConfig;
+use crate::{config::AnthropicConfig, credentials::Credentials, error::AnthropicError};
 
-const API_KEY_HEADER: &str = "x-api-key";
 const VERSION_HEADER: &str = "anthropic-version";
 /// The API version the request shapes below were written against.
 const API_VERSION: &str = "2026-10-21";
@@ -25,21 +28,7 @@ const STOP_REFUSAL: &str = "refusal";
 const STOP_MAX_TOKENS: &str = "max_tokens";
 const BLOCK_TEXT: &str = "text";
 
-#[derive(Debug, thiserror::Error)]
-pub enum AnthropicError {
-    #[error("the request to the Anthropic API failed: {0}")]
-    Transport(#[from] reqwest::Error),
-    #[error("the Anthropic API answered with status {0}")]
-    Status(u16),
-    #[error("the model refused to answer")]
-    Refused,
-    #[error("the answer was cut off at the token limit")]
-    TooLong,
-    #[error("the answer had no text in the expected shape")]
-    Malformed,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
     User,
@@ -85,6 +74,7 @@ struct Response {
 pub struct AnthropicClient {
     http: reqwest::Client,
     endpoint: Url,
+    credentials: Arc<Credentials>,
     model: String,
     effort: String,
     max_tokens: u32,
@@ -93,13 +83,9 @@ pub struct AnthropicClient {
 impl AnthropicClient {
     /// # Errors
     ///
-    /// When the key is not a valid header value or the HTTP client cannot be built.
+    /// When a credential is not a valid header value or an HTTP client cannot be built.
     pub fn new(config: &AnthropicConfig) -> anyhow::Result<Self> {
-        let mut key = HeaderValue::from_str(config.api_key.expose())?;
-        // Hides the value from `Debug` output and from HTTP/2 header compression tables.
-        key.set_sensitive(true);
         let mut headers = HeaderMap::new();
-        headers.insert(API_KEY_HEADER, key);
         headers.insert(VERSION_HEADER, HeaderValue::from_static(API_VERSION));
         Ok(Self {
             http: reqwest::Client::builder()
@@ -107,6 +93,7 @@ impl AnthropicClient {
                 .timeout(REQUEST_TIMEOUT)
                 .build()?,
             endpoint: config.base_url.join(MESSAGES_PATH)?,
+            credentials: Arc::new(Credentials::new(&config.base_url, &config.credentials)?),
             model: config.model.clone(),
             effort: config.effort.clone(),
             max_tokens: config.max_tokens,
@@ -117,7 +104,8 @@ impl AnthropicClient {
     ///
     /// # Errors
     ///
-    /// [`AnthropicError`] when the call fails, is refused, or is cut off.
+    /// [`AnthropicError`] when credentials cannot be had, the call fails, is refused, or is cut
+    /// off.
     pub async fn complete(
         &self,
         system: &str,
@@ -136,17 +124,7 @@ impl AnthropicClient {
                 "format": {"type": "json_schema", "schema": schema},
             },
         });
-        let response = self
-            .http
-            .post(self.endpoint.clone())
-            .json(&body)
-            .send()
-            .await?;
-        let status = response.status();
-        if !status.is_success() {
-            return Err(AnthropicError::Status(status.as_u16()));
-        }
-        let answer: Response = response.json().await?;
+        let answer = self.send(&body).await?;
         tracing::info!(
             input_tokens = answer.usage.input,
             output_tokens = answer.usage.output,
@@ -165,5 +143,35 @@ impl AnthropicClient {
             .find(|block| block.kind == BLOCK_TEXT)
             .and_then(|block| block.text)
             .ok_or(AnthropicError::Malformed)
+    }
+
+    /// Posts `body`. A `401` for a token (as opposed to a key) is retried once with a new token,
+    /// since a token can be revoked, or end a little early, while a key never gets better by
+    /// asking again.
+    async fn send(&self, body: &Value) -> Result<Response, AnthropicError> {
+        let mut retried = false;
+        loop {
+            let (name, value) = self.credentials.header().await?;
+            let response = self
+                .http
+                .post(self.endpoint.clone())
+                .header(name, value.clone())
+                .json(body)
+                .send()
+                .await?;
+            let status = response.status();
+            if status == StatusCode::UNAUTHORIZED
+                && !retried
+                && self.credentials.rejected(&value).await
+            {
+                tracing::warn!("Anthropic refused the access token, getting a new one");
+                retried = true;
+                continue;
+            }
+            if !status.is_success() {
+                return Err(AnthropicError::Status(status.as_u16()));
+            }
+            return Ok(response.json().await?);
+        }
     }
 }

@@ -5,13 +5,13 @@
 //! keeps drafts in the browser (they are never stored here) and lets any server instance answer
 //! any turn.
 
+use anthropic_client::{AnthropicError, Message};
 use axum::{Json, extract::State};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::{
     AppState,
-    anthropic::{Message, Role},
     draft::{Draft, DraftField},
     error::{ApiErrorBody, AppError, PersonalDataWarning},
     pii,
@@ -27,6 +27,25 @@ pub const MAX_DRAFTS: usize = 10;
 /// The most the drafts may take up once serialised, as they are sent to the model every turn.
 pub const MAX_DRAFTS_CHARS: usize = 60_000;
 const DRAFT_ID_PREFIX: &str = "draft-";
+
+// Who wrote a message. The request's own type, so the API's `OpenAPI` document does not depend on
+// the Anthropic connection's; it maps onto that crate's role one to one. (A plain comment, not a
+// doc comment, so the schema in `openapi.json` stays as it was.)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    User,
+    Assistant,
+}
+
+impl From<Role> for anthropic_client::Role {
+    fn from(role: Role) -> Self {
+        match role {
+            Role::User => Self::User,
+            Role::Assistant => Self::Assistant,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct ChatMessage {
@@ -215,7 +234,7 @@ pub async fn chat(
         .iter()
         .enumerate()
         .map(|(index, message)| Message {
-            role: message.role,
+            role: message.role.into(),
             content: if index == last {
                 turn_message(&message.content, &drafts)
             } else {
@@ -228,8 +247,8 @@ pub async fn chat(
         .anthropic
         .complete(&system_prompt(product), &messages, &chat_schema(product))
         .await?;
-    let turn: ModelTurn = serde_json::from_str(&text)
-        .map_err(|_| AppError::from(crate::anthropic::AnthropicError::Malformed))?;
+    let turn: ModelTurn =
+        serde_json::from_str(&text).map_err(|_| AppError::from(AnthropicError::Malformed))?;
 
     let reply = turn.reply.trim().to_owned();
     Ok(Json(ChatResponse {

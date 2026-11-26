@@ -18,8 +18,12 @@ pnpm nx docker-build po-box-client
 - **Runtime:** `gcr.io/distroless/cc-debian13:nonroot`, no shell, user 65532, port 8094 (`PORT`).
   It has the CA certificates the calls to Atlassian and Anthropic need.
 - **Configuration:** the variables of `apps/po-box-server/.env.example`, all required and none with
-  a default. The secrets are `ANTHROPIC_API_KEY` and `ATLASSIAN_CLIENT_SECRET`; keep them in the
-  orchestrator's secret store, never in the image or a file in the repository.
+  a default. The secrets are `ATLASSIAN_CLIENT_SECRET` and, with `ANTHROPIC_AUTH_MODE=api_key`,
+  `ANTHROPIC_API_KEY`; keep them in the orchestrator's secret store, never in the image or a file in
+  the repository. With `ANTHROPIC_AUTH_MODE=federation` (the Azure setup in `docs/po-box.md`) the
+  server holds no Anthropic secret: it needs the federation ids, the identity audience and the
+  `IDENTITY_ENDPOINT` and `IDENTITY_HEADER` that Azure Container Apps inject when a managed identity
+  is attached.
 - **Products:** `products.json` is committed and ships in the image at
   `/etc/po-box/products.json`. Set `PRODUCTS_FILE=/etc/po-box/products.json`, or mount another file
   and point at that.

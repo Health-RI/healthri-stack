@@ -1,3 +1,4 @@
+use anthropic_client::AnthropicError;
 use axum::{
     Json,
     http::StatusCode,
@@ -6,7 +7,7 @@ use axum::{
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::{anthropic::AnthropicError, jira::JiraError, pii::PersonalDataKind};
+use crate::{jira::JiraError, pii::PersonalDataKind};
 
 /// Every non-2xx JSON response from this server uses this shape.
 #[derive(Debug, Serialize, ToSchema)]
@@ -55,7 +56,8 @@ impl From<AnthropicError> for AppError {
         match error {
             AnthropicError::Refused => Self::AssistantRefused,
             AnthropicError::TooLong => Self::AssistantTooLong,
-            AnthropicError::Transport(_)
+            AnthropicError::Auth(_)
+            | AnthropicError::Transport(_)
             | AnthropicError::Status(_)
             | AnthropicError::Malformed => Self::AssistantUnavailable,
         }

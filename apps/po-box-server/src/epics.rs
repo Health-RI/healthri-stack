@@ -14,6 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use anthropic_client::{AnthropicError, Message, Role};
 use atlassian_oauth::Session;
 use auth_core::Principal;
 use axum::{
@@ -26,7 +27,6 @@ use utoipa::{IntoParams, ToSchema};
 
 use crate::{
     AppState,
-    anthropic::{Message, Role},
     draft::Draft,
     error::{ApiErrorBody, AppError},
     jira::{Epic, JiraClient, JiraError},
@@ -293,8 +293,8 @@ pub async fn suggest_epic(
         .anthropic
         .complete(EPIC_SYSTEM_PROMPT, &messages, &epic_schema())
         .await?;
-    let named: ModelEpic = serde_json::from_str(&text)
-        .map_err(|_| AppError::from(crate::anthropic::AnthropicError::Malformed))?;
+    let named: ModelEpic =
+        serde_json::from_str(&text).map_err(|_| AppError::from(AnthropicError::Malformed))?;
     // The model's key is only used if it is one of the epics it was shown.
     let epic = epics
         .iter()

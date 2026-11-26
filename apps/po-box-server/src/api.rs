@@ -72,14 +72,12 @@ pub async fn list_templates() -> Json<&'static [Template]> {
 // A failed `expect` in a test is the test failing, which is the point.
 #[allow(clippy::expect_used)]
 mod tests {
+    use anthropic_client::{AnthropicConfig, CredentialsConfig};
     use atlassian_oauth::{AtlassianConfig, Secret};
     use url::Url;
 
     use super::*;
-    use crate::{
-        config::{AnthropicConfig, Config},
-        products::ProductCatalog,
-    };
+    use crate::{config::Config, products::ProductCatalog};
 
     const PRODUCTS: &str = r#"{"products": [{
         "id": "a", "name": "A", "description": "private background",
@@ -92,7 +90,9 @@ mod tests {
         let config = Config {
             anthropic: AnthropicConfig {
                 base_url: nowhere.clone(),
-                api_key: Secret::new("test".to_owned()),
+                credentials: CredentialsConfig::ApiKey(anthropic_client::Secret::new(
+                    "test".to_owned(),
+                )),
                 model: "m".to_owned(),
                 effort: "medium".to_owned(),
                 max_tokens: 1,

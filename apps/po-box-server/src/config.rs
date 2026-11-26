@@ -3,24 +3,14 @@
 
 use std::env;
 
+use anthropic_client::AnthropicConfig;
 use anyhow::{Context, bail};
 use atlassian_oauth::{AtlassianConfig, Secret, parse_base_url, parse_callback_url, parse_scopes};
 use url::Url;
 
-/// The values of `ANTHROPIC_EFFORT` the API accepts for the structured-output effort setting.
-const EFFORTS: [&str; 3] = ["low", "medium", "high"];
-
-#[derive(Debug, Clone)]
-pub struct AnthropicConfig {
-    pub base_url: Url,
-    pub api_key: Secret,
-    pub model: String,
-    pub effort: String,
-    pub max_tokens: u32,
-}
-
 #[derive(Debug, Clone)]
 pub struct Config {
+    /// The connection to Claude; its settings and how they are read are in `anthropic-client`.
     pub anthropic: AnthropicConfig,
     pub atlassian: AtlassianConfig,
     /// The address of the PO Box client, where the browser is sent back to after signing in. It is
@@ -41,24 +31,8 @@ impl Config {
     ///
     /// When a variable is missing or malformed.
     pub fn from_env() -> anyhow::Result<Self> {
-        let effort = required("ANTHROPIC_EFFORT")?;
-        if !EFFORTS.contains(&effort.as_str()) {
-            bail!("ANTHROPIC_EFFORT must be one of {EFFORTS:?}");
-        }
-        let max_tokens: u32 = required("ANTHROPIC_MAX_TOKENS")?
-            .parse()
-            .context("ANTHROPIC_MAX_TOKENS must be a whole number")?;
-        if max_tokens == 0 {
-            bail!("ANTHROPIC_MAX_TOKENS must be above zero");
-        }
         Ok(Self {
-            anthropic: AnthropicConfig {
-                base_url: parse_base_url("ANTHROPIC_BASE_URL", &required("ANTHROPIC_BASE_URL")?)?,
-                api_key: Secret::new(required("ANTHROPIC_API_KEY")?),
-                model: required("ANTHROPIC_MODEL")?,
-                effort,
-                max_tokens,
-            },
+            anthropic: AnthropicConfig::from_env()?,
             atlassian: AtlassianConfig {
                 site_url: parse_base_url("JIRA_BASE_URL", &required("JIRA_BASE_URL")?)?,
                 auth_base_url: parse_base_url(

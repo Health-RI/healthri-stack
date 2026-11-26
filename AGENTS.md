@@ -148,7 +148,7 @@ crawl of the old site, regenerated with `node scripts/crawl-healthdata.mjs`) as 
 is, how the content is modelled and what is still missing is in `docs/portal.md`.
 `ncp-sync-server` (no client) pushes an organisation's Piveau (HealthData@EU hub-repo) datasets to the
 National Contact Point (a CKAN source is kept in the code but not wired in) and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/ncp-sync.md`.
-`po-box-client`/`po-box-server` is PO Box: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira as themselves, signing in with Atlassian. Its server has no database and holds the one Anthropic API key; its decisions are in `docs/po-box.md`, its container images in `docs/po-box-containers.md`. The Atlassian OAuth client and token store it uses are the shared crate `crates/atlassian-oauth`.
+`po-box-client`/`po-box-server` is PO Box: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira as themselves, signing in with Atlassian. Its server has no database and holds the one Anthropic API key; its decisions are in `docs/po-box.md`, its container images in `docs/po-box-containers.md`. The Atlassian OAuth client and token store it uses are the shared crate `crates/atlassian-oauth`, and its connection to Anthropic (API key or Azure workload identity federation) is `crates/anthropic-client`.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
@@ -158,7 +158,7 @@ authenticated client (see that tool's `main.rs` module doc for the full design a
 slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
 what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors), and
 `tools/piveau-mock`, `tools/ncp-dispatcher-mock` and `tools/ckan-mock`, the same kind of stand-ins
-for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). `tools/jira-mock` and `tools/anthropic-mock` are the same for the Atlassian (OAuth sign-in and Jira Cloud) and Anthropic Messages APIs that `po-box-server` calls (its `tests/flow.rs` runs against them; see `docs/po-box.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
+for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). `tools/jira-mock` and `tools/anthropic-mock` are the same for the Atlassian (OAuth sign-in and Jira Cloud) and Anthropic (Messages API and the federation token exchange) APIs that `po-box-server` calls (its `tests/flow.rs` runs against them; see `docs/po-box.md`). A `crates/`-vs-`apps/`-vs-`tools/` placement question
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 

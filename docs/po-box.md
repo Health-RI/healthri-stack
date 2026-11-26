@@ -19,10 +19,60 @@ Jira permissions (a ticket is created as them) and the Anthropic key's spend lim
 hard stop on what the chat can cost. An allowlist of Atlassian accounts or a Jira group would be the
 way to narrow it, and was left out for now.
 
-**One Claude account for everyone.** The server holds one Anthropic API key (an env var, no
-fallback). Product Owners need no Claude account. The key belongs to an Anthropic workspace used
-only for this app, with a spend limit set in the Anthropic Console. That limit is the hard stop;
-everything below is on top of it.
+**One Claude account for everyone.** The server holds one Anthropic credential (see "How the server
+authenticates to Anthropic"). Product Owners need no Claude account. The credential belongs to an
+Anthropic workspace used only for this app, with a spend limit set in the Anthropic Console. That
+limit is the hard stop; everything below is on top of it.
+
+### How the server authenticates to Anthropic
+
+The connection to Anthropic is its own crate, `crates/anthropic-client`, with no knowledge of PO
+Box: the prompts, the schemas and what is done with an answer stay in `po-box-server`. The
+credential only ever goes from this server to Anthropic, in a request header; the browser never
+sees it. `ANTHROPIC_AUTH_MODE` chooses how, with no default:
+
+- **`api_key`**: a Console API key (`ANTHROPIC_API_KEY`), a long-lived secret. This is what local
+  development uses (against `tools/anthropic-mock`) and the way back if federation misbehaves.
+- **`federation`**: workload identity federation, for the Azure deployment. The Container App's
+  managed identity gets a short-lived Entra token from the platform (`IDENTITY_ENDPOINT`,
+  `IDENTITY_HEADER`, which Container Apps inject), the server trades it at `POST /v1/oauth/token`
+  for an Anthropic access token under a federation rule, and sends that as `Authorization: Bearer`.
+  No Anthropic secret is stored anywhere. A leaked access token ends within its lifetime, and access
+  is cut by archiving the rule in the Console. In this mode `ANTHROPIC_API_KEY` is ignored, so the
+  key can stay in place until federation is proven.
+
+How the tokens are handled: one access token is cached and renewed two minutes before it ends, with
+a fresh Entra token each time (some issuers accept one only once); concurrent turns share a single
+exchange; if a renewal fails the current token keeps being used while it has more than 30 seconds
+left; a `401` for a token (revoked, or ended early) is retried once with a new token, while a `401`
+for a key is not retried. If a token cannot be had, the chat answers "the assistant is
+unavailable", and the log names only the step that failed, never a token.
+
+### Setting up federation (once, by an Anthropic organization admin and someone with Azure rights)
+
+1. Entra: an app registration with identifier URI `api://<app id>`, `requestedAccessTokenVersion`
+   2 and a service principal (Entra refuses the token without it). Its URI is
+   `ANTHROPIC_IDENTITY_AUDIENCE`.
+2. Azure: attach a user-assigned managed identity to the Container App. If it has more than one,
+   set `ANTHROPIC_IDENTITY_CLIENT_ID` to this one's client id.
+3. Anthropic Console, Workload identity, Microsoft Entra: this creates the issuer
+   (`https://login.microsoftonline.com/<tenant>/v2.0`), a service account and a rule. Set the
+   issuer's `max_jwt_lifetime_seconds` to 86400 (managed identity tokens can live a day). The rule
+   matches the token's `aud` (the app id) and its `oid` (the managed identity) and `tid` (the
+   tenant), names the PO Box workspace and carries scope `workspace:inference`.
+4. Add the service account to the PO Box workspace and keep the workspace's spend limit.
+5. Set `ANTHROPIC_AUTH_MODE=federation`, `ANTHROPIC_FEDERATION_RULE_ID` (`fdrl_…`),
+   `ANTHROPIC_ORGANIZATION_ID` and `ANTHROPIC_WORKSPACE_ID` (`wrkspc_…`). A wrong identifier
+   fails at startup; Anthropic's own answer to a bad exchange is an opaque `401`, and the cause is
+   only visible in the Console's authentication history.
+
+**Not verified against the real thing yet:** the code and its tests follow Anthropic's published
+exchange and Azure's Container Apps identity endpoint, against mocks. Still to confirm on a real
+deployment: that `workspace:inference` is enough for `/v1/messages`, whether the exchange wants an
+`anthropic-version` header (the server sends none), that the identity endpoint call with
+`client_id` works as written, and, importantly, whether the workspace's spend limit applies to a
+federated service account. Until that last one is known, do not rely on federation alone to cap
+cost.
 
 **The server keeps no database.** Drafts and the chat live in the browser only (per user, cleared
 on logout). The server is stateless apart from in-memory rate limits and a short-lived cache. The
@@ -190,8 +240,8 @@ disables the button after a successful create.
   the message or confirms with `acknowledge_personal_data`. It is a heuristic, not a guarantee: it
   cannot see a name or a diagnosis, and it will sometimes flag a number that is only a number.
   Only the kinds are logged, never the text.
-- A body size limit on the server; the Jira token and the Anthropic key are env vars, never
-  committed, and are never printed (`Secret` hides its `Debug` output). Secret scanning is GitHub's
+- A body size limit on the server; the Jira token and the Anthropic key (with federation there is
+  no key) are env vars, never committed, and are never printed (`Secret` hides its `Debug` output). Secret scanning is GitHub's
   own (secret scanning with push protection, a repository setting). A `gitleaks` job in CI is not
   added: it needs a licence key for an organisation.
 - New Rust dependencies pass `cargo deny check`.
