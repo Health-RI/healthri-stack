@@ -208,9 +208,9 @@ fn parse_schema_ids(raw: &str) -> Result<Vec<Uuid>, AppError> {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct SchemaValidationResult {
-    schema_id: Uuid,
-    conforms: bool,
-    report: ValidationReport,
+    pub schema_id: Uuid,
+    pub conforms: bool,
+    pub report: ValidationReport,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -438,6 +438,64 @@ pub async fn create_draft(
     create_with_state(state, query, principal, rdf_document, "draft").await
 }
 
+/// Stores a new resource and everything derived from it in one transaction: the document, its
+/// summary and field values, a link to each schema it conforms to and, when `resource_state` is
+/// `published`, its graph in the triple store. Nothing is visible to other connections unless all
+/// of it succeeds. `import_batch` tags the row with the file import it came from, if any.
+///
+/// # Errors
+///
+/// Returns [`AppError::Conflict`] when publishing a record for an IRI another published record
+/// already describes, [`AppError::TripleStore`] when indexing fails, and
+/// [`AppError::Database`] for anything the database refuses.
+pub async fn insert_resource(
+    state: &AppState,
+    principal: &Principal,
+    rdf_document: &str,
+    results: &[(Uuid, SchemaValidationResult)],
+    resource_state: &str,
+    import_batch: Option<Uuid>,
+) -> Result<Uuid, AppError> {
+    let mut tx = state.db.begin().await?;
+    let summary = resource_summary::derive(rdf_document);
+    if resource_state == "published" {
+        ensure_subject_unclaimed(&mut tx, summary.subject_iri.as_deref(), None).await?;
+    }
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO resources (rdf_document, owner_subject, owner_name, state, title, \
+         description, types, search_text, subject_iri, summary_derived, import_batch_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, $10) RETURNING id",
+    )
+    .bind(rdf_document)
+    .bind(&principal.subject)
+    .bind(&principal.display_name)
+    .bind(resource_state)
+    .bind(&summary.title)
+    .bind(&summary.description)
+    .bind(&summary.types)
+    .bind(&summary.search_text)
+    .bind(&summary.subject_iri)
+    .bind(import_batch)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    resource_fields::replace(&mut tx, id, &resource_fields::derive(rdf_document)).await?;
+    insert_conforming_links(&mut tx, id, results).await?;
+
+    if resource_state == "published" {
+        let graph_iri = rdf_index::resource_graph_iri(id);
+        if let Err(error) = state.triple_store.load_turtle(&graph_iri, rdf_document) {
+            // Postgres is the source of truth; the store is a derived index. Rolling back the
+            // transaction (rather than committing then compensating) means nothing is ever
+            // visible to other connections in the first place if indexing fails.
+            tx.rollback().await?;
+            return Err(AppError::TripleStore(error));
+        }
+    }
+    tx.commit().await?;
+    Ok(id)
+}
+
 async fn create_with_state(
     state: AppState,
     query: SchemaIdsQuery,
@@ -454,42 +512,15 @@ async fn create_with_state(
         return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(reports)).into_response());
     }
 
-    let mut tx = state.db.begin().await?;
-    let summary = resource_summary::derive(&rdf_document);
-    if resource_state == "published" {
-        ensure_subject_unclaimed(&mut tx, summary.subject_iri.as_deref(), None).await?;
-    }
-    let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO resources (rdf_document, owner_subject, owner_name, state, title, \
-         description, types, search_text, subject_iri, summary_derived) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true) RETURNING id",
+    let id = insert_resource(
+        &state,
+        &principal,
+        &rdf_document,
+        &results,
+        resource_state,
+        None,
     )
-    .bind(&rdf_document)
-    .bind(&principal.subject)
-    .bind(&principal.display_name)
-    .bind(resource_state)
-    .bind(&summary.title)
-    .bind(&summary.description)
-    .bind(&summary.types)
-    .bind(&summary.search_text)
-    .bind(&summary.subject_iri)
-    .fetch_one(&mut *tx)
     .await?;
-
-    resource_fields::replace(&mut tx, id, &resource_fields::derive(&rdf_document)).await?;
-    insert_conforming_links(&mut tx, id, &results).await?;
-
-    if resource_state == "published" {
-        let graph_iri = rdf_index::resource_graph_iri(id);
-        if let Err(error) = state.triple_store.load_turtle(&graph_iri, &rdf_document) {
-            // Postgres is the source of truth; the store is a derived index. Rolling back the
-            // transaction (rather than committing then compensating) means nothing is ever
-            // visible to other connections in the first place if indexing fails.
-            tx.rollback().await?;
-            return Err(AppError::TripleStore(error));
-        }
-    }
-    tx.commit().await?;
 
     let reports: Vec<SchemaValidationResult> = results.into_iter().map(|(_, r)| r).collect();
     Ok((

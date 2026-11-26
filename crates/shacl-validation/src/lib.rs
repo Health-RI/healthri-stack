@@ -4,11 +4,11 @@
 //! project) so callers only ever see Turtle text and this crate's own report types, never
 //! `rudof`'s internal AST/IR/RDF types.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::io::Cursor;
 
 use oxigraph::io::{RdfFormat, RdfParser, RdfSerializer};
-use oxigraph::model::{Term, Triple};
+use oxigraph::model::{NamedOrBlankNode, Term, Triple};
 use oxigraph::store::Store;
 use oxrdf::Graph as RdfGraph;
 use oxrdf::graph::{CanonicalizationAlgorithm, CanonicalizationHashAlgorithm};
@@ -23,6 +23,8 @@ use shacl::validator::store::{Graph, ShaclDataManager};
 use utoipa::ToSchema;
 
 const SH_TARGET_CLASS: &str = "http://www.w3.org/ns/shacl#targetClass";
+const SH_NODE: &str = "http://www.w3.org/ns/shacl#node";
+const SH_PATH: &str = "http://www.w3.org/ns/shacl#path";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ShaclError {
@@ -127,6 +129,75 @@ pub fn target_classes(shacl_turtle: &str) -> Result<Vec<String>, ShaclError> {
         }
     }
     Ok(classes.into_iter().collect())
+}
+
+/// The classes a schema describes in place rather than as records of their own: every
+/// `sh:targetClass` of a shape that some other shape reaches through `sh:node`.
+///
+/// `sh:node` means "the value is itself checked against this shape", the way a dataset's
+/// publisher is described inside the dataset's own document. A property that only says
+/// `sh:nodeKind sh:IRI` or `sh:class` points at something described elsewhere, so the class it
+/// leads to is not listed here. Only shapes with a `sh:targetClass` are looked at; a shape with
+/// none names no class.
+///
+/// # Errors
+///
+/// Returns [`ShaclError::InvalidShapesGraph`] if `shacl_turtle` isn't valid Turtle.
+pub fn embedded_classes(shacl_turtle: &str) -> Result<Vec<String>, ShaclError> {
+    let mut referenced_shapes: HashSet<NamedOrBlankNode> = HashSet::new();
+    let mut shape_classes: Vec<(NamedOrBlankNode, String)> = Vec::new();
+    for quad in RdfParser::from_format(RdfFormat::Turtle).for_slice(shacl_turtle.as_bytes()) {
+        let quad = quad.map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+        match (quad.predicate.as_str(), quad.object) {
+            (SH_NODE, Term::NamedNode(shape)) => {
+                referenced_shapes.insert(NamedOrBlankNode::NamedNode(shape));
+            }
+            (SH_NODE, Term::BlankNode(shape)) => {
+                referenced_shapes.insert(NamedOrBlankNode::BlankNode(shape));
+            }
+            (SH_TARGET_CLASS, Term::NamedNode(class)) => {
+                shape_classes.push((quad.subject, class.into_string()));
+            }
+            _ => {}
+        }
+    }
+    let classes: BTreeSet<String> = shape_classes
+        .into_iter()
+        .filter(|(shape, _)| referenced_shapes.contains(shape))
+        .map(|(_, class)| class)
+        .collect();
+    Ok(classes.into_iter().collect())
+}
+
+/// The properties a schema fills in place rather than by pointing at another record: every
+/// `sh:path` IRI of a property shape that has a `sh:node`.
+///
+/// The companion of [`embedded_classes`] for the case where the embedded shape names no class of
+/// its own (a `sh:node` that points at a shape with no `sh:targetClass`, or at none that is
+/// defined): the property still says its value is described in place.
+///
+/// # Errors
+///
+/// Returns [`ShaclError::InvalidShapesGraph`] if `shacl_turtle` isn't valid Turtle.
+pub fn embedded_paths(shacl_turtle: &str) -> Result<Vec<String>, ShaclError> {
+    let mut with_node: HashSet<NamedOrBlankNode> = HashSet::new();
+    let mut paths: Vec<(NamedOrBlankNode, String)> = Vec::new();
+    for quad in RdfParser::from_format(RdfFormat::Turtle).for_slice(shacl_turtle.as_bytes()) {
+        let quad = quad.map_err(|error| ShaclError::InvalidShapesGraph(error.to_string()))?;
+        match (quad.predicate.as_str(), quad.object) {
+            (SH_NODE, _) => {
+                with_node.insert(quad.subject);
+            }
+            (SH_PATH, Term::NamedNode(path)) => paths.push((quad.subject, path.into_string())),
+            _ => {}
+        }
+    }
+    let embedded: BTreeSet<String> = paths
+        .into_iter()
+        .filter(|(shape, _)| with_node.contains(shape))
+        .map(|(_, path)| path)
+        .collect();
+    Ok(embedded.into_iter().collect())
 }
 
 /// Parses `shacl_turtle` and canonicalizes its blank node labels via RDFC-1.0, returning each
@@ -324,6 +395,52 @@ mod tests {
                 sh:minCount 1 ;
             ] .
     ";
+
+    #[test]
+    fn embedded_classes_are_those_reached_through_sh_node_only() {
+        let shapes = r"
+            @prefix ex: <http://example.org/> .
+            @prefix sh: <http://www.w3.org/ns/shacl#> .
+
+            ex:DatasetShape a sh:NodeShape ; sh:targetClass ex:Dataset ;
+                sh:property [ sh:path ex:publisher ; sh:node ex:AgentShape ] ,
+                            [ sh:path ex:distribution ; sh:nodeKind sh:IRI ] ,
+                            [ sh:path ex:service ; sh:class ex:Service ] .
+            ex:AgentShape a sh:NodeShape ; sh:targetClass ex:Agent .
+            ex:DistributionShape a sh:NodeShape ; sh:targetClass ex:Distribution .
+            ex:ServiceShape a sh:NodeShape ; sh:targetClass ex:Service .
+        ";
+        assert_eq!(
+            embedded_classes(shapes).expect("shapes parse"),
+            vec!["http://example.org/Agent".to_owned()]
+        );
+    }
+
+    #[test]
+    fn a_schema_with_no_sh_node_embeds_nothing() {
+        assert!(
+            embedded_classes(PERSON_SHAPE)
+                .expect("shapes parse")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn embedded_paths_are_the_properties_whose_shape_has_a_sh_node() {
+        let shapes = r"
+            @prefix ex: <http://example.org/> .
+            @prefix sh: <http://www.w3.org/ns/shacl#> .
+
+            ex:DatasetShape a sh:NodeShape ; sh:targetClass ex:Dataset ;
+                sh:property ex:publisherProperty , ex:distributionProperty .
+            ex:publisherProperty sh:path ex:publisher ; sh:node ex:NotDefinedAnywhere .
+            ex:distributionProperty sh:path ex:distribution ; sh:nodeKind sh:IRI .
+        ";
+        assert_eq!(
+            embedded_paths(shapes).expect("shapes parse"),
+            vec!["http://example.org/publisher".to_owned()]
+        );
+    }
 
     #[test]
     fn conforming_data_has_no_violations() {

@@ -265,6 +265,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resources/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Saves the records of a Turtle file the person chose. Each record is its own transaction: one
+         *     that cannot be saved is reported and the others are still saved.
+         */
+        post: operations["import_resources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resources/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reads a Turtle file and says which records it holds and whether each would be accepted, without
+         *     saving anything.
+         */
+        post: operations["preview_resource_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resources/import/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Removes what one of the caller's own imports created and nobody has touched since: its drafts
+         *     that were never edited. Published records and edited drafts stay, and the answer says how many.
+         */
+        delete: operations["discard_resource_import"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resources/types": {
         parameters: {
             query?: never;
@@ -532,6 +592,18 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        DiscardResult: {
+            /**
+             * Format: int64
+             * @description Drafts removed.
+             */
+            deleted: number;
+            /**
+             * Format: int64
+             * @description Records of the import that stay: published ones, and drafts that were edited since.
+             */
+            kept: number;
+        };
         DraftRequest: {
             abstract_schema?: boolean;
             extend_schema_ids?: string[];
@@ -548,6 +620,11 @@ export interface components {
             schema_id: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        ExistingRecord: {
+            /** Format: uuid */
+            id: string;
+            title?: string | null;
         };
         /** @description The smallest and largest number a field has; both absent when it has none. */
         FacetBounds: {
@@ -573,6 +650,43 @@ export interface components {
         HealthStatus: {
             status: components["schemas"]["Status"];
         };
+        /** @description What the person decided about one record. */
+        ImportChoice: {
+            /**
+             * @description Save the record although it does not conform to every schema. It is then always a draft,
+             *     and linked only to the schemas it does conform to.
+             */
+            anyway?: boolean;
+            /** @description The `key` the preview gave the record. */
+            key: string;
+            /** @description The schemas to check the record against and link it to when it conforms. */
+            schema_ids: string[];
+        };
+        ImportPlan: {
+            /** @description At most [`MAX_IMPORT_RECORDS`], in the order the file describes them. */
+            records: components["schemas"]["PlannedRecord"][];
+            /** @description Described nodes that no record reaches, which an import therefore leaves out. */
+            unused_parts: components["schemas"]["PartCount"][];
+        };
+        ImportRequest: {
+            /** @description The records to import; every other record in the file is left out. */
+            records: components["schemas"]["ImportChoice"][];
+            /** @description Whether the records that conform are published or kept as drafts. */
+            state: components["schemas"]["ImportState"];
+            /** @description The same file the preview was made from. */
+            turtle: string;
+        };
+        ImportResult: {
+            /**
+             * Format: uuid
+             * @description Names this import, for [`discard`].
+             */
+            batch_id: string;
+            /** @description One per chosen record, in the order they were chosen. */
+            outcomes: components["schemas"]["RecordOutcome"][];
+        };
+        /** @enum {string} */
+        ImportState: "draft" | "published";
         /** @description `GET /api/me`'s response shape. */
         Me: {
             email?: string | null;
@@ -616,6 +730,48 @@ export interface components {
             target_classes: string[];
             version: string;
         };
+        /** @enum {string} */
+        OutcomeKind: "created" | "already_exists" | "invalid" | "unknown_record" | "failed";
+        /** @description How many parts of one class a record (or the file's leftovers) holds. */
+        PartCount: {
+            /** @description The part's `rdf:type`, absent for a node with none. */
+            class?: string | null;
+            count: number;
+        };
+        PlannedRecord: {
+            /** @description One result per schema whose target classes include one of the record's types. */
+            checks: components["schemas"]["SchemaCheck"][];
+            description?: string | null;
+            existing?: null | components["schemas"]["ExistingRecord"];
+            iri?: string | null;
+            /** @description What addresses this record when importing: its IRI, or `#<n>` when it has none. */
+            key: string;
+            /** @description What comes with the record, by class. */
+            parts: components["schemas"]["PartCount"][];
+            /** @description How many of those parts other records of this file carry a copy of as well. */
+            shared_parts: number;
+            status: components["schemas"]["RecordStatus"];
+            title?: string | null;
+            types: string[];
+        };
+        RecordOutcome: {
+            /**
+             * Format: uuid
+             * @description The new record, when it was created.
+             */
+            id?: string | null;
+            key: string;
+            message?: string | null;
+            outcome: components["schemas"]["OutcomeKind"];
+            /** @description `draft` or `published`, when it was created. */
+            state?: string | null;
+            title?: string | null;
+        };
+        /**
+         * @description Where one record stands before anything is saved.
+         * @enum {string}
+         */
+        RecordStatus: "ready" | "invalid" | "no_schema" | "already_exists";
         Regression: {
             /** @description The version of this schema the record is linked to now, which releasing does not change. */
             linked_version: string;
@@ -693,6 +849,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             results: components["schemas"]["SchemaValidationResult"][];
+        };
+        SchemaCheck: {
+            conforms: boolean;
+            label: string;
+            /** @description The first of them. */
+            report: components["schemas"]["ValidationReport"];
+            /** Format: uuid */
+            schema_id: string;
+            /** @description How many problems the record has against this schema. */
+            violation_count: number;
         };
         /**
          * @description One schema family a resource is currently linked to — only ever present here because the
@@ -1385,6 +1551,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FacetValues"];
+                };
+            };
+        };
+    };
+    import_resources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    preview_resource_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPlan"];
+                };
+            };
+        };
+    };
+    discard_resource_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscardResult"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
         };

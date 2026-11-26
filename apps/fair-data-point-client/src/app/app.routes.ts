@@ -5,6 +5,7 @@ import { authGuard } from './core/auth.guard';
 import { Home } from './home/home';
 import { ResourceDetail } from './resources/resource-detail/resource-detail';
 import { ResourceEditor } from './resources/resource-editor/resource-editor';
+import { ResourceImport } from './resources/resource-import/resource-import';
 import { schemaCuratorGuard } from './schemas/schema-curator.guard';
 import { SchemaDetail } from './schemas/schema-detail/schema-detail';
 import { SchemaDraftEditor } from './schemas/schema-draft-editor/schema-draft-editor';
@@ -88,6 +89,13 @@ export const appRoutes: Route[] = [
     path: 'resources/sparql',
     title: 'Advanced search (SPARQL)',
     component: SparqlPage,
+  },
+  // Registered before 'resources/:id' too, for the same reason as 'sparql' above.
+  {
+    path: 'resources/import',
+    title: 'Import records',
+    component: ResourceImport,
+    canActivate: [authGuard],
   },
   {
     path: 'resources/create',
