@@ -36,6 +36,11 @@ detail expected (a one-line pointer here, full detail and rationale in the skill
 
 ## Pull requests
 
+Open a draft pull request early, as soon as a branch has something a reviewer could look at: the
+threshold for a draft is low. A draft costs nothing, shows the work in progress, and lets the PR
+description say what is still missing (screenshots, an e2e run). Mark it ready for review only
+once it is complete.
+
 A pull request that changes what a person sees or does (a page, a component's appearance, a flow,
 an error message, a layout at phone width) includes screenshots in its description, so a reviewer
 can judge the change without checking the branch out.
