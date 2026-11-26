@@ -1089,6 +1089,90 @@
         ]
       }
     },
+    "/api/resources/import": {
+      "post": {
+        "summary": "Saves the records of a Turtle file the person chose. Each record is its own transaction: one\nthat cannot be saved is reported and the others are still saved.",
+        "operationId": "import_resources",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/import/preview": {
+      "post": {
+        "summary": "Reads a Turtle file and says which records it holds and whether each would be accepted, without\nsaving anything.",
+        "operationId": "preview_resource_import",
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/import/{batch_id}": {
+      "delete": {
+        "summary": "Removes what one of the caller's own imports created and nobody has touched since: its drafts\nthat were never edited. Published records and edited drafts stay, and the answer says how many.",
+        "operationId": "discard_resource_import",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscardResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/resources/types": {
       "get": {
         "summary": "The resource types in use, most common first: what the catalogue's type filter offers.",
@@ -1787,6 +1871,27 @@
           }
         }
       },
+      "DiscardResult": {
+        "type": "object",
+        "required": [
+          "deleted",
+          "kept"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Drafts removed.",
+            "minimum": 0
+          },
+          "kept": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Records of the import that stay: published ones, and drafts that were edited since.",
+            "minimum": 0
+          }
+        }
+      },
       "DraftRequest": {
         "type": "object",
         "required": [
@@ -1847,6 +1952,24 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ExistingRecord": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -1925,6 +2048,108 @@
             "$ref": "#/components/schemas/Status"
           }
         }
+      },
+      "ImportChoice": {
+        "type": "object",
+        "description": "What the person decided about one record.",
+        "required": [
+          "key",
+          "schema_ids"
+        ],
+        "properties": {
+          "anyway": {
+            "type": "boolean",
+            "description": "Save the record although it does not conform to every schema. It is then always a draft,\nand linked only to the schemas it does conform to."
+          },
+          "key": {
+            "type": "string",
+            "description": "The `key` the preview gave the record."
+          },
+          "schema_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The schemas to check the record against and link it to when it conforms."
+          }
+        }
+      },
+      "ImportPlan": {
+        "type": "object",
+        "required": [
+          "records",
+          "unused_parts"
+        ],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannedRecord"
+            },
+            "description": "At most [`MAX_IMPORT_RECORDS`], in the order the file describes them."
+          },
+          "unused_parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartCount"
+            },
+            "description": "Described nodes that no record reaches, which an import therefore leaves out."
+          }
+        }
+      },
+      "ImportRequest": {
+        "type": "object",
+        "required": [
+          "turtle",
+          "state",
+          "records"
+        ],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportChoice"
+            },
+            "description": "The records to import; every other record in the file is left out."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ImportState",
+            "description": "Whether the records that conform are published or kept as drafts."
+          },
+          "turtle": {
+            "type": "string",
+            "description": "The same file the preview was made from."
+          }
+        }
+      },
+      "ImportResult": {
+        "type": "object",
+        "required": [
+          "batch_id",
+          "outcomes"
+        ],
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Names this import, for [`discard`]."
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordOutcome"
+            },
+            "description": "One per chosen record, in the order they were chosen."
+          }
+        }
+      },
+      "ImportState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published"
+        ]
       },
       "Me": {
         "type": "object",
@@ -2047,6 +2272,162 @@
             "type": "string"
           }
         }
+      },
+      "OutcomeKind": {
+        "type": "string",
+        "enum": [
+          "created",
+          "already_exists",
+          "invalid",
+          "unknown_record",
+          "failed"
+        ]
+      },
+      "PartCount": {
+        "type": "object",
+        "description": "How many parts of one class a record (or the file's leftovers) holds.",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The part's `rdf:type`, absent for a node with none."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "PlannedRecord": {
+        "type": "object",
+        "required": [
+          "key",
+          "types",
+          "status",
+          "checks",
+          "parts",
+          "shared_parts"
+        ],
+        "properties": {
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemaCheck"
+            },
+            "description": "One result per schema whose target classes include one of the record's types."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "existing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExistingRecord",
+                "description": "The published record that already describes this IRI, when `status` is `already_exists`."
+              }
+            ]
+          },
+          "iri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "What addresses this record when importing: its IRI, or `#<n>` when it has none."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartCount"
+            },
+            "description": "What comes with the record, by class."
+          },
+          "shared_parts": {
+            "type": "integer",
+            "description": "How many of those parts other records of this file carry a copy of as well.",
+            "minimum": 0
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RecordOutcome": {
+        "type": "object",
+        "required": [
+          "key",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The new record, when it was created."
+          },
+          "key": {
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/OutcomeKind"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`draft` or `published`, when it was created."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RecordStatus": {
+        "type": "string",
+        "description": "Where one record stands before anything is saved.",
+        "enum": [
+          "ready",
+          "invalid",
+          "no_schema",
+          "already_exists"
+        ]
       },
       "Regression": {
         "type": "object",
@@ -2253,6 +2634,37 @@
             "items": {
               "$ref": "#/components/schemas/SchemaValidationResult"
             }
+          }
+        }
+      },
+      "SchemaCheck": {
+        "type": "object",
+        "required": [
+          "schema_id",
+          "label",
+          "conforms",
+          "violation_count",
+          "report"
+        ],
+        "properties": {
+          "conforms": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport",
+            "description": "The first of them."
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "violation_count": {
+            "type": "integer",
+            "description": "How many problems the record has against this schema.",
+            "minimum": 0
           }
         }
       },

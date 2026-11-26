@@ -36,6 +36,11 @@ pub enum AppError {
     /// specifically about SHACL/RDF parse failures.
     #[error("invalid request: {0}")]
     InvalidRequest(String),
+    /// A file the caller sent that cannot be used as it is (not valid Turtle, too many records).
+    /// Its message is the whole answer, written for the person who chose the file, so it carries
+    /// no category in front.
+    #[error("{0}")]
+    InvalidFile(String),
     /// A request that is understood but clashes with what is already stored. Its message is the
     /// whole answer, with no category in front (the `409` already says "conflict"): the client
     /// shows it as it is, since it names what to do instead.
@@ -59,9 +64,10 @@ impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = match &self {
             Self::NotFound => StatusCode::NOT_FOUND,
-            Self::InvalidInput(_) | Self::InvalidSparqlRequest(_) | Self::InvalidRequest(_) => {
-                StatusCode::BAD_REQUEST
-            }
+            Self::InvalidInput(_)
+            | Self::InvalidSparqlRequest(_)
+            | Self::InvalidRequest(_)
+            | Self::InvalidFile(_) => StatusCode::BAD_REQUEST,
             Self::Database(_)
             | Self::CorruptStoredSchema(_)
             | Self::CorruptStoredResource(_)
