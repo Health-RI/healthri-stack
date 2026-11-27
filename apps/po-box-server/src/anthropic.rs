@@ -5,7 +5,7 @@
 //! kept to what the request needs: the key travels only in the `x-api-key` header, never in a
 //! URL or a log line, and nothing here logs a message or an answer, only the token counts.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use reqwest::header::{HeaderMap, HeaderValue};
 use serde::{Deserialize, Serialize};
@@ -81,6 +81,35 @@ struct Response {
     usage: Usage,
 }
 
+/// The shape of an error answer, `{"type": "error", "error": {"type": "...", "message": "..."}}`;
+/// only the inner `type` is read.
+#[derive(Debug, Deserialize)]
+struct ErrorBody {
+    error: ErrorDetail,
+}
+
+#[derive(Debug, Deserialize)]
+struct ErrorDetail {
+    #[serde(rename = "type")]
+    kind: String,
+}
+
+fn elapsed_ms(started: Instant) -> u64 {
+    u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
+/// Logs how a call that never got an answer ended (a timeout, a dropped connection) and when,
+/// then hands the error on.
+fn log_transport_failure(error: reqwest::Error, started: Instant) -> AnthropicError {
+    tracing::warn!(
+        timed_out = error.is_timeout(),
+        connect_failed = error.is_connect(),
+        elapsed_ms = elapsed_ms(started),
+        "the Anthropic call got no answer"
+    );
+    AnthropicError::Transport(error)
+}
+
 #[derive(Debug, Clone)]
 pub struct AnthropicClient {
     http: reqwest::Client,
@@ -136,22 +165,42 @@ impl AnthropicClient {
                 "format": {"type": "json_schema", "schema": schema},
             },
         });
+        let started = Instant::now();
         let response = self
             .http
             .post(self.endpoint.clone())
             .json(&body)
             .send()
-            .await?;
+            .await
+            .map_err(|error| log_transport_failure(error, started))?;
         let status = response.status();
         if !status.is_success() {
+            // The error's `type` names the kind of failure; its message is left out, as it can
+            // quote the request.
+            let kind = response
+                .json::<ErrorBody>()
+                .await
+                .ok()
+                .map(|body| body.error.kind);
+            tracing::warn!(
+                status = status.as_u16(),
+                error_type = kind.as_deref().unwrap_or("unknown"),
+                elapsed_ms = elapsed_ms(started),
+                "the Anthropic API refused the request"
+            );
             return Err(AnthropicError::Status(status.as_u16()));
         }
-        let answer: Response = response.json().await?;
+        let answer: Response = response
+            .json()
+            .await
+            .map_err(|error| log_transport_failure(error, started))?;
         tracing::info!(
             input_tokens = answer.usage.input,
             output_tokens = answer.usage.output,
             cache_write_tokens = answer.usage.cache_write,
             cache_read_tokens = answer.usage.cache_read,
+            stop_reason = answer.stop_reason.as_deref().unwrap_or("none"),
+            elapsed_ms = elapsed_ms(started),
             "assistant usage"
         );
         match answer.stop_reason.as_deref() {
