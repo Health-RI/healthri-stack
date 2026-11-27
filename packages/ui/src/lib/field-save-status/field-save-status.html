@@ -1,0 +1,40 @@
+@switch (state()) {
+  @case ('saved') {
+    @for (save of [settledCount()]; track save) {
+      <span class="field-save-status__saved" (animationend)="onSavedAnimationEnd($event)">
+        <span
+          class="field-save-status__badge field-save-status__badge--saved"
+          [class.field-save-status__badge--pop]="pop()"
+        >
+          <ui-status-icon name="check" />{{ labels().saved }}
+        </span>
+      </span>
+    }
+  }
+  @case ('error') {
+    @for (attempt of [settledCount()]; track attempt) {
+      <span
+        class="field-save-status__badge field-save-status__badge--error"
+        [class.field-save-status__badge--pop]="pop()"
+      >
+        <ui-status-icon name="alert-triangle" />{{ labels().notSaved }}
+      </span>
+    }
+    <button
+      type="button"
+      class="field-save-status__button field-save-status__button--retry"
+      (click)="retry.emit()"
+    >
+      {{ labels().retry }}
+    </button>
+  }
+  @case ('unsaved') {
+    <button
+      type="button"
+      class="field-save-status__button field-save-status__button--commit"
+      (click)="commit.emit()"
+    >
+      <ui-status-icon name="check" />{{ labels().save }}
+    </button>
+  }
+}

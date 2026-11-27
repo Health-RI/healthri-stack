@@ -1,0 +1,33 @@
+{
+  "name": "healthri-storybook",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/healthri-storybook",
+  "tags": [],
+  "implicitDependencies": ["ui", "health-ri-theme"],
+  "targets": {
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build -f apps/healthri-storybook/Dockerfile -t healthri-storybook .",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-tag": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-build"],
+      "options": {
+        "command": "docker tag healthri-storybook \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/healthri-storybook:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-tag"],
+      "options": {
+        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/healthri-storybook:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}

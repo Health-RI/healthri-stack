@@ -5,6 +5,7 @@ import { ConfigService } from '../../core/config.service';
 import { RdfMediaType } from '../../core/rdf-media-type';
 import type {
   DiscardResult,
+  ImportOutline,
   ImportPlan,
   ImportRequest,
   ImportResult,
@@ -18,6 +19,13 @@ export class ResourceImportApi {
 
   private get base(): string {
     return `${this.config.apiBaseUrl}/api/resources/import`;
+  }
+
+  /** Counts the records `turtle` holds, without checking or saving any. */
+  outline(turtle: string): Observable<ImportOutline> {
+    return this.http.post<ImportOutline>(`${this.base}/outline`, turtle, {
+      headers: { 'Content-Type': RdfMediaType.turtle },
+    });
   }
 
   /** Reads `turtle` and says which records it holds and whether each would be accepted. Saves nothing. */

@@ -392,7 +392,11 @@ page_size }`; `SearchBuilderService` keeps them in the URL and holds only that o
   list is `SchemaListService` (text, order and page in the URL; the server narrows and pages), a
   schema's versions page through `SchemaService.listVersions`, and a choice among schemas is the
   searchable `fdp-schema-picker` (`SchemaService.list({ text })` for matches, `find(ids)` to name
-  the chosen) rather than a `<select>` of all of them. In an e2e spec choose a schema with
+  the chosen) rather than a `<select>` of all of them. Schema drafts are paged the same way
+  (`SchemaService.listDrafts`, curators only, at `/schemas/drafts`): a schema never released is in
+  no public list, so that page and `SchemaDetail`'s "not released" state are the way back to it,
+  and releasing happens on the draft page (`fdp-schema-release`, with a confirmation step), not on
+  the versions page. In an e2e spec choose a schema with
   `chooseSchema` (`e2e/support/schema-picker.ts`) and reach one in the list with `/schemas?q=<label>`.
 - Reading needs no sign-in: the front page, the catalogue, records, schemas and their versions and
   the SPARQL page have no `authGuard`, matching the server's open routes. Only pages that change

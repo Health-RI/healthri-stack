@@ -177,6 +177,59 @@
         }
       }
     },
+    "/api/metadata-schemas/drafts": {
+      "get": {
+        "summary": "Lists every open draft, most recently changed first, one page at a time.",
+        "description": "For schema curators and admins only: a draft is unreleased work, and the list is the way back\nto one whose schema has no released version yet and so appears nowhere else.",
+        "operationId": "list_metadata_schema_drafts",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many items a page holds, at most 100. Absent means 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only schema curators and admins see drafts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/metadata-schemas/{id}": {
       "get": {
         "operationId": "get_metadata_schema",
@@ -1117,6 +1170,34 @@
         }
       }
     },
+    "/api/resources/import/outline": {
+      "post": {
+        "summary": "Counts the records a Turtle text holds without checking or saving any. Cheap enough to ask\nwhile someone types, so the form can notice that what is being written is several records.",
+        "operationId": "outline_resource_import",
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOutline"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/resources/import/preview": {
       "post": {
         "summary": "Reads a Turtle file and says which records it holds and whether each would be accepted, without\nsaving anything.",
@@ -1892,6 +1973,77 @@
           }
         }
       },
+      "DraftListItem": {
+        "type": "object",
+        "description": "An open draft as listed for the people who may change schemas.",
+        "required": [
+          "schema_id",
+          "label",
+          "abstract_schema",
+          "released",
+          "updated_at"
+        ],
+        "properties": {
+          "abstract_schema": {
+            "type": "boolean"
+          },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who created the schema: absent for one that predates the record of it."
+          },
+          "label": {
+            "type": "string"
+          },
+          "released": {
+            "type": "boolean",
+            "description": "Whether the schema has a released version. A draft of one that has not is the schema's only\ntrace: it is in no public list until it is released."
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DraftPage": {
+        "type": "object",
+        "description": "One page of the open drafts, and how many there are in all.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftListItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many drafts are open across every page."
+          }
+        }
+      },
       "DraftRequest": {
         "type": "object",
         "required": [
@@ -2072,6 +2224,19 @@
               "format": "uuid"
             },
             "description": "The schemas to check the record against and link it to when it conforms."
+          }
+        }
+      },
+      "ImportOutline": {
+        "type": "object",
+        "required": [
+          "record_count"
+        ],
+        "properties": {
+          "record_count": {
+            "type": "integer",
+            "description": "How many records the text holds, however many an import would accept.",
+            "minimum": 0
           }
         }
       },

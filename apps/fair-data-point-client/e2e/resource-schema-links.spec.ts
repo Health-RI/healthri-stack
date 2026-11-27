@@ -48,7 +48,7 @@ test('submits a resource with no schema via the top-level create route', async (
   await expect(page.getByText('Not linked to a schema')).toBeVisible();
 });
 
-test('overrides a non-conforming submission and saves it anyway, unlinked from the schema', async ({
+test('keeps a non-conforming submission as a draft, unlinked from the schema', async ({
   page,
   request,
 }) => {
@@ -60,9 +60,12 @@ test('overrides a non-conforming submission and saves it anyway, unlinked from t
   await page.getByRole('button', { name: 'Create resource' }).click();
   await expect(page.getByText('attention before this resource matches the schema')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Save anyway' }).click();
+  await page.getByRole('button', { name: 'Save as a draft anyway' }).click();
 
   await expect(page).toHaveURL(/\/resources\/[0-9a-f-]+$/);
+  await expect(
+    page.getByText('Saved as a draft. Only you can see it until you publish it.'),
+  ).toBeVisible();
   await expect(page.getByText('Not linked to a schema')).toBeVisible();
 });
 

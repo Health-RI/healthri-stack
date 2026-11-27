@@ -4,7 +4,24 @@ A Turtle file can describe many records (datasets, series, data services, distri
 FDP's one-at-a-time create flow stores a whole document as a single record named after one node,
 so a file of many records used to come out as one record, titled after whichever node nothing
 pointed at. Importing splits the file instead: one record per record node, each with the parts it
-holds. The page is `/resources/import` (the Catalogue's "Import" button, signed in only).
+holds. Making a resource is one page, `/resources/create`, with two tabs: **Fill in a form** (the editor,
+with its Raw Turtle box) and **Import a file** (`?mode=import`, kept in the address so reload and
+the back button work). Both panels stay mounted, so switching loses neither what was typed nor what
+was read. Every link that says "New resource" therefore reaches the import too; `/resources/import`
+redirects to `/resources/create?mode=import`, and the schema-scoped
+`/schemas/:schemaId/resources/create` still opens the form alone.
+
+When the Raw Turtle box holds more than one record, the form says so and offers "Review them as an
+import": it hands the text to the import (`ResourceImportService.startFromText`) and navigates with
+a handover flag in the navigation state, so the import keeps what it was given instead of starting
+over. Whether to start over is decided by the routed page (`ResourceCreate`) in its constructor, the only
+moment the navigation that brought the person there is still current; a back-button return and a
+handover keep the import, anything else starts it over. The count comes from `POST /resources/import/outline`, which splits without checking or
+saving and is cheap enough to ask a pause after each keystroke.
+
+A new record that does not meet its schema is never published as it is, from either tab: the form's
+"Save as a draft anyway" calls `POST /resources/draft?force=true`, and the import's "create anyway"
+is always a draft. (Saving an _edit_ anyway still updates the record in place.)
 
 ## What counts as a record
 
@@ -30,6 +47,7 @@ all schemas is used: Health-RI's `sh:node`s still apply when DCAT-AP is present.
 
 ## Checking and saving
 
+- `POST /resources/import/outline` (Turtle in) answers with only how many records the text holds.
 - `POST /resources/import/preview` (Turtle in) answers with the plan and saves nothing: each record
   with its title, IRI, types, the schemas whose target classes include one of its types and how it
   fares against each, whether a published record already has that IRI, and its parts.

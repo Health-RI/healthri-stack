@@ -1,0 +1,12 @@
+<ui-section-index
+  [sections]="sections()"
+  [labels]="labels"
+  [layout]="layout()"
+  [shownCategories]="shown()"
+  [(active)]="active"
+>
+  <span class="lead">Maturity</span>
+</ui-section-index>
+@for (section of sections(); track section.id) {
+  <section [id]="section.id" tabindex="-1">{{ section.title }}</section>
+}

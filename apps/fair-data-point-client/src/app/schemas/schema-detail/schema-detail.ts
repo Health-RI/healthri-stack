@@ -88,6 +88,15 @@ export class SchemaDetail {
 
   protected readonly notFound = computed(() => isNotFoundError(this.schema.error()));
 
+  /**
+   * The open draft of a schema that has no released version: the server has no schema to show
+   * (nothing is published until it is released), but its curators have this draft, and "not found"
+   * would tell them their work is gone.
+   */
+  protected readonly unreleasedDraft = computed(() =>
+    this.notFound() && this.draft.hasValue() ? this.draft.value() : null,
+  );
+
   protected readonly classes = computed(() => {
     const summary = this.schema.hasValue() ? this.schema.value() : undefined;
     if (summary === undefined || !this.effectiveShacl.hasValue()) {

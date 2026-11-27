@@ -1,0 +1,14 @@
+<ui-field-shell
+  label="Title"
+  [hint]="hint()"
+  [help]="help()"
+  [error]="error()"
+  [required]="required()"
+  [recommended]="recommended()"
+  [group]="group()"
+  [framed]="framed()"
+  [labels]="labels"
+>
+  <ui-field-save-status uiFieldShellAside state="saved" [labels]="saveLabels" />
+  <input uiTextField uiFormFieldControl type="text" />
+</ui-field-shell>

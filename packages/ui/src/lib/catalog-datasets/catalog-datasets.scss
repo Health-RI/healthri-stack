@@ -1,0 +1,166 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+// Before the catalog exists: a quiet card saying what will be here.
+.catalog-datasets__placeholder {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.catalog-datasets__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// One description per row: its own rounded tile, a shade between the control surface and the
+// field's tint, so a chosen dataset reads as a stored value rather than as a control.
+.catalog-datasets__row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface) 50%, var(--color-surface-alt));
+}
+
+// The leading icon, as tall as the row's first line, so it sits with the name when the name wraps.
+.catalog-datasets__link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  block-size: 1.5rem;
+  color: var(--color-text-muted);
+
+  &:hover {
+    color: var(--color-link-hover);
+  }
+
+  svg {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+}
+
+.catalog-datasets__name {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+// The theme's `.badge`, without its leading margin: the row's gap already spaces it.
+.catalog-datasets__locked {
+  flex: none;
+  margin: 0;
+  align-self: center;
+}
+
+// A round icon button; 1.5rem is a tap target a finger can hit (WCAG 2.5.8). Muted, darker on hover.
+.catalog-datasets__remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+}
+
+.catalog-datasets__chooser {
+  position: relative;
+  align-self: flex-start;
+}
+
+.catalog-datasets__caret {
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+// The panel floats under its button, over what follows; never wider than a phone's screen.
+.catalog-datasets__panel {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  inline-size: min(20rem, calc(100vw - 2rem));
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.catalog-datasets__search {
+  inline-size: 100%;
+}
+
+.catalog-datasets__results {
+  max-block-size: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  li + li {
+    border-block-start: 1px solid var(--color-border);
+  }
+}
+
+.catalog-datasets__result {
+  display: block;
+  inline-size: 100%;
+  padding: 0.375rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-muted);
+  }
+}
+
+.catalog-datasets__empty {
+  margin: 0;
+  padding-block: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}

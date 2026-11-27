@@ -1,5 +1,19 @@
 @if (schema.error()) {
-  @if (notFound()) {
+  @if (unreleasedDraft(); as unreleased) {
+    <fdp-breadcrumbs
+      [items]="[{ label: 'Schemas', link: ['/schemas'] }, { label: unreleased.label }]"
+    />
+
+    <h1>{{ unreleased.label }} <span class="badge">not released</span></h1>
+    <p>
+      This schema has a draft but no released version yet, so nobody else can see it. Release the
+      draft to publish it, or discard the draft to remove the schema.
+    </p>
+    <p>
+      <a uiButton [routerLink]="['/schemas', id(), 'draft']">Edit and release the draft</a>
+      <a uiButton variant="outline" routerLink="/schemas/drafts">All drafts</a>
+    </p>
+  } @else if (notFound()) {
     <fdp-error-state
       heading="Schema not found"
       message="There is no schema at this address. It may have been removed, or the link may be mistyped."

@@ -1,0 +1,119 @@
+@if (placeholder()) {
+  <div class="catalog-datasets__placeholder">{{ labels().placeholder }}</div>
+} @else {
+  <ng-content select="[uiCatalogDatasetsEntry]" />
+  @if (rows().length > 0) {
+    <ul class="catalog-datasets__rows">
+      @for (row of rows(); track row.id) {
+        <li class="catalog-datasets__row">
+          @if (row.href; as href) {
+            <a
+              class="catalog-datasets__link"
+              [href]="href"
+              [attr.aria-label]="labels().open(row.name)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </a>
+          }
+          <span class="catalog-datasets__name">{{ row.name }}</span>
+          @if (row.locked) {
+            <span class="badge catalog-datasets__locked">{{ labels().locked }}</span>
+          } @else {
+            <button
+              type="button"
+              class="catalog-datasets__remove"
+              [attr.aria-label]="labels().remove(row.name)"
+              [disabled]="disabled()"
+              (click)="remove.emit(row)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @if (canChoose()) {
+    <!-- Escape and the arrow keys are handled for the whole panel, wherever focus is in it. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+    <div class="catalog-datasets__chooser" (keydown)="onPanelKeydown($event)">
+      <button
+        #toggle
+        uiButton
+        type="button"
+        class="catalog-datasets__toggle"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="panelId"
+        [disabled]="disabled()"
+        (click)="toggleChooser()"
+      >
+        {{ labels().choose }}
+        <svg
+          class="catalog-datasets__caret"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      @if (open()) {
+        <div #panel class="catalog-datasets__panel" [id]="panelId">
+          <label class="visually-hidden" [for]="searchId">{{ labels().search }}</label>
+          <input
+            #search
+            uiTextField
+            class="catalog-datasets__search"
+            type="search"
+            autocomplete="off"
+            [id]="searchId"
+            [placeholder]="labels().searchPlaceholder"
+            [value]="query()"
+            (input)="onSearch($event)"
+          />
+          @if (choices().length > 0) {
+            <ul class="catalog-datasets__results">
+              @for (choice of choices(); track choice.id) {
+                <li>
+                  <button type="button" class="catalog-datasets__result" (click)="pick(choice)">
+                    {{ choice.name }}
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="catalog-datasets__empty" role="status">{{ labels().noMatches }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+}

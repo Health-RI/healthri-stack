@@ -1,0 +1,15 @@
+<ui-reference-field
+  label="Publisher"
+  [labels]="labels"
+  [values]="values()"
+  [choices]="choices()"
+  [multiple]="multiple()"
+  [canChoose]="canChoose()"
+  [disabled]="disabled()"
+  [error]="error()"
+  (edit)="events.push('edit ' + $event)"
+  (remove)="events.push('remove ' + $event)"
+  (choose)="events.push('choose ' + $event)"
+  (create)="events.push('create')"
+  (searchChange)="events.push('search ' + $event)"
+/>

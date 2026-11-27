@@ -1,0 +1,12 @@
+<button type="button" class="row" (click)="open.set(true)">Leiden University Medical Center</button>
+<ui-detail-panel
+  ariaLabel="Selected agent"
+  [labels]="labels"
+  [open]="open()"
+  [state]="state()"
+  [heading]="heading()"
+  (dismiss)="onDismiss()"
+>
+  <p uiDetailPanelEmpty>Nothing selected</p>
+  <form class="content"><input type="text" aria-label="Name" /></form>
+</ui-detail-panel>

@@ -12,7 +12,7 @@
   @if (!isEditMode() && startingPoint.value()) {
     <p>
       This draft starts from the current released version. Change what should be different, then
-      open the draft; nothing is released until you release it from Versions.
+      open the draft; nothing is released until you release it from this page.
     </p>
   }
 
@@ -66,5 +66,13 @@
     >
       Delete draft
     </button>
+
+    <section class="schema-form__release">
+      <fdp-schema-release
+        [schemaId]="schemaId()"
+        [blockedReason]="releaseBlockedReason()"
+        (released)="onReleased($event)"
+      />
+    </section>
   }
 }

@@ -1,0 +1,82 @@
+// Ported from fairdata-form's `_inline-edit.scss`. Closed, the value reads as plain text in the
+// type of wherever it stands; open, the field keeps that type and place, marked only by a light
+// patch close around the text. The patch's padding is pulled out again by a negative margin, so
+// the text doesn't move, and where the browser supports `field-sizing` it hugs the text instead of
+// spanning the line.
+:host {
+  --inline-edit-padding-block: 0.125rem;
+  --inline-edit-padding-inline: 0.375rem;
+
+  display: block;
+}
+
+.inline-edit__display {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+// A multi-line value keeps its line breaks.
+.inline-edit__value {
+  white-space: pre-line;
+}
+
+.inline-edit__placeholder {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+// The pencil shows on hover or keyboard focus; on a device without hover it is always there, since
+// nothing else would show the text can be edited.
+.inline-edit__icon {
+  inline-size: max(1rem, 0.6em);
+  block-size: max(1rem, 0.6em);
+  margin-inline-start: 0.375rem;
+  vertical-align: baseline;
+  color: var(--color-text-muted);
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+
+  .inline-edit__display:hover &,
+  .inline-edit__display:focus-visible & {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.inline-edit__control {
+  display: block;
+  inline-size: calc(100% + 2 * var(--inline-edit-padding-inline));
+  margin-block: calc(-1 * var(--inline-edit-padding-block));
+  margin-inline: calc(-1 * var(--inline-edit-padding-inline));
+  padding: var(--inline-edit-padding-block) var(--inline-edit-padding-inline);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: inherit;
+  font: inherit;
+  resize: none;
+
+  &[aria-invalid='true'] {
+    outline: 2px solid var(--color-danger-border);
+  }
+
+  @supports (field-sizing: content) {
+    field-sizing: content;
+    inline-size: auto;
+    min-inline-size: 8ch;
+    max-inline-size: calc(100% + 2 * var(--inline-edit-padding-inline));
+  }
+}

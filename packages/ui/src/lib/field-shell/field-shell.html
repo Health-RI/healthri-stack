@@ -1,0 +1,30 @@
+<div class="field-shell__head">
+  @if (group()) {
+    <span class="field-label" [id]="labelId"><ng-container [ngTemplateOutlet]="labelText" /></span>
+  } @else {
+    <label class="field-label" [id]="labelId" [for]="controlId">
+      <ng-container [ngTemplateOutlet]="labelText" />
+    </label>
+  }
+  <ng-content select="[uiFieldShellAside]" />
+</div>
+@if (hint(); as hint) {
+  <p class="field-hint" [id]="hintId">{{ hint }}</p>
+}
+<ng-content />
+@if (help(); as help) {
+  <p class="field-hint field-shell__help" [id]="helpId">{{ help }}</p>
+}
+@if (error(); as error) {
+  <p class="field-error" [id]="errorId" role="alert">{{ error }}</p>
+}
+
+<ng-template #labelText>
+  {{ label() }}
+  @if (required()) {
+    <ui-requirement-badge kind="required" [labels]="labels()" />
+  }
+  @if (recommended()) {
+    <ui-requirement-badge kind="recommended" [labels]="labels()" />
+  }
+</ng-template>

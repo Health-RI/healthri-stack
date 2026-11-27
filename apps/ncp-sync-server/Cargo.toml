@@ -22,7 +22,7 @@ tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "signal"
 tower-http = { version = "=0.7.1", features = ["trace"] }
 tracing = "=0.1.44"
 tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
-url = "=2.5.8"
+url = "=2.5.9"
 uuid = { version = "=1.26.0", features = ["serde"] }
 
 [dev-dependencies]
@@ -30,7 +30,7 @@ ckan-mock = { version = "=0.1.0", path = "../../tools/ckan-mock" }
 ncp-dispatcher-mock = { version = "=0.1.0", path = "../../tools/ncp-dispatcher-mock" }
 piveau-mock = { version = "=0.1.0", path = "../../tools/piveau-mock" }
 serde_json = "=1.0.151"
-url = "=2.5.8"
+url = "=2.5.9"
 uuid = { version = "=1.26.0", features = ["serde", "v4"] }
 
 [lints]

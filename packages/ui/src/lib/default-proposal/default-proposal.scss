@@ -1,0 +1,102 @@
+:host {
+  display: block;
+}
+
+// One full-width value under the control, on the surface the stored values use (`TagInput`'s
+// badges, the list rows), so it reads as a value; the dashed edge marks it as proposed, not stored.
+.default-proposal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+}
+
+// The quiet "Default" tag, the same treatment as a value's language tag.
+.default-proposal__tag {
+  padding: 0 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+
+// An IRI is long and has no spaces: let it break anywhere rather than overflow.
+.default-proposal__value {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+// Link-styled buttons (Bootstrap's `btn-link`): the theme's link color, 5.6:1 on the value surface.
+.default-proposal__button {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-link);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--color-link-hover);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.default-proposal__confirm {
+  margin-inline-start: auto;
+  font-weight: var(--font-weight-bold);
+}
+
+// A small link under the control, flush with it.
+.default-proposal__reset {
+  margin-block-start: 0.25rem;
+  padding-inline: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.default-proposal__dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, currentcolor 15%, transparent);
+    color: var(--color-text);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.default-proposal__icon {
+  inline-size: 1em;
+  block-size: 1em;
+}

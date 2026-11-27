@@ -1,0 +1,83 @@
+// Takes no room while idle, so a toolbar doesn't reserve a gap for it between saves.
+:host {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.save-status__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  animation: save-status-fade-in 150ms ease-out;
+}
+
+// Hidden for the first 400 ms (the `backwards` fill holds the first keyframe through the delay),
+// so a save that lands within that time never shows "Saving…" at all.
+.save-status__item--saving {
+  animation: save-status-fade-in 150ms ease-out 400ms backwards;
+}
+
+// Shown, then gone by itself: the draft stays saved, only the word leaves.
+.save-status__item--saved {
+  animation: save-status-linger 2150ms ease-in forwards;
+}
+
+.save-status__item--error {
+  color: var(--color-danger-text);
+}
+
+.save-status__spinner {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 2px solid currentcolor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: save-status-spin 750ms linear infinite;
+}
+
+@keyframes save-status-fade-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@keyframes save-status-linger {
+  0%,
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes save-status-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+// The same delays, without the fades or the spin: each word appears and leaves at once.
+@media (prefers-reduced-motion: reduce) {
+  .save-status__item,
+  .save-status__item--saving,
+  .save-status__item--saved {
+    animation-timing-function: step-end;
+  }
+
+  .save-status__spinner {
+    animation: none;
+  }
+}

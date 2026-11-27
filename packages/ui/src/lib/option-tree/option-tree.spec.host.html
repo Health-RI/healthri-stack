@@ -1,0 +1,10 @@
+<ui-option-tree
+  [nodes]="nodes()"
+  [selected]="selected()"
+  [multiple]="multiple()"
+  [disabled]="disabled()"
+  label="Purpose"
+  [labels]="labels"
+  (pick)="picked.push($event.key)"
+  (expand)="expanded.push($event)"
+/>

@@ -1,0 +1,8 @@
+<ui-date-time-input
+  [kind]="kind()"
+  [(value)]="value"
+  [labels]="labels"
+  [disabled]="disabled()"
+  ariaLabelledBy="issued-label"
+  (committed)="committed.push($event)"
+/>

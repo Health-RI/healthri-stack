@@ -13,9 +13,11 @@
 } @else if (isEditMode() && existingResourceTurtle.isLoading()) {
   <p>Loading…</p>
 } @else {
-  <fdp-breadcrumbs [items]="breadcrumbs()" />
+  @if (!embedded()) {
+    <fdp-breadcrumbs [items]="breadcrumbs()" />
 
-  <h1>{{ isEditMode() ? 'Edit resource' : 'New resource' }}</h1>
+    <h1>{{ isEditMode() ? 'Edit resource' : 'New resource' }}</h1>
+  }
 
   @if (editLinks().length > 0) {
     <p class="resource-editor__checked-against">
@@ -149,7 +151,7 @@
                 @if (canOverride()) {
                   <p>
                     <button uiButton variant="outline" type="button" (click)="submit(true)">
-                      Save anyway
+                      {{ isEditMode() ? 'Save anyway' : 'Save as a draft anyway' }}
                     </button>
                   </p>
                   @if (droppedLinks().length > 0) {
@@ -159,10 +161,16 @@
                       >, because it no longer matches. Once these points are fixed, link it again
                       from the record’s Schemas tab.
                     </p>
-                  } @else {
+                  } @else if (isEditMode()) {
                     <p>
                       Saving anyway keeps what you entered, but it will not be linked to the schema
                       until these points are fixed. You can edit it again at any time.
+                    </p>
+                  } @else {
+                    <p>
+                      Saving as a draft keeps what you entered. Only you can see it, and it is not
+                      linked to the schema until these points are fixed. Publish it from the record
+                      once they are.
                     </p>
                   }
                 }
@@ -190,6 +198,9 @@
               [value]="rawTurtleText()"
               (input)="onRawTurtleInput($event)"
             ></textarea>
+            @if (!isEditMode()) {
+              <fdp-multi-record-hint [turtle]="rawTurtleText()" />
+            }
           } @else {
             <p class="resource-editor__progress" role="status">
               @if (missingRequiredCount() > 0) {

@@ -5,6 +5,9 @@ on:
     branches:
       - main
   pull_request:
+  # Lets CI be started by hand on any branch, e.g. after it was re-enabled or when nothing new
+  # has been pushed.
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -24,9 +27,10 @@ env:
 # single task ran. Everything below runs plain Nx locally on the runner, installed with pnpm.
 
 jobs:
-  # Format + lint/stylelint/test/build/typecheck for every project, JS/TS and Rust together
-  # through one `nx run-many` (each Rust project's targets are Cargo underneath, see its
-  # project.json). Needs no Postgres/Keycloak: no crate uses sqlx's compile-time-checked `query!`
+  # Format + lint/stylelint/test/build for every project, JS/TS and Rust together through one
+  # `nx run-many` (each Rust project's targets are Cargo underneath, see its project.json).
+  # `format-check` is the Rust side of formatting (`cargo fmt -- --check`); the `nx format:check`
+  # before it is Prettier only. Needs no Postgres/Keycloak: no crate uses sqlx's compile-time-checked `query!`
   # macros.
   checks:
     name: Format, lint, test, build
@@ -57,10 +61,42 @@ jobs:
       # With no arguments, rustup (preinstalled on the runner) installs the channel and components
       # rust-toolchain.toml pins, up front, so the cache step below keys on the right toolchain.
       - run: rustup toolchain install
+      # Only pushes to main save the cache; pull requests restore it. A PR run then starts from
+      # what main last built instead of every branch building and keeping a cache of its own, and
+      # main's runs keep that cache from being evicted after a week of no use.
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # Nx caches the Angular builds, Jest runs and stylelint by what they read, so a project a
+      # change did not touch is replayed instead of run again. Restored on every run, saved by
+      # main only, like the Rust cache above; a hit can only ever be an exact match of inputs.
+      - uses: actions/cache/restore@v4
+        id: nx-cache
+        with:
+          path: .nx/cache
+          key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            nx-${{ runner.os }}-
 
       - run: pnpm nx format:check --base=origin/main
-      - run: pnpm nx run-many -t lint stylelint test build typecheck
+      - run: pnpm nx run-many -t format-check lint stylelint test build
+
+      # The committed openapi.json and api-types.ts are generated from the servers' own structs
+      # and handlers. Regenerate them (never from the Nx cache) and fail if that changes anything:
+      # a server change whose generated files were not committed would otherwise go unnoticed
+      # until the next person regenerates them.
+      - name: Generated API files are up to date
+        run: |
+          pnpm nx run-many -t generate-types --skip-nx-cache
+          git diff --exit-code -- 'apps/*/openapi.json' 'apps/*/src/app/core/api-types.ts'
+
+      - uses: actions/cache/save@v4
+        if: always() && github.ref == 'refs/heads/main' && steps.nx-cache.outputs.cache-hit != 'true'
+        with:
+          path: .nx/cache
+          key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
   # RustSec advisories + deny.toml's license allowlist. Independent of everything else here, so it
   # gets its own small job instead of waiting on a full build.
@@ -80,10 +116,9 @@ jobs:
     name: Playwright e2e
     runs-on: ubuntu-latest
     steps:
+      # The checks job needs history for `nx format:check --base`; this one runs no Nx command
+      # that compares against another commit.
       - uses: actions/checkout@v5
-        with:
-          filter: tree:0
-          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
 
@@ -96,7 +131,12 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
 
       - run: rustup toolchain install
+      # Only pushes to main save the cache; pull requests restore it. A PR run then starts from
+      # what main last built instead of every branch building and keeping a cache of its own, and
+      # main's runs keep that cache from being evicted after a week of no use.
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Each playwright.config.mts starts its API with `cargo run`, and Playwright gives a
       # webServer only 60s to come up - far less than a cold compile (RocksDB alone takes
       # minutes). Building both servers first, in the same dev profile `cargo run` uses, leaves
@@ -110,6 +150,9 @@ jobs:
       # po-box-client's e2e also starts the Jira and Anthropic stand-ins its server calls.
       - run: cargo build -p jira-mock
       - run: cargo build -p anthropic-mock
+      # data-request-client's e2e starts the Dataverse stand-in and its own server.
+      - run: cargo build -p dataverse-mock
+      - run: cargo build -p data-request-server
 
       - run: docker compose up -d --wait postgres
       - run: docker compose up -d keycloak

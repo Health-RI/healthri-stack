@@ -1,0 +1,61 @@
+@if (open()) {
+  <div class="ui-side-nav__backdrop" aria-hidden="true" (click)="close()"></div>
+}
+<div
+  #panel
+  class="ui-side-nav__panel"
+  [id]="panelId"
+  [attr.role]="open() ? 'dialog' : null"
+  [attr.aria-modal]="open() ? 'true' : null"
+  [attr.aria-label]="open() ? labels().navigation : null"
+  (focusout)="onFocusOut($event)"
+>
+  <nav class="ui-side-nav__nav" [attr.aria-label]="labels().navigation">
+    <div class="ui-side-nav__header">
+      <ng-content select="[uiSideNavBrand]" />
+      <button
+        type="button"
+        class="ui-side-nav__icon-button ui-side-nav__collapse"
+        [attr.aria-label]="collapsed() ? labels().expand : labels().collapse"
+        (click)="toggleCollapsed()"
+      >
+        <svg
+          class="ui-side-nav__chevron"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="m15 6-6 6 6 6" />
+        </svg>
+      </button>
+      <button
+        #closeButton
+        type="button"
+        class="ui-side-nav__icon-button ui-side-nav__close"
+        [attr.aria-label]="labels().close"
+        (click)="close()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="ui-side-nav__body">
+      <ng-content />
+    </div>
+  </nav>
+</div>

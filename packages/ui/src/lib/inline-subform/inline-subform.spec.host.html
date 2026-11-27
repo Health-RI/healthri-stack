@@ -1,0 +1,18 @@
+<ui-inline-subform
+  legend="Temporal coverage"
+  [labels]="labels"
+  [items]="periods()"
+  [multiple]="multiple()"
+  [canAdd]="canAdd()"
+  [disabled]="disabled()"
+  [error]="error()"
+  (add)="addPeriod()"
+  (remove)="removePeriod($event)"
+>
+  <ng-template [uiInlineSubformItem]="periods()" let-period let-i="index">
+    <label [for]="'start-' + i">Start date</label>
+    <input [id]="'start-' + i" class="start" type="date" [value]="period.start" />
+    <label [for]="'end-' + i">End date</label>
+    <input [id]="'end-' + i" type="date" [value]="period.end" />
+  </ng-template>
+</ui-inline-subform>

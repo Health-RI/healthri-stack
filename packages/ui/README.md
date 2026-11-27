@@ -43,6 +43,27 @@ Two kinds of exports, matching two different needs:
     too, so a list and its buttons follow the same rules.
   - `FileUpload`: choose or drop one file, show the attached one with a progress bar. It never
     reads or checks the file: limits and the upload belong to the consumer.
+  - `SaveStatus` + `FieldSaveStatus`: the "Saving… / Saved / Not saved" line of a form that saves
+    as you type, and the same as a badge next to one field. The consumer's autosave code decides
+    what is true; these decide how and when to show it.
+
+- **Form components ported from fairdata-form** (Django, Bootstrap and htmx), equally
+  presentational: their words are a `labels` input, and saving, fetching and validating stay with
+  the consumer.
+  - Workspace shell: `SideNav` (+ `SideNavGroup`, `SideNavItem`, `SideNavLabel`, `SideNavBrand`,
+    `SideNavToggle` on the app's own links), `DetailPanel`, `Toast`.
+  - A long form and its related records: `SectionIndex`, `MaturityMeter`, `Drawer` (native
+    `<dialog>`, stackable), `ReferenceField` (choose or create a linked record), `InlineSubform`
+    (a small value object such as a period of time, inline).
+  - Repeatable values: `TagInput`, `TextBlockList`, `UrlList` (with a language per value and a cap
+    per language), `RemoveInvalid`, `DefaultProposal`, `InlineEdit`.
+  - A controlled vocabulary: `OptionPicker` in four modes (`list`, `dropdown`, `search`,
+    `browse`), with `OptionChip`, `OptionTree` and the `presentationMode` rule that picks the mode
+    from a vocabulary's size and shape.
+  - Single values and the field around them: `FieldShell` (a `FormField` with the recommended
+    marker, help text and a slot for `FieldSaveStatus`), `RequirementBadge`, `ControlState` (the
+    valid, invalid and saving look inside a control), `DurationInput` and `DateTimeInput` (with
+    their ISO 8601 helpers), `CatalogDatasets`.
 
 ## Using it in an app
 
@@ -86,6 +107,20 @@ compiling every story is the check that none is broken; Storybook's portable-sto
 Storybook's Angular framework still builds with webpack, so `@angular-devkit/build-angular` is a
 dev dependency alongside the apps' esbuild `@angular/build`. Keep both on the same Angular
 version.
+
+### Storybook as a container image
+
+The static build is also an image (nginx, unprivileged, port 8080), so the workbench can be hosted
+for people who do not run the repository. It holds no configuration and calls no API. It is its
+own Nx project, `healthri-storybook` (`apps/healthri-storybook`), which depends on this package.
+
+```
+pnpm nx docker-build healthri-storybook      # builds the image `healthri-storybook`
+docker run --rm -p 8080:8080 healthri-storybook   # http://localhost:8080
+```
+
+The Images workflow publishes it as `ghcr.io/health-ri/healthri-storybook:<commit sha>` like the
+other images, whenever this package or the theme changes (`docs/deployment.md` has the rest).
 
 ## Running unit tests
 

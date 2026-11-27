@@ -1,0 +1,108 @@
+// The control and its icons share one grid cell, so an icon sits over the control's inline end
+// whatever the control's width; `inline-grid` keeps the cell exactly as wide as the control.
+:host {
+  display: inline-grid;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+
+:host(.control-state--block) {
+  display: grid;
+}
+
+// The projected control (`::ng-deep`: it belongs to the consumer's template). Only the room for the
+// icon is added, always, so the text never shifts when an icon comes or goes; the control's own
+// look (`.field`) is left alone.
+:host ::ng-deep :is(input, select, textarea) {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  padding-inline-end: 2rem;
+}
+
+:host(.control-state--block) ::ng-deep :is(input, select, textarea) {
+  inline-size: 100%;
+}
+
+// A select keeps its chevron at the far end; the icon sits just before it.
+:host:has(select) ::ng-deep select {
+  padding-inline-end: 3.5rem;
+}
+
+:host(.control-state--invalid) ::ng-deep :is(input, select, textarea) {
+  border-color: var(--color-danger-border);
+}
+
+.control-state__icon {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  place-self: center end;
+  margin-inline-end: 0.6rem;
+  pointer-events: none;
+  visibility: hidden;
+
+  // Hiding waits 500ms: the spinner stays that long after a save settles, so a fast save still
+  // registers, and the validity icon takes its place only then.
+  transition: visibility 0s linear 500ms;
+
+  svg {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+}
+
+// A textarea's icon sits at its top, beside the first line, not halfway down the box.
+:host:has(textarea) .control-state__icon {
+  align-self: start;
+  margin-block-start: 0.65rem;
+}
+
+:host:has(select) .control-state__icon {
+  margin-inline-end: 2rem;
+}
+
+// Measured on --color-surface: the success border 5.3:1 and the danger border 4.5:1 in light,
+// both over 6:1 in dark; well over the 3:1 an icon needs.
+.control-state__icon--valid {
+  color: var(--color-success-border);
+}
+
+.control-state__icon--invalid {
+  color: var(--color-danger-border);
+}
+
+.control-state__icon--saving {
+  color: var(--color-text-muted);
+
+  svg {
+    animation: control-state-spin 0.6s linear infinite;
+  }
+}
+
+:host(.control-state--saving) .control-state__icon--saving {
+  visibility: visible;
+  transition: none;
+}
+
+// The validity icon gives way to the spinner at once.
+:host(.control-state--saving) :is(.control-state__icon--valid, .control-state__icon--invalid) {
+  transition: none;
+}
+
+:host(.control-state--valid:not(.control-state--saving)) .control-state__icon--valid,
+:host(.control-state--invalid:not(.control-state--saving)) .control-state__icon--invalid {
+  visibility: visible;
+}
+
+@keyframes control-state-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+// The spinner stands still (an open ring still reads as busy). The 500ms hold above is a delay, not
+// movement, so it stays.
+@media (prefers-reduced-motion: reduce) {
+  .control-state__icon--saving svg {
+    animation: none;
+  }
+}

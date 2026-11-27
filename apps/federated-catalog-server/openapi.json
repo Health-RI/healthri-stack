@@ -662,7 +662,7 @@
         "properties": {
           "has_datatype_conflict": {
             "type": "boolean",
-            "description": "Whether the declarations disagree on datatype, node kind or allowed values."
+            "description": "Whether the declarations can't all hold at once: different datatypes, node kinds with\nnothing in common, or different allowed values (see [`PropertyShape::unify`])."
           },
           "in_use": {
             "type": "boolean",
