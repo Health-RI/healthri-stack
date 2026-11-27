@@ -65,7 +65,10 @@ text, an unwritable folder keeps it in memory only, and neither stops the server
 at about 6,000 tokens per product (24,000 characters) and sent to Anthropic as untrusted data, as
 are all texts from users, GitHub and Jira. Initial context is thin: `metadata-automation` has no
 repo description and `img2catalog` and `fairdatapoint-client` are one-liners, so each product also
-keeps a short curated description in the config. `tools/github-mock` stands in for GitHub in tests
+keeps a short curated description in the config. The text goes at the end of the system prompt, between
+`<product_background>` tags and under a heading that says it is material to read, not instructions, so
+the rules and templates before it stay the same when the text is refreshed and the API keeps caching
+them; the text cannot close its own tags. `tools/github-mock` stands in for GitHub in tests
 and local development.
 
 ## Signing in to Atlassian: the ticket is the Product Owner's
@@ -251,8 +254,7 @@ product, chat, see the draft, confirm the epic, create.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
 - More products' repositories: add the product to `products.json` with a `context` entry.
-- Letting the assistant use the fetched text (the prompt change) and refreshing it on demand: the next
-  steps after the fetch and the file.
+- Refreshing the fetched product text on demand, not only daily.
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
 ## What we left out
