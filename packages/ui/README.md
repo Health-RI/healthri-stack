@@ -104,6 +104,19 @@ gets noticed (it's how `.field` turned out to have no disabled style). `build-st
 compiling every story is the check that none is broken; Storybook's portable-stories API
 (`composeStories`) doesn't cover Angular, so there's no per-story unit test.
 
+### Storybook as a container image
+
+The static build is also an image (nginx, unprivileged, port 8080), so the workbench can be hosted
+for people who do not run the repository. It holds no configuration and calls no API.
+
+```
+pnpm nx docker-build ui                    # builds the image `ui` from packages/ui/Dockerfile
+docker run --rm -p 8080:8080 ui            # http://localhost:8080
+```
+
+The Images workflow publishes it as `ghcr.io/health-ri/ui:<commit sha>` like the other images: it
+builds every project with a `docker-push` target, and the image takes the Nx project's name.
+
 Storybook's Angular framework still builds with webpack, so `@angular-devkit/build-angular` is a
 dev dependency alongside the apps' esbuild `@angular/build`. Keep both on the same Angular
 version.

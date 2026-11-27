@@ -1,0 +1,19 @@
+# Build context for packages/ui/Dockerfile (BuildKit reads this file instead of a root
+# .dockerignore). Allow-list: the workspace manifests and lockfile, Nx and TypeScript
+# configuration, and the shared packages (Storybook builds @health-ri/ui against the theme).
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!nx.json
+!tsconfig.base.json
+!packages/
+
+# Never secrets or build output, wherever they are.
+**/.env
+**/.env.*
+**/node_modules/
+**/dist/
+**/test-results/
+**/playwright-report/
