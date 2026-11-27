@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createReleasedSchema } from './support/api-client';
 
 // A schema created through /schemas/create (milestone 4) always lands on its draft editor
 // (milestone 6) with an open draft already in place - no separate fixture helper is needed to
@@ -43,10 +44,33 @@ test('edits an open draft and persists the change', async ({ page }) => {
   await expect(page.getByLabel('Label')).toHaveValue(updatedLabel);
 });
 
-test('deletes the open draft and returns to the empty create state', async ({ page }) => {
+// Discarding the draft of a schema that was never released removes the schema too (see
+// schema-drafts.spec.ts); only a released schema is left to start a new draft on.
+test('deletes the open draft of a released schema and returns to the empty create state', async ({
+  page,
+  request,
+}) => {
   const suffix = Date.now();
-  await createSchemaAndLandOnItsDraft(page, `E2E Deletable Draft ${suffix}`, 'DeletableThing');
+  const schema = await createReleasedSchema(
+    request,
+    `E2E Deletable Draft ${suffix}`,
+    `
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix ex: <urn:e2e:> .
 
+ex:Shape a sh:NodeShape ;
+    sh:targetClass ex:DeletableThing .
+`,
+  );
+
+  // A released schema has no draft yet; the form is prefilled from its current version.
+  await page.goto(`/schemas/${schema.id}/draft`);
+  await expect(page.getByRole('heading', { name: 'Start a draft' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start draft' }).click();
+  await expect(page.getByText('Draft opened.')).toBeVisible();
+
+  await page.goto(`/schemas/${schema.id}/draft`);
+  await expect(page.getByRole('heading', { name: 'Edit draft' })).toBeVisible();
   await page.getByRole('button', { name: 'Delete draft' }).click();
 
   await expect(page.getByRole('heading', { name: 'Start a draft' })).toBeVisible();

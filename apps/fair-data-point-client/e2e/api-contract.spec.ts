@@ -5,7 +5,17 @@ const JSON_TYPE = 'application/json';
 /** What Chrome sends from `fetch()` when a page sets no `Accept` of its own. */
 const BROWSER_DEFAULT_ACCEPT = 'application/json, text/plain, */*';
 
-const CROSS_PRODUCT = encodeURIComponent('SELECT * WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i }');
+/**
+ * Far more rows than the server answers (`SPARQL_MAX_RESULTS`, 10000, in playwright.config.mts):
+ * 30 values three times over is 27000 rows. They come from `VALUES`, not from the store, so the
+ * query is over the limit however few triples a freshly started server holds; a cross product of
+ * the store's own triples is only over it once the store is big enough.
+ */
+const VALUES_PER_VARIABLE = 30;
+const values = Array.from({ length: VALUES_PER_VARIABLE }, (_, index) => String(index)).join(' ');
+const OVER_THE_LIMIT = encodeURIComponent(
+  `SELECT * WHERE { VALUES ?a { ${values} } VALUES ?b { ${values} } VALUES ?c { ${values} } }`,
+);
 
 const errorOf = (text: string): unknown => (JSON.parse(text) as { error?: unknown }).error;
 
@@ -89,8 +99,7 @@ test.describe('the API gives the format that was asked for, or says it cannot', 
 });
 
 test('the SPARQL endpoint refuses an answer bigger than the server allows', async ({ request }) => {
-  // Every triple against every other, three times over: far more rows than any limit.
-  const response = await callApi(request, `/search/sparql?query=${CROSS_PRODUCT}`, {
+  const response = await callApi(request, `/search/sparql?query=${OVER_THE_LIMIT}`, {
     authenticated: false,
   });
 
