@@ -1,0 +1,11 @@
+<ui-tag-input
+  #tags
+  [(value)]="value"
+  [labels]="labels"
+  [languages]="languages()"
+  [maxPerLanguage]="maxPerLanguage()"
+  [disabled]="disabled()"
+  (committed)="committed.push($event)"
+  (uncommittedChange)="uncommitted.push($event)"
+/>
+<button type="button" class="outside" (click)="tags.commit()">Save</button>

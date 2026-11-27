@@ -1,0 +1,10 @@
+// As tall as the text it stands in, so it scales with the indicator's own type step.
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+svg {
+  inline-size: 1em;
+  block-size: 1em;
+}

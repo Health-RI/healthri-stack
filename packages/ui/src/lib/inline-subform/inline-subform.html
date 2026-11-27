@@ -1,0 +1,74 @@
+<fieldset
+  #group
+  class="field-group inline-subform"
+  tabindex="-1"
+  [disabled]="disabled()"
+  [attr.aria-describedby]="describedBy()"
+>
+  <legend class="field-label">
+    {{ legend() }}
+    @if (required()) {
+      <span aria-hidden="true">*</span>
+    }
+  </legend>
+  @if (hint(); as hint) {
+    <p class="field-hint" [id]="hintId">{{ hint }}</p>
+  }
+
+  @for (item of items(); track trackBy()($index, item); let i = $index) {
+    <div
+      #instance
+      class="inline-subform__item"
+      role="group"
+      [attr.aria-labelledby]="titleId(i)"
+      (animationend)="onAnimationEnd($event)"
+    >
+      <div class="inline-subform__header">
+        <span class="inline-subform__title" [id]="titleId(i)">{{ itemLabel(i) }}</span>
+        @if (!disabled()) {
+          <button
+            type="button"
+            class="inline-subform__remove"
+            [attr.aria-label]="removeLabel(i)"
+            [attr.title]="removeLabel(i)"
+            (click)="requestRemove(i)"
+          >
+            <svg
+              class="inline-subform__icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+            </svg>
+          </button>
+        }
+      </div>
+      <div class="inline-subform__body">
+        <ng-container
+          [ngTemplateOutlet]="itemTemplate().template"
+          [ngTemplateOutletContext]="{ $implicit: item, index: i }"
+        />
+      </div>
+    </div>
+  }
+
+  @if (showAdd()) {
+    <button
+      #addButton
+      type="button"
+      class="inline-subform__add"
+      [disabled]="!canAdd()"
+      (click)="requestAdd()"
+    >
+      <svg class="inline-subform__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      {{ labels().add }}
+    </button>
+  }
+
+  @if (error(); as error) {
+    <p class="field-error" [id]="errorId" role="alert">{{ error }}</p>
+  }
+</fieldset>

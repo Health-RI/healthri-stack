@@ -1,0 +1,217 @@
+@if (mode() === 'list') {
+  <div
+    class="option-picker__list"
+    role="group"
+    [attr.aria-label]="ariaLabelledby() ? null : label()"
+    [attr.aria-labelledby]="ariaLabelledby()"
+  >
+    @for (group of listGroups(); track $index) {
+      <div class="option-picker__list-group" role="group" [attr.aria-label]="group.label || null">
+        @if (group.label) {
+          <div class="option-picker__group-label" aria-hidden="true">{{ group.label }}</div>
+        }
+        @for (option of group.items; track option.key) {
+          <label
+            class="field-choice option-picker__choice"
+            [for]="choiceId(option)"
+            [title]="optionTitle(option)"
+          >
+            @if (multiple()) {
+              <input
+                uiCheckbox
+                type="checkbox"
+                [id]="choiceId(option)"
+                [value]="option.key"
+                [checked]="chosenKeys().has(option.key)"
+                [disabled]="disabled()"
+                [attr.aria-invalid]="invalid() || null"
+                (change)="onCheck(option, $event)"
+              />
+            } @else {
+              <input
+                class="field-radio"
+                type="radio"
+                [id]="choiceId(option)"
+                [name]="radioName"
+                [value]="option.key"
+                [checked]="chosenKeys().has(option.key)"
+                [disabled]="disabled()"
+                [required]="required()"
+                [attr.aria-invalid]="invalid() || null"
+                (change)="pick(option)"
+              />
+            }
+            <span class="option-picker__choice-text">
+              {{ option.label }}
+              @if (option.description) {
+                <span class="option-picker__description">{{ option.description }}</span>
+              }
+            </span>
+          </label>
+        }
+      </div>
+    }
+  </div>
+  @if (!multiple() && !required() && !disabled() && selected().length > 0) {
+    <button type="button" class="option-picker__clear" (click)="clear()">
+      {{ labels().clearChoice }}
+    </button>
+  }
+  @if (extraChips().length > 0) {
+    <div class="option-picker__chips">
+      @for (option of extraChips(); track option.key) {
+        <ui-option-chip
+          [option]="option"
+          [labels]="labels()"
+          [removable]="!disabled()"
+          [error]="valueErrors()[option.key] ?? null"
+          (remove)="remove(option)"
+        />
+      }
+    </div>
+  }
+} @else {
+  <div class="option-picker__row">
+    <div class="option-picker__entry">
+      <input
+        #input
+        uiTextField
+        type="text"
+        class="field-select option-picker__input"
+        [class.option-picker__input--deprecated]="chosenDeprecated()"
+        [class.option-picker__input--invalid]="invalid()"
+        role="combobox"
+        aria-autocomplete="list"
+        autocomplete="off"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="listboxId"
+        [attr.aria-activedescendant]="activeId()"
+        [attr.aria-label]="ariaLabelledby() ? null : label()"
+        [attr.aria-labelledby]="ariaLabelledby()"
+        [attr.aria-invalid]="invalid() || null"
+        [title]="!multiple() && selected()[0] ? optionTitle(selected()[0]) : ''"
+        [placeholder]="placeholder()"
+        [disabled]="disabled()"
+        [value]="text()"
+        (input)="onInput($event)"
+        (focus)="onFocus()"
+        (blur)="onBlur()"
+        (click)="show()"
+        (keydown)="onKeydown($event)"
+      />
+      <!-- mousedown is prevented anywhere in the listbox (an option, a group label, the
+           scrollbar) so the input keeps the focus: a pick must win over the input's blur. The
+           keyboard path to every option is the input's own onKeydown (combobox pattern). -->
+      <div
+        class="option-picker__listbox"
+        [class.option-picker__listbox--above]="above()"
+        role="listbox"
+        [id]="listboxId"
+        [hidden]="!open()"
+        [attr.aria-label]="label()"
+        [attr.aria-multiselectable]="multiple() || null"
+        (mousedown)="$event.preventDefault()"
+      >
+        @if (iriOption(); as iri) {
+          <div
+            class="option-picker__option option-picker__option--iri"
+            [class.option-picker__option--active]="activeIndex() === 0"
+            role="option"
+            [id]="optionId(0)"
+            aria-selected="false"
+            [title]="iri.key"
+            (mousedown)="pick(iri)"
+          >
+            <span class="option-picker__option-label">
+              <span class="option-picker__iri-text">{{ iri.key }}</span>
+              <span class="badge option-picker__iri-badge">{{ labels().iri }}</span>
+            </span>
+          </div>
+        }
+        @for (group of groups(); track $index) {
+          <div class="option-picker__group" role="group" [attr.aria-label]="group.label || null">
+            @if (group.label) {
+              <div class="option-picker__group-label" aria-hidden="true">{{ group.label }}</div>
+            }
+            @for (entry of group.items; track entry.option.key) {
+              <div
+                class="option-picker__option"
+                [class.option-picker__option--active]="entry.index === activeIndex()"
+                role="option"
+                [id]="optionId(entry.index)"
+                [attr.aria-selected]="!multiple() && chosenKeys().has(entry.option.key)"
+                [title]="optionTitle(entry.option)"
+                (mousedown)="pick(entry.option)"
+              >
+                <span class="option-picker__option-label">{{ entry.option.label }}</span>
+                @if (entry.option.description) {
+                  <span class="option-picker__description">{{ entry.option.description }}</span>
+                }
+              </div>
+            }
+          </div>
+        }
+        @if (status(); as status) {
+          <div class="option-picker__empty">{{ status }}</div>
+        }
+      </div>
+    </div>
+    @if (mode() === 'browse') {
+      <button
+        uiButton
+        variant="outline"
+        type="button"
+        class="option-picker__browse"
+        [attr.aria-expanded]="browsing()"
+        [attr.aria-controls]="treeId"
+        [disabled]="disabled()"
+        (click)="browsing.set(!browsing())"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2"
+          />
+        </svg>
+        {{ labels().browse }}
+      </button>
+    }
+  </div>
+  <span class="visually-hidden" aria-live="polite">{{ open() ? status() : '' }}</span>
+  @if (multiple() && selected().length > 0) {
+    <div class="option-picker__chips">
+      @for (option of selected(); track option.key) {
+        <ui-option-chip
+          [option]="option"
+          [labels]="labels()"
+          [removable]="!disabled()"
+          [editing]="editing() === option.key"
+          [error]="valueErrors()[option.key] ?? null"
+          (remove)="remove(option)"
+          (edit)="editChip(option)"
+        />
+      }
+    </div>
+  }
+  @if (mode() === 'browse') {
+    <div class="option-picker__browser" [id]="treeId" [hidden]="!browsing()">
+      <ui-option-tree
+        [nodes]="tree()"
+        [selected]="selectedKeys()"
+        [multiple]="multiple()"
+        [label]="label()"
+        [labels]="labels()"
+        [disabled]="disabled()"
+        (pick)="onTreePick($event)"
+        (expand)="expand.emit($event)"
+      />
+    </div>
+  }
+}

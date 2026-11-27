@@ -1,0 +1,130 @@
+// Sits inline after a field's label, at the label's baseline.
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: 0.25rem;
+  vertical-align: middle;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+}
+
+.field-save-status__badge,
+.field-save-status__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font: inherit;
+}
+
+// The theme's measured success and danger pairs, the same ones `Banner` uses.
+.field-save-status__badge--saved {
+  --field-save-ring: var(--color-success-border);
+
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.field-save-status__badge--error {
+  --field-save-ring: var(--color-danger-border);
+
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.field-save-status__button {
+  cursor: pointer;
+  font-weight: var(--font-weight-bold);
+}
+
+// 4.6:1 in light mode, 6.3:1 in dark (the surface color on the danger border).
+.field-save-status__button--retry {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-border);
+  color: var(--color-surface);
+}
+
+// Amber is a fill only, never text on a light surface; the dark text on it is 9.2:1.
+.field-save-status__button--commit {
+  background: var(--color-highlight);
+  color: var(--color-text-on-highlight);
+}
+
+// "Saved" holds, then fades out by itself.
+.field-save-status__saved {
+  display: inline-flex;
+  animation: field-save-status-fade-out 3s ease-in forwards;
+}
+
+// Saved again (or failed again) while the badge still showed: it bounces once and a ring ripples
+// out in its own color.
+.field-save-status__badge--pop {
+  position: relative;
+  animation: field-save-status-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: field-save-status-ring 700ms ease-out forwards;
+  }
+}
+
+@keyframes field-save-status-fade-out {
+  0%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes field-save-status-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  35% {
+    transform: scale(1.18);
+  }
+
+  70% {
+    transform: scale(0.96);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes field-save-status-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--field-save-ring) 55%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--field-save-ring) 0%, transparent);
+  }
+}
+
+// "Saved" shows for the same time and then goes at once; the badge doesn't move, and only the
+// ring marks a second save.
+@media (prefers-reduced-motion: reduce) {
+  .field-save-status__saved {
+    animation-timing-function: step-end;
+  }
+
+  .field-save-status__badge--pop {
+    animation: none;
+  }
+}

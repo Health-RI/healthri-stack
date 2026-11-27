@@ -1,0 +1,41 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+// The label and, beside it, the save status; the status wraps under a long label rather than
+// squeezing it.
+.field-shell__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.field-shell__help {
+  font-style: italic;
+}
+
+// Each field as its own unit: a softly tinted block. The controls inside stay on --color-surface,
+// so they stand out from the tint in light mode and sink into it in dark mode, as in the original;
+// --color-border-control keeps 3.4:1 against the tint.
+:host(.field-shell--framed) {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+// An invalid field is ringed in a soft red, always shown, so it can be found while scrolling a long
+// form. A shadow, not an outline, so it can't be mistaken for (or collide with) the focus ring.
+:host(.field-shell--invalid) {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-danger-border) 45%, transparent);
+}
+
+// Unframed, the ring needs a gap from the control it surrounds.
+:host(.field-shell--invalid:not(.field-shell--framed)) {
+  border-radius: var(--radius-sm);
+  box-shadow:
+    0 0 0 6px var(--color-surface),
+    0 0 0 10px color-mix(in srgb, var(--color-danger-border) 45%, transparent);
+}

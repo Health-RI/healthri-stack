@@ -43,6 +43,27 @@ Two kinds of exports, matching two different needs:
     too, so a list and its buttons follow the same rules.
   - `FileUpload`: choose or drop one file, show the attached one with a progress bar. It never
     reads or checks the file: limits and the upload belong to the consumer.
+  - `SaveStatus` + `FieldSaveStatus`: the "Saving… / Saved / Not saved" line of a form that saves
+    as you type, and the same as a badge next to one field. The consumer's autosave code decides
+    what is true; these decide how and when to show it.
+
+- **Form components ported from fairdata-form** (Django, Bootstrap and htmx), equally
+  presentational: their words are a `labels` input, and saving, fetching and validating stay with
+  the consumer.
+  - Workspace shell: `SideNav` (+ `SideNavGroup`, `SideNavItem`, `SideNavLabel`, `SideNavBrand`,
+    `SideNavToggle` on the app's own links), `DetailPanel`, `Toast`.
+  - A long form and its related records: `SectionIndex`, `MaturityMeter`, `Drawer` (native
+    `<dialog>`, stackable), `ReferenceField` (choose or create a linked record), `InlineSubform`
+    (a small value object such as a period of time, inline).
+  - Repeatable values: `TagInput`, `TextBlockList`, `UrlList` (with a language per value and a cap
+    per language), `RemoveInvalid`, `DefaultProposal`, `InlineEdit`.
+  - A controlled vocabulary: `OptionPicker` in four modes (`list`, `dropdown`, `search`,
+    `browse`), with `OptionChip`, `OptionTree` and the `presentationMode` rule that picks the mode
+    from a vocabulary's size and shape.
+  - Single values and the field around them: `FieldShell` (a `FormField` with the recommended
+    marker, help text and a slot for `FieldSaveStatus`), `RequirementBadge`, `ControlState` (the
+    valid, invalid and saving look inside a control), `DurationInput` and `DateTimeInput` (with
+    their ISO 8601 helpers), `CatalogDatasets`.
 
 ## Using it in an app
 

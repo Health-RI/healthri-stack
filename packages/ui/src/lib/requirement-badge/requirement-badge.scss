@@ -1,0 +1,27 @@
+:host {
+  display: inline;
+}
+
+// The danger text color: the one danger token measured for text (>= 7:1 on every surface, both
+// palettes); the brighter danger border would fall under 4.5:1 on the muted field surface.
+.requirement-badge__star {
+  margin-inline-start: 0.125rem;
+  color: var(--color-danger-text);
+}
+
+// A light tint of the link blue with body text on it, so the pill reads as information, not as a
+// warning; the text keeps over 12:1 on it in both palettes. Normal weight, so it stays quieter
+// than the bold label it follows.
+.requirement-badge__pill {
+  display: inline-block;
+  margin-inline-start: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-link) 35%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-link) 12%, var(--color-surface));
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: normal;
+  vertical-align: middle;
+}

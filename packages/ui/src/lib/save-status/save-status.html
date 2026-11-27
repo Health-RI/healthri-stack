@@ -1,0 +1,17 @@
+@switch (state()) {
+  @case ('saving') {
+    <span class="save-status__item save-status__item--saving">
+      <span class="save-status__spinner" aria-hidden="true"></span>{{ labels().saving }}
+    </span>
+  }
+  @case ('saved') {
+    <span class="save-status__item save-status__item--saved">
+      <ui-status-icon name="check" />{{ labels().saved }}
+    </span>
+  }
+  @case ('error') {
+    <span class="save-status__item save-status__item--error">
+      <ui-status-icon name="alert-circle" />{{ labels().error }}
+    </span>
+  }
+}

@@ -1,0 +1,160 @@
+<div class="value-entry">
+  <input
+    uiTextField
+    type="url"
+    class="value-entry__field"
+    data-repeatable-entry
+    autocomplete="off"
+    [class.value-entry__field--uncommitted]="pending()"
+    [value]="entryText()"
+    [placeholder]="labels().placeholder"
+    [attr.aria-label]="labels().entry"
+    [disabled]="disabled()"
+    (input)="onEntryInput($event)"
+    (keydown)="onEntryKeydown($event)"
+    (focusout)="onEntryFocusOut($event)"
+  />
+  @if (languages().length > 0) {
+    <select
+      uiSelect
+      class="value-entry__language"
+      [attr.aria-label]="labels().language"
+      [disabled]="disabled() || editing() !== null"
+      (change)="onLanguageChange($event)"
+    >
+      @for (language of languages(); track language) {
+        <option
+          [value]="language"
+          [selected]="language === selectedLanguage()"
+          [disabled]="editing() === null && fullLanguages().has(language)"
+        >
+          {{ language }}
+        </option>
+      }
+    </select>
+  }
+  <button
+    uiButton
+    type="button"
+    class="value-entry__add"
+    [attr.aria-label]="labels().add"
+    [disabled]="disabled() || (editing() === null && !canAdd())"
+    (click)="commit()"
+  >
+    <svg
+      class="value-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  </button>
+</div>
+
+@if (value().length > 0) {
+  <ul class="value-rows" [attr.aria-label]="labels().entry">
+    @for (item of value(); track $index) {
+      <li
+        class="value-row"
+        [class.value-row--invalid]="isInvalid(item)"
+        [class.value-row--selected]="$index === editingIndex()"
+      >
+        @if (item.language) {
+          <span class="value-language value-row__language">{{ item.language + ' ' }}</span>
+        }
+        @if (isInvalid(item)) {
+          <svg
+            class="value-icon value-row__flag"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3 2 21h20L12 3zM12 10v5M12 18h.01" />
+          </svg>
+        }
+        @if (linkFor(item.value); as href) {
+          <a
+            class="value-row__text url-list__link"
+            target="_blank"
+            rel="noopener noreferrer"
+            [href]="href"
+            [attr.aria-describedby]="isInvalid(item) ? hintId($index) : null"
+            >{{ item.value }}</a
+          >
+        } @else {
+          <span class="value-row__text">{{ item.value }}</span>
+        }
+        @if (!disabled()) {
+          <button
+            type="button"
+            class="value-action"
+            [attr.data-repeatable-item]="$index"
+            [attr.aria-pressed]="$index === editingIndex()"
+            [attr.aria-label]="labels().edit(item.value)"
+            [attr.aria-describedby]="isInvalid(item) ? hintId($index) : null"
+            (click)="toggleEdit($index)"
+            (keydown)="onItemKeydown($event, $index)"
+          >
+            <svg
+              class="value-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="value-action"
+            [attr.aria-label]="labels().remove(item.value)"
+            (click)="remove($index)"
+          >
+            <svg
+              class="value-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        }
+        @if (isInvalid(item)) {
+          <ul
+            class="value-hint"
+            [class.visually-hidden]="$index !== editingIndex()"
+            [id]="hintId($index)"
+          >
+            @for (message of item.errors; track $index) {
+              <li>{{ message }}</li>
+            }
+          </ul>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<ui-remove-invalid
+  [count]="invalidCount()"
+  [labels]="{ remove: labels().removeInvalid }"
+  [disabled]="disabled()"
+  (remove)="removeAllInvalid()"
+/>

@@ -1,0 +1,221 @@
+// fairdata-form's `_option-picker.scss`, translated from Bootstrap to this theme's tokens: the
+// combobox with its listbox (group labels, the active option's bar, a description under each
+// label), the chips under the input, the list of radios or checkboxes, and the tree under a Browse
+// button.
+:host {
+  display: block;
+}
+
+// The input with, in `browse`, its Browse button beside it.
+.option-picker__row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+// The listbox drops over the chips below the input.
+.option-picker__entry {
+  position: relative;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.option-picker__input {
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+
+// A one-value field shows its chosen label in the input; withdrawn, struck through and muted.
+.option-picker__input--deprecated {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.option-picker__input--invalid {
+  border-color: var(--color-danger-border);
+}
+
+.option-picker__browse {
+  flex: none;
+
+  svg {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+}
+
+.option-picker__listbox {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  z-index: 10;
+  max-block-size: 20rem;
+  margin-block-start: 0.25rem;
+  padding-block: 0.25rem;
+  overflow-y: auto;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popover);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Near the bottom of the page it opens upward (chosen when it opens).
+.option-picker__listbox--above {
+  inset-block: auto 100%;
+  margin-block: 0 0.25rem;
+}
+
+// The line runs under the text only, so the label is inset by margin.
+.option-picker__group-label {
+  margin: 0 0.75rem 0.25rem;
+  padding-block: 0.5rem 0.25rem;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-heading);
+  border-block-end: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
+// Each next group sets itself apart from the options above it.
+.option-picker__group + .option-picker__group .option-picker__group-label,
+.option-picker__list-group + .option-picker__list-group .option-picker__group-label {
+  padding-block-start: 1rem;
+}
+
+// The description goes under the label, never beside it: a definition is sentence-long and a
+// listbox on a phone is narrow.
+.option-picker__option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.375rem 0.75rem;
+  cursor: pointer;
+
+  &:hover,
+  &.option-picker__option--active {
+    background-color: var(--color-surface-muted);
+  }
+
+  // The active option carries a bar as well as the tint, so it never rests on a faint fill alone.
+  &.option-picker__option--active {
+    box-shadow: inset 3px 0 0 var(--color-link);
+  }
+
+  // The chosen option of a one-value field, which stays listed.
+  &[aria-selected='true'] .option-picker__option-label {
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+// A hairline between options, so two-line entries stay apart.
+.option-picker__option + .option-picker__option {
+  border-block-start: 1px solid var(--color-border);
+}
+
+// The typed IRI: its text, which may be long and has no spaces to wrap at, and an "IRI" badge.
+.option-picker__option--iri .option-picker__option-label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.option-picker__iri-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.option-picker__iri-badge {
+  flex: none;
+  margin-inline-start: 0;
+}
+
+// The notation (NLD) or a definition: secondary to the label; two lines at most in the listbox.
+.option-picker__description {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+}
+
+.option-picker__option .option-picker__description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.option-picker__empty {
+  padding: 0.375rem 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.option-picker__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-block-start: 0.5rem;
+}
+
+// List mode: native checkboxes or radios; the group label sits above its options, and the box
+// lines up with the first line of a label that wraps.
+.option-picker__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  .option-picker__group-label {
+    margin-inline: 0;
+  }
+}
+
+.option-picker__list-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.option-picker__choice {
+  align-items: flex-start;
+}
+
+.option-picker__choice-text {
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+
+  .option-picker__description {
+    margin-inline-start: 0.5rem;
+  }
+}
+
+// A quiet text button under a one-value list, like the original's `btn-link btn-sm`.
+.option-picker__clear {
+  margin-block-start: 0.25rem;
+  padding: 0;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-link);
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &:hover {
+    color: var(--color-link-hover);
+  }
+}
+
+.option-picker__browser {
+  margin-block-start: 0.75rem;
+
+  &[hidden] {
+    display: none;
+  }
+}

@@ -1,0 +1,50 @@
+@switch (state()) {
+  @case ('propose') {
+    <div class="default-proposal">
+      <span class="default-proposal__tag" [id]="tagId">{{ labels().tag }}</span>
+      <span class="default-proposal__value" [id]="valueId" [title]="value()">{{ shown() }}</span>
+      <button
+        type="button"
+        class="default-proposal__button default-proposal__confirm"
+        [attr.aria-describedby]="tagId + ' ' + valueId"
+        [disabled]="disabled()"
+        (click)="accept.emit()"
+      >
+        {{ labels().confirm }}
+      </button>
+      @if (dismissible()) {
+        <button
+          type="button"
+          class="default-proposal__dismiss"
+          [attr.aria-label]="labels().dismiss"
+          [attr.aria-describedby]="valueId"
+          [disabled]="disabled()"
+          (click)="dismiss.emit()"
+        >
+          <svg
+            class="default-proposal__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      }
+    </div>
+  }
+  @case ('reset') {
+    <button
+      type="button"
+      class="default-proposal__button default-proposal__reset"
+      [attr.title]="shown()"
+      [disabled]="disabled()"
+      (click)="accept.emit()"
+    >
+      {{ labels().reset }}
+    </button>
+  }
+}

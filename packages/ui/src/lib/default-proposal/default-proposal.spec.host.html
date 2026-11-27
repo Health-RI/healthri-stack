@@ -1,0 +1,10 @@
+<ui-default-proposal
+  value="http://publications.europa.eu/resource/authority/access-right/RESTRICTED"
+  [display]="display()"
+  [state]="state()"
+  [labels]="labels()"
+  [disabled]="disabled()"
+  [dismissible]="dismissible()"
+  (accept)="accepted = accepted + 1"
+  (dismiss)="dismissed = dismissed + 1"
+/>
