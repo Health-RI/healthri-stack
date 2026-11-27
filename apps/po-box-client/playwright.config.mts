@@ -55,6 +55,7 @@ export default defineConfig({
         PORT: '8094',
         PRODUCTS_FILE: 'apps/po-box-server/products.json',
         ANTHROPIC_BASE_URL: anthropicMockUrl,
+        ANTHROPIC_AUTH_MODE: 'api_key',
         ANTHROPIC_API_KEY: 'mock-key-not-a-secret',
         ANTHROPIC_MODEL: 'claude-sonnet-5-5',
         ANTHROPIC_EFFORT: 'medium',
