@@ -1,0 +1,13 @@
+@if (several(); as count) {
+  <div class="callout" role="status">
+    <p>
+      This holds {{ count }} records. A resource is one record, so saving it here would store them
+      all as a single record.
+    </p>
+    <p>
+      <button uiButton variant="outline" type="button" (click)="review()">
+        Review them as an import
+      </button>
+    </p>
+  </div>
+}

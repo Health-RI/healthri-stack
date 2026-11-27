@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { testConfig } from '../../../testing/test-config';
+import { IMPORT_HANDOVER_STATE } from '../resource-create/create-mode';
 import { ResourceImport } from './resource-import';
 import type { ImportPlan, PlannedRecord } from './resource-import.model';
 import { ResourceImportService } from './resource-import.service';
@@ -126,5 +127,50 @@ describe('ResourceImport', () => {
 
     expect(text()).toContain('2 of 2 records will be imported (2 as drafts)');
     expect(text()).toContain('It will be created as a draft, with the problems below.');
+  });
+});
+
+describe('ResourceImport arriving at the page', () => {
+  let httpMock: HttpTestingController;
+  let service: ResourceImportService;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    httpMock = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(ResourceImportService);
+    const reading = service.readTurtle('ex:a ex:b ex:c .', 'kept.ttl');
+    httpMock.expectOne(`${importUrl}/preview`).flush(plan);
+    await reading;
+  });
+
+  /** Opens the page as a navigation of this kind has just brought the person to it. */
+  function arriveBy(navigation: { trigger: string; state?: Record<string, unknown> } | null): void {
+    jest
+      .spyOn(TestBed.inject(Router), 'currentNavigation')
+      .mockReturnValue(
+        navigation === null
+          ? null
+          : ({ trigger: navigation.trigger, extras: { state: navigation.state } } as never),
+      );
+    TestBed.createComponent(ResourceImport).detectChanges();
+  }
+
+  it('starts over on a fresh visit', () => {
+    arriveBy({ trigger: 'imperative' });
+    expect(service.step()).toBe('file');
+    expect(service.plan()).toBeNull();
+  });
+
+  it('keeps what the person had when they come back with the back button', () => {
+    arriveBy({ trigger: 'popstate' });
+    expect(service.step()).toBe('review');
+    expect(service.fileName()).toBe('kept.ttl');
+  });
+
+  it('keeps what the form has just read when it hands the text over', () => {
+    arriveBy({ trigger: 'imperative', state: { [IMPORT_HANDOVER_STATE]: true } });
+    expect(service.step()).toBe('review');
   });
 });

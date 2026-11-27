@@ -5,7 +5,8 @@ import { authGuard } from './core/auth.guard';
 import { Home } from './home/home';
 import { ResourceDetail } from './resources/resource-detail/resource-detail';
 import { ResourceEditor } from './resources/resource-editor/resource-editor';
-import { ResourceImport } from './resources/resource-import/resource-import';
+import { ResourceCreate } from './resources/resource-create/resource-create';
+import { CREATE_MODE_PARAM, CreateMode } from './resources/resource-create/create-mode';
 import { schemaCuratorGuard } from './schemas/schema-curator.guard';
 import { SchemaDetail } from './schemas/schema-detail/schema-detail';
 import { SchemaDraftEditor } from './schemas/schema-draft-editor/schema-draft-editor';
@@ -90,18 +91,21 @@ export const appRoutes: Route[] = [
     title: 'Advanced search (SPARQL)',
     component: SparqlPage,
   },
-  // Registered before 'resources/:id' too, for the same reason as 'sparql' above.
-  {
-    path: 'resources/import',
-    title: 'Import records',
-    component: ResourceImport,
-    canActivate: [authGuard],
-  },
+  // Making a resource is one page with two ways in, a form and a file import (`?mode=import`).
   {
     path: 'resources/create',
     title: 'New resource',
-    component: ResourceEditor,
+    component: ResourceCreate,
     canActivate: [authGuard],
+  },
+  // The import used to be a page of its own; its address now opens that way of making a resource.
+  {
+    path: 'resources/import',
+    pathMatch: 'full',
+    redirectTo: () =>
+      inject(Router).createUrlTree(['/resources/create'], {
+        queryParams: { [CREATE_MODE_PARAM]: CreateMode.import },
+      }),
   },
   {
     path: 'resources/:id/edit',

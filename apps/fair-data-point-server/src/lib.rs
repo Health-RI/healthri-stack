@@ -118,6 +118,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(schema_versions::release))
         .routes(routes!(resources::create))
         .routes(routes!(resources::create_draft))
+        .routes(routes!(resource_import::outline))
         .routes(routes!(resource_import::preview))
         .routes(routes!(resource_import::import))
         .routes(routes!(resource_import::discard))

@@ -1117,6 +1117,34 @@
         }
       }
     },
+    "/api/resources/import/outline": {
+      "post": {
+        "summary": "Counts the records a Turtle text holds without checking or saving any. Cheap enough to ask\nwhile someone types, so the form can notice that what is being written is several records.",
+        "operationId": "outline_resource_import",
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOutline"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/resources/import/preview": {
       "post": {
         "summary": "Reads a Turtle file and says which records it holds and whether each would be accepted, without\nsaving anything.",
@@ -2072,6 +2100,19 @@
               "format": "uuid"
             },
             "description": "The schemas to check the record against and link it to when it conforms."
+          }
+        }
+      },
+      "ImportOutline": {
+        "type": "object",
+        "required": [
+          "record_count"
+        ],
+        "properties": {
+          "record_count": {
+            "type": "integer",
+            "description": "How many records the text holds, however many an import would accept.",
+            "minimum": 0
           }
         }
       },

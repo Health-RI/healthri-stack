@@ -2,8 +2,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Banner, Button, Checkbox, FileUpload, RadioGroup, Stepper } from '@health-ri/ui';
 import type { StepState, StepperStep } from '@health-ri/ui';
-import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { ResourceDisplayService } from '../resource-display.service';
+import { isImportHandover } from '../resource-create/create-mode';
 import { ViolationTextService } from '../violation-text.service';
 import type { PartCount, PlannedRecord, RecordOutcome, SchemaCheck } from './resource-import.model';
 import { RecordStatuses, ResourceImportService } from './resource-import.service';
@@ -40,7 +40,7 @@ const OUTCOME_TEXT: Readonly<Record<RecordOutcome['outcome'], string>> = {
  */
 @Component({
   selector: 'fdp-resource-import',
-  imports: [Banner, Breadcrumbs, Button, Checkbox, FileUpload, RadioGroup, RouterLink, Stepper],
+  imports: [Banner, Button, Checkbox, FileUpload, RadioGroup, RouterLink, Stepper],
   templateUrl: './resource-import.html',
   styleUrl: './resource-import.scss',
 })
@@ -49,11 +49,6 @@ export class ResourceImport implements OnInit {
   private readonly router = inject(Router);
   private readonly display = inject(ResourceDisplayService);
   private readonly violationText = inject(ViolationTextService);
-
-  protected readonly breadcrumbs: readonly Breadcrumb[] = [
-    { label: 'Catalogue', link: ['/resources'] },
-    { label: 'Import records' },
-  ];
 
   protected readonly stepLabels = STEP_STATE_LABELS;
   protected readonly pasted = signal('');
@@ -105,11 +100,14 @@ export class ResourceImport implements OnInit {
   protected readonly statuses = RecordStatuses;
 
   /**
-   * A fresh visit starts over. Coming back with the browser's back button (from a record that was
-   * just imported, say) keeps what the person had, so the result and its undo are still there.
+   * A fresh visit starts over. Two arrivals keep what the person had: the browser's back button
+   * (from a record that was just imported, say), and a handover from the form, which has just
+   * read the text the person was writing.
    */
   ngOnInit(): void {
-    if (this.router.currentNavigation()?.trigger !== POP_STATE_TRIGGER) {
+    const navigation = this.router.currentNavigation();
+    const handedOver = isImportHandover(navigation?.extras.state);
+    if (!handedOver && navigation?.trigger !== POP_STATE_TRIGGER) {
       this.service.reset();
     }
   }

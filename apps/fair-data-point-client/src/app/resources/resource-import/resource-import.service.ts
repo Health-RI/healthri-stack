@@ -1,5 +1,5 @@
 import { Service, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { type Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { refusalMessage } from '../../core/http-error';
 import { ResourceDisplayService } from '../resource-display.service';
 import { ResourceImportApi } from './resource-import.api';
@@ -25,6 +25,9 @@ export const RecordStatuses = {
 
 /** What the person is told when the server's own words are not available. */
 export const IMPORT_FAILED_MESSAGE = 'The import could not be completed. Try again in a moment.';
+
+/** From this many records a text is several, and is better imported than written as one. */
+export const SEVERAL_RECORDS = 2;
 
 /** How the records of a file add up, for the line above the list. */
 export interface PlanTally {
@@ -91,6 +94,22 @@ export class ResourceImportService {
     ).length;
     return { drafts, published: selected.length - drafts };
   });
+
+  /**
+   * How many records `turtle` holds, or `null` when that cannot be said (it is not valid Turtle
+   * yet, as it is while someone is still typing it).
+   */
+  recordCount(turtle: string): Observable<number | null> {
+    return this.api.outline(turtle).pipe(
+      map((outline) => outline.record_count),
+      catchError(() => of(null)),
+    );
+  }
+
+  /** Reads text the person was writing in the form, so the import can start from the review. */
+  async startFromText(turtle: string): Promise<void> {
+    await this.readTurtle(turtle, null);
+  }
 
   /** Starts over, for a visit to the page. */
   reset(): void {

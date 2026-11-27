@@ -31,9 +31,12 @@ test('imports the records of one file separately, as drafts, and can undo it', a
 <urn:e2e:import:bad:${suffix}> a <${recordClass}> ; dct:description "Has no title" .
 `;
 
+  // One place to make a resource, with the import as its second tab.
   await page.goto('/resources');
-  await page.getByRole('link', { name: 'Import', exact: true }).click();
-  await expect(page).toHaveURL(/\/resources\/import$/);
+  await page.getByRole('link', { name: 'New resource' }).click();
+  await expect(page).toHaveURL(/\/resources\/create$/);
+  await page.getByRole('tab', { name: 'Import a file' }).click();
+  await expect(page).toHaveURL(/\/resources\/create\?mode=import$/);
   await expect(page.getByRole('heading', { name: 'Choose a Turtle file' })).toBeVisible();
 
   await page
@@ -62,14 +65,58 @@ test('imports the records of one file separately, as drafts, and can undo it', a
   await expect(page.getByText('Removed 1 draft.')).toBeVisible();
 });
 
+test('the old import address opens the import tab of the new resource page', async ({ page }) => {
+  await page.goto('/resources/import');
+
+  await expect(page).toHaveURL(/\/resources\/create\?mode=import$/);
+  await expect(page.getByRole('tab', { name: 'Import a file' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('heading', { name: 'New resource' })).toBeVisible();
+});
+
+test('the form notices several records in the Turtle and offers to import them', async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const recordClass = `urn:e2e:import:Several${suffix}`;
+  await createReleasedSchema(
+    request,
+    `E2E Several Schema ${suffix}`,
+    `@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<urn:e2e:import:several:${suffix}> a sh:NodeShape ;
+    sh:targetClass <${recordClass}> ;
+    sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+`,
+  );
+
+  await page.goto('/resources/create');
+  await page.getByLabel('Raw Turtle').fill(`@prefix dct: <http://purl.org/dc/terms/> .
+<urn:e2e:several:a:${suffix}> a <${recordClass}> ; dct:title "First ${suffix}" .
+<urn:e2e:several:b:${suffix}> a <${recordClass}> ; dct:title "Second ${suffix}" .
+`);
+
+  await expect(page.getByText('This holds 2 records')).toBeVisible();
+  await page.getByRole('button', { name: 'Review them as an import' }).click();
+
+  await expect(page).toHaveURL(/\/resources\/create\?mode=import$/);
+  await expect(page.getByRole('heading', { name: /holds 2 records/ })).toBeVisible();
+  await expect(page.getByText(`First ${suffix}`)).toBeVisible();
+  await expect(page.getByText(`Second ${suffix}`)).toBeVisible();
+});
+
 test("says what is wrong with a file that is not Turtle, in the parser's words", async ({
   page,
 }) => {
-  await page.goto('/resources/import');
+  await page.goto('/resources/create?mode=import');
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'broken.ttl', mimeType: 'text/turtle', buffer: Buffer.from('<a> <b>') });
 
-  await expect(page.getByRole('alert')).toContainText('this is not valid Turtle');
+  await expect(page.getByRole('alert')).toContainText('This file is not valid Turtle');
   await expect(page.getByRole('heading', { name: 'Choose a Turtle file' })).toBeVisible();
 });

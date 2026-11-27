@@ -3,6 +3,9 @@ import type { components } from '../../core/api-types';
 /** What a file would create, before anything is saved - see `resource_import.rs`. */
 export type ImportPlan = components['schemas']['ImportPlan'];
 
+/** How many records a text holds - see `ResourceImportApi.outline`. */
+export type ImportOutline = components['schemas']['ImportOutline'];
+
 /** One record the file holds, and where it stands. */
 export type PlannedRecord = components['schemas']['PlannedRecord'];
 

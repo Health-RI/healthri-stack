@@ -1,0 +1,27 @@
+<fdp-breadcrumbs [items]="breadcrumbs" />
+
+<h1>New resource</h1>
+
+<fdp-tabs
+  [tabs]="tabs"
+  [active]="activeMode()"
+  [idPrefix]="tabIdPrefix"
+  (activeChange)="onModeChange($event)"
+/>
+
+<!-- Both panels stay in the page and one is hidden, so a half-written form is still there after a
+     look at the import, and a file that was read is still there after a look at the form. -->
+<section
+  role="tabpanel"
+  [hidden]="activeMode() !== CreateMode.form"
+  [attr.aria-labelledby]="tabIdPrefix + '-' + CreateMode.form"
+>
+  <fdp-resource-editor [embedded]="true" [type]="type()" />
+</section>
+<section
+  role="tabpanel"
+  [hidden]="activeMode() !== CreateMode.import"
+  [attr.aria-labelledby]="tabIdPrefix + '-' + CreateMode.import"
+>
+  <fdp-resource-import />
+</section>

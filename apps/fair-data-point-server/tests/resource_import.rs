@@ -236,6 +236,18 @@ async fn a_file_of_many_records_becomes_one_record_each() {
         .release_schema("Health-RI Metadata Schema", HEALTH_RI)
         .await;
 
+    // The outline: only how many records, which is all the form needs to say "this is several".
+    let (status, outline) = harness
+        .send(
+            Method::POST,
+            "/resources/import/outline",
+            TURTLE,
+            KNOWN_GOOD.to_owned(),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{outline}");
+    assert_eq!(outline, json!({ "record_count": 16 }));
+
     // The preview: what the file holds, and nothing saved.
     let (status, plan) = harness.preview(KNOWN_GOOD).await;
     assert_eq!(status, StatusCode::OK, "{plan}");

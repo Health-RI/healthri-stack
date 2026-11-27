@@ -285,6 +285,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resources/import/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Counts the records a Turtle text holds without checking or saving any. Cheap enough to ask
+         *     while someone types, so the form can notice that what is being written is several records.
+         */
+        post: operations["outline_resource_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resources/import/preview": {
         parameters: {
             query?: never;
@@ -661,6 +681,10 @@ export interface components {
             key: string;
             /** @description The schemas to check the record against and link it to when it conforms. */
             schema_ids: string[];
+        };
+        ImportOutline: {
+            /** @description How many records the text holds, however many an import would accept. */
+            record_count: number;
         };
         ImportPlan: {
             /** @description At most [`MAX_IMPORT_RECORDS`], in the order the file describes them. */
@@ -1574,6 +1598,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    outline_resource_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/turtle": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOutline"];
                 };
             };
         };
