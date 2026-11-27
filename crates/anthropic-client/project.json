@@ -3,9 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "crates/anthropic-client/src",
-  "tags": [
-    "type:rust"
-  ],
+  "tags": ["type:rust"],
   "targets": {
     "build": {
       "executor": "nx:run-commands",
@@ -13,14 +11,8 @@
         "command": "cargo build -p anthropic-client",
         "cwd": "{workspaceRoot}"
       },
-      "inputs": [
-        "default",
-        "{workspaceRoot}/Cargo.lock",
-        "{workspaceRoot}/Cargo.toml"
-      ],
-      "outputs": [
-        "{workspaceRoot}/target"
-      ],
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
+      "outputs": ["{workspaceRoot}/target"],
       "cache": true
     },
     "test": {
@@ -29,11 +21,7 @@
         "command": "cargo test -p anthropic-client",
         "cwd": "{workspaceRoot}"
       },
-      "inputs": [
-        "default",
-        "{workspaceRoot}/Cargo.lock",
-        "{workspaceRoot}/Cargo.toml"
-      ],
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
       "cache": true
     },
     "lint": {
@@ -42,11 +30,7 @@
         "command": "cargo clippy -p anthropic-client --all-targets -- -D warnings",
         "cwd": "{workspaceRoot}"
       },
-      "inputs": [
-        "default",
-        "{workspaceRoot}/Cargo.lock",
-        "{workspaceRoot}/Cargo.toml"
-      ],
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
       "cache": true
     },
     "format-check": {
@@ -57,7 +41,5 @@
       }
     }
   },
-  "implicitDependencies": [
-    "anthropic-mock"
-  ]
+  "implicitDependencies": ["anthropic-mock"]
 }
