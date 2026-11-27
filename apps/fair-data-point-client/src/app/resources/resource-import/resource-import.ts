@@ -1,15 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Banner, Button, Checkbox, FileUpload, RadioGroup, Stepper } from '@health-ri/ui';
 import type { StepState, StepperStep } from '@health-ri/ui';
 import { ResourceDisplayService } from '../resource-display.service';
-import { isImportHandover } from '../resource-create/create-mode';
 import { ViolationTextService } from '../violation-text.service';
 import type { PartCount, PlannedRecord, RecordOutcome, SchemaCheck } from './resource-import.model';
 import { RecordStatuses, ResourceImportService } from './resource-import.service';
-
-/** The router's name for a navigation the browser's back or forward button caused. */
-const POP_STATE_TRIGGER = 'popstate';
 
 /** The two answers to "after importing", as the radio group names them. */
 const SAVE_AS_DRAFTS = 'drafts';
@@ -44,9 +40,8 @@ const OUTCOME_TEXT: Readonly<Record<RecordOutcome['outcome'], string>> = {
   templateUrl: './resource-import.html',
   styleUrl: './resource-import.scss',
 })
-export class ResourceImport implements OnInit {
+export class ResourceImport {
   protected readonly service = inject(ResourceImportService);
-  private readonly router = inject(Router);
   private readonly display = inject(ResourceDisplayService);
   private readonly violationText = inject(ViolationTextService);
 
@@ -98,19 +93,6 @@ export class ResourceImport implements OnInit {
   });
 
   protected readonly statuses = RecordStatuses;
-
-  /**
-   * A fresh visit starts over. Two arrivals keep what the person had: the browser's back button
-   * (from a record that was just imported, say), and a handover from the form, which has just
-   * read the text the person was writing.
-   */
-  ngOnInit(): void {
-    const navigation = this.router.currentNavigation();
-    const handedOver = isImportHandover(navigation?.extras.state);
-    if (!handedOver && navigation?.trigger !== POP_STATE_TRIGGER) {
-      this.service.reset();
-    }
-  }
 
   protected onStepSelected(id: string): void {
     if (id === 'file') {

@@ -5,6 +5,9 @@ export const CREATE_MODE_PARAM = 'mode';
 export const CreateMode = { form: 'form', import: 'import' } as const;
 export type CreateMode = (typeof CreateMode)[keyof typeof CreateMode];
 
+/** The router's name for a navigation the browser's back or forward button caused. */
+export const POP_STATE_TRIGGER = 'popstate';
+
 /**
  * The key of the navigation state that says the import already holds what the person brought from
  * the form, so arriving at the import must keep it instead of starting over.

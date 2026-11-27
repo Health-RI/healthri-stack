@@ -14,7 +14,9 @@ redirects to `/resources/create?mode=import`, and the schema-scoped
 When the Raw Turtle box holds more than one record, the form says so and offers "Review them as an
 import": it hands the text to the import (`ResourceImportService.startFromText`) and navigates with
 a handover flag in the navigation state, so the import keeps what it was given instead of starting
-over. The count comes from `POST /resources/import/outline`, which splits without checking or
+over. Whether to start over is decided by the routed page (`ResourceCreate`) in its constructor, the only
+moment the navigation that brought the person there is still current; a back-button return and a
+handover keep the import, anything else starts it over. The count comes from `POST /resources/import/outline`, which splits without checking or
 saving and is cheap enough to ask a pause after each keystroke.
 
 A new record that does not meet its schema is never published as it is, from either tab: the form's
