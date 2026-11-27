@@ -2,10 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { SchemaDrafts } from './schema-drafts';
 
-const draftsUrl = `${environment.apiBaseUrl}/api/metadata-schemas/drafts`;
+const draftsUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas/drafts`;
 
 function draft(id: string, label: string, released: boolean): Record<string, unknown> {
   return {

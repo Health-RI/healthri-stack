@@ -2,11 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { testConfig } from '../../../testing/test-config';
 import { SchemaRelease } from './schema-release';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
-const schemaUrl = `${environment.apiBaseUrl}/api/metadata-schemas/${schemaId}`;
+const schemaUrl = `${testConfig.apiBaseUrl}/api/metadata-schemas/${schemaId}`;
 const versionsUrl = `${schemaUrl}/versions`;
 const compatibilityUrl = `${schemaUrl}/draft/compatibility`;
 
