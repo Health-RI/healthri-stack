@@ -1,11 +1,11 @@
-# The Storybook image of @health-ri/ui: the component workbench as a static site. Build it from the
-# repository root, which is the pnpm/Nx workspace:
+# The healthri-storybook image: the Storybook of @health-ri/ui, the component workbench, as a static
+# site. Build it from the repository root, which is the pnpm/Nx workspace:
 #
-#   docker build -f packages/ui/Dockerfile -t ui .
+#   docker build -f apps/healthri-storybook/Dockerfile -t healthri-storybook .
 #
-# (or `pnpm nx docker-build ui`). The image is named after the Nx project, `ui`, because the Images
-# workflow publishes `ghcr.io/health-ri/<project>:<sha>` for every project with a `docker-push`
-# target. The build context is filtered by Dockerfile.dockerignore next to this file. The image
+# (or `pnpm nx docker-build healthri-storybook`). The image is named after this Nx project because
+# the Images workflow publishes `ghcr.io/health-ri/<project>:<sha>` for every project with a
+# `docker-push` target. The build context is filtered by Dockerfile.dockerignore next to this file. The image
 # holds the static Storybook build and nginx and nothing environment-specific: it needs no
 # configuration and calls no API.
 
@@ -34,7 +34,7 @@ FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac
 # its GITHUB_TOKEN gets write access to the package through it).
 LABEL org.opencontainers.image.source="https://github.com/Health-RI/healthri-stack"
 
-COPY packages/ui/docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY apps/healthri-storybook/docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /workspace/dist/storybook/ui /usr/share/nginx/html
 
 EXPOSE 8080
