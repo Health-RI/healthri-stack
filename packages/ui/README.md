@@ -108,6 +108,20 @@ Storybook's Angular framework still builds with webpack, so `@angular-devkit/bui
 dev dependency alongside the apps' esbuild `@angular/build`. Keep both on the same Angular
 version.
 
+### Storybook as a container image
+
+The static build is also an image (nginx, unprivileged, port 8080), so the workbench can be hosted
+for people who do not run the repository. It holds no configuration and calls no API. It is its
+own Nx project, `healthri-storybook` (`apps/healthri-storybook`), which depends on this package.
+
+```
+pnpm nx docker-build healthri-storybook      # builds the image `healthri-storybook`
+docker run --rm -p 8080:8080 healthri-storybook   # http://localhost:8080
+```
+
+The Images workflow publishes it as `ghcr.io/health-ri/healthri-storybook:<commit sha>` like the
+other images, whenever this package or the theme changes (`docs/deployment.md` has the rest).
+
 ## Running unit tests
 
 Run `nx test ui` to execute the unit tests.
