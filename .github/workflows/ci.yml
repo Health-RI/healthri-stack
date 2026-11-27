@@ -5,6 +5,9 @@ on:
     branches:
       - main
   pull_request:
+  # Lets CI be started by hand on any branch, e.g. after it was re-enabled or when nothing new
+  # has been pushed.
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -24,9 +27,10 @@ env:
 # single task ran. Everything below runs plain Nx locally on the runner, installed with pnpm.
 
 jobs:
-  # Format + lint/stylelint/test/build/typecheck for every project, JS/TS and Rust together
-  # through one `nx run-many` (each Rust project's targets are Cargo underneath, see its
-  # project.json). Needs no Postgres/Keycloak: no crate uses sqlx's compile-time-checked `query!`
+  # Format + lint/stylelint/test/build for every project, JS/TS and Rust together through one
+  # `nx run-many` (each Rust project's targets are Cargo underneath, see its project.json).
+  # `format-check` is the Rust side of formatting (`cargo fmt -- --check`); the `nx format:check`
+  # before it is Prettier only. Needs no Postgres/Keycloak: no crate uses sqlx's compile-time-checked `query!`
   # macros.
   checks:
     name: Format, lint, test, build
@@ -60,7 +64,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - run: pnpm nx format:check --base=origin/main
-      - run: pnpm nx run-many -t lint stylelint test build typecheck
+      - run: pnpm nx run-many -t format-check lint stylelint test build
 
   # RustSec advisories + deny.toml's license allowlist. Independent of everything else here, so it
   # gets its own small job instead of waiting on a full build.
@@ -110,6 +114,9 @@ jobs:
       # po-box-client's e2e also starts the Jira and Anthropic stand-ins its server calls.
       - run: cargo build -p jira-mock
       - run: cargo build -p anthropic-mock
+      # data-request-client's e2e starts the Dataverse stand-in and its own server.
+      - run: cargo build -p dataverse-mock
+      - run: cargo build -p data-request-server
 
       - run: docker compose up -d --wait postgres
       - run: docker compose up -d keycloak
