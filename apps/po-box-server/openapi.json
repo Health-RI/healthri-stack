@@ -110,6 +110,48 @@
         }
       }
     },
+    "/api/context/refresh": {
+      "post": {
+        "summary": "`POST /api/context/refresh`: fetches every product's repository text again now.",
+        "description": "That is instead of waiting for the daily refresh. Anyone signed in may ask, at most once every\nfive minutes (for everyone together), so it cannot be used to keep GitHub busy.\n\n# Errors\n\n401 without a session, 429 when a refresh was asked for less than five minutes ago, 502 when\nGitHub could not be reached for some product (the text held before is kept for it).",
+        "operationId": "refresh_context",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jira/connection": {
       "get": {
         "summary": "`GET /api/jira/connection`: whether the person's Atlassian sign-in is still good. A session\noutlives the Atlassian token when the app has no refresh token, so the two can differ.",
