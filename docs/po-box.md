@@ -186,6 +186,20 @@ confirms it before anything is created.
 - The epic is set through the `parent` field. **Verify with the create metadata** that this works
   in IMPL and FDP, which are company-managed (classic) projects.
 
+## When a draft is ready, and what the assistant may write
+
+A draft is ready when no field still says `TBC` and every required field is filled in. The
+**server** decides this (`Draft::problems`), not the model: the assistant marks what it does not
+know as `TBC` and asks about it, and "Create in Jira" stays disabled until none is left. The prompt
+tells the assistant to say so when a draft is ready and then stop asking: it asks only about what
+is marked `TBC`, and when the Product Owner says something is not needed it writes that in the
+field and does not ask again.
+
+The assistant writes only what the Product Owner said or what follows directly from it. It does
+not add acceptance criteria, steps, sign-off steps, impact claims, dependencies or out-of-scope
+items; if it thinks one is needed it asks in its reply, so the ticket never holds text nobody
+chose. The persona review of the first real-model run found it adding exactly these.
+
 ## Description format
 
 Jira Cloud's REST v3 needs the description as ADF (Atlassian Document Format), not markdown. The
