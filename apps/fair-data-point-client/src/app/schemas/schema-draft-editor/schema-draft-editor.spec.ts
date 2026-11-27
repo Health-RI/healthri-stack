@@ -58,6 +58,21 @@ describe('SchemaDraftEditor', () => {
     httpMock.verify();
   });
 
+  /** An open draft shows the release panel, which asks for its compatibility report on render. */
+  function flushCompatibility(): void {
+    httpMock
+      .match((request) => request.url === `${draftUrl}/compatibility`)
+      .forEach((request) =>
+        request.flush({
+          checked_against_version_id: null,
+          total_checked: 0,
+          still_conforming: 0,
+          per_version: [],
+          regressions: [],
+        }),
+      );
+  }
+
   const isPickerSearch = (request: HttpRequest<unknown>): boolean =>
     request.url === schemasUrl &&
     request.params.get('page_size') === '10' &&
@@ -146,6 +161,7 @@ describe('SchemaDraftEditor', () => {
     await Promise.resolve();
     fixture.detectChanges();
     await flushPickerMatches(fixture);
+    flushCompatibility();
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -219,12 +235,43 @@ describe('SchemaDraftEditor', () => {
     httpMock.expectOne((req) => req.url === draftUrl).flush('<urn:existing> a <urn:Thing> .');
     // The form is shown afresh once the draft is back, and its picker searches again.
     await flushPickerMatches(fixture);
+    flushCompatibility();
     await fixture.whenStable();
 
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  it('deletes the open draft and returns to the empty create state', async () => {
+  it('releases from the draft page, and only once what is on screen is saved', async () => {
+    const fixture = await createComponentWithExistingDraft();
+    const text = (): string => (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const releaseButton = (): HTMLButtonElement =>
+      Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+        (candidate) => (candidate as HTMLButtonElement).textContent?.trim() === 'Release version',
+      ) as HTMLButtonElement;
+
+    expect(text()).toContain('Release this draft');
+    expect(text()).not.toContain('Save your changes before releasing');
+
+    setLabel(fixture, 'Edited but not saved');
+    fixture.detectChanges();
+    expect(text()).toContain('Save your changes before releasing');
+    expect(releaseButton().disabled).toBe(true);
+  });
+
+  it('shows a release in the versions list once it is released', async () => {
+    const fixture = await createComponentWithExistingDraft();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const flashSpy = jest.spyOn(TestBed.inject(FlashMessageService), 'show');
+
+    (
+      fixture as unknown as { componentInstance: { onReleased: (v: string) => void } }
+    ).componentInstance.onReleased('1.1.0');
+
+    expect(flashSpy).toHaveBeenCalledWith('Version 1.1.0 is released.');
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas', schemaId, 'versions']);
+  });
+
+  it('deletes the open draft of a released schema and returns to the empty create state', async () => {
     const fixture = await createComponentWithExistingDraft();
 
     clickButton(fixture, 'Delete draft');
@@ -233,12 +280,14 @@ describe('SchemaDraftEditor', () => {
     expect(request.request.method).toBe('DELETE');
     request.flush(null, { status: 204, statusText: 'No Content' });
 
-    // See the identical note in the previous tests - a microtask tick is needed before the
-    // reload's own HTTP request is actually dispatched.
+    // The schema still exists, so the editor reloads into its empty state.
     await Promise.resolve();
     fixture.detectChanges();
-
-    // Reloads the draft, which is now gone.
+    httpMock
+      .expectOne((req) => req.url === schemaUrl && req.headers.get('Accept') !== TURTLE)
+      .flush({ ...baseSchema, id: schemaId });
+    await Promise.resolve();
+    fixture.detectChanges();
     httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
     await flushStartingPoint(fixture);
     await flushPickerMatches(fixture);
@@ -247,6 +296,23 @@ describe('SchemaDraftEditor', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Start a draft');
+  });
+
+  it('goes to the drafts when discarding the draft of a never-released schema removed the schema', async () => {
+    const fixture = await createComponentWithExistingDraft();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const flashSpy = jest.spyOn(TestBed.inject(FlashMessageService), 'show');
+
+    clickButton(fixture, 'Delete draft');
+    httpMock.expectOne(draftUrl).flush(null, { status: 204, statusText: 'No Content' });
+    await Promise.resolve();
+    fixture.detectChanges();
+    httpMock
+      .expectOne((req) => req.url === schemaUrl && req.headers.get('Accept') !== TURTLE)
+      .flush('not found', { status: 404, statusText: 'Not Found' });
+
+    expect(flashSpy).toHaveBeenCalledWith(expect.stringContaining('Draft discarded.'));
+    expect(navigateSpy).toHaveBeenCalledWith(['/schemas/drafts']);
   });
 
   it("shows the server's own error message for an invalid SHACL document", async () => {
@@ -344,6 +410,7 @@ describe('SchemaDraftEditor', () => {
     // The form is shown afresh once the draft is back, and its picker looks everything up again.
     await flushPickerMatches(fixture);
     flushChosenNames();
+    flushCompatibility();
     await fixture.whenStable();
   });
 });

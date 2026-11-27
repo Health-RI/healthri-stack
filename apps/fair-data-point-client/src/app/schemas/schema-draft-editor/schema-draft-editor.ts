@@ -4,15 +4,23 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Banner, Button, Checkbox, TextField } from '@health-ri/ui';
 import { isApiErrorBody } from '../../core/api-error.model';
+import { isNotFoundError } from '../../core/http-error';
 import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { SchemaPicker } from '../../shared/schema-picker/schema-picker';
 import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-document-field';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import type { DraftRequest } from '../schema-draft.model';
+import { SchemaRelease } from '../schema-release/schema-release';
 import { SchemaService } from '../schema.service';
 
 const DRAFT_OPENED_MESSAGE =
-  'Draft opened. Nothing is released yet: release it from Versions when it is ready.';
+  'Draft opened. Nothing is released yet: release it from this page when it is ready.';
+
+const DRAFT_DISCARDED_MESSAGE =
+  'Draft discarded. The schema was never released, so it is gone too.';
+
+const UNSAVED_CHANGES_MESSAGE =
+  'Save your changes before releasing: only the saved draft is released.';
 
 @Component({
   selector: 'fdp-schema-draft-editor',
@@ -21,6 +29,7 @@ const DRAFT_OPENED_MESSAGE =
     Banner,
     Breadcrumbs,
     SchemaPicker,
+    SchemaRelease,
     ShaclDocumentField,
     Button,
     Checkbox,
@@ -84,6 +93,21 @@ export class SchemaDraftEditor {
     { label: this.heading() },
   ]);
 
+  /** Whether the form holds edits the saved draft does not, which a release would leave behind. */
+  protected readonly releaseBlockedReason = computed((): string | null => {
+    const saved = this.existingDraft.value();
+    if (saved === undefined || saved === null) {
+      return null;
+    }
+    const savedExtends = [...saved.summary.extend_schema_ids].sort().join();
+    const changed =
+      this.label().trim() !== saved.summary.label ||
+      this.shaclDocument().trim() !== saved.shaclDocument.trim() ||
+      this.abstractSchema() !== saved.summary.abstract_schema ||
+      [...this.extendSchemaIds()].sort().join() !== savedExtends;
+    return changed ? UNSAVED_CHANGES_MESSAGE : null;
+  });
+
   protected readonly isSubmitting = signal(false);
   protected readonly isDeleting = signal(false);
   protected readonly submitError = signal<string | null>(null);
@@ -146,17 +170,44 @@ export class SchemaDraftEditor {
     });
   }
 
+  /** A release lands on the versions, where the new one is now listed as the latest. */
+  protected onReleased(version: string): void {
+    this.flash.show(`Version ${version} is released.`);
+    void this.router.navigate(['/schemas', this.schemaId(), 'versions']);
+  }
+
   protected deleteDraft(): void {
     this.submitError.set(null);
     this.isDeleting.set(true);
     this.schemaService.deleteDraft(this.schemaId()).subscribe({
       next: () => {
         this.isDeleting.set(false);
-        this.existingDraft.reload();
+        this.afterDiscard();
       },
       error: () => {
         this.isDeleting.set(false);
         this.submitError.set('Unable to delete this draft.');
+      },
+    });
+  }
+
+  /**
+   * A discarded draft of a released schema leaves the schema as it was, so the editor reloads into
+   * its empty state; a schema that was never released is gone with its draft, so there is nothing
+   * to reload and the way on is the list of drafts.
+   */
+  private afterDiscard(): void {
+    this.schemaService.get(this.schemaId()).subscribe({
+      next: () => {
+        this.existingDraft.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        if (isNotFoundError(error)) {
+          this.flash.show(DRAFT_DISCARDED_MESSAGE);
+          void this.router.navigate(['/schemas/drafts']);
+        } else {
+          this.existingDraft.reload();
+        }
       },
     });
   }

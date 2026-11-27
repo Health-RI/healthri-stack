@@ -1,6 +1,6 @@
 use auth_core::Principal;
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::{ApiErrorBody, AppError};
+use crate::paging::PageQuery;
 use crate::schema_composition;
 use crate::schema_policy;
 
@@ -68,6 +69,70 @@ pub struct DraftRequest {
     abstract_schema: bool,
     #[serde(default)]
     extend_schema_ids: Vec<Uuid>,
+}
+
+/// An open draft as listed for the people who may change schemas.
+#[derive(Debug, Serialize, ToSchema, sqlx::FromRow)]
+pub struct DraftListItem {
+    schema_id: Uuid,
+    label: String,
+    abstract_schema: bool,
+    /// Whether the schema has a released version. A draft of one that has not is the schema's only
+    /// trace: it is in no public list until it is released.
+    released: bool,
+    /// Who created the schema: absent for one that predates the record of it.
+    created_by: Option<String>,
+    updated_at: DateTime<Utc>,
+}
+
+/// One page of the open drafts, and how many there are in all.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DraftPage {
+    items: Vec<DraftListItem>,
+    /// How many drafts are open across every page.
+    total: i64,
+    page: u32,
+    page_size: u32,
+}
+
+/// Lists every open draft, most recently changed first, one page at a time.
+///
+/// For schema curators and admins only: a draft is unreleased work, and the list is the way back
+/// to one whose schema has no released version yet and so appears nowhere else.
+#[utoipa::path(
+    get,
+    path = "/metadata-schemas/drafts",
+    operation_id = "list_metadata_schema_drafts",
+    params(PageQuery),
+    responses((status = StatusCode::OK, body = DraftPage), (status = StatusCode::FORBIDDEN, description = "Only schema curators and admins see drafts", body = ApiErrorBody))
+)]
+pub async fn list(
+    State(state): State<AppState>,
+    Query(query): Query<PageQuery>,
+    principal: Principal,
+) -> Result<Json<DraftPage>, AppError> {
+    schema_policy::require_curator(&principal)?;
+    let page = query.request()?;
+    let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM metadata_schema_drafts")
+        .fetch_one(&state.db)
+        .await?;
+    let items: Vec<DraftListItem> = sqlx::query_as(
+        "SELECT d.schema_id, d.label, d.abstract_schema, d.updated_at, ms.created_by, \
+         EXISTS (SELECT 1 FROM metadata_schema_versions v WHERE v.schema_id = d.schema_id) \
+             AS released \
+         FROM metadata_schema_drafts d JOIN metadata_schemas ms ON ms.id = d.schema_id \
+         ORDER BY d.updated_at DESC, d.schema_id LIMIT $1 OFFSET $2",
+    )
+    .bind(page.limit())
+    .bind(page.offset())
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(DraftPage {
+        items,
+        total,
+        page: page.page(),
+        page_size: page.page_size(),
+    }))
 }
 
 #[utoipa::path(
@@ -209,13 +274,24 @@ pub async fn delete(
     principal: Principal,
 ) -> Result<impl IntoResponse, AppError> {
     schema_policy::require_curator(&principal)?;
+    let mut tx = state.db.begin().await?;
     let result = sqlx::query("DELETE FROM metadata_schema_drafts WHERE schema_id = $1")
         .bind(schema_id)
-        .execute(&state.db)
+        .execute(&mut *tx)
         .await?;
     if result.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }
+    // A schema that was never released has nothing but this draft: discarding it discards the
+    // schema, rather than leaving an empty one that no page lists and no one can reach.
+    sqlx::query(
+        "DELETE FROM metadata_schemas WHERE id = $1 \
+         AND NOT EXISTS (SELECT 1 FROM metadata_schema_versions WHERE schema_id = $1)",
+    )
+    .bind(schema_id)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
