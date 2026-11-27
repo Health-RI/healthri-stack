@@ -301,8 +301,13 @@ export class OptionPicker {
     if (this.multiple()) {
       return;
     }
+    // A valid IRI typed into a field that takes one is a value, not text to throw away on leaving.
+    const typedIri = this.typed() ? this.iriOption() : null;
     this.typed.set(false);
-    if (this.text().trim() === '' && this.selected().length > 0) {
+    if (typedIri !== null) {
+      this.text.set(typedIri.label);
+      this.commit([typedIri]);
+    } else if (this.text().trim() === '' && this.selected().length > 0) {
       this.commit([]);
     } else {
       this.text.set(this.selected()[0]?.label ?? '');
@@ -332,6 +337,11 @@ export class OptionPicker {
         break;
       }
       case 'Escape':
+        // Consume the key only when it closes something here; otherwise a Drawer around the
+        // picker would take the same Escape and could discard an unsaved draft.
+        if (this.open() || this.editing() !== null) {
+          event.preventDefault();
+        }
         if (this.editing() !== null) {
           this.stopEditing();
         }

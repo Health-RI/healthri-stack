@@ -140,6 +140,23 @@ describe('Toast', () => {
     expect(items()).toHaveLength(1);
   });
 
+  it('shows a message that reuses the id of one that has already faded away', async () => {
+    await show(SAVED);
+    const first = item('saved');
+    const timer = first.querySelector('.ui-toast__timer');
+    if (timer === null) {
+      throw new Error('No timer');
+    }
+    animationEnd(timer);
+    fixture.detectChanges();
+    animationEnd(first);
+    fixture.detectChanges();
+    expect(items()).toHaveLength(0);
+
+    await show(SAVED);
+    expect(item('saved').classList).not.toContain('ui-toast__item--leaving');
+  });
+
   it('does not take the end of the entrance for the end of the fade', async () => {
     await show(SAVED);
     animationEnd(item('saved'));

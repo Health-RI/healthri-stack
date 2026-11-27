@@ -164,8 +164,10 @@ export class SectionIndex {
   }
 
   /** Escape closes the dropdown and puts focus back on its button. */
-  protected onEscape(): void {
+  protected onEscape(event: Event): void {
     if (this.expanded()) {
+      // Consumed, so a Drawer around the index does not also close on the same key.
+      event.preventDefault();
       this.expanded.set(false);
       this.toggleButton()?.nativeElement.focus();
     }

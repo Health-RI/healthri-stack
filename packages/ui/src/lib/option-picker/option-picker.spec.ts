@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import type { TreeNode } from '../option-tree/option-tree';
+import { type TreeNode, UNLOADED } from '../option-tree/option-tree';
 import { OptionPicker, type OptionPickerLabels } from './option-picker';
 import type { PickerOption } from './picker-option';
 import type { PresentationMode } from './presentation-mode';
@@ -401,7 +401,7 @@ describe('OptionPicker', () => {
   describe('browse', () => {
     const tree: TreeNode[] = [
       { option: HEALTH, children: [{ option: theme('HEAL-GEN', 'Genomics') }] },
-      { option: SCIENCE, hasChildren: true },
+      { option: SCIENCE, children: UNLOADED },
     ];
 
     beforeEach(() =>

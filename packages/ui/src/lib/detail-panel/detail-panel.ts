@@ -1,4 +1,5 @@
 import { Component, ElementRef, afterRenderEffect, input, output, viewChild } from '@angular/core';
+import { escapeIsForDialogAbove } from '../dialog-escape';
 
 /**
  * What the panel holds: nothing selected yet (the projected empty state), a selection being
@@ -85,7 +86,11 @@ export class DetailPanel {
   }
 
   protected onEscape(event: Event): void {
-    if (this.open() && !event.defaultPrevented) {
+    if (
+      this.open() &&
+      !event.defaultPrevented &&
+      !escapeIsForDialogAbove(event, this.panel().nativeElement)
+    ) {
       event.preventDefault();
       this.dismiss.emit();
     }
@@ -101,9 +106,7 @@ export class DetailPanel {
     this.returnFocus = null;
     const focused = activeElement();
     const focusWasInside =
-      focused === null ||
-      focused === document.body ||
-      this.panel().nativeElement.contains(focused);
+      focused === null || focused === document.body || this.panel().nativeElement.contains(focused);
     if (target?.isConnected && focusWasInside) {
       target.focus();
     }

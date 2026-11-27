@@ -90,6 +90,7 @@ export class Toast {
    */
   protected onAnimationEnd(event: Event, id: string): void {
     if (event.target === event.currentTarget && this.expired().has(id)) {
+      this.forget(id);
       this.dismiss.emit(id);
     }
   }
@@ -99,6 +100,19 @@ export class Toast {
     const item = (event.currentTarget as HTMLElement).closest('li');
     const neighbour = item?.nextElementSibling ?? item?.previousElementSibling;
     neighbour?.querySelector('button')?.focus();
+    this.forget(id);
     this.dismiss.emit(id);
+  }
+
+  /**
+   * Drops the id from the expired set once the message is dismissed. Left there, a later message
+   * that reuses the id (a constant like `'save-failed'`) would render already fading out.
+   */
+  private forget(id: string): void {
+    this.expired.update((ids) => {
+      const rest = new Set(ids);
+      rest.delete(id);
+      return rest;
+    });
   }
 }

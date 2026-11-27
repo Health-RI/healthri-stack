@@ -31,7 +31,32 @@ describe('splitLocal', () => {
   });
 });
 
+describe('a bare date in a date-time field', () => {
+  it('is shown as that date with no time, in every time zone', () => {
+    // `new Date('2026-03-01')` is UTC midnight: read with local getters it would be 2026-02-28
+    // west of Greenwich.
+    expect(splitLocal('2026-03-01')).toEqual({ date: '2026-03-01', time: '' });
+    expect(readDateTime('2026-03-01', 'dateTime')).toEqual({
+      stored: '2026-03-01',
+      local: { date: '2026-03-01', time: '' },
+      valid: true,
+    });
+  });
+
+  it('is flagged when the day does not exist, with or without a time', () => {
+    expect(splitLocal('2026-02-30')).toBeNull();
+    expect(splitLocal('2026-02-30T10:00:00Z')).toBeNull();
+    expect(readDateTime('2026-02-30', 'dateTime').valid).toBe(false);
+  });
+});
+
 describe('assembleUtc', () => {
+  it('gives null, never an empty clear, for an entry that is not a date', () => {
+    expect(assembleUtc('12345-01-01', '10:00')).toBeNull();
+    expect(assembleUtc('2026-02-30', '')).toBeNull();
+    expect(assembleUtc('', '')).toBe('');
+  });
+
   it('stores a local date and time as UTC', () => {
     expect(assembleUtc('2026-03-01', '14:30')).toBe(utcOf(2026, 3, 1, 14, 30));
   });

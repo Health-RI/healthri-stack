@@ -18,20 +18,29 @@ export function looksLikeIri(text: string): boolean {
   return IRI_SHAPE.test(text.trim());
 }
 
-/** The text an option is found by: its search text (or label) and its description, lowercased. */
+/**
+ * `text` lowercased and without accents ("Curaçao" gives "curacao"), so a search finds a label
+ * however the user, or the vocabulary, spells its accents. NFD splits each accented letter into
+ * the letter and a combining mark, and the marks (`\p{M}`) are then dropped.
+ */
+export function foldForSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/** The text an option is found by: its search text (or label) and its description, folded. */
 function haystack(option: PickerOption): string {
-  return `${option.searchText ?? option.label} ${option.description ?? ''}`.toLowerCase();
+  return foldForSearch(`${option.searchText ?? option.label} ${option.description ?? ''}`);
 }
 
 /**
- * The options whose labels, notation or description contain `text`, ignoring case; every option
+ * The options whose labels, notation or description contain `text`, ignoring case and accents; every option
  * for blank text. The dropdown's in-browser filter (a substring test, like the original).
  */
 export function filterOptions(
   options: readonly PickerOption[],
   text: string,
 ): readonly PickerOption[] {
-  const needle = text.trim().toLowerCase();
+  const needle = foldForSearch(text.trim());
   if (needle === '') {
     return options;
   }

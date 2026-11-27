@@ -3,7 +3,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { RemoveInvalid, type RemoveInvalidLabels } from './remove-invalid';
 
 const LABELS: RemoveInvalidLabels = {
-  remove: (count) => (count === 1 ? 'Remove 1 invalid item' : `Remove ${count} invalid items`),
+  remove: (count) => `Remove ${count} invalid items`,
 };
 
 @Component({

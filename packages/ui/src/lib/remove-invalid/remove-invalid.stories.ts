@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular';
 import { RemoveInvalid, type RemoveInvalidLabels } from './remove-invalid';
 
 const LABELS: RemoveInvalidLabels = {
-  remove: (count) => (count === 1 ? 'Remove 1 invalid item' : `Remove ${count} invalid items`),
+  remove: (count) => `Remove ${count} invalid items`,
 };
 
 interface RemoveInvalidStoryArgs {

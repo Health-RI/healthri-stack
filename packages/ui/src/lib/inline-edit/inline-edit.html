@@ -7,6 +7,8 @@
       [required]="required()"
       [attr.maxlength]="maxLength()"
       [attr.aria-label]="labels().control"
+      [attr.aria-invalid]="invalid() || null"
+      (input)="onInput()"
       (keydown)="onKeydown($event)"
       (blur)="onBlur($event)"
     ></textarea>
@@ -18,6 +20,8 @@
       [required]="required()"
       [attr.maxlength]="maxLength()"
       [attr.aria-label]="labels().control"
+      [attr.aria-invalid]="invalid() || null"
+      (input)="onInput()"
       (keydown)="onKeydown($event)"
       (blur)="onBlur($event)"
     />
@@ -26,7 +30,7 @@
   <span class="inline-edit__value">{{ value() }}</span>
 } @else {
   <button type="button" class="inline-edit__display" (click)="start()">
-    @if (value() === '') {
+    @if (value().trim() === '') {
       <span class="inline-edit__value inline-edit__placeholder">{{ labels().placeholder }}</span>
     } @else {
       <span class="inline-edit__value">{{ value() }}</span>

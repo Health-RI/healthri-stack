@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { outputFromObservable, toObservable } from '@angular/core/rxjs-interop';
 import { skip } from 'rxjs';
+import { isComposing } from '../ime-composition';
 import {
   type RepeatableValue,
   addValues,
@@ -37,7 +38,11 @@ export type UncommittedState = 'none' | 'typing' | 'left';
 export interface RepeatableValueListLabels {
   /** The entry field's accessible name: the field's own label, e.g. "Keywords". */
   readonly entry: string;
-  /** e.g. "Add a value, or several separated by commas" */
+  /**
+   * The entry's hint, e.g. "Add a value". `TagInput` also splits on commas (unless
+   * `maxPerLanguage` is 1 or `splitOnCommas` is off), so its hint may say "or several separated by
+   * commas"; the other controls never split, and theirs must not.
+   */
   readonly placeholder: string;
   /** The language picker's accessible name, e.g. "Language". */
   readonly language: string;
@@ -292,6 +297,9 @@ export abstract class RepeatableValueList {
   }
 
   protected onEntryKeydown(event: KeyboardEvent): void {
+    if (isComposing(event)) {
+      return;
+    }
     if (event.key === 'Enter' && this.commitsOn(event)) {
       event.preventDefault();
       this.commit();
@@ -360,9 +368,11 @@ export abstract class RepeatableValueList {
     this.editingKey.set(null);
     this.entryText.set('');
     if (before !== undefined && text !== before.value.trim()) {
+      const held = this.value().length;
       const values = rewriteValue(this.value(), index, text);
       this.value.set(values);
-      const rewritten = text === '' ? undefined : values.at(index);
+      // A removal (emptied, or the text another value already holds) rewrote nothing.
+      const rewritten = values.length < held ? undefined : values.at(index);
       this.committed.emit(rewritten === undefined ? [] : [rewritten]);
     } else {
       this.committed.emit([]);

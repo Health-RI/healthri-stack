@@ -7,6 +7,7 @@ import {
   model,
   viewChild,
 } from '@angular/core';
+import { escapeIsForDialogAbove } from '../dialog-escape';
 
 /** The words the menu speaks; the app's to word. */
 export interface SideNavLabels {
@@ -102,7 +103,11 @@ export class SideNav {
 
   /** Escape closes the overlay, unless something inside it (a dropdown) already handled the key. */
   protected onEscape(event: Event): void {
-    if (this.open() && !event.defaultPrevented) {
+    if (
+      this.open() &&
+      !event.defaultPrevented &&
+      !escapeIsForDialogAbove(event, this.panel().nativeElement)
+    ) {
       event.preventDefault();
       this.close();
     }
@@ -128,9 +133,7 @@ export class SideNav {
     this.returnFocus = null;
     const focused = activeElement();
     const focusWasInside =
-      focused === null ||
-      focused === document.body ||
-      this.panel().nativeElement.contains(focused);
+      focused === null || focused === document.body || this.panel().nativeElement.contains(focused);
     if (target?.isConnected && focusWasInside) {
       target.focus();
     }

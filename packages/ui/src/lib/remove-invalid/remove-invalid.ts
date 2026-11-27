@@ -1,8 +1,11 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
+
+/** The button shows from this many flagged values: one goes with its own remove button. */
+export const REMOVE_ALL_MIN = 2;
 
 /** The words of the button; the app's to word, plural included. */
 export interface RemoveInvalidLabels {
-  /** e.g. `(count) => count === 1 ? 'Remove 1 invalid item' : \`Remove ${count} invalid items\`` */
+  /** For a count of `REMOVE_ALL_MIN` or more, e.g. `(count) => \`Remove ${count} invalid items\``. */
   readonly remove: (count: number) => string;
 }
 
@@ -28,4 +31,6 @@ export class RemoveInvalid {
   readonly disabled = input(false);
 
   readonly remove = output();
+
+  protected readonly visible = computed(() => this.count() >= REMOVE_ALL_MIN && !this.disabled());
 }

@@ -96,9 +96,10 @@ export function addValues(
 }
 
 /**
- * The value at `index` rewritten to `text`, keeping its language. Empty text removes it. The
- * rewritten value drops its old errors: they were about the old text, and the consumer's
- * validator flags the new one again if it has to.
+ * The value at `index` rewritten to `text`, keeping its language. Empty text removes it, and so
+ * does text another value already holds (in the same language): the list never holds a value
+ * twice, as `addValues` guarantees for typed values. The rewritten value drops its old errors:
+ * they were about the old text, and the consumer's validator flags the new one again if it has to.
  */
 export function rewriteValue(
   values: readonly RepeatableValue[],
@@ -106,7 +107,15 @@ export function rewriteValue(
   text: string,
 ): readonly RepeatableValue[] {
   const value = text.trim();
-  if (value === '') {
+  const edited = values.at(index);
+  if (edited === undefined) {
+    return values;
+  }
+  const key = valueKey(value, edited.language ?? null);
+  const duplicate = values.some(
+    (item, at) => at !== index && valueKey(item.value, item.language ?? null) === key,
+  );
+  if (value === '' || duplicate) {
     return removeValue(values, index);
   }
   return values.map((item, at) => {

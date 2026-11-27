@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular';
 import { signal } from '@angular/core';
-import type { TreeNode } from '../option-tree/option-tree';
+import { type TreeNode, UNLOADED } from '../option-tree/option-tree';
 import { OptionPicker, type OptionPickerLabels } from './option-picker';
 import { filterOptions } from './option-filter';
 import type { PickerOption } from './picker-option';
@@ -168,7 +168,7 @@ const PURPOSE_BRANCHES = new Map<string, readonly TreeNode[]>([
       { option: purpose('FraudPrevention', 'Fraud prevention', 'Detecting and stopping fraud.') },
       {
         option: purpose('AccessControl', 'Access control', 'Deciding who may use what.'),
-        hasChildren: true,
+        children: UNLOADED,
       },
     ],
   ],
@@ -220,18 +220,21 @@ const PURPOSES: readonly TreeNode[] = [
   },
   {
     option: purpose('ServiceProvision', 'Service provision', 'Providing a service to its users.'),
-    hasChildren: true,
+    children: UNLOADED,
   },
   {
     option: purpose('EnforceSecurity', 'Enforce security', 'Keeping systems and data secure.'),
-    hasChildren: true,
+    children: UNLOADED,
   },
   { option: purpose('PublicHealth', 'Public health', 'Protecting the health of a population.') },
 ];
 
 /** The purposes as a flat list, for the search field of the browse story. */
 function flatten(nodes: readonly TreeNode[]): PickerOption[] {
-  return nodes.flatMap((node) => [node.option, ...flatten(node.children ?? [])]);
+  return nodes.flatMap((node) => [
+    node.option,
+    ...flatten(Array.isArray(node.children) ? node.children : []),
+  ]);
 }
 
 /** Every purpose, loaded or not, for the search field of the browse stories. */
@@ -271,7 +274,12 @@ function withChildren(
   return nodes.map((node) =>
     node.option.key === key
       ? { ...node, children }
-      : { ...node, children: node.children && withChildren(node.children, key, children) },
+      : {
+          ...node,
+          children: Array.isArray(node.children)
+            ? withChildren(node.children, key, children)
+            : node.children,
+        },
   );
 }
 
@@ -526,7 +534,7 @@ export const PresentationModeRule: StoryObj<ModeRuleArgs> = {
   render: (args) => ({
     props: {
       ...args,
-      mode: presentationMode(args.count, args.depth, args.hierarchyShare, args.freeIri),
+      mode: presentationMode(args),
     },
     template: `
       <p>

@@ -17,11 +17,8 @@ export interface DefaultProposalLabels {
   readonly confirm: string;
   /** e.g. "Reset to default" */
   readonly reset: string;
-  /**
-   * The accessible name of a button that sets the proposal aside, e.g. "Dismiss". fairdata-form
-   * has none (an empty field keeps offering its default); without this label none is shown.
-   */
-  readonly dismiss?: string;
+  /** The accessible name of the button that sets the proposal aside, e.g. "Dismiss". */
+  readonly dismiss: string;
 }
 
 /**
@@ -47,6 +44,11 @@ export class DefaultProposal {
   readonly display = input<string | null>(null);
   readonly state = input.required<DefaultProposalState>();
   readonly labels = input.required<DefaultProposalLabels>();
+  /**
+   * Shows a button that sets the proposal aside (`dismiss`). fairdata-form has none: an empty
+   * field keeps offering its default.
+   */
+  readonly dismissible = input(false);
   /** A read-only preview: the proposal shows, its buttons don't act. */
   readonly disabled = input(false);
 

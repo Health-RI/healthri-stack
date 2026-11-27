@@ -12,6 +12,7 @@ const LABELS: DefaultProposalLabels = {
   tag: 'Default',
   confirm: 'Confirm',
   reset: 'Reset to default',
+  dismiss: 'Dismiss',
 };
 
 const ANNUAL = 'http://publications.europa.eu/resource/authority/frequency/ANNUAL';
@@ -33,7 +34,7 @@ const meta: Meta<DefaultProposalStoryArgs> = {
     props: {
       ...args,
       value: ANNUAL,
-      labels: args.dismissible ? { ...LABELS, dismiss: 'Dismiss' } : LABELS,
+      labels: LABELS,
     },
     moduleMetadata: { imports: [DefaultProposal] },
     template: `
@@ -44,6 +45,7 @@ const meta: Meta<DefaultProposalStoryArgs> = {
           [state]="state"
           [labels]="labels"
           [disabled]="disabled"
+          [dismissible]="dismissible"
         />
       </div>
     `,
@@ -61,7 +63,7 @@ export const Playground: Story = {};
  */
 export const AllStates: Story = {
   render: () => ({
-    props: { value: ANNUAL, labels: LABELS, dismissLabels: { ...LABELS, dismiss: 'Dismiss' } },
+    props: { value: ANNUAL, labels: LABELS },
     moduleMetadata: { imports: [DefaultProposal] },
     template: `
       <dl style="display: grid; grid-template-columns: max-content minmax(0, 40rem); gap: 1rem; align-items: start">
@@ -70,7 +72,7 @@ export const AllStates: Story = {
         <dt>propose, no label</dt>
         <dd style="margin: 0"><ui-default-proposal [value]="value" state="propose" [labels]="labels" /></dd>
         <dt>dismissible</dt>
-        <dd style="margin: 0"><ui-default-proposal [value]="value" display="Annual" state="propose" [labels]="dismissLabels" /></dd>
+        <dd style="margin: 0"><ui-default-proposal [value]="value" display="Annual" state="propose" [labels]="labels" [dismissible]="true" /></dd>
         <dt>reset</dt>
         <dd style="margin: 0"><ui-default-proposal [value]="value" display="Annual" state="reset" [labels]="labels" /></dd>
         <dt>read-only</dt>

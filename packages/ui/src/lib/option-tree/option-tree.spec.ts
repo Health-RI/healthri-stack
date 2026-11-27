@@ -1,20 +1,20 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { OptionTree, type OptionTreeLabels, type TreeNode } from './option-tree';
+import { OptionTree, type OptionTreeLabels, type TreeNode, UNLOADED } from './option-tree';
 
 const LABELS: OptionTreeLabels = { loading: 'Loading…', chosen: 'chosen', empty: 'Nothing here.' };
 
 const DPV = 'https://w3id.org/dpv#';
 
-function node(name: string, children?: readonly TreeNode[], hasChildren?: boolean): TreeNode {
-  return { option: { key: `${DPV}${name}`, label: name }, children, hasChildren };
+function node(name: string, children?: readonly TreeNode[] | typeof UNLOADED): TreeNode {
+  return { option: { key: `${DPV}${name}`, label: name }, children };
 }
 
 const RESEARCH = node('ResearchAndDevelopment', [
   node('AcademicResearch'),
   node('CommercialResearch'),
 ]);
-const SERVICE = node('ServiceProvision', undefined, true);
+const SERVICE = node('ServiceProvision', UNLOADED);
 const NODES: readonly TreeNode[] = [RESEARCH, SERVICE, node('Marketing')];
 
 @Component({
@@ -105,6 +105,23 @@ describe('OptionTree', () => {
     expect(document.activeElement).toBe(item('ServiceProvision'));
     press(item('ServiceProvision'), 'Home');
     expect(document.activeElement).toBe(item('ResearchAndDevelopment'));
+  });
+
+  it('does not offer a withdrawn concept, but lets one already chosen be unchosen', () => {
+    const OLD = `${DPV}Old`;
+    fixture.componentInstance.nodes.set([
+      { option: { key: OLD, label: 'Old', deprecated: true } },
+      node('Marketing'),
+    ]);
+    fixture.detectChanges();
+    item('Old').click();
+    expect(fixture.componentInstance.picked).toEqual([]);
+    expect(item('Old').getAttribute('aria-disabled')).toBe('true');
+
+    fixture.componentInstance.selected.set([OLD]);
+    fixture.detectChanges();
+    item('Old').click();
+    expect(fixture.componentInstance.picked).toEqual([OLD]);
   });
 
   it('asks for an unloaded branch and shows it loading until its children arrive', () => {

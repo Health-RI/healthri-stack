@@ -52,7 +52,8 @@ const NESTED_INSET_REM = 1.5;
   host: { '[style.--drawer-inset]': 'inset()' },
 })
 export class Drawer {
-  readonly title = input.required<string>();
+  /** The drawer's heading. Not `title`: that would also become a native tooltip on the element. */
+  readonly heading = input.required<string>();
   readonly labels = input.required<DrawerLabels>();
   readonly open = model(false);
   readonly closeOnDismiss = input(true);
@@ -69,6 +70,9 @@ export class Drawer {
     () => this.depth() ?? (this.parent ? this.parent.level() + 1 : 0),
   );
   protected readonly inset = computed(() => `${this.level() * NESTED_INSET_REM}rem`);
+
+  /** Where the current mouse press began, to tell a backdrop click from a drag that ended there. */
+  private pressTarget: EventTarget | null = null;
 
   protected readonly titleId = `ui-drawer-${crypto.randomUUID()}-title`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -109,9 +113,17 @@ export class Drawer {
    * backdrop.
    */
   protected onDialogClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
+    // A click is a backdrop click only if the press began on the backdrop too: selecting text in
+    // a field and releasing over the backdrop is not a dismissal, and would lose the draft.
+    const pressedOnBackdrop = this.pressTarget === event.currentTarget;
+    this.pressTarget = null;
+    if (pressedOnBackdrop && event.target === event.currentTarget) {
       this.requestDismiss('backdrop');
     }
+  }
+
+  protected onDialogMousedown(event: MouseEvent): void {
+    this.pressTarget = event.target;
   }
 
   protected requestDismiss(reason: DrawerDismissReason): void {

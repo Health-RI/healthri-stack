@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular';
 import type { PickerOption } from '../option-picker/picker-option';
-import { OptionTree, type OptionTreeLabels, type TreeNode } from './option-tree';
+import { OptionTree, type OptionTreeLabels, type TreeNode, UNLOADED } from './option-tree';
 
 const LABELS: OptionTreeLabels = {
   loading: 'Loading…',
@@ -39,7 +39,7 @@ const CATEGORIES: readonly TreeNode[] = [
   },
   {
     option: category('c_164e0bf5', 'Meteorological', 'Weather observations and forecasts.'),
-    hasChildren: true,
+    children: UNLOADED,
   },
   {
     option: category(

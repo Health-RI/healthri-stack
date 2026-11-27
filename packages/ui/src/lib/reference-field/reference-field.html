@@ -65,6 +65,8 @@
     <div class="reference-field__actions">
       @if (canChoose()) {
         <div class="reference-field__chooser" (focusout)="onChooserFocusOut($event)">
+          <!-- mousedown is cancelled so the search box keeps focus: Safari does not focus a button on click, so
+               the blur would close the chooser and the click would then reopen it. -->
           <button
             #toggleButton
             uiButton
@@ -72,6 +74,7 @@
             [variant]="replacing() ? 'outline' : 'primary'"
             [attr.aria-expanded]="chooserOpen()"
             [attr.aria-controls]="panelId"
+            (mousedown)="$event.preventDefault()"
             (click)="toggleChooser()"
             (keydown.escape)="closeChooser(true)"
           >

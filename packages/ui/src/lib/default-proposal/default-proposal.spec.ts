@@ -10,6 +10,7 @@ const LABELS: DefaultProposalLabels = {
   tag: 'Default',
   confirm: 'Confirm',
   reset: 'Reset to default',
+  dismiss: 'Dismiss',
 };
 
 const RESTRICTED = 'http://publications.europa.eu/resource/authority/access-right/RESTRICTED';
@@ -23,6 +24,7 @@ class TestHost {
   readonly display = signal<string | null>('Restricted');
   readonly labels = signal<DefaultProposalLabels>(LABELS);
   readonly disabled = signal(false);
+  readonly dismissible = signal(false);
   accepted = 0;
   dismissed = 0;
 }
@@ -66,9 +68,9 @@ describe('DefaultProposal', () => {
     expect(host.accepted).toBe(1);
   });
 
-  it('offers a dismiss button only when it is given a word for it', () => {
+  it('offers a dismiss button only when it is dismissible', () => {
     expect(query('.default-proposal__dismiss')).toBeNull();
-    host.labels.set({ ...LABELS, dismiss: 'Dismiss' });
+    host.dismissible.set(true);
     fixture.detectChanges();
     const dismiss = query<HTMLButtonElement>('.default-proposal__dismiss');
     expect(dismiss?.getAttribute('aria-label')).toBe('Dismiss');

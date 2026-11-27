@@ -8,7 +8,7 @@
     [class.section-index--expanded]="expanded()"
     [attr.aria-label]="labels().navigation"
     (focusout)="onFocusOut($event)"
-    (keydown.escape)="onEscape()"
+    (keydown.escape)="onEscape($event)"
   >
     <div class="section-index__bar">
       <div class="section-index__lead">

@@ -22,6 +22,13 @@ describe('formatDuration', () => {
   it.each([0, -1, 2.5, Number.NaN])('has no code for %p, which is not a whole number >= 1', (n) => {
     expect(formatDuration(n, 'months')).toBeNull();
   });
+
+  it('has no code for a number too large to write out (it would come out as P1e+21M)', () => {
+    expect(formatDuration(1e21, 'months')).toBeNull();
+    expect(formatDuration(Number.MAX_SAFE_INTEGER, 'days')).not.toBeNull();
+    // A week is seven days, so weeks overflow seven times sooner.
+    expect(formatDuration(Number.MAX_SAFE_INTEGER, 'weeks')).toBeNull();
+  });
 });
 
 describe('parseDuration', () => {

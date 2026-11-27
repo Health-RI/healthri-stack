@@ -143,7 +143,9 @@ export class InlineSubform<T> {
           ?.focus();
       } else if (request.kind === 'remove' && instances.length < request.count) {
         this.requested = null;
-        (this.addButton()?.nativeElement ?? this.group().nativeElement).focus();
+        // A disabled add button (nothing more can be added) cannot take focus, so the group does.
+        const add = this.addButton()?.nativeElement;
+        (add !== undefined && !add.disabled ? add : this.group().nativeElement).focus();
       }
     });
   }
@@ -176,6 +178,9 @@ export class InlineSubform<T> {
   }
 
   protected onAnimationEnd(event: AnimationEvent): void {
-    (event.currentTarget as HTMLElement).classList.remove(ENTER_CLASS);
+    // Animations of the value's own fields bubble up here too; only the entrance ends the class.
+    if (event.target === event.currentTarget) {
+      (event.currentTarget as HTMLElement).classList.remove(ENTER_CLASS);
+    }
   }
 }

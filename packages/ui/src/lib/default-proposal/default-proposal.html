@@ -12,11 +12,11 @@
       >
         {{ labels().confirm }}
       </button>
-      @if (labels().dismiss; as dismissLabel) {
+      @if (dismissible()) {
         <button
           type="button"
           class="default-proposal__dismiss"
-          [attr.aria-label]="dismissLabel"
+          [attr.aria-label]="labels().dismiss"
           [attr.aria-describedby]="valueId"
           [disabled]="disabled()"
           (click)="dismiss.emit()"

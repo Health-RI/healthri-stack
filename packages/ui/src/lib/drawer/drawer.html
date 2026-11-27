@@ -9,11 +9,12 @@
   [attr.aria-labelledby]="titleId"
   (cancel)="onCancel($event)"
   (close)="onNativeClose()"
+  (mousedown)="onDialogMousedown($event)"
   (click)="onDialogClick($event)"
 >
   <div class="drawer__panel">
     <header class="drawer__header">
-      <h2 class="drawer__title" [id]="titleId">{{ title() }}</h2>
+      <h2 class="drawer__title" [id]="titleId">{{ heading() }}</h2>
       <button
         type="button"
         class="drawer__close"

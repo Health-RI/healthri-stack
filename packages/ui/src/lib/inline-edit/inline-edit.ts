@@ -8,6 +8,7 @@ import {
   model,
   signal,
 } from '@angular/core';
+import { isComposing } from '../ime-composition';
 
 /** The words of an inline edit; the app's to word. */
 export interface InlineEditLabels {
@@ -24,8 +25,9 @@ export interface InlineEditLabels {
  * field in the same place on a click (or Enter, since the text is a button); ported from
  * fairdata-form's `inline-edit.js` and `_inline-edit.scss`, where it edits a description's name and
  * short description. Enter (Shift+Enter for a new line in a `multiline` one) or leaving the field
- * commits; Escape, or leaving with an unchanged or invalid value (an empty `required` one), closes
- * it with the value as it was.
+ * commits, after trimming the text; Escape, or leaving with an unchanged or invalid value (an
+ * empty or blank `required` one), closes it with the value as it was. Enter on an invalid value
+ * keeps the field open and marks it invalid, so the user sees why nothing was saved.
  *
  * The text and the field inherit the type of wherever they stand, so inside an `<h1>` the field is
  * heading-sized and the text doesn't jump when it turns into a field.
@@ -50,6 +52,8 @@ export class InlineEdit {
   readonly disabled = input(false);
 
   protected readonly open = signal(false);
+  /** The text last submitted with Enter was not acceptable; cleared as soon as the user types. */
+  protected readonly invalid = signal(false);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -58,6 +62,7 @@ export class InlineEdit {
     if (this.disabled()) {
       return;
     }
+    this.invalid.set(false);
     this.open.set(true);
     this.afterRender((host) => {
       const control = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(
@@ -69,6 +74,9 @@ export class InlineEdit {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (isComposing(event)) {
+      return;
+    }
     const control = event.target as HTMLInputElement | HTMLTextAreaElement;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -86,11 +94,23 @@ export class InlineEdit {
     }
   }
 
+  protected onInput(): void {
+    this.invalid.set(false);
+  }
+
   private save(control: HTMLInputElement | HTMLTextAreaElement, keyboard: boolean): void {
-    const text = control.value;
-    if (text !== this.value() && control.checkValidity()) {
+    const text = control.value.trim();
+    const acceptable = (text !== '' || !this.required()) && control.checkValidity();
+    if (!acceptable && keyboard) {
+      // Enter on something that cannot be saved: stay, and say so, rather than silently
+      // discarding what was typed. Leaving the field (blur) cannot stay open, so it reverts.
+      this.invalid.set(true);
+      return;
+    }
+    if (acceptable && text !== this.value()) {
       this.value.set(text);
     }
+    this.invalid.set(false);
     this.close(keyboard);
   }
 

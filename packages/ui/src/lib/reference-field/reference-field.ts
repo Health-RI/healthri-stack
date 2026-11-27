@@ -169,15 +169,19 @@ export class ReferenceField {
       case 'ArrowDown':
         event.preventDefault();
         this.highlighted.update((index) => (count === 0 ? -1 : Math.min(index + 1, count - 1)));
+        this.scrollHighlightedIntoView();
         break;
       case 'ArrowUp':
         event.preventDefault();
         this.highlighted.update((index) => Math.max(index - 1, -1));
+        this.scrollHighlightedIntoView();
         break;
       case 'Enter': {
+        // Always consumed: the search box is a form control, and Enter with nothing highlighted
+        // would otherwise submit the form around this field.
+        event.preventDefault();
         const choice = this.choices()[this.highlighted()];
         if (choice !== undefined) {
-          event.preventDefault();
           this.pick(choice.id);
         }
         break;
@@ -189,6 +193,21 @@ export class ReferenceField {
       default:
         break;
     }
+  }
+
+  /** The list scrolls (`max-block-size`), so the option the arrow keys reach must be brought in view. */
+  private scrollHighlightedIntoView(): void {
+    afterNextRender(
+      () => {
+        const index = this.highlighted();
+        const box = this.searchBox()?.nativeElement;
+        if (index >= 0 && box !== undefined) {
+          const root = box.getRootNode() as Document | ShadowRoot;
+          root.getElementById(this.optionId(index))?.scrollIntoView({ block: 'nearest' });
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   protected pick(id: string): void {

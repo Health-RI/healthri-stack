@@ -27,7 +27,7 @@ const PUBLISHER_FIELDS = `
 `;
 
 interface DrawerStoryArgs {
-  title: string;
+  heading: string;
   size: DrawerSize;
   loading: boolean;
   closeOnDismiss: boolean;
@@ -38,7 +38,7 @@ const meta: Meta<DrawerStoryArgs> = {
   argTypes: {
     size: { control: 'inline-radio', options: SIZES },
   },
-  args: { title: 'Edit publisher', size: 'default', loading: false, closeOnDismiss: true },
+  args: { heading: 'Edit publisher', size: 'default', loading: false, closeOnDismiss: true },
   render: (args) => ({
     props: { ...args, labels: LABELS, open: false, reasons: [] as string[] },
     moduleMetadata: { imports: IMPORTS },
@@ -46,7 +46,7 @@ const meta: Meta<DrawerStoryArgs> = {
       <button uiButton type="button" (click)="open = true">Open drawer</button>
       <p>Dismissed by: {{ reasons.length ? reasons.join(', ') : 'nothing yet' }}</p>
       <ui-drawer
-        [title]="title"
+        [heading]="heading"
         [labels]="labels"
         [size]="size"
         [loading]="loading"
@@ -92,7 +92,7 @@ export const AllStates: Story = {
     moduleMetadata: { imports: IMPORTS },
     template: `
       <button uiButton type="button" (click)="first = true; second = true; third = true">Open the stack again</button>
-      <ui-drawer title="New dataset series" size="wide" [labels]="labels" [(open)]="first">
+      <ui-drawer heading="New dataset series" size="wide" [labels]="labels" [(open)]="first">
         @for (section of sections; track section) {
           <h3>{{ section }}</h3>
           <ui-form-field [label]="section + ' notes'">
@@ -102,8 +102,8 @@ export const AllStates: Story = {
         <button uiDrawerFooter uiButton variant="outline" type="button" (click)="first = false">Cancel</button>
         <button uiDrawerFooter uiButton type="button" (click)="first = false">Save</button>
       </ui-drawer>
-      <ui-drawer title="Publisher" [depth]="1" [loading]="true" [labels]="labels" [(open)]="second" />
-      <ui-drawer title="Contact point" [depth]="2" [labels]="labels" [(open)]="third">
+      <ui-drawer heading="Publisher" [depth]="1" [loading]="true" [labels]="labels" [(open)]="second" />
+      <ui-drawer heading="Contact point" [depth]="2" [labels]="labels" [(open)]="third">
         <p>Data access desk, Radboudumc. Reachable on working days.</p>
       </ui-drawer>
     `,
@@ -121,12 +121,12 @@ export const Stacking: Story = {
     template: `
       <p>Dataset: Heart failure cohort (2015–2023)</p>
       <button uiButton type="button" (click)="publisher = true">Edit publisher</button>
-      <ui-drawer title="Edit publisher" [labels]="labels" [(open)]="publisher">
+      <ui-drawer heading="Edit publisher" [labels]="labels" [(open)]="publisher">
         ${PUBLISHER_FIELDS}
         <p>
           <button uiButton variant="outline" type="button" (click)="contact = true">Edit contact point</button>
         </p>
-        <ui-drawer title="Edit contact point" [labels]="labels" [(open)]="contact">
+        <ui-drawer heading="Edit contact point" [labels]="labels" [(open)]="contact">
           <div class="form-stack">
             <ui-form-field label="Name">
               <input uiTextField uiFormFieldControl type="text" value="Data access desk" />
@@ -156,7 +156,7 @@ export const UnsavedDraft: Story = {
     template: `
       <button uiButton type="button" (click)="open = true; typed = ''; asking = false">New distribution</button>
       <ui-drawer
-        title="New distribution"
+        heading="New distribution"
         [labels]="labels"
         [closeOnDismiss]="false"
         [(open)]="open"

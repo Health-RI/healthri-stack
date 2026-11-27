@@ -42,6 +42,12 @@ class TestHost {
   readonly events: string[] = [];
 }
 
+// jsdom has no layout and so no `scrollIntoView`; this records which element was scrolled to.
+const scrolled: string[] = [];
+Element.prototype.scrollIntoView = function (this: Element) {
+  scrolled.push(this.id);
+};
+
 describe('ReferenceField', () => {
   let fixture: ComponentFixture<TestHost>;
 
@@ -75,6 +81,7 @@ describe('ReferenceField', () => {
   }
 
   beforeEach(async () => {
+    scrolled.length = 0;
     await TestBed.configureTestingModule({ imports: [TestHost] }).compileComponents();
     fixture = TestBed.createComponent(TestHost);
     fixture.detectChanges();
@@ -154,6 +161,22 @@ describe('ReferenceField', () => {
     expect(fixture.componentInstance.events).toContain('choose pub-2');
     expect(search()).toBeNull();
     expect(document.activeElement).toBe(button('Choose publisher'));
+  });
+
+  it('scrolls the match the arrow keys reach into view', async () => {
+    await openChooser();
+    const input = search() as HTMLInputElement;
+    key(input, 'ArrowDown');
+    await fixture.whenStable();
+    const options = field().querySelectorAll('[role="option"]');
+    expect(scrolled).toEqual([options[0].id]);
+  });
+
+  it('does not submit a form around it on Enter, with or without a match highlighted', async () => {
+    await openChooser();
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    (search() as HTMLInputElement).dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
   });
 
   it('links a match that is clicked', async () => {

@@ -33,6 +33,7 @@ const ISO_DATE_TIME =
 const EMPTY: LocalDateTime = { date: '', time: '' };
 const MIDNIGHT = '00:00';
 const PAD_WIDTH = 2;
+const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
 
 const pad = (n: number): string => String(n).padStart(PAD_WIDTH, '0');
 
@@ -48,16 +49,25 @@ export function isIsoDate(text: string): boolean {
 }
 
 /**
- * A stored date-time (an offset or `Z`) as the browser's local date and time. Empty gives empty
- * parts; text that is no date-time gives `null`.
+ * A stored date-time (an offset or `Z`) as the browser's local date and time; a bare date as that
+ * date with no time. Empty gives empty parts; text that is no date-time, or names a day that does
+ * not exist (`2026-02-30`), gives `null`.
  */
 export function splitLocal(stored: string): LocalDateTime | null {
   if (stored.trim() === '') {
     return EMPTY;
   }
   const text = stored.trim();
+  if (!ISO_DATE_TIME.test(text) || !isIsoDate(text.slice(0, ISO_DATE_LENGTH))) {
+    return null;
+  }
+  // A bare date has no zone and no time. `Date` would read it as UTC midnight and the local
+  // getters below would then show the wrong day west of Greenwich, so it is kept as the date it is.
+  if (ISO_DATE.test(text)) {
+    return { date: text, time: '' };
+  }
   const d = new Date(text);
-  if (!ISO_DATE_TIME.test(text) || Number.isNaN(d.getTime())) {
+  if (Number.isNaN(d.getTime())) {
     return null;
   }
   return {
@@ -67,15 +77,19 @@ export function splitLocal(stored: string): LocalDateTime | null {
 }
 
 /**
- * A local date and optional time as the UTC date-time to store (`…Z`). No date gives ''; no time
- * is local midnight.
+ * A local date and optional time as the UTC date-time to store (`…Z`). No date gives '' (a
+ * deliberate clear); no time is local midnight. A date or time that is not a real one (a year of
+ * five digits, `2026-02-30`) gives `null`, never '': an invalid entry must not read as a clear.
  */
-export function assembleUtc(date: string, time: string): string {
+export function assembleUtc(date: string, time: string): string | null {
   if (date === '') {
     return '';
   }
+  if (!isIsoDate(date)) {
+    return null;
+  }
   const d = new Date(`${date}T${time || MIDNIGHT}`);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 /**

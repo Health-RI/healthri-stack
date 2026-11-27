@@ -75,6 +75,17 @@ describe('repeatable values', () => {
     ]);
   });
 
+  it('removes a value rewritten to text another value in its language already holds', () => {
+    const values: readonly RepeatableValue[] = [
+      { value: 'cohort study', language: 'en' },
+      { value: 'heart failure', language: 'en' },
+      { value: 'heart failure', language: 'nl' },
+    ];
+    expect(rewriteValue(values, 0, 'heart failure')).toEqual([values[1], values[2]]);
+    // The same text in another language is a different value.
+    expect(rewriteValue(values, 0, 'hartfalen')).toHaveLength(3);
+  });
+
   it('removes a value rewritten to nothing', () => {
     expect(rewriteValue(KEYWORDS, 1, '  ')).toEqual([KEYWORDS[0], KEYWORDS[2]]);
   });

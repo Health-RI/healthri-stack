@@ -52,7 +52,13 @@ export function isDuration(text: string): boolean {
  * when `number` is not a whole number of at least 1: an incomplete entry is not a duration yet.
  */
 export function formatDuration(number: number, unit: DurationUnit): string | null {
-  if (!Number.isInteger(number) || number < 1) {
+  // Past MAX_SAFE_INTEGER (and before it, once weeks are multiplied by 7) `String` writes
+  // exponent notation (`1e+21`), which is not a duration code.
+  const largest =
+    unit === 'weeks'
+      ? Math.floor(Number.MAX_SAFE_INTEGER / DAYS_PER_WEEK)
+      : Number.MAX_SAFE_INTEGER;
+  if (!Number.isInteger(number) || number < 1 || number > largest) {
     return null;
   }
   switch (unit) {

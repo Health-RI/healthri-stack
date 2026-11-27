@@ -182,6 +182,26 @@ describe('TagInput', () => {
     expect(host.value()).toEqual([{ value: 'oncology' }]);
   });
 
+  it('merges an edit into the badge that already holds the text, never listing it twice', () => {
+    host.value.set([{ value: 'cohort study' }, { value: 'heart failure' }]);
+    render();
+    chipButton(0).click();
+    render();
+    type('heart failure');
+    press(entry(), 'Enter');
+    expect(host.value()).toEqual([{ value: 'heart failure' }]);
+    expect(host.committed).toEqual([[]]);
+  });
+
+  it('does not add the text while an input-method composition is being confirmed with Enter', () => {
+    type('ハート');
+    press(entry(), 'Enter', { isComposing: true });
+    expect(host.value()).toEqual([]);
+    expect(entry().value).toBe('ハート');
+    press(entry(), 'Enter');
+    expect(host.value()).toEqual([{ value: 'ハート' }]);
+  });
+
   it('cancels an edit by clicking the badge again or with Escape', () => {
     host.value.set([{ value: 'cardiology' }]);
     render();

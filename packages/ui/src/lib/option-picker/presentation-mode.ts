@@ -21,8 +21,22 @@ export const BROWSE_MIN_DEPTH = 2;
 export const BROWSE_MIN_SHARE = 0.5;
 
 /**
- * The presentation for a vocabulary of `count` options, `depth` levels deep, with
- * `hierarchyShare` (0 to 1) of its options under a broader concept.
+ * What `presentationMode` decides from. An object, not positional numbers: three adjacent numbers
+ * (`count`, `depth`, `hierarchyShare`) are too easy to pass in the wrong order.
+ */
+export interface VocabularyShape {
+  /** How many options the vocabulary has. */
+  readonly count: number;
+  /** How many levels deep its hierarchy goes (1 for a flat list). */
+  readonly depth: number;
+  /** The share (0 to 1) of its options that sit under a broader concept. */
+  readonly hierarchyShare: number;
+  /** Whether the field also takes a typed IRI. */
+  readonly freeIri?: boolean;
+}
+
+/**
+ * The presentation for a vocabulary of the given shape.
  *
  * `browse` is for a real tree: deeper than two levels, more than `BROWSE_MIN` options, and most of
  * them under a parent. The EU country table has a few territories under their state (depth 3) but
@@ -34,12 +48,12 @@ export const BROWSE_MIN_SHARE = 0.5;
  * This is a rule for the consumer to apply (an author may also override it per field); the picker
  * itself takes the mode as an input and never computes it.
  */
-export function presentationMode(
-  count: number,
-  depth: number,
-  hierarchyShare: number,
+export function presentationMode({
+  count,
+  depth,
+  hierarchyShare,
   freeIri = false,
-): PresentationMode {
+}: VocabularyShape): PresentationMode {
   if (count > BROWSE_MIN && depth > BROWSE_MIN_DEPTH && hierarchyShare >= BROWSE_MIN_SHARE) {
     return 'browse';
   }

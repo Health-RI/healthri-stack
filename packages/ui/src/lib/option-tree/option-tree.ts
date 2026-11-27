@@ -1,16 +1,19 @@
 import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import type { PickerOption } from '../option-picker/picker-option';
 
+/** The value of `TreeNode.children` for a branch whose narrower concepts are not loaded yet. */
+export const UNLOADED = 'unloaded';
+
 /** One concept in the tree, with the narrower concepts under it. */
 export interface TreeNode {
   readonly option: PickerOption;
   /**
-   * The narrower concepts. Leave it unset while a branch is not loaded yet (with `hasChildren`
-   * true): opening it emits `expand` and shows a loading line until the consumer sets them.
+   * The narrower concepts: the loaded list, `UNLOADED` for a branch that has some that are not
+   * loaded yet (opening it emits `expand` and shows a loading line until the consumer sets the
+   * list), or unset (or empty) for a leaf. One field, so a node cannot say "has children" and
+   * "has none" at once.
    */
-  readonly children?: readonly TreeNode[];
-  /** Whether narrower concepts exist, loaded or not; defaults to having loaded children. */
-  readonly hasChildren?: boolean;
+  readonly children?: readonly TreeNode[] | typeof UNLOADED;
   /**
    * How many chosen values sit below this concept, when the consumer knows more than the loaded
    * branch shows (the original's server-side count); counted from the loaded branch otherwise.
@@ -43,13 +46,18 @@ interface TreeRow {
 }
 
 function isParent(node: TreeNode): boolean {
-  return node.hasChildren ?? (node.children?.length ?? 0) > 0;
+  return node.children === UNLOADED || (node.children?.length ?? 0) > 0;
+}
+
+/** The narrower concepts of a node, when they are loaded. */
+function loadedChildren(node: TreeNode): readonly TreeNode[] | undefined {
+  return node.children === UNLOADED ? undefined : node.children;
 }
 
 function countChosen(nodes: readonly TreeNode[] | undefined, chosen: ReadonlySet<string>): number {
   let count = 0;
   for (const node of nodes ?? []) {
-    count += (chosen.has(node.option.key) ? 1 : 0) + countChosen(node.children, chosen);
+    count += (chosen.has(node.option.key) ? 1 : 0) + countChosen(loadedChildren(node), chosen);
   }
   return count;
 }
@@ -116,11 +124,12 @@ export class OptionTree {
           parent,
           isParent: isParent(node),
           expanded: open,
-          loading: open && node.children === undefined,
-          chosenBelow: node.chosenBelow ?? countChosen(node.children, chosen),
+          loading: open && node.children === UNLOADED,
+          chosenBelow: node.chosenBelow ?? countChosen(loadedChildren(node), chosen),
         });
-        if (open && node.children !== undefined) {
-          visit(node.children, level + 1, key);
+        const children = loadedChildren(node);
+        if (open && children !== undefined) {
+          visit(children, level + 1, key);
         }
       });
     };
@@ -139,8 +148,13 @@ export class OptionTree {
     this.focusedKey.set(row.key);
   }
 
+  /** A withdrawn concept is never offered, but one already chosen can still be unchosen. */
+  protected unavailable(row: TreeRow): boolean {
+    return row.node.option.deprecated === true && !this.chosen().has(row.key);
+  }
+
   protected choose(row: TreeRow): void {
-    if (!this.disabled()) {
+    if (!this.disabled() && !this.unavailable(row)) {
       this.pick.emit(row.node.option);
     }
   }
@@ -208,7 +222,7 @@ export class OptionTree {
       }
       return next;
     });
-    if (open && row.node.children === undefined) {
+    if (open && row.node.children === UNLOADED) {
       this.expand.emit(row.key);
     }
   }

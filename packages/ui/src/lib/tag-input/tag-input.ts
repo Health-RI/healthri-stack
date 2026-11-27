@@ -6,7 +6,7 @@ import {
   RepeatableValueList,
   type RepeatableValueListLabels,
 } from '../repeatable-value-list/repeatable-value-list';
-import { splitOnCommas } from '../repeatable-value-list/repeatable-values';
+import { splitOnCommas as splitText } from '../repeatable-value-list/repeatable-values';
 import { Select } from '../select/select';
 import { TextField } from '../text-field/text-field';
 
@@ -37,7 +37,7 @@ export class TagInput extends RepeatableValueList {
   private readonly splits = computed(() => this.splitOnCommas() && this.maxPerLanguage() !== 1);
 
   protected split(text: string): string[] {
-    return this.splits() ? splitOnCommas(text) : [text];
+    return this.splits() ? splitText(text) : [text];
   }
 
   protected commitsOn(): boolean {

@@ -100,10 +100,24 @@ describe('Drawer', () => {
     await render();
     expect(fixture.componentInstance.open()).toBe(true);
 
+    outer().dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     outer().click();
     await render();
     expect(fixture.componentInstance.open()).toBe(false);
     expect(fixture.componentInstance.reasons).toEqual(['backdrop']);
+  });
+
+  it('keeps a press that began inside the panel from dismissing when it ends on the backdrop', async () => {
+    fixture.componentInstance.open.set(true);
+    await render();
+    // Selecting text in a field and letting go over the backdrop: the click lands on the dialog.
+    outer()
+      .querySelector<HTMLElement>('.drawer__body')
+      ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    outer().click();
+    await render();
+    expect(fixture.componentInstance.open()).toBe(true);
+    expect(fixture.componentInstance.reasons).toEqual([]);
   });
 
   it('leaves the decision to the consumer without closeOnDismiss', async () => {

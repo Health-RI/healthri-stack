@@ -223,7 +223,7 @@ export const ChooseOrCreate: Story = {
         />
       </div>
       <ui-drawer
-        [title]="editing ? 'Edit distribution' : 'New distribution'"
+        [heading]="editing ? 'Edit distribution' : 'New distribution'"
         [labels]="drawerLabels"
         [(open)]="drawerOpen"
       >

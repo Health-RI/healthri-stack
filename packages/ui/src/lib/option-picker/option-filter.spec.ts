@@ -39,6 +39,14 @@ describe('filterOptions', () => {
     expect(filterOptions(options, 'Holland')).toEqual([NETHERLANDS]);
   });
 
+  it('finds an accented label without the accent, and an unaccented one with it', () => {
+    const curacao: PickerOption = { key: 'country/CUW', label: 'Curaçao' };
+    const zurich: PickerOption = { key: 'city/ZRH', label: 'Zurich' };
+    expect(filterOptions([curacao, zurich], 'curacao')).toEqual([curacao]);
+    expect(filterOptions([curacao, zurich], 'curaçao')).toEqual([curacao]);
+    expect(filterOptions([curacao, zurich], 'zürich')).toEqual([zurich]);
+  });
+
   it('finds an option by its label when it has no search text, and by its description', () => {
     expect(filterOptions(options, 'belg')).toEqual([BELGIUM]);
     expect(filterOptions(options, 'bel')).toEqual([BELGIUM]);

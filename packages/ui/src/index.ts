@@ -102,12 +102,12 @@ export {
   LIST_MAX,
   presentationMode,
 } from './lib/option-picker/presentation-mode';
-export type { PresentationMode } from './lib/option-picker/presentation-mode';
+export type { PresentationMode, VocabularyShape } from './lib/option-picker/presentation-mode';
 export { filterOptions, groupBy, looksLikeIri } from './lib/option-picker/option-filter';
 export type { OptionGroup } from './lib/option-picker/option-filter';
 export { OptionChip } from './lib/option-chip/option-chip';
 export type { OptionChipLabels } from './lib/option-chip/option-chip';
-export { OptionTree } from './lib/option-tree/option-tree';
+export { OptionTree, UNLOADED } from './lib/option-tree/option-tree';
 export type { OptionTreeLabels, TreeNode } from './lib/option-tree/option-tree';
 
 // Single values and the field around a control

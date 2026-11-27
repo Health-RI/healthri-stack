@@ -102,10 +102,46 @@ describe('InlineEdit', () => {
     expect(document.activeElement).toBe(display());
   });
 
-  it('keeps the old value when a required one is left empty', () => {
+  it('stays open and marks the field invalid on Enter with a required value left empty', () => {
     const field = open();
     field.value = '';
     press('Enter');
+    expect(host.value()).toBe('Heart failure cohort');
+    expect(control()).not.toBeNull();
+    expect(control()?.getAttribute('aria-invalid')).toBe('true');
+
+    field.value = 'Registry';
+    field.dispatchEvent(new Event('input'));
+    render();
+    expect(control()?.getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('treats blank text as empty for a required value, and trims what it keeps', () => {
+    const field = open();
+    field.value = '   ';
+    press('Enter');
+    expect(host.value()).toBe('Heart failure cohort');
+    expect(control()?.getAttribute('aria-invalid')).toBe('true');
+
+    field.value = '  Heart failure registry  ';
+    press('Enter');
+    expect(host.value()).toBe('Heart failure registry');
+  });
+
+  it('reverts, rather than staying open, when focus leaves an invalid value', () => {
+    const field = open();
+    field.value = '';
+    (fixture.nativeElement.querySelector('.outside') as HTMLButtonElement).focus();
+    render();
+    expect(host.value()).toBe('Heart failure cohort');
+    expect(control()).toBeNull();
+  });
+
+  it('ignores the Enter that confirms an input-method composition', () => {
+    const field = open();
+    field.value = 'ハート';
+    press('Enter', { isComposing: true });
+    expect(control()).not.toBeNull();
     expect(host.value()).toBe('Heart failure cohort');
   });
 

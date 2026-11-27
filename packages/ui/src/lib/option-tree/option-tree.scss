@@ -22,6 +22,17 @@
   }
 }
 
+// Withdrawn by its source: still a valid stored answer, never offered, so struck through and not
+// clickable (unless it is already chosen, which keeps it unchoosable).
+.option-tree__item--deprecated .option-tree__name {
+  text-decoration: line-through;
+}
+
+.option-tree__item--deprecated[aria-disabled='true'] {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
 // One line tall, so the chevron sits on the label's first line.
 .option-tree__toggle {
   display: inline-flex;

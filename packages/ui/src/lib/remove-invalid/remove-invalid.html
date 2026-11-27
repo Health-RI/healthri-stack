@@ -1,4 +1,4 @@
-@if (count() > 1 && !disabled()) {
+@if (visible()) {
   <button type="button" class="remove-invalid" (click)="remove.emit()">
     <svg
       class="remove-invalid__icon"

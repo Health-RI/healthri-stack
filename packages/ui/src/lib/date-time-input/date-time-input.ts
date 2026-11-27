@@ -2,7 +2,13 @@ import { Component, computed, inject, input, linkedSignal, model, output } from 
 import { ControlState, type ControlValidity } from '../control-state/control-state';
 import { FieldShell } from '../field-shell/field-shell';
 import { TextField } from '../text-field/text-field';
-import { type DateTimeKind, type LocalDateTime, assembleUtc, readDateTime } from './date-time';
+import {
+  type DateTimeKind,
+  type LocalDateTime,
+  assembleUtc,
+  isIsoDate,
+  readDateTime,
+} from './date-time';
 
 /** The words of the date control; the app's to word. */
 export interface DateTimeInputLabels {
@@ -14,9 +20,15 @@ export interface DateTimeInputLabels {
   readonly notADate: string;
 }
 
-/** The value the inputs make: the date itself, or the date and time as a UTC moment. */
-function targetOf(draft: LocalDateTime, kind: DateTimeKind): string {
-  return kind === 'date' ? draft.date : assembleUtc(draft.date, draft.time);
+/**
+ * The value the inputs make: the date itself, or the date and time as a UTC moment. '' is a
+ * deliberate clear; `null` is an entry that is not a date, which is no value.
+ */
+function targetOf(draft: LocalDateTime, kind: DateTimeKind): string | null {
+  if (kind === 'dateTime') {
+    return assembleUtc(draft.date, draft.time);
+  }
+  return draft.date === '' || isIsoDate(draft.date) ? draft.date : null;
 }
 
 /**
@@ -109,13 +121,23 @@ export class DateTimeInput {
   );
 
   protected onDateInput(event: Event): void {
-    const date = (event.target as HTMLInputElement).value;
+    const input = event.target as HTMLInputElement;
+    // Half-typed text (one segment cleared) reads as ''; that isn't "emptied", so leave it alone.
+    if (input.validity.badInput) {
+      return;
+    }
+    const date = input.value;
     this.draft.update((draft) => ({ ...draft, date }));
     this.write(this.target('date'));
   }
 
   protected onTimeInput(event: Event): void {
-    const time = (event.target as HTMLInputElement).value;
+    const input = event.target as HTMLInputElement;
+    // As for the date: a half-typed time is not "no time", which would mean local midnight.
+    if (input.validity.badInput) {
+      return;
+    }
+    const time = input.value;
     this.draft.update((draft) => ({ ...draft, time }));
     this.write(this.target('time'));
   }
