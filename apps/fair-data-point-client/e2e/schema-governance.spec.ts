@@ -39,6 +39,8 @@ test('only a schema curator or an admin changes schemas; anyone signed in reads 
       json: DRAFT,
     }),
     await sendAs(request, 'DELETE', `/metadata-schemas/${schema.id}/draft`, { as: PLAIN_USER }),
+    // The list of drafts is unreleased work: curators only.
+    await sendAs(request, 'GET', '/metadata-schemas/drafts', { as: PLAIN_USER }),
     await sendAs(request, 'POST', `/metadata-schemas/${schema.id}/versions`, {
       as: PLAIN_USER,
       json: { version: '9.9.9' },

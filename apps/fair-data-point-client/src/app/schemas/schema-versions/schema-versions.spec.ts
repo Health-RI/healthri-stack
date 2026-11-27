@@ -17,20 +17,6 @@ const versionsUrl = `${schemasUrl}/${schemaId}/versions`;
 const draftUrl = `${schemasUrl}/${schemaId}/draft`;
 const compatibilityUrl = `${draftUrl}/compatibility`;
 
-function setNewVersion(fixture: { nativeElement: HTMLElement }, value: string): void {
-  const input = fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement;
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
-}
-
-function clickButton(fixture: { nativeElement: HTMLElement }, name: string): void {
-  const buttons = Array.from(
-    fixture.nativeElement.querySelectorAll('button'),
-  ) as HTMLButtonElement[];
-  const button = buttons.find((candidate) => candidate.textContent?.trim() === name);
-  button?.click();
-}
-
 function clickableNames(element: HTMLElement): (string | undefined)[] {
   return Array.from(element.querySelectorAll('button, a'), (item) => item.textContent?.trim());
 }
@@ -111,7 +97,7 @@ describe('SchemaVersions', () => {
     );
   });
 
-  it('shows the compatibility report and releases a new version', async () => {
+  it('points to the open draft, where it is released, without checking compatibility', async () => {
     const fixture = TestBed.createComponent(SchemaVersions);
     fixture.componentRef.setInput('schemaId', schemaId);
     fixture.detectChanges();
@@ -125,171 +111,15 @@ describe('SchemaVersions', () => {
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
     });
-    httpMock.expectOne((request) => request.url === draftUrl).flush('[] a <urn:Thing> .');
-    // `compatibility`'s params read `existingDraft.value()`, so it only re-fires through
-    // Angular's real microtask-scheduled effect queue once that value settles - not
-    // synchronously here. This app has no zone.js (confirmed: no dependency, no polyfill, and
-    // `fakeAsync`/`tick()` fail outright with "zone-testing.js... could not be found"), so
-    // `TestBed.tick()` (checked first - it only flushes template/view-rendering effects, not
-    // this) and `await fixture.whenStable()` (checked first too - it deadlocks: the compatibility
-    // request registers as a pending task *during* the wait, and whenStable() then also waits on
-    // that, which we can only flush *after* the await returns) are both unusable here. A real
-    // microtask turn is the correct, minimal primitive for this - see the
-    // `angular-keycloak-app` skill's testing gotcha note for the general pattern.
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    httpMock.expectOne(compatibilityUrl).flush({
-      checked_against_version_id: '22222222-2222-2222-2222-222222222222',
-      total_checked: 2,
-      still_conforming: 1,
-      regressions: [
-        {
-          resource_id: '33333333-3333-3333-3333-333333333333',
-          resource_title: 'Cohort A',
-          linked_version: '1.0.0',
-          violations: [],
-        },
-      ],
-      per_version: [
-        { version: '1.1.0', checked: 1, would_conform: 1 },
-        { version: '1.0.0', checked: 1, would_conform: 0 },
-      ],
-      diff: { added: ['<urn:a> <urn:p> "new" .'], removed: ['<urn:a> <urn:p> "old" .'] },
-    });
-
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('1 of 2 records on any version of this schema would conform to it');
-    expect(text).toContain('On v1.1.0: 1 of 1');
-    expect(text).toContain('On v1.0.0: 0 of 1');
-    expect(text).toContain('1 record would stop conforming');
-    expect(text).toContain('Cohort A');
-    expect(text).toContain('(on v1.0.0)');
-    expect(text).toContain('Releasing changes no record');
-    expect(text).toContain('Changes since the current latest version');
-    expect(text).toContain('"new"');
-    expect(text).toContain('"old"');
-
-    const editDraftLink = fixture.nativeElement.querySelector(
-      `a[href="/schemas/${schemaId}/draft"]`,
-    );
-    expect(editDraftLink?.textContent?.trim()).toBe('Edit draft');
-
-    setNewVersion(fixture, '1.1.0');
-    fixture.detectChanges();
-    clickButton(fixture, 'Release version');
-
-    const releaseRequest = httpMock.expectOne(versionsUrl);
-    expect(releaseRequest.request.method).toBe('POST');
-    expect(releaseRequest.request.body).toEqual({ version: '1.1.0' });
-    releaseRequest.flush(
-      { id: '44444444-4444-4444-4444-444444444444', version: '1.1.0' },
-      { status: 201, statusText: 'Created' },
-    );
-
-    // A microtask tick is needed before the reload's own HTTP requests are dispatched (same
-    // note as `schema-draft-editor.spec.ts`).
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    // Reloads both the versions list and the draft (now released, so gone).
-    expectVersionsRequest().flush(versionPage([]));
-    httpMock.expectOne(draftUrl).flush('not found', { status: 404, statusText: 'Not Found' });
-
-    await fixture.whenStable();
-  });
-
-  it('rejects an empty version string client-side, without any request', async () => {
-    const fixture = TestBed.createComponent(SchemaVersions);
-    fixture.componentRef.setInput('schemaId', schemaId);
-    fixture.detectChanges();
-
-    expectVersionsRequest().flush(versionPage([]));
-    httpMock.expectOne(draftUrl).flush({
-      schema_id: schemaId,
-      label: 'Base',
-      abstract_schema: false,
-      extend_schema_ids: [],
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-    });
-    httpMock.expectOne((request) => request.url === draftUrl).flush('[] a <urn:Thing> .');
-    // Not `await fixture.whenStable()` here - see the identical note in the earlier test. A
-    // microtask tick is still needed before the dependent compatibility resource's own HTTP
-    // request is actually dispatched.
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    httpMock.expectOne(compatibilityUrl).flush({
-      checked_against_version_id: null,
-      total_checked: 0,
-      still_conforming: 0,
-      per_version: [],
-      regressions: [],
-    });
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    clickButton(fixture, 'Release version');
-    fixture.detectChanges();
-
-    httpMock.expectNone(versionsUrl);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Enter a version number before releasing.',
-    );
-  });
-
-  it("shows the server's own error message for an invalid version", async () => {
-    const fixture = TestBed.createComponent(SchemaVersions);
-    fixture.componentRef.setInput('schemaId', schemaId);
-    fixture.detectChanges();
-
-    expectVersionsRequest().flush(versionPage([]));
-    httpMock.expectOne(draftUrl).flush({
-      schema_id: schemaId,
-      label: 'Base',
-      abstract_schema: false,
-      extend_schema_ids: [],
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-    });
-    httpMock.expectOne((request) => request.url === draftUrl).flush('[] a <urn:Thing> .');
-    // Not `await fixture.whenStable()` here - see the identical note in the earlier test. A
-    // microtask tick is still needed before the dependent compatibility resource's own HTTP
-    // request is actually dispatched.
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    httpMock.expectOne(compatibilityUrl).flush({
-      checked_against_version_id: null,
-      total_checked: 0,
-      still_conforming: 0,
-      per_version: [],
-      regressions: [],
-    });
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    setNewVersion(fixture, 'not-a-version');
-    fixture.detectChanges();
-    clickButton(fixture, 'Release version');
-
-    httpMock
-      .expectOne(versionsUrl)
-      .flush(
-        { error: 'invalid request: invalid version: unexpected character' },
-        { status: 400, statusText: 'Bad Request' },
-      );
-
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'invalid request: invalid version: unexpected character',
-    );
+    httpMock.expectNone(compatibilityUrl);
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('A draft is open for this schema.');
+    const link = element.querySelector(`a[href="/schemas/${schemaId}/draft"]`);
+    expect(link?.textContent?.trim()).toBe('Review and release the draft');
+    expect(clickableNames(element)).not.toContain('Release version');
   });
 
   it('pages the versions: asks for the page the URL names and lists them in the server order', async () => {

@@ -5,7 +5,7 @@ import type { Observable } from 'rxjs';
 import { catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { ConfigService } from '../core/config.service';
 import { RdfMediaType } from '../core/rdf-media-type';
-import type { DraftRequest, DraftSummary } from './schema-draft.model';
+import type { DraftPage, DraftRequest, DraftSummary } from './schema-draft.model';
 import type {
   CompatibilityReport,
   GraphDiff,
@@ -210,6 +210,16 @@ export class SchemaService {
   /** Discards the schema family's currently open draft without releasing it. */
   deleteDraft(schemaId: string): Observable<null> {
     return this.http.delete<null>(`${this.baseUrl}/${schemaId}/draft`);
+  }
+
+  /**
+   * One page of every open draft, most recently changed first. For someone who may change schemas:
+   * it is the way back to a schema that has not been released and so is in no other list.
+   */
+  listDrafts(query: VersionListQuery = {}): Observable<DraftPage> {
+    return this.http.get<DraftPage>(`${this.baseUrl}/drafts`, {
+      params: paramsOf({ page: query.page, page_size: query.pageSize }),
+    });
   }
 
   /** One page of the schema's released versions, newest first. */

@@ -3,7 +3,10 @@
 <fdp-flash-message />
 
 @if (permissions.canChange()) {
-  <p><a uiButton routerLink="/schemas/create">New schema</a></p>
+  <p>
+    <a uiButton routerLink="/schemas/create">New schema</a>
+    <a uiButton variant="outline" routerLink="/schemas/drafts">Drafts</a>
+  </p>
 }
 
 <form class="schema-list__search" role="search" (submit)="submitText($event)">

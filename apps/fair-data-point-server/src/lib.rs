@@ -114,6 +114,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
             schema_drafts::update,
             schema_drafts::delete
         ))
+        .routes(routes!(schema_drafts::list))
         .routes(routes!(schema_drafts::compatibility))
         .routes(routes!(schema_versions::release))
         .routes(routes!(resources::create))

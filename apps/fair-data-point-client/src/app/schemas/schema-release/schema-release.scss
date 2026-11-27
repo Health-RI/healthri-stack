@@ -1,4 +1,4 @@
-.schema-versions__field {
+.schema-release__field {
   display: block;
   max-width: 20rem;
   margin-bottom: 0.75rem;
@@ -10,7 +10,7 @@
   }
 }
 
-.schema-versions__warning {
+.schema-release__warning {
   color: var(--color-danger-text);
   font-weight: var(--font-weight-bold);
 }

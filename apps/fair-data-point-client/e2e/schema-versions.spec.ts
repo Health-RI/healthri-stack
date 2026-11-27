@@ -19,9 +19,8 @@ ex:Shape a sh:NodeShape ;
   await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
 
-  await page.getByRole('link', { name: 'View versions' }).click();
-  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions$/);
-  await expect(page.getByText('No versions have been released yet.')).toBeVisible();
+  // Releasing is done from the draft itself, which is where creating the schema lands.
+  await expect(page.getByRole('heading', { name: 'Release this draft' })).toBeVisible();
   // The compatibility check is surfaced before a release is possible - a brand new draft has no
   // resources pinned to any prior version yet, so it trivially reports 0 of 0.
   await expect(
@@ -32,7 +31,12 @@ ex:Shape a sh:NodeShape ;
 
   await page.getByLabel('New version').fill('1.0.0');
   await page.getByRole('button', { name: 'Release version' }).click();
+  // Nothing is released until it is confirmed.
+  await expect(page.getByText('Release version 1.0.0?')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm release' }).click();
 
+  await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/versions$/);
+  await expect(page.getByText('Version 1.0.0 is released.')).toBeVisible();
   await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
   await expect(page.getByText('No draft is currently open for this schema.')).toBeVisible();
 
@@ -61,9 +65,9 @@ ex:Shape a sh:NodeShape ;
   await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
 
-  await page.getByRole('link', { name: 'View versions' }).click();
   await page.getByLabel('New version').fill('1.0.0');
   await page.getByRole('button', { name: 'Release version' }).click();
+  await page.getByRole('button', { name: 'Confirm release' }).click();
   await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Start one' }).click();
@@ -85,7 +89,7 @@ ex:Shape a sh:NodeShape ;
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+$/);
   await expect(page.getByText('Draft opened.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Versions', exact: true }).click();
+  await page.getByRole('link', { name: 'Edit draft' }).click();
   await expect(page.getByText('Changes since the current latest version')).toBeVisible();
   // The added dct:description property shape - a fresh blank node, so its own added triples
   // (sh:path and sh:minCount) both show up; nothing from the untouched dct:title shape does.
@@ -111,9 +115,9 @@ ex:Shape a sh:NodeShape ;
   await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
 
-  await page.getByRole('link', { name: 'View versions' }).click();
   await page.getByLabel('New version').fill('1.0.0');
   await page.getByRole('button', { name: 'Release version' }).click();
+  await page.getByRole('button', { name: 'Confirm release' }).click();
   await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
 
   await page.getByRole('link', { name: '1.0.0' }).click();
@@ -173,9 +177,9 @@ ex:Shape a sh:NodeShape ;
   await page.getByRole('button', { name: 'Create schema', exact: true }).click();
   await expect(page).toHaveURL(/\/schemas\/[0-9a-f-]+\/draft$/);
 
-  await page.getByRole('link', { name: 'View versions' }).click();
   await page.getByLabel('New version').fill('1.0.0');
   await page.getByRole('button', { name: 'Release version' }).click();
+  await page.getByRole('button', { name: 'Confirm release' }).click();
   await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Start one' }).click();
@@ -191,9 +195,10 @@ ex:Shape a sh:NodeShape ;
     sh:property [ sh:path dct:description ; sh:minCount 1 ] .
 `);
   await page.getByRole('button', { name: 'Start draft' }).click();
-  await page.getByRole('link', { name: 'Versions', exact: true }).click();
+  await page.getByRole('link', { name: 'Edit draft' }).click();
   await page.getByLabel('New version').fill('1.1.0');
   await page.getByRole('button', { name: 'Release version' }).click();
+  await page.getByRole('button', { name: 'Confirm release' }).click();
   await expect(page.getByRole('cell', { name: '1.1.0' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Compare versions' }).click();
@@ -226,9 +231,9 @@ ex:Shape a sh:NodeShape ;
     sh:property [ sh:path dct:title ; sh:minCount 1 ] .
 `);
   await page.getByRole('button', { name: 'Create schema', exact: true }).click();
-  await page.getByRole('link', { name: 'View versions' }).click();
   await page.getByLabel('New version').fill('1.0.0');
   await page.getByRole('button', { name: 'Release version' }).click();
+  await page.getByRole('button', { name: 'Confirm release' }).click();
   await expect(page.getByRole('cell', { name: '1.0.0' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Start one' }).click();
@@ -276,7 +281,7 @@ ex:Shape a sh:NodeShape ;
 `);
   await page.getByRole('button', { name: 'Start draft' }).click();
   await expect(page.getByText('Draft opened.')).toBeVisible();
-  await page.goto(`/schemas/${schema.id}/versions`);
+  await page.goto(`/schemas/${schema.id}/draft`);
 
   await expect(page.getByText('1 record would stop conforming')).toBeVisible();
   await expect(page.getByRole('link', { name: `Affected record ${suffix}` })).toBeVisible();
@@ -320,7 +325,7 @@ ex:Shape a sh:NodeShape ;
     .fill(shape('; sh:property [ sh:path dct:description ; sh:minCount 1 ]'));
   await page.getByRole('button', { name: 'Start draft' }).click();
   await expect(page.getByText('Draft opened.')).toBeVisible();
-  await page.goto(`/schemas/${schema.id}/versions`);
+  await page.goto(`/schemas/${schema.id}/draft`);
 
   await expect(
     page.getByText('0 of 1 record on any version of this schema would conform to it'),

@@ -63,6 +63,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metadata-schemas/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists every open draft, most recently changed first, one page at a time.
+         * @description For schema curators and admins only: a draft is unreleased work, and the list is the way back
+         *     to one whose schema has no released version yet and so appears nowhere else.
+         */
+        get: operations["list_metadata_schema_drafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/metadata-schemas/{id}": {
         parameters: {
             query?: never;
@@ -624,6 +645,35 @@ export interface components {
              */
             kept: number;
         };
+        /** @description An open draft as listed for the people who may change schemas. */
+        DraftListItem: {
+            abstract_schema: boolean;
+            /** @description Who created the schema: absent for one that predates the record of it. */
+            created_by?: string | null;
+            label: string;
+            /**
+             * @description Whether the schema has a released version. A draft of one that has not is the schema's only
+             *     trace: it is in no public list until it is released.
+             */
+            released: boolean;
+            /** Format: uuid */
+            schema_id: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description One page of the open drafts, and how many there are in all. */
+        DraftPage: {
+            items: components["schemas"]["DraftListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            page_size: number;
+            /**
+             * Format: int64
+             * @description How many drafts are open across every page.
+             */
+            total: number;
+        };
         DraftRequest: {
             abstract_schema?: boolean;
             extend_schema_ids?: string[];
@@ -1084,6 +1134,39 @@ export interface operations {
                 };
             };
             /** @description Only schema curators and admins create schemas */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    list_metadata_schema_drafts: {
+        parameters: {
+            query?: {
+                /** @description The page to return, counting from 1. Absent means the first. */
+                page?: number;
+                /** @description How many items a page holds, at most 100. Absent means 25. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftPage"];
+                };
+            };
+            /** @description Only schema curators and admins see drafts */
             403: {
                 headers: {
                     [name: string]: unknown;
