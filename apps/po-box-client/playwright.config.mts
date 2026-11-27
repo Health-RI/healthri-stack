@@ -5,6 +5,7 @@ import { workspaceRoot } from '@nx/devkit';
 const baseURL = process.env['BASE_URL'] || 'http://localhost:4204';
 const jiraMockUrl = 'http://localhost:8095';
 const anthropicMockUrl = 'http://localhost:8096';
+const githubMockUrl = 'http://localhost:8097';
 // The OAuth app the Atlassian mock accepts and the server signs in with: both sides must match.
 const atlassianClientId = 'po-box-mock-client';
 const atlassianClientSecret = 'mock-secret-not-a-secret';
@@ -16,9 +17,10 @@ const atlassianClientSecret = 'mock-secret-not-a-secret';
  *
  * Needs nothing running beforehand: PO Box has no login of its own, a person signs in with
  * Atlassian, so no Keycloak is involved. Playwright itself starts the paired Rust API, the
- * Atlassian/Jira and Anthropic stand-ins it calls (`tools/jira-mock`, `tools/anthropic-mock`: the
- * stand-in's consent screen approves at once, no real Jira site is written to and no API key is
- * spent) and the Angular dev server below. PO Box keeps no database.
+ * Atlassian/Jira, Anthropic and GitHub stand-ins it calls (`tools/jira-mock`, `tools/anthropic-mock`
+ * and `tools/github-mock`; the Atlassian stand-in's consent screen approves at once, no real Jira
+ * site is written to, no API key is spent and no repository is fetched) and the Angular dev
+ * server below. PO Box keeps no database.
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './e2e' }),
@@ -47,6 +49,13 @@ export default defineConfig({
       env: { PORT: '8096' },
     },
     {
+      command: 'cargo run -p github-mock',
+      url: `${githubMockUrl}/__mock/requests`,
+      reuseExistingServer: true,
+      cwd: workspaceRoot,
+      env: { PORT: '8097', GITHUB_MOCK_FIXTURES: 'tools/github-mock/fixtures' },
+    },
+    {
       command: 'cargo run -p po-box-server',
       url: 'http://localhost:8094/health',
       reuseExistingServer: true,
@@ -54,6 +63,9 @@ export default defineConfig({
       env: {
         PORT: '8094',
         PRODUCTS_FILE: 'apps/po-box-server/products.json',
+        GITHUB_RAW_BASE_URL: githubMockUrl,
+        PRODUCT_CONTEXT_DIR: 'apps/po-box-server/.product-context-e2e',
+        PRODUCT_CONTEXT_REFRESH_SECS: '3600',
         ANTHROPIC_BASE_URL: anthropicMockUrl,
         ANTHROPIC_API_KEY: 'mock-key-not-a-secret',
         ANTHROPIC_MODEL: 'claude-sonnet-5-5',

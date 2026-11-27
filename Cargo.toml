@@ -18,6 +18,7 @@ members = [
     "tools/anthropic-mock",
     "tools/ckan-mock",
     "tools/dataverse-mock",
+    "tools/github-mock",
     "tools/jira-mock",
     "tools/ncp-dispatcher-mock",
     "tools/piveau-mock",

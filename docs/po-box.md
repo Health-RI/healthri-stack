@@ -52,13 +52,21 @@ template before the first message, so a tiny read-only `GET /templates` serves t
 A hand-written TypeScript copy would break the repo's "defined once, in Rust" rule.
 
 **Product context comes from the product's GitHub repo.** The three repos are public, so reading
-them needs no token; an optional fine-grained token (Contents and Metadata: read, nothing else) only
-raises GitHub's rate limit. The config lists the exact paths to fetch per product (initially the
-README and, where present, the changelog). The server never fetches a whole repo, because repos can
-hold secrets. Content is size-capped per product, cached in memory and sent to Anthropic as
-untrusted data. Initial context is thin: `metadata-automation` has no repo description and
-`img2catalog` and `fairdatapoint-client` are one-liners, so each product also gets a short curated
-description in the config.
+them needs no token (a token would only raise GitHub's rate limit, and is not used). A product's
+`context` entry in the products file names the repository and the exact paths to fetch, initially
+the README and, where present, the changelog; a path the repository lacks is skipped. The server
+never fetches a whole repo, because repos can hold secrets. It fetches when it starts and every
+`PRODUCT_CONTEXT_REFRESH_SECS` (a day), from `GITHUB_RAW_BASE_URL`, keeps the text in memory and
+writes it to one file per product in `PRODUCT_CONTEXT_DIR`. The file is a warm start: if GitHub
+cannot be reached after a restart, the last text fetched is still there. On a host whose disk is
+wiped on every restart (the container's own disk) the file lasts only until then, and the server
+fetches again; mount a volume over the folder to make it last. A failed fetch keeps the earlier
+text, an unwritable folder keeps it in memory only, and neither stops the server. The text is capped
+at about 6,000 tokens per product (24,000 characters) and sent to Anthropic as untrusted data, as
+are all texts from users, GitHub and Jira. Initial context is thin: `metadata-automation` has no
+repo description and `img2catalog` and `fairdatapoint-client` are one-liners, so each product also
+keeps a short curated description in the config. `tools/github-mock` stands in for GitHub in tests
+and local development.
 
 ## Signing in to Atlassian: the ticket is the Product Owner's
 
@@ -231,7 +239,7 @@ pattern.
 
 Server tests run against stand-ins, as the other services do: `tools/jira-mock` (the Atlassian OAuth
 endpoints, with rotating refresh tokens, plus create issue and epics; the reporter is the token's
-user), `tools/anthropic-mock` and a fixture for the GitHub fetch. Each mock's
+user), `tools/anthropic-mock` and `tools/github-mock` for the GitHub fetch. Each mock's
 crate doc says what it does not prove. One manual smoke test creates a ticket in a Jira sandbox
 project. The client gets unit tests for its services and a Playwright spec for the flow: pick a
 product, chat, see the draft, confirm the epic, create.
@@ -242,7 +250,9 @@ product, chat, see the draft, confirm the epic, create.
   needs are in `docs/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
-- The path allowlist per product, which product context from GitHub is waiting on.
+- More products' repositories: add the product to `products.json` with a `context` entry.
+- Letting the assistant use the fetched text (the prompt change) and refreshing it on demand: the next
+  steps after the fetch and the file.
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
 ## What we left out

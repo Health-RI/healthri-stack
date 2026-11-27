@@ -75,3 +75,7 @@ Thumbs.db
 # pnpm's local content-addressable package store, created inside the devcontainer — a cache,
 # not something to check in (devcontainer-lock.json is what actually pins reproducibility).
 /.pnpm-store
+
+# What po-box-server fetched about each product (see apps/po-box-server/.env.example)
+/apps/po-box-server/.product-context/
+/apps/po-box-server/.product-context-e2e/

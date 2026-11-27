@@ -12,6 +12,7 @@ pub mod api;
 pub mod chat;
 pub mod config;
 pub mod connect;
+pub mod context;
 pub mod draft;
 pub mod epics;
 pub mod error;
@@ -37,6 +38,8 @@ use error::ApiErrorBody;
 pub struct AppState {
     pub products: Arc<products::ProductCatalog>,
     pub anthropic: Arc<anthropic::AnthropicClient>,
+    /// What is known about each product from its repository, for the assistant to read.
+    pub context: Arc<context::ProductContext>,
     pub jira: Arc<jira::JiraClient>,
     pub connections: Arc<atlassian_oauth::Connections>,
     pub epics: Arc<epics::EpicCache>,
@@ -68,6 +71,7 @@ impl AppState {
         Ok(Self {
             products: Arc::new(products),
             anthropic: Arc::new(anthropic::AnthropicClient::new(&config.anthropic)?),
+            context: Arc::new(context::ProductContext::new(&config.context)?),
             connections: Arc::new(atlassian_oauth::Connections::new(atlassian)),
             epics: Arc::new(epics::EpicCache::new(Arc::clone(&jira))),
             sessions: Arc::new(session::Sessions::default()),

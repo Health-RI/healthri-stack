@@ -24,6 +24,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/workspace/target \
     cargo build --release --locked -p po-box-server --bin po-box-server \
     && cp target/release/po-box-server /usr/local/bin/po-box-server
+# An empty folder, to be copied into the runtime image with the unprivileged user as its owner (the
+# runtime image has no shell to create one).
+RUN mkdir /context
 
 # glibc, libgcc and CA certificates (which the calls to Atlassian and Anthropic need), and nothing
 # else: no shell and no package manager. Runs as the unprivileged user 65532.
@@ -34,9 +37,13 @@ FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cc66d222f0a7ec996b78a99fe76a96
 LABEL org.opencontainers.image.source="https://github.com/Health-RI/healthri-stack"
 
 COPY --from=build /usr/local/bin/po-box-server /usr/local/bin/po-box-server
+# The folder the fetched product text is kept in (PRODUCT_CONTEXT_DIR=/var/lib/po-box/context). It
+# is owned by the unprivileged user; a deployment that wants the text to outlast a restart mounts a
+# volume over it, otherwise the server fetches it again at start.
+COPY --from=build --chown=65532:65532 /context /var/lib/po-box/context
 # The products and the Jira project, board and issue types each one maps to. It is committed, not
 # a per-environment setting, so it ships in the image; point PRODUCTS_FILE at it, or mount another
-# file over it. The server needs no other file and writes nothing.
+# file over it. The server needs no other file and writes only to the folder below.
 COPY --from=build /workspace/apps/po-box-server/products.json /etc/po-box/products.json
 EXPOSE 8094
 ENTRYPOINT ["/usr/local/bin/po-box-server"]

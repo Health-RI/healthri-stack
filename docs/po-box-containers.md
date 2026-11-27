@@ -23,7 +23,13 @@ pnpm nx docker-build po-box-client
 - **Products:** `products.json` is committed and ships in the image at
   `/etc/po-box/products.json`. Set `PRODUCTS_FILE=/etc/po-box/products.json`, or mount another file
   and point at that.
-- **State:** none on disk. The server keeps its sessions and each person's Atlassian tokens **in
+- **Product context:** the server fetches each product's README and changelog from GitHub at
+  start and then daily (`GITHUB_RAW_BASE_URL`, `PRODUCT_CONTEXT_REFRESH_SECS`) and writes them to
+  `PRODUCT_CONTEXT_DIR`. In the image that is `/var/lib/po-box/context`, owned by the unprivileged
+  user. The container's disk is wiped on every restart, so mount a volume (Azure Files, in Azure
+  Container Apps) over it if the text should survive one; without it the server fetches again at
+  start, and a GitHub outage at that moment means no product text until the next fetch succeeds.
+- **State:** the sessions and tokens are not on disk. The server keeps its sessions and each person's Atlassian tokens **in
   memory**, so it must run as **exactly one instance** (in Azure Container Apps: minimum and maximum
   replicas both 1). A restart or a new revision signs everyone out; they sign in again with one
   click and their drafts, which live in the browser, are untouched. More than one instance would

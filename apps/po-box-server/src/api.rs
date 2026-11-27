@@ -77,7 +77,7 @@ mod tests {
 
     use super::*;
     use crate::{
-        config::{AnthropicConfig, Config},
+        config::{AnthropicConfig, Config, ContextConfig},
         products::ProductCatalog,
     };
 
@@ -90,6 +90,11 @@ mod tests {
     fn state() -> AppState {
         let nowhere = Url::parse("http://127.0.0.1:9").expect("valid");
         let config = Config {
+            context: ContextConfig {
+                base_url: nowhere.clone(),
+                dir: std::env::temp_dir(),
+                refresh_interval: std::time::Duration::from_secs(3600),
+            },
             anthropic: AnthropicConfig {
                 base_url: nowhere.clone(),
                 api_key: Secret::new("test".to_owned()),

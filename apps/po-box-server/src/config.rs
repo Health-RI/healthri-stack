@@ -1,7 +1,7 @@
 //! Everything environment-specific, read once at startup. Nothing has a fallback: a missing or
 //! malformed value stops the server with a message naming it.
 
-use std::env;
+use std::{env, path::PathBuf, time::Duration};
 
 use anyhow::{Context, bail};
 use atlassian_oauth::{AtlassianConfig, Secret, parse_base_url, parse_callback_url, parse_scopes};
@@ -19,9 +19,21 @@ pub struct AnthropicConfig {
     pub max_tokens: u32,
 }
 
+/// Where product background is fetched from, kept, and how often it is fetched again.
+#[derive(Debug, Clone)]
+pub struct ContextConfig {
+    /// The host that serves a public repository's files, `https://raw.githubusercontent.com`.
+    pub base_url: Url,
+    /// The folder the fetched text is written to, one file per product. It has to be writable.
+    pub dir: PathBuf,
+    /// How long to wait between fetches.
+    pub refresh_interval: Duration,
+}
+
 #[derive(Debug, Clone)]
 pub struct Config {
     pub anthropic: AnthropicConfig,
+    pub context: ContextConfig,
     pub atlassian: AtlassianConfig,
     /// The address of the PO Box client, where the browser is sent back to after signing in. It is
     /// also the only origin the server's CORS allows.
@@ -51,7 +63,18 @@ impl Config {
         if max_tokens == 0 {
             bail!("ANTHROPIC_MAX_TOKENS must be above zero");
         }
+        let refresh_secs: u64 = required("PRODUCT_CONTEXT_REFRESH_SECS")?
+            .parse()
+            .context("PRODUCT_CONTEXT_REFRESH_SECS must be a whole number of seconds")?;
+        if refresh_secs == 0 {
+            bail!("PRODUCT_CONTEXT_REFRESH_SECS must be above zero");
+        }
         Ok(Self {
+            context: ContextConfig {
+                base_url: parse_base_url("GITHUB_RAW_BASE_URL", &required("GITHUB_RAW_BASE_URL")?)?,
+                dir: PathBuf::from(required("PRODUCT_CONTEXT_DIR")?),
+                refresh_interval: Duration::from_secs(refresh_secs),
+            },
             anthropic: AnthropicConfig {
                 base_url: parse_base_url("ANTHROPIC_BASE_URL", &required("ANTHROPIC_BASE_URL")?)?,
                 api_key: Secret::new(required("ANTHROPIC_API_KEY")?),

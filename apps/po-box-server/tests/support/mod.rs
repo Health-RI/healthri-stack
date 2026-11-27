@@ -17,10 +17,11 @@ use anthropic_mock::Mock as AnthropicMock;
 use atlassian_oauth::{AtlassianConfig, Secret};
 use auth_core::Principal;
 use axum::{Extension, Router, middleware};
+use github_mock::Mock as GithubMock;
 use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
     AppState,
-    config::{AnthropicConfig, Config},
+    config::{AnthropicConfig, Config, ContextConfig},
     products::ProductCatalog,
     protected_router, public_router,
     session::require_session,
@@ -71,6 +72,7 @@ pub struct Harness {
     pub plain: reqwest::Client,
     pub base: Url,
     pub anthropic: AnthropicMock,
+    pub github: GithubMock,
     pub jira: JiraMock,
     /// The cookies this "browser" holds for the server, by name.
     jar: Mutex<HashMap<String, String>>,
@@ -270,6 +272,7 @@ pub async fn start_with_sessions_at(site: &str) -> Harness {
 async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     let (anthropic_router, anthropic) = anthropic_mock::app();
     anthropic.expect_api_key(API_KEY);
+    let (github_router, github) = github_mock::app();
     let (jira_router, jira) = jira_mock::app();
     jira.expect_client(CLIENT_ID, CLIENT_SECRET);
     for (account_id, display_name, email) in [
@@ -294,11 +297,18 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     spawn(jira_listener, jira_router);
     let (anthropic_listener, anthropic_url) = bind().await;
     spawn(anthropic_listener, anthropic_router);
+    let (github_listener, github_url) = bind().await;
+    spawn(github_listener, github_router);
     // The callback address has to be known before the state is built, so the server's port is
     // bound first.
     let (listener, base) = bind().await;
 
     let config = Config {
+        context: ContextConfig {
+            base_url: github_url,
+            dir: std::env::temp_dir().join(format!("po-box-test-{}", uuid::Uuid::new_v4())),
+            refresh_interval: std::time::Duration::from_secs(3600),
+        },
         anthropic: AnthropicConfig {
             base_url: anthropic_url,
             api_key: Secret::new(API_KEY.to_owned()),
@@ -338,6 +348,7 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
             .unwrap(),
         base,
         anthropic,
+        github,
         jira,
         jar: Mutex::new(HashMap::new()),
         set_cookies: Mutex::new(Vec::new()),
