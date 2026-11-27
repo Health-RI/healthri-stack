@@ -1,0 +1,10 @@
+.editor {
+  display: grid;
+  gap: 0.75rem;
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}

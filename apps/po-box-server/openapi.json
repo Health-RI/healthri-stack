@@ -34,7 +34,7 @@
     "/api/chat": {
       "post": {
         "summary": "`POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.",
-        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 409 for a latest message that\nlooks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that\nbreak the limits or an answer the assistant refused, 502 when the assistant is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 409 for a latest message or drafts that\nlook like they hold personal data (unless acknowledged), 422 for a conversation or drafts that\nbreak the limits or an answer the assistant refused, 502 when the assistant is unavailable.",
         "operationId": "chat",
         "requestBody": {
           "content": {
@@ -929,14 +929,24 @@
       },
       "PersonalDataWarning": {
         "type": "object",
-        "description": "The `409` answer to a message that looks like it holds personal data: what was recognised,\nso the client can say so and ask the person to confirm.",
+        "description": "The `409` answer to a message or drafts that look like they hold personal data: what was\nrecognised and where, so the client can say so and ask the person to confirm.",
         "required": [
           "error",
-          "kinds"
+          "kinds",
+          "in_message",
+          "in_drafts"
         ],
         "properties": {
           "error": {
             "type": "string"
+          },
+          "in_drafts": {
+            "type": "boolean",
+            "description": "Whether a draft holds some. Drafts go to the assistant with every turn, and the person can\nedit them by hand, so what they type there is checked like a message."
+          },
+          "in_message": {
+            "type": "boolean",
+            "description": "Whether the newest message holds some."
           },
           "kinds": {
             "type": "array",

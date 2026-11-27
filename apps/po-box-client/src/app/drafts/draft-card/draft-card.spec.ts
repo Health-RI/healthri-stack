@@ -88,4 +88,82 @@ describe('DraftCard', () => {
     expect(host.textContent).not.toContain('Create in Jira…');
     expect(host.textContent).not.toContain('Discard this draft');
   });
+
+  describe('editing by hand', () => {
+    function renderCard(created?: CreatedTicket) {
+      TestBed.configureTestingModule({
+        providers: [provideHttpClient(), provideHttpClientTesting()],
+      });
+      const fixture = TestBed.createComponent(DraftCard);
+      fixture.componentRef.setInput('product', product);
+      fixture.componentRef.setInput('draft', draft);
+      fixture.componentRef.setInput('template', template);
+      fixture.componentRef.setInput('created', created);
+      fixture.detectChanges();
+      const edited: Draft[] = [];
+      const changes: boolean[] = [];
+      fixture.componentInstance.edited.subscribe((d) => edited.push(d));
+      fixture.componentInstance.editingChanged.subscribe((open) => changes.push(open));
+      const host = fixture.nativeElement as HTMLElement;
+      const button = (name: string) =>
+        [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
+      return { fixture, host, edited, changes, button };
+    }
+
+    it('offers Edit on a draft, named after it, and not on one already created in Jira', () => {
+      const { button } = renderCard();
+      expect(button('Edit')?.getAttribute('aria-label')).toBe('Edit Move the catalogue');
+
+      TestBed.resetTestingModule();
+      const created = renderCard({ key: 'IMPL-1', url: 'https://jira.example/browse/IMPL-1' });
+      expect(created.button('Edit')).toBeUndefined();
+    });
+
+    it('swaps the read-only view for the form and says it is open, without creating or discarding', () => {
+      const { fixture, host, button, changes } = renderCard();
+
+      button('Edit')?.click();
+      fixture.detectChanges();
+
+      expect(changes).toEqual([true]);
+      expect(host.querySelector('form')).not.toBeNull();
+      expect(host.querySelector('dl')).toBeNull();
+      expect(host.textContent).not.toContain('Create in Jira');
+      expect(host.textContent).not.toContain('Discard this draft');
+    });
+
+    it('hands over the edited draft on Save and goes back to the read-only view', () => {
+      const { fixture, host, button, edited, changes } = renderCard();
+      button('Edit')?.click();
+      fixture.detectChanges();
+
+      const title = host.querySelector<HTMLInputElement>('input[type="text"]');
+      if (!title) {
+        throw new Error('no title input');
+      }
+      title.value = 'Move the catalogue, faster';
+      title.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      button('Save')?.click();
+      fixture.detectChanges();
+
+      expect(edited.map((d) => d.title)).toEqual(['Move the catalogue, faster']);
+      expect(changes).toEqual([true, false]);
+      expect(host.querySelector('form')).toBeNull();
+      expect(host.querySelector('dl')).not.toBeNull();
+    });
+
+    it('drops the edit on Cancel: nothing handed over, the draft as it was', () => {
+      const { fixture, host, button, edited, changes } = renderCard();
+      button('Edit')?.click();
+      fixture.detectChanges();
+
+      button('Cancel')?.click();
+      fixture.detectChanges();
+
+      expect(edited).toEqual([]);
+      expect(changes).toEqual([true, false]);
+      expect(host.querySelector('h3')?.textContent).toContain('Move the catalogue');
+    });
+  });
 });

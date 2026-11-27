@@ -14,12 +14,44 @@ pub struct ApiErrorBody {
     pub error: String,
 }
 
-/// The `409` answer to a message that looks like it holds personal data: what was recognised,
-/// so the client can say so and ask the person to confirm.
+/// The `409` answer to a message or drafts that look like they hold personal data: what was
+/// recognised and where, so the client can say so and ask the person to confirm.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PersonalDataWarning {
     pub error: String,
     pub kinds: Vec<PersonalDataKind>,
+    /// Whether the newest message holds some.
+    pub in_message: bool,
+    /// Whether a draft holds some. Drafts go to the assistant with every turn, and the person can
+    /// edit them by hand, so what they type there is checked like a message.
+    pub in_drafts: bool,
+}
+
+impl PersonalDataWarning {
+    #[must_use]
+    pub fn new(found: PersonalDataFound) -> Self {
+        let what = match (found.in_message, found.in_drafts) {
+            (true, true) => "The message and a draft look like they contain personal data.",
+            (false, true) => "A draft looks like it contains personal data.",
+            _ => "This message looks like it contains personal data.",
+        };
+        Self {
+            error: format!(
+                "{what} Remove it, or confirm that it is not personal data to send it anyway."
+            ),
+            kinds: found.kinds,
+            in_message: found.in_message,
+            in_drafts: found.in_drafts,
+        }
+    }
+}
+
+/// What the personal-data check found, and where.
+#[derive(Debug)]
+pub struct PersonalDataFound {
+    pub kinds: Vec<PersonalDataKind>,
+    pub in_message: bool,
+    pub in_drafts: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -32,8 +64,8 @@ pub enum AppError {
     UnknownProduct,
     #[error("{0}")]
     InvalidRequest(String),
-    #[error("the message may contain personal data")]
-    PersonalDataSuspected(Vec<PersonalDataKind>),
+    #[error("the message or a draft may contain personal data")]
+    PersonalDataSuspected(PersonalDataFound),
     #[error("the assistant declined this request")]
     AssistantRefused,
     #[error("the assistant is unavailable right now, try again in a moment")]
@@ -80,11 +112,8 @@ impl From<JiraError> for AppError {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        if let Self::PersonalDataSuspected(kinds) = self {
-            let body = PersonalDataWarning {
-                error: "This message looks like it contains personal data. Remove it, or confirm that it is not personal data to send it anyway.".to_owned(),
-                kinds,
-            };
+        if let Self::PersonalDataSuspected(found) = self {
+            let body = PersonalDataWarning::new(found);
             return (StatusCode::CONFLICT, Json(body)).into_response();
         }
         let status = match &self {

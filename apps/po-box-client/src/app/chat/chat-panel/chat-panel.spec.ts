@@ -117,6 +117,52 @@ describe('ChatPanel', () => {
     expect(TestBed.inject(ConversationService).messages()).toEqual([]);
   });
 
+  describe('while a draft is open for editing', () => {
+    it('cannot send, says why, and can again once the edit is closed', () => {
+      const fixture = render();
+      const conversation = TestBed.inject(ConversationService);
+      type(fixture, 'a bug');
+      const host = fixture.nativeElement as HTMLElement;
+      const send = [...host.querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === 'Send',
+      );
+
+      conversation.setEditing('draft-1', true);
+      fixture.detectChanges();
+      expect(send?.disabled).toBe(true);
+      expect(host.textContent).toContain('Save or cancel the edit before sending a message');
+
+      conversation.setEditing('draft-1', false);
+      fixture.detectChanges();
+      expect(send?.disabled).toBe(false);
+      expect(host.textContent).not.toContain('Save or cancel the edit');
+    });
+  });
+
+  describe('a draft the server holds back for possible personal data', () => {
+    it('names the draft, not the message, and offers to go back to the draft', async () => {
+      const fixture = render();
+      sendResult = () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { error: 'x', kinds: ['email'], in_message: false, in_drafts: true },
+            }),
+        );
+      type(fixture, 'go on').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.textContent).toContain('A draft may contain an email address');
+      expect(host.textContent).toContain('nothing has been sent');
+      const labels = [...host.querySelectorAll('button')].map((b) => b.textContent.trim());
+      expect(labels).toContain('Edit the draft');
+      expect(labels).not.toContain('Edit message');
+    });
+  });
+
   describe('a message the server holds back for possible personal data', () => {
     async function holdOne() {
       const fixture = render();

@@ -40,8 +40,8 @@ export interface paths {
          * `POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.
          * @description # Errors
          *
-         *     401 without a session, 404 for an unknown product, 409 for a latest message that
-         *     looks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that
+         *     401 without a session, 404 for an unknown product, 409 for a latest message or drafts that
+         *     look like they hold personal data (unless acknowledged), 422 for a conversation or drafts that
          *     break the limits or an answer the assistant refused, 502 when the assistant is unavailable.
          */
         post: operations["chat"];
@@ -379,11 +379,18 @@ export interface components {
          */
         PersonalDataKind: "email" | "iban" | "bsn" | "phone";
         /**
-         * @description The `409` answer to a message that looks like it holds personal data: what was recognised,
-         *     so the client can say so and ask the person to confirm.
+         * @description The `409` answer to a message or drafts that look like they hold personal data: what was
+         *     recognised and where, so the client can say so and ask the person to confirm.
          */
         PersonalDataWarning: {
             error: string;
+            /**
+             * @description Whether a draft holds some. Drafts go to the assistant with every turn, and the person can
+             *     edit them by hand, so what they type there is checked like a message.
+             */
+            in_drafts: boolean;
+            /** @description Whether the newest message holds some. */
+            in_message: boolean;
             kinds: components["schemas"]["PersonalDataKind"][];
         };
         PreviewRequest: {

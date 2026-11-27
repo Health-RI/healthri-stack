@@ -155,7 +155,12 @@ describe('ConversationService', () => {
         () =>
           new HttpErrorResponse({
             status: 409,
-            error: { error: 'looks like personal data', kinds: ['email', 'phone'] },
+            error: {
+              error: 'looks like personal data',
+              kinds: ['email', 'phone'],
+              in_message: true,
+              in_drafts: false,
+            },
           }),
       );
 
@@ -164,7 +169,12 @@ describe('ConversationService', () => {
 
       expect(await service.send('mail jan@example.org')).toBe(false);
 
-      expect(service.held()).toEqual({ text: 'mail jan@example.org', kinds: ['email', 'phone'] });
+      expect(service.held()).toEqual({
+        text: 'mail jan@example.org',
+        kinds: ['email', 'phone'],
+        inMessage: true,
+        inDrafts: false,
+      });
       // Not an error to show as one: the panel asks the person to confirm instead.
       expect(service.error()).toBeNull();
       expect(service.messages()).toEqual([]);
@@ -203,6 +213,91 @@ describe('ConversationService', () => {
 
       expect(service.held()).toBeNull();
       expect(service.error()).toBe('something else');
+    });
+
+    it('says when it was a draft, not the message, that held the personal data', async () => {
+      answer = () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { error: 'x', kinds: ['email'], in_message: false, in_drafts: true },
+            }),
+        );
+
+      await service.send('go on');
+
+      expect(service.held()).toEqual({
+        text: 'go on',
+        kinds: ['email'],
+        inMessage: false,
+        inDrafts: true,
+      });
+    });
+  });
+
+  describe('editing a draft by hand', () => {
+    beforeEach(async () => {
+      await service.send('I need a task');
+    });
+
+    it('replaces only that draft and remembers the edit across a reload', () => {
+      answer = () => of({ reply: 'unused', drafts: [] });
+      service.drafts.update((drafts) => [...drafts, draft('draft-2', 'Other')]);
+
+      service.updateDraft(draft('draft-1', 'Move it to the new host'));
+
+      expect(service.drafts().map((d) => d.title)).toEqual(['Move it to the new host', 'Other']);
+      expect(storage.load('alpha')?.drafts[0].title).toBe('Move it to the new host');
+    });
+
+    it('sends the edited draft with the next message, so the assistant continues from it', async () => {
+      service.updateDraft(draft('draft-1', 'Move it to the new host'));
+      answer = () => of({ reply: 'Noted.', drafts: [] });
+
+      await service.send('and add a note');
+
+      expect(sent[1].drafts.map((d) => d.title)).toEqual(['Move it to the new host']);
+    });
+
+    it('sends nothing while a draft is open for editing, then again once it is saved', async () => {
+      service.setEditing('draft-1', true);
+
+      expect(service.isEditing()).toBe(true);
+      expect(await service.send('and add a note')).toBe(false);
+      expect(sent).toHaveLength(1);
+      expect(service.messages()).toHaveLength(2);
+
+      service.updateDraft(draft('draft-1', 'Edited'));
+
+      expect(service.isEditing()).toBe(false);
+      expect(await service.send('and add a note')).toBe(true);
+    });
+
+    it('sends again when the edit is cancelled, with the draft as it was', async () => {
+      service.setEditing('draft-1', true);
+      service.setEditing('draft-1', false);
+
+      expect(await service.send('and add a note')).toBe(true);
+      expect(sent[1].drafts.map((d) => d.title)).toEqual(['Move it']);
+    });
+
+    it('stays blocked until every open edit is closed', () => {
+      service.setEditing('draft-1', true);
+      service.setEditing('draft-2', true);
+      service.setEditing('draft-1', false);
+
+      expect(service.isEditing()).toBe(true);
+    });
+
+    it('stops blocking when the draft being edited is discarded, or the conversation cleared', () => {
+      service.setEditing('draft-1', true);
+      service.removeDraft('draft-1');
+      expect(service.isEditing()).toBe(false);
+
+      service.setEditing('draft-9', true);
+      service.reset();
+      expect(service.isEditing()).toBe(false);
     });
   });
 });

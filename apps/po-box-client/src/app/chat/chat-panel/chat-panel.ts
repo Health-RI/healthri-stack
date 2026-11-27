@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Banner, Button, TextField } from '@health-ri/ui';
 import { ConversationService, MAX_MESSAGE_CHARS } from '../../core/conversation.service';
-import { describePersonalData } from '../../core/personal-data';
+import { describeHoldSubject, describePersonalData } from '../../core/personal-data';
 import type { Product } from '../../core/product.model';
 import { DataNotice } from '../data-notice/data-notice';
 
@@ -43,6 +43,18 @@ export class ChatPanel {
   protected readonly heldKinds = computed(() =>
     describePersonalData(this.conversation.held()?.kinds ?? []),
   );
+
+  /** What was flagged, as the start of the warning: "This message", "A draft" or both. */
+  protected readonly heldSubject = computed(() => {
+    const held = this.conversation.held();
+    return held === null ? '' : describeHoldSubject(held);
+  });
+
+  /** What the "go back" button says: the person goes back to the message, or to the draft. */
+  protected readonly heldBackLabel = computed(() => {
+    const held = this.conversation.held();
+    return held?.inDrafts === true && !held.inMessage ? 'Edit the draft' : 'Edit message';
+  });
 
   protected async sendHeld(): Promise<void> {
     if (await this.conversation.sendHeld()) {

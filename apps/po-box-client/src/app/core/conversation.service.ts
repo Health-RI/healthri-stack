@@ -1,9 +1,10 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { errorMessage, personalDataKinds } from './api-error';
+import { errorMessage, personalDataHold } from './api-error';
 import type { ChatMessage, CreatedTicket, Draft, PersonalDataKind } from './chat.model';
 import { ChatService } from './chat.service';
 import { ConversationStorage } from './conversation-storage';
+import type { HoldWhere } from './personal-data';
 
 /**
  * The most messages the server accepts in one conversation (`MAX_MESSAGES` in `po-box-server`'s
@@ -15,8 +16,11 @@ export const MAX_MESSAGES = 40;
 /** The longest message the server accepts (`MAX_MESSAGE_CHARS` in `chat.rs`). */
 export const MAX_MESSAGE_CHARS = 8000;
 
-/** A message the server held back because it looks like it contains personal data. */
-export interface HeldMessage {
+/**
+ * A message the server held back because it, or a draft, looks like it contains personal data.
+ * `inMessage` and `inDrafts` say which.
+ */
+export interface HeldMessage extends HoldWhere {
   text: string;
   kinds: PersonalDataKind[];
 }
@@ -47,6 +51,12 @@ export class ConversationService {
    * edits it or confirms. Nothing was sent to the assistant while this is set.
    */
   readonly held = signal<HeldMessage | null>(null);
+  /**
+   * The drafts the person has open for editing. While any is, nothing is sent: the assistant must
+   * work from the saved draft, not from a version that is about to change under it.
+   */
+  readonly editing = signal<ReadonlySet<string>>(new Set());
+  readonly isEditing = computed(() => this.editing().size > 0);
 
   /** Whether one more message would go past what the server accepts. */
   readonly full = computed(() => this.messages().length + 1 > MAX_MESSAGES);
@@ -61,6 +71,7 @@ export class ConversationService {
     this.sending.set(false);
     this.error.set(null);
     this.held.set(null);
+    this.editing.set(new Set());
   }
 
   /**
@@ -72,7 +83,7 @@ export class ConversationService {
   async send(text: string, acknowledgePersonalData = false): Promise<boolean> {
     const productId = this.productId();
     const trimmed = text.trim();
-    if (productId === null || trimmed === '' || this.sending() || this.full()) {
+    if (productId === null || trimmed === '' || this.sending() || this.full() || this.isEditing()) {
       return false;
     }
     this.sending.set(true);
@@ -93,11 +104,11 @@ export class ConversationService {
       this.persist();
       return true;
     } catch (error) {
-      const kinds = personalDataKinds(error);
-      if (kinds === null) {
+      const hold = personalDataHold(error);
+      if (hold === null) {
         this.error.set(errorMessage(error));
       } else {
-        this.held.set({ text: trimmed, kinds });
+        this.held.set({ text: trimmed, ...hold });
       }
       return false;
     } finally {
@@ -122,7 +133,34 @@ export class ConversationService {
     this.persist();
   }
 
+  /** Marks a draft as open for editing, or as no longer open (saved or cancelled). */
+  setEditing(draftId: string, editing: boolean): void {
+    this.editing.update((open) => {
+      const next = new Set(open);
+      if (editing) {
+        next.add(draftId);
+      } else {
+        next.delete(draftId);
+      }
+      return next;
+    });
+  }
+
+  /**
+   * Replaces a draft with the version the person edited by hand. From the next message on, the
+   * assistant receives this text (the server sends the drafts it is given), so it continues
+   * from the edit rather than from what it wrote.
+   */
+  updateDraft(edited: Draft): void {
+    this.drafts.update((drafts) =>
+      drafts.map((draft) => (draft.id === edited.id ? edited : draft)),
+    );
+    this.setEditing(edited.id, false);
+    this.persist();
+  }
+
   removeDraft(draftId: string): void {
+    this.setEditing(draftId, false);
     this.drafts.update((drafts) => drafts.filter((draft) => draft.id !== draftId));
     this.created.update((created) =>
       Object.fromEntries(Object.entries(created).filter(([id]) => id !== draftId)),
@@ -138,6 +176,7 @@ export class ConversationService {
     this.created.set({});
     this.error.set(null);
     this.held.set(null);
+    this.editing.set(new Set());
     if (productId !== null) {
       this.storage.clear(productId);
     }

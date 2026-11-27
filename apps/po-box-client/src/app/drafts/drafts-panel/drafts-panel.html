@@ -17,6 +17,8 @@
           [template]="template"
           [created]="conversation.created()[draft.id]"
           (ticketCreated)="onCreated(draft, $event)"
+          (edited)="conversation.updateDraft($event)"
+          (editingChanged)="conversation.setEditing(draft.id, $event)"
           (removed)="conversation.removeDraft(draft.id)"
         />
       }

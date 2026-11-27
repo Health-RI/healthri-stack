@@ -89,6 +89,14 @@ impl Draft {
         }
     }
 
+    /// Every piece of text the draft holds: the title, then each field's text and list items.
+    /// Each is returned separately so a check over them never reads across two fields.
+    pub fn texts(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(self.title.as_str()).chain(self.fields.iter().flat_map(|field| {
+            std::iter::once(field.text.as_str()).chain(field.items.iter().map(String::as_str))
+        }))
+    }
+
     /// What stops this draft from being created in `product`'s Jira project, in words a person
     /// can act on. Empty when it is ready. Expects a [normalised](Self::normalized) draft.
     #[must_use]

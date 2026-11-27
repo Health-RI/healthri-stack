@@ -13,7 +13,7 @@ use crate::{
     AppState,
     anthropic::{Message, Role},
     draft::{Draft, DraftField},
-    error::{ApiErrorBody, AppError, PersonalDataWarning},
+    error::{ApiErrorBody, AppError, PersonalDataFound, PersonalDataWarning},
     pii,
     products::Product,
     prompt::{NEW_DRAFT_ID, chat_schema, system_prompt, turn_message},
@@ -117,6 +117,18 @@ fn validate(request: &ChatRequest) -> Result<(), AppError> {
     Ok(())
 }
 
+/// The kinds of personal data the drafts appear to hold, each once, in a fixed order.
+fn personal_data_in_drafts(drafts: &[Draft]) -> Vec<pii::PersonalDataKind> {
+    let mut kinds: Vec<_> = drafts
+        .iter()
+        .flat_map(Draft::texts)
+        .flat_map(pii::find)
+        .collect();
+    kinds.sort_unstable();
+    kinds.dedup();
+    kinds
+}
+
 /// The next `draft-N` id not used by any of `ids`.
 fn next_id<'a>(ids: impl Iterator<Item = &'a str>) -> String {
     let highest = ids
@@ -169,8 +181,8 @@ pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> V
 ///
 /// # Errors
 ///
-/// 401 without a session, 404 for an unknown product, 409 for a latest message that
-/// looks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that
+/// 401 without a session, 404 for an unknown product, 409 for a latest message or drafts that
+/// look like they hold personal data (unless acknowledged), 422 for a conversation or drafts that
 /// break the limits or an answer the assistant refused, 502 when the assistant is unavailable.
 #[utoipa::path(
     post,
@@ -196,19 +208,35 @@ pub async fn chat(
         .ok_or(AppError::UnknownProduct)?;
     validate(&request)?;
 
-    // Only the newest message is checked: the earlier ones were already sent (or confirmed).
+    let drafts: Vec<Draft> = request.drafts.into_iter().map(Draft::normalized).collect();
+
+    // Only the newest message is checked: the earlier ones were already sent (or confirmed). The
+    // drafts are checked every turn, as they go to the assistant every turn and the person can
+    // type into them.
     if !request.acknowledge_personal_data
         && let Some(latest) = request.messages.last()
     {
-        let kinds = pii::find(&latest.content);
-        if !kinds.is_empty() {
+        let in_message = pii::find(&latest.content);
+        let in_drafts = personal_data_in_drafts(&drafts);
+        if !in_message.is_empty() || !in_drafts.is_empty() {
+            let mut kinds = [in_message.as_slice(), in_drafts.as_slice()].concat();
+            kinds.sort_unstable();
+            kinds.dedup();
             // Only the kinds are logged, never the text.
-            tracing::info!(?kinds, "message held back for possible personal data");
-            return Err(AppError::PersonalDataSuspected(kinds));
+            tracing::info!(
+                ?kinds,
+                in_message = !in_message.is_empty(),
+                in_drafts = !in_drafts.is_empty(),
+                "request held back for possible personal data"
+            );
+            return Err(AppError::PersonalDataSuspected(PersonalDataFound {
+                kinds,
+                in_message: !in_message.is_empty(),
+                in_drafts: !in_drafts.is_empty(),
+            }));
         }
     }
 
-    let drafts: Vec<Draft> = request.drafts.into_iter().map(Draft::normalized).collect();
     let last = request.messages.len() - 1;
     let messages: Vec<Message> = request
         .messages

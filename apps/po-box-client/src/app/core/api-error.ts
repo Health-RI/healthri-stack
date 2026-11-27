@@ -28,11 +28,20 @@ export function errorMessage(error: unknown): string {
   return GENERIC_MESSAGE;
 }
 
+/** What the server found when it held a request back for possible personal data. */
+export interface PersonalDataHold {
+  kinds: PersonalDataKind[];
+  /** The newest message holds some. */
+  inMessage: boolean;
+  /** A draft holds some (the person can type into drafts, and they go to the assistant too). */
+  inDrafts: boolean;
+}
+
 /**
- * The kinds of personal data the server recognised when it held a message back (a `409` with a
- * `kinds` list), or `null` for any other failure.
+ * What the server recognised when it held a request back (a `409` with a `kinds` list, and where
+ * it found them), or `null` for any other failure.
  */
-export function personalDataKinds(error: unknown): PersonalDataKind[] | null {
+export function personalDataHold(error: unknown): PersonalDataHold | null {
   if (!(error instanceof HttpErrorResponse) || error.status !== HTTP_CONFLICT) {
     return null;
   }
@@ -40,8 +49,19 @@ export function personalDataKinds(error: unknown): PersonalDataKind[] | null {
   if (typeof body !== 'object' || body === null || !('kinds' in body)) {
     return null;
   }
-  const { kinds } = body as { kinds: unknown };
-  return Array.isArray(kinds) ? (kinds as PersonalDataKind[]) : null;
+  const { kinds, in_message, in_drafts } = body as {
+    kinds: unknown;
+    in_message?: unknown;
+    in_drafts?: unknown;
+  };
+  if (!Array.isArray(kinds)) {
+    return null;
+  }
+  return {
+    kinds: kinds as PersonalDataKind[],
+    inMessage: in_message === true,
+    inDrafts: in_drafts === true,
+  };
 }
 
 /** Whether a request failed because the person is not (or no longer) signed in to Atlassian. */

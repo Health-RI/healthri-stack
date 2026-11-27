@@ -185,3 +185,104 @@ test('holds back a message that looks like personal data until the person confir
   await expect(page.getByRole('article')).toBeVisible();
   expect(await assistantRequestCount()).toBe(before + 1);
 });
+
+test('edits a draft by hand, keeps the edit, and gives the assistant the edited text', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+
+  await draft.getByRole('button', { name: /^Edit / }).click();
+  await draft.getByLabel('Title').fill('Move the catalogue to the new host');
+  await draft.getByLabel('Context').fill('Needed before the March release.');
+
+  // Nothing is sent while the edit is open: the assistant must work from the saved draft.
+  await page.getByLabel('Your message').fill('Also write that down');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+  await expect(page.getByText('Save or cancel the edit before sending a message')).toBeVisible();
+
+  await draft.getByRole('button', { name: 'Save' }).click();
+  await expect(
+    draft.getByRole('heading', { name: 'Move the catalogue to the new host' }),
+  ).toBeVisible();
+  await expect(draft.getByText('Needed before the March release.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+
+  // The edit survives a reload, like the rest of the conversation.
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Move the catalogue to the new host' }),
+  ).toBeVisible();
+
+  // The next message carries the person's version of the draft, not the assistant's.
+  const request = page.waitForRequest(
+    (candidate) => candidate.url().endsWith('/api/chat') && candidate.method() === 'POST',
+  );
+  await say(page, 'Also write that down');
+  const sent = (await request).postDataJSON() as {
+    drafts: { title: string; fields: { key: string; text: string }[] }[];
+  };
+  expect(sent.drafts[0].title).toBe('Move the catalogue to the new host');
+  expect(sent.drafts[0].fields.find((f) => f.key === 'context')?.text).toBe(
+    'Needed before the March release.',
+  );
+});
+
+test('cancelling an edit leaves the draft as it was and lets the person send again', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+
+  await draft.getByRole('button', { name: /^Edit / }).click();
+  await draft.getByLabel('Title').fill('Something else entirely');
+  await draft.getByRole('button', { name: 'Cancel' }).click();
+
+  await expect(
+    draft.getByRole('heading', { name: 'Move the catalogue to the new hosting' }),
+  ).toBeVisible();
+  await expect(draft.getByText('Something else entirely')).toBeHidden();
+  await page.getByLabel('Your message').fill('Go on');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+});
+
+test('will not save a draft without a title', async ({ page }) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+
+  await draft.getByRole('button', { name: /^Edit / }).click();
+  await draft.getByLabel('Title').fill('   ');
+
+  await expect(draft.getByText('The ticket needs a title')).toBeVisible();
+  await expect(draft.getByRole('button', { name: 'Save' })).toBeDisabled();
+});
+
+test('holds back personal data the person typed into a draft until they confirm', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+  const before = await assistantRequestCount();
+
+  await draft.getByRole('button', { name: /^Edit / }).click();
+  await draft.getByLabel('Context').fill('Ask jan@example.org to check the count.');
+  await draft.getByRole('button', { name: 'Save' }).click();
+  await say(page, 'Go on');
+
+  // The draft, not the message, is what was flagged, and nothing reached the assistant.
+  await expect(page.getByText('A draft may contain an email address')).toBeVisible();
+  await expect(page.getByText('nothing has been sent')).toBeVisible();
+  expect(await assistantRequestCount()).toBe(before);
+
+  await page.getByRole('button', { name: 'Send anyway' }).click();
+  await expect(page.getByText('nothing has been sent')).toBeHidden();
+  expect(await assistantRequestCount()).toBe(before + 1);
+});

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { errorMessage, isJiraNotConnected } from './api-error';
+import { errorMessage, isJiraNotConnected, personalDataHold } from './api-error';
 
 describe('errorMessage', () => {
   it("shows the server's own explanation as it is", () => {
@@ -18,6 +18,35 @@ describe('errorMessage', () => {
     ['something that is not an HTTP error', new Error('boom')],
   ])('gives a generic line for %s, never a status code or a stack', (_name, error) => {
     expect(errorMessage(error)).toBe('Something went wrong. Try again in a moment.');
+  });
+});
+
+describe('personalDataHold', () => {
+  const conflict = (error: unknown) => new HttpErrorResponse({ status: 409, error });
+
+  it('reads the kinds and where they were found', () => {
+    expect(
+      personalDataHold(
+        conflict({ error: 'x', kinds: ['email'], in_message: false, in_drafts: true }),
+      ),
+    ).toEqual({ kinds: ['email'], inMessage: false, inDrafts: true });
+  });
+
+  it('says neither when the server did not say where', () => {
+    expect(personalDataHold(conflict({ error: 'x', kinds: ['phone'] }))).toEqual({
+      kinds: ['phone'],
+      inMessage: false,
+      inDrafts: false,
+    });
+  });
+
+  it('is null for any other failure, including a conflict that is not about personal data', () => {
+    expect(personalDataHold(conflict({ error: 'something else' }))).toBeNull();
+    expect(personalDataHold(conflict({ error: 'x', kinds: 'email' }))).toBeNull();
+    expect(
+      personalDataHold(new HttpErrorResponse({ status: 500, error: { kinds: [] } })),
+    ).toBeNull();
+    expect(personalDataHold(new Error('409'))).toBeNull();
   });
 });
 

@@ -1,52 +1,76 @@
 <article class="draft" [attr.aria-label]="template().label + ': ' + draft().title">
   <header class="draft__header">
-    <span class="draft__type">{{ template().label }}</span>
-    <h3 class="draft__title">{{ draft().title }}</h3>
+    <div class="draft__top">
+      <span class="draft__type">{{ template().label }}</span>
+      @if (!created() && !editing()) {
+        <button
+          uiButton
+          variant="outline"
+          type="button"
+          [attr.aria-label]="'Edit ' + draft().title"
+          (click)="startEditing()"
+        >
+          Edit
+        </button>
+      }
+    </div>
+    @if (!editing()) {
+      <h3 class="draft__title">{{ draft().title }}</h3>
+    }
   </header>
 
-  <dl class="draft__fields">
-    @for (row of rows(); track row.spec.key) {
-      <div class="draft__field" [class.draft__field--unknown]="row.unknown">
-        <dt>{{ row.spec.label }}</dt>
-        <dd>
-          @if (row.empty) {
-            <span class="draft__empty">{{
-              row.spec.optional ? 'Not needed' : 'Not filled in yet'
-            }}</span>
-          } @else if (row.spec.kind === 'steps') {
-            <ol>
-              @for (item of row.items; track $index) {
-                <li>{{ item }}</li>
-              }
-            </ol>
-          } @else if (row.spec.kind === 'list') {
-            <ul>
-              @for (item of row.items; track $index) {
-                <li>{{ item }}</li>
-              }
-            </ul>
-          } @else {
-            <p class="draft__text">{{ row.text }}</p>
-          }
-        </dd>
-      </div>
-    }
-  </dl>
-
-  @if (created(); as ticket) {
-    <ui-banner variant="success">
-      Created in Jira as
-      <a [href]="ticket.url" target="_blank" rel="noopener noreferrer">{{ ticket.key }}</a
-      >.
-    </ui-banner>
-  } @else {
-    <pob-ticket-creation
-      [product]="product()"
+  @if (editing()) {
+    <pob-draft-editor
       [draft]="draft()"
-      (created)="ticketCreated.emit($event)"
+      [template]="template()"
+      (saved)="save($event)"
+      (cancelled)="stopEditing()"
     />
-    <button uiButton variant="outline" type="button" (click)="removed.emit()">
-      Discard this draft
-    </button>
+  } @else {
+    <dl class="draft__fields">
+      @for (row of rows(); track row.spec.key) {
+        <div class="draft__field" [class.draft__field--unknown]="row.unknown">
+          <dt>{{ row.spec.label }}</dt>
+          <dd>
+            @if (row.empty) {
+              <span class="draft__empty">{{
+                row.spec.optional ? 'Not needed' : 'Not filled in yet'
+              }}</span>
+            } @else if (row.spec.kind === 'steps') {
+              <ol>
+                @for (item of row.items; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ol>
+            } @else if (row.spec.kind === 'list') {
+              <ul>
+                @for (item of row.items; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="draft__text">{{ row.text }}</p>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+
+    @if (created(); as ticket) {
+      <ui-banner variant="success">
+        Created in Jira as
+        <a [href]="ticket.url" target="_blank" rel="noopener noreferrer">{{ ticket.key }}</a
+        >.
+      </ui-banner>
+    } @else {
+      <pob-ticket-creation
+        [product]="product()"
+        [draft]="draft()"
+        (created)="ticketCreated.emit($event)"
+      />
+      <button uiButton variant="outline" type="button" (click)="removed.emit()">
+        Discard this draft
+      </button>
+    }
   }
 </article>
