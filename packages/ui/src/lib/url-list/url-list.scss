@@ -1,0 +1,12 @@
+@use '../repeatable-value-list/value-parts';
+@use '../repeatable-value-list/value-rows';
+
+:host {
+  display: block;
+}
+
+// The URL itself, a link in the theme's link color: 5.6:1 on the row surface in light mode, 6.7:1
+// in dark.
+.url-list__link {
+  align-self: center;
+}

@@ -1,0 +1,38 @@
+<ui-control-state [validity]="shownValidity()" [saving]="saving()">
+  <input
+    uiTextField
+    class="date-time-input__date"
+    type="date"
+    [id]="dateId"
+    [value]="draft().date"
+    [attr.aria-label]="dateName()"
+    [attr.aria-labelledby]="kind() === 'date' ? labelledBy() : null"
+    [attr.aria-describedby]="kind() === 'date' ? describedBy() : null"
+    [attr.aria-invalid]="invalid() || null"
+    [attr.aria-required]="required() || null"
+    [disabled]="disabled()"
+    (input)="onDateInput($event)"
+    (change)="onChange('date')"
+  />
+</ui-control-state>
+@if (kind() === 'dateTime') {
+  <ui-control-state [validity]="shownValidity()">
+    <input
+      uiTextField
+      class="date-time-input__time"
+      type="time"
+      [value]="draft().time"
+      [attr.aria-label]="labels().time"
+      [attr.aria-invalid]="invalid() || null"
+      [disabled]="disabled()"
+      (input)="onTimeInput($event)"
+      (change)="onChange('time')"
+    />
+  </ui-control-state>
+}
+@if (!reading().valid) {
+  <span class="date-time-input__flag" [id]="flagId">
+    {{ labels().notADate }}
+    <span class="date-time-input__stored">{{ reading().stored }}</span>
+  </span>
+}

@@ -1,0 +1,62 @@
+<span
+  class="option-chip"
+  [class.option-chip--deprecated]="option().deprecated"
+  [class.option-chip--editing]="editing()"
+  [class.option-chip--invalid]="error() !== null"
+  [title]="title()"
+>
+  @if (option().deprecated) {
+    <svg
+      class="option-chip__icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.7 5.7l12.6 12.6" />
+    </svg>
+  }
+  @if (option().free && removable()) {
+    <button
+      type="button"
+      class="option-chip__text option-chip__text--button"
+      [attr.aria-pressed]="editing()"
+      (click)="edit.emit()"
+    >
+      {{ option().label }}
+    </button>
+  } @else {
+    <span class="option-chip__text">{{ option().label }}</span>
+  }
+  @if (option().deprecated) {
+    <span class="visually-hidden">({{ labels().deprecated }})</span>
+  }
+  @if (source(); as source) {
+    <span class="option-chip__source">{{ source }}</span>
+  }
+  @if (removable()) {
+    <button
+      type="button"
+      class="option-chip__remove"
+      [attr.aria-label]="removeLabel()"
+      (click)="remove.emit()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M18 6L6 18M6 6l12 12" />
+      </svg>
+    </button>
+  }
+  @if (error(); as error) {
+    <span class="option-chip__hint">{{ error }}</span>
+  }
+</span>

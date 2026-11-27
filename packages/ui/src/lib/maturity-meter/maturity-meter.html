@@ -1,0 +1,42 @@
+<div class="maturity-meter" [class]="'maturity-meter--' + layout()">
+  <div class="maturity-meter__progress">
+    <div class="maturity-meter__head">
+      <span class="maturity-meter__heading">{{ labels().heading }}</span>
+      {{ ' ' }}
+      <span class="maturity-meter__percent">{{ percent() }}%</span>
+    </div>
+    <div class="maturity-meter__bar">
+      @for (segment of segments(); track segment.category) {
+        <div
+          class="maturity-meter__segment"
+          [class]="'maturity-meter__segment--' + segment.category"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="floor(segment.share)"
+          [attr.aria-label]="labels().categories[segment.category]"
+          [style.--maturity-share]="segment.share"
+        ></div>
+      }
+    </div>
+  </div>
+  <div class="maturity-meter__toggles" role="group" [attr.aria-label]="labels().toggles">
+    @for (count of present(); track count.category) {
+      <button
+        type="button"
+        class="maturity-meter__toggle"
+        [class]="'maturity-meter__toggle--' + count.category"
+        [attr.aria-pressed]="isShown(count.category)"
+        (click)="toggle(count.category)"
+      >
+        <span class="maturity-meter__dot" aria-hidden="true"></span>
+        <span class="maturity-meter__label">{{ labels().categories[count.category] }}</span>
+        <!-- A space, so a screen reader doesn't run the name and the count together. -->
+        {{ ' ' }}
+        <span class="maturity-meter__count"
+          >{{ count.open }}<span class="visually-hidden"> {{ labels().open }}</span></span
+        >
+      </button>
+    }
+  </div>
+</div>

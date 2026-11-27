@@ -1,0 +1,90 @@
+@if (rows().length === 0) {
+  <p class="option-tree__empty">{{ labels().empty }}</p>
+} @else {
+  <ul
+    class="option-tree"
+    role="tree"
+    [attr.aria-label]="label()"
+    [attr.aria-multiselectable]="multiple() || null"
+    [attr.aria-disabled]="disabled() || null"
+  >
+    @for (row of rows(); track row.key) {
+      <li
+        class="option-tree__item"
+        role="treeitem"
+        [class.option-tree__item--parent]="row.isParent"
+        [attr.aria-level]="row.level"
+        [attr.aria-posinset]="row.posinset"
+        [attr.aria-setsize]="row.setsize"
+        [attr.aria-expanded]="row.isParent ? row.expanded : null"
+        [attr.aria-selected]="chosen().has(row.key)"
+        [attr.aria-busy]="row.loading || null"
+        [tabindex]="row.key === tabStop() ? 0 : -1"
+        [title]="row.key"
+        [style.--option-tree-level]="row.level - 1"
+        (focus)="onFocus(row)"
+        (click)="choose(row)"
+        (keydown)="onKeydown($event, row)"
+      >
+        <!-- A pointer shortcut for opening a branch, hidden from assistive technology; the
+             keyboard path is ArrowRight/ArrowLeft on the treeitem itself (onKeydown), as the APG
+             tree pattern prescribes. -->
+        <span
+          class="option-tree__toggle"
+          aria-hidden="true"
+          (click)="row.isParent && toggleExpanded(row, $event)"
+        >
+          @if (row.isParent) {
+            <svg
+              class="option-tree__chevron"
+              [class.option-tree__chevron--open]="row.expanded"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 6l6 6l-6 6" />
+            </svg>
+          }
+        </span>
+        <span
+          class="option-tree__check"
+          [class.option-tree__check--radio]="!multiple()"
+          [class.option-tree__check--checked]="chosen().has(row.key)"
+          aria-hidden="true"
+        >
+          @if (chosen().has(row.key)) {
+            @if (multiple()) {
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12l5 5l10 -10" />
+              </svg>
+            }
+          }
+        </span>
+        <span class="option-tree__text">
+          <span class="option-tree__name">{{ row.node.option.label }}</span>
+          @if (row.node.option.description; as description) {
+            <span class="option-tree__description">{{ description }}</span>
+          }
+        </span>
+        @if (row.loading) {
+          <span class="option-tree__loading">{{ labels().loading }}</span>
+        }
+        @if (row.isParent && !row.expanded && row.chosenBelow > 0) {
+          <span class="option-tree__count">
+            {{ row.chosenBelow }}<span class="visually-hidden">&nbsp;{{ labels().chosen }}</span>
+          </span>
+        }
+      </li>
+    }
+  </ul>
+}

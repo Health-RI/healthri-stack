@@ -1,0 +1,22 @@
+// One colour per maturity category, shared by `MaturityMeter` (its bar and toggles) and
+// `SectionIndex` (the open-field chips after a section's title), so a category reads the same in
+// both. Ported from fairdata-form's `$maturity-colors`: a blue for mandatory, a softer blue for
+// recommended, the Health-RI amber for optional.
+//
+// These are fills and boundaries only, never text: the words beside them (the category's label,
+// the count in `--color-text`) carry the meaning, and amber is 1.89:1 on white. Every one is mixed
+// from a theme token, so the dark palette follows by itself.
+$colors: (
+  mandatory: var(--color-link),
+  recommended: color-mix(in srgb, var(--color-link) 50%, var(--color-surface)),
+  optional: var(--color-highlight),
+);
+
+// Sets `--maturity-color` on `&--<category>` for every category, for the rules of the block to read.
+@mixin category-modifiers {
+  @each $category, $color in $colors {
+    &--#{$category} {
+      --maturity-color: #{$color};
+    }
+  }
+}

@@ -1,0 +1,42 @@
+<!-- Escape (the dialog's own cancel event) is the keyboard way to do what a backdrop click does,
+     and the close button inside is a second; the click handler is only the pointer's shortcut. -->
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+<dialog
+  #dialog
+  class="drawer"
+  [class.drawer--wide]="size() === 'wide'"
+  [class.drawer--nested]="level() > 0"
+  [attr.aria-labelledby]="titleId"
+  (cancel)="onCancel($event)"
+  (close)="onNativeClose()"
+  (click)="onDialogClick($event)"
+>
+  <div class="drawer__panel">
+    <header class="drawer__header">
+      <h2 class="drawer__title" [id]="titleId">{{ title() }}</h2>
+      <button
+        type="button"
+        class="drawer__close"
+        [attr.aria-label]="labels().close"
+        (click)="requestDismiss('close-button')"
+      >
+        <svg class="drawer__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+    <div #body class="drawer__body" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <div class="drawer__loading" role="status">
+          <span class="drawer__spinner" aria-hidden="true"></span>
+          {{ labels().loading }}
+        </div>
+      } @else {
+        <ng-content />
+      }
+    </div>
+    <footer class="drawer__footer">
+      <ng-content select="[uiDrawerFooter]" />
+    </footer>
+  </div>
+</dialog>

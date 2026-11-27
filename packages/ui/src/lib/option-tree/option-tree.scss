@@ -1,0 +1,138 @@
+// fairdata-form's browse rows (`_option-picker.scss`, `.option-browse-*`): a hairline between
+// rows, the checkbox on the first line of the label, a definition clamped to two lines, a count
+// of the values chosen below a parent; here each level is indented under its parent.
+.option-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.option-tree__item {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding-block: 0.5rem;
+  padding-inline: calc(0.25rem + var(--option-tree-level, 0) * 1.5rem) 0.5rem;
+  cursor: pointer;
+  border-block-end: 1px solid var(--color-border);
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+  }
+}
+
+// One line tall, so the chevron sits on the label's first line.
+.option-tree__toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: calc(var(--font-size-md) * var(--line-height-md));
+  color: var(--color-text-muted);
+
+  .option-tree__item:hover & {
+    color: var(--color-heading);
+  }
+}
+
+.option-tree__chevron {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  transition: transform 0.15s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.option-tree__chevron--open {
+  transform: rotate(90deg);
+}
+
+// Drawn, not native: a treeitem cannot hold a real checkbox (no nested interactive controls), so
+// the box is the row's aria-selected made visible, centred on the label's first line. Its edge is
+// the control edge (3:1 or more on every surface).
+.option-tree__check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-block: calc((var(--font-size-md) * var(--line-height-md) - 1.25rem) / 2);
+  color: var(--color-text-on-primary);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+
+  svg {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+}
+
+.option-tree__check--checked {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.option-tree__check--radio {
+  border-radius: 50%;
+}
+
+// A chosen radio: the accent ring with a dot inside.
+.option-tree__check--radio.option-tree__check--checked {
+  background-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+}
+
+.option-tree__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+}
+
+// A row that opens a level below reads as a way in.
+.option-tree__item--parent .option-tree__name {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-heading);
+}
+
+.option-tree__description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.option-tree__loading {
+  flex: none;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text-muted);
+}
+
+.option-tree__count {
+  flex: none;
+  padding-inline: 0.5rem;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-heading);
+  background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.option-tree__empty {
+  margin: 0;
+  padding-block: 0.75rem;
+  color: var(--color-text-muted);
+}

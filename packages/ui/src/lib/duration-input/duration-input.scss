@@ -1,0 +1,37 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+// A duration's number is a few digits: a full-width box would overstate what is asked for.
+.duration-input__number {
+  inline-size: 9rem;
+}
+
+// The stored code, in the monospace face, as a quiet tag beside the inputs.
+.duration-input__code {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+// Stored text that is not a duration: kept and shown, in the measured danger pair.
+.duration-input__code--invalid {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.duration-input__flag {
+  flex-basis: 100%;
+  color: var(--color-danger-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}

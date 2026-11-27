@@ -1,0 +1,16 @@
+<ui-option-picker
+  [mode]="mode()"
+  [multiple]="multiple()"
+  [options]="options()"
+  [tree]="tree()"
+  [(selected)]="selected"
+  [labels]="labels"
+  label="Theme"
+  [freeIri]="freeIri()"
+  [loading]="loading()"
+  [required]="required()"
+  [disabled]="disabled()"
+  (valueChange)="values.push($event)"
+  (searchChange)="searches.push($event)"
+  (expand)="expanded.push($event)"
+/>

@@ -1,0 +1,8 @@
+@switch (kind()) {
+  @case ('required') {
+    <span class="requirement-badge__star" aria-hidden="true" [title]="labels().required">*</span>
+  }
+  @case ('recommended') {
+    <span class="requirement-badge__pill">{{ labels().recommended }}</span>
+  }
+}

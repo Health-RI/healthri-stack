@@ -1,0 +1,179 @@
+<fieldset
+  class="field-group reference-field"
+  [disabled]="disabled()"
+  [attr.aria-describedby]="describedBy()"
+>
+  <legend class="field-label">
+    {{ label() }}
+    @if (required()) {
+      <span aria-hidden="true">*</span>
+    }
+  </legend>
+  @if (hint(); as hint) {
+    <p class="field-hint" [id]="hintId">{{ hint }}</p>
+  }
+
+  @if (values().length > 0) {
+    <ul class="reference-field__values">
+      @for (value of values(); track value.id) {
+        <li class="reference-field__value">
+          <button
+            type="button"
+            class="reference-field__icon-button"
+            [attr.aria-label]="labels().open + ' ' + value.name"
+            (click)="edit.emit(value.id)"
+          >
+            <svg
+              class="reference-field__icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+          </button>
+          <span class="reference-field__text">
+            <span class="reference-field__name">{{ value.name }}</span>
+            @if (value.summary) {
+              <span class="reference-field__summary">{{ value.summary }}</span>
+            }
+          </span>
+          @if (!disabled()) {
+            <button
+              type="button"
+              class="reference-field__icon-button reference-field__icon-button--remove"
+              [attr.aria-label]="labels().remove + ' ' + value.name"
+              (click)="remove.emit(value.id)"
+            >
+              <svg
+                class="reference-field__icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!disabled() && (canChoose() || (canCreate() && !replacing()))) {
+    <div class="reference-field__actions">
+      @if (canChoose()) {
+        <div class="reference-field__chooser" (focusout)="onChooserFocusOut($event)">
+          <button
+            #toggleButton
+            uiButton
+            type="button"
+            [variant]="replacing() ? 'outline' : 'primary'"
+            [attr.aria-expanded]="chooserOpen()"
+            [attr.aria-controls]="panelId"
+            (click)="toggleChooser()"
+            (keydown.escape)="closeChooser(true)"
+          >
+            {{ replacing() ? labels().change : labels().choose }}
+            <svg
+              class="reference-field__icon reference-field__chevron"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          @if (chooserOpen()) {
+            <div class="reference-field__panel" [id]="panelId">
+              <input
+                #searchBox
+                uiTextField
+                type="search"
+                class="reference-field__search"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="true"
+                [attr.aria-controls]="listId"
+                [attr.aria-activedescendant]="activeOptionId()"
+                [attr.aria-label]="labels().search"
+                [placeholder]="labels().searchPlaceholder"
+                [value]="query()"
+                (input)="onSearch($event)"
+                (keydown)="onSearchKeydown($event)"
+              />
+              <ul
+                class="reference-field__matches"
+                role="listbox"
+                [id]="listId"
+                [attr.aria-label]="labels().results"
+              >
+                @for (choice of choices(); track choice.id; let i = $index) {
+                  <!-- The keyboard path is the search box's own (arrow keys, Enter), as in the
+                       combobox pattern, where the options are never focused themselves; the
+                       click is the pointer's shortcut to the same action. -->
+                  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+                  <li
+                    class="reference-field__match"
+                    role="option"
+                    [id]="optionId(i)"
+                    [class.reference-field__match--active]="i === highlighted()"
+                    [attr.aria-selected]="i === highlighted()"
+                    (mousedown)="$event.preventDefault()"
+                    (click)="pick(choice.id)"
+                  >
+                    <span class="reference-field__name">{{ choice.name }}</span>
+                    @if (choice.summary) {
+                      <span class="reference-field__summary">{{ choice.summary }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+              @if (choices().length === 0) {
+                <p class="reference-field__empty" role="status">{{ labels().noMatches }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (canCreate() && !replacing()) {
+        @if (canChoose()) {
+          <button
+            uiButton
+            variant="outline"
+            type="button"
+            [attr.aria-label]="labels().create"
+            [attr.title]="labels().create"
+            (click)="create.emit()"
+          >
+            <svg
+              class="reference-field__icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        } @else {
+          <button uiButton type="button" (click)="create.emit()">
+            <svg
+              class="reference-field__icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            {{ labels().add }}
+          </button>
+        }
+      }
+    </div>
+  }
+
+  @if (error(); as error) {
+    <p class="field-error" [id]="errorId" role="alert">{{ error }}</p>
+  }
+</fieldset>

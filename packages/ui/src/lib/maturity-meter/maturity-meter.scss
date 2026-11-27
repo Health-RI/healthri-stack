@@ -1,0 +1,224 @@
+@use 'breakpoints';
+@use './maturity-colors' as maturity;
+
+:host {
+  display: block;
+}
+
+// Hidden visually but still read out: the theme's `.visually-hidden`, for a part only the compact
+// layout hides (a global class can't be switched by a media query).
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+// The sidebar's: the heading and percentage over the bar, then one toggle per row.
+@mixin full {
+  display: block;
+  padding-inline-end: 0;
+  border-inline-end: 0;
+
+  .maturity-meter__progress {
+    display: block;
+    margin-block-end: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .maturity-meter__head {
+    display: flex;
+  }
+
+  .maturity-meter__heading {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .maturity-meter__bar {
+    display: flex;
+  }
+
+  .maturity-meter__toggles {
+    flex-direction: column;
+  }
+
+  .maturity-meter__toggle {
+    inline-size: 100%;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .maturity-meter__label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .maturity-meter__count {
+    margin-inline-start: auto;
+  }
+}
+
+// One row: the percentage, then per category a dot and its count; the names are read out only.
+@mixin compact {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding-inline-end: 0.5rem;
+  border-inline-end: 1px solid var(--color-border);
+
+  .maturity-meter__progress {
+    display: flex;
+    margin: 0;
+    padding: 0;
+  }
+
+  .maturity-meter__head {
+    display: flex;
+  }
+
+  .maturity-meter__heading,
+  .maturity-meter__label {
+    @include visually-hidden;
+  }
+
+  .maturity-meter__bar {
+    display: none;
+  }
+
+  .maturity-meter__toggles {
+    flex-direction: row;
+  }
+
+  .maturity-meter__toggle {
+    inline-size: auto;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .maturity-meter__count {
+    margin-inline-start: 0;
+  }
+}
+
+.maturity-meter {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.maturity-meter--full {
+  @include full;
+}
+
+.maturity-meter--compact {
+  @include compact;
+}
+
+.maturity-meter--auto {
+  @include compact;
+
+  @media (width >= breakpoints.$wide) {
+    @include full;
+  }
+}
+
+.maturity-meter__head {
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.25rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.maturity-meter__percent {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
+}
+
+.maturity-meter__bar {
+  overflow: hidden;
+  block-size: 0.5rem;
+  background-color: var(--color-surface-alt);
+  border-radius: var(--radius-pill);
+}
+
+// As wide as the category's filled fields' share of every field. The width comes from a custom
+// property rather than an inline `width`, so the `@starting-style` below can still win on first
+// paint and the bar grows open from empty.
+.maturity-meter__segment {
+  @include maturity.category-modifiers;
+
+  inline-size: calc(var(--maturity-share, 0) * 1%);
+  background-color: var(--maturity-color);
+  transition: inline-size 0.6s ease;
+
+  @starting-style {
+    inline-size: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.maturity-meter__toggles {
+  display: flex;
+  gap: 0.125rem;
+}
+
+// A real <button>, so it needs its own font; the theme's focus ring stays as it is.
+.maturity-meter__toggle {
+  @include maturity.category-modifiers;
+
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font: inherit;
+  color: var(--color-text-muted);
+  text-align: start;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    color: var(--color-text);
+    background-color: var(--color-surface-muted);
+  }
+
+  &[aria-pressed='true'] {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+    background-color: color-mix(in srgb, var(--maturity-color) 15%, transparent);
+  }
+}
+
+// A ring in the category's colour, filled while the category is shown, so "shown" never rests on
+// the background tint alone.
+.maturity-meter__dot {
+  flex-shrink: 0;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 2px solid var(--maturity-color);
+  border-radius: 50%;
+
+  [aria-pressed='true'] > & {
+    background-color: var(--maturity-color);
+  }
+}
+
+.maturity-meter__count {
+  font-variant-numeric: tabular-nums;
+}

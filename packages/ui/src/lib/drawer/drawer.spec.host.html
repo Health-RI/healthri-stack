@@ -1,0 +1,15 @@
+<button type="button" class="opener" (click)="open.set(true)">Edit publisher</button>
+<ui-drawer
+  title="Publisher"
+  [labels]="labels"
+  [(open)]="open"
+  [closeOnDismiss]="closeOnDismiss()"
+  [loading]="loading()"
+  (dismiss)="reasons.push($event)"
+>
+  <p class="content">Health-RI</p>
+  <ui-drawer title="Contact point" [labels]="labels" [(open)]="nestedOpen">
+    <p>Data access desk</p>
+  </ui-drawer>
+  <button uiDrawerFooter type="button" class="save">Save</button>
+</ui-drawer>

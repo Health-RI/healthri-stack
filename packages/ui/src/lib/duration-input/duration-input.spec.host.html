@@ -1,0 +1,9 @@
+<ui-duration-input
+  [(value)]="value"
+  [labels]="labels"
+  [disabled]="disabled()"
+  [validity]="validity()"
+  [saving]="saving()"
+  ariaLabelledBy="duration-label"
+  (committed)="committed.push($event)"
+/>

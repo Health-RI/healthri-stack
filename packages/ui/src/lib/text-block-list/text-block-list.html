@@ -1,0 +1,144 @@
+<div class="text-block-list__entry">
+  <textarea
+    uiTextField
+    class="text-block-list__field"
+    data-repeatable-entry
+    [class.value-entry__field--uncommitted]="pending()"
+    [rows]="rows()"
+    [value]="entryText()"
+    [placeholder]="labels().placeholder"
+    [attr.aria-label]="labels().entry"
+    [disabled]="disabled()"
+    (input)="onEntryInput($event)"
+    (keydown)="onEntryKeydown($event)"
+    (focusout)="onEntryFocusOut($event)"
+  ></textarea>
+  <div class="text-block-list__actions">
+    @if (languages().length > 0) {
+      <select
+        uiSelect
+        class="text-block-list__language"
+        [attr.aria-label]="labels().language"
+        [disabled]="disabled() || editing() !== null"
+        (change)="onLanguageChange($event)"
+      >
+        @for (language of languages(); track language) {
+          <option
+            [value]="language"
+            [selected]="language === selectedLanguage()"
+            [disabled]="editing() === null && fullLanguages().has(language)"
+          >
+            {{ language }}
+          </option>
+        }
+      </select>
+    }
+    <button
+      uiButton
+      type="button"
+      class="text-block-list__add"
+      [disabled]="disabled() || (editing() === null && !canAdd())"
+      (click)="commit()"
+    >
+      <svg
+        class="value-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      {{ labels().add }}
+    </button>
+  </div>
+</div>
+
+@if (value().length > 0) {
+  <ul class="value-rows" [attr.aria-label]="labels().entry">
+    @for (item of value(); track $index) {
+      <li
+        class="value-row"
+        [class.value-row--editable]="!disabled()"
+        [class.value-row--invalid]="isInvalid(item)"
+        [class.value-row--selected]="$index === editingIndex()"
+      >
+        <ng-template #content>
+          @if (item.language) {
+            <span class="value-language value-row__language">{{ item.language + ' ' }}</span>
+          }
+          @if (isInvalid(item)) {
+            <svg
+              class="value-icon value-row__flag"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3 2 21h20L12 3zM12 10v5M12 18h.01" />
+            </svg>
+          }
+          <span class="value-row__text">{{ item.value }}</span>
+        </ng-template>
+        @if (disabled()) {
+          <span class="value-row__value">
+            <ng-container [ngTemplateOutlet]="content" />
+          </span>
+        } @else {
+          <button
+            type="button"
+            class="value-row__value"
+            [attr.data-repeatable-item]="$index"
+            [attr.aria-pressed]="$index === editingIndex()"
+            [attr.aria-describedby]="isInvalid(item) ? hintId($index) : null"
+            (click)="toggleEdit($index)"
+            (keydown)="onItemKeydown($event, $index)"
+          >
+            <ng-container [ngTemplateOutlet]="content" />
+          </button>
+          <button
+            type="button"
+            class="value-action"
+            [attr.aria-label]="labels().remove(item.value)"
+            (click)="remove($index)"
+          >
+            <svg
+              class="value-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        }
+        @if (isInvalid(item)) {
+          <ul
+            class="value-hint"
+            [class.visually-hidden]="$index !== editingIndex()"
+            [id]="hintId($index)"
+          >
+            @for (message of item.errors; track $index) {
+              <li>{{ message }}</li>
+            }
+          </ul>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<ui-remove-invalid
+  [count]="invalidCount()"
+  [labels]="{ remove: labels().removeInvalid }"
+  [disabled]="disabled()"
+  (remove)="removeAllInvalid()"
+/>
