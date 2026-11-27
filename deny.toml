@@ -89,6 +89,7 @@ ignore = [
     # used by rudof_rdf's unrelated CLI table-printing support).
     { id = "RUSTSEC-2024-0436", reason = "unmaintained transitive proc-macro helper (paste), no unsafe or runtime attack surface" },
     { id = "RUSTSEC-2026-0173", reason = "unmaintained transitive build-time proc-macro crate (proc-macro-error2), unrelated unused CLI support code" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, not vulnerable, and has no replacement version. sqlx-core depends on it too, so replacing it in our own code would not remove it; revisit when sqlx moves off chrono or when we migrate to jiff or time" },
 ]
 # If this is true, then cargo deny will use the git executable to fetch advisory database.
 # If this is false, then it uses a built-in git library.
