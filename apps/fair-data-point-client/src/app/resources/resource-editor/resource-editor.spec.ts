@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { testConfig } from '../../../testing/test-config';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { RdfMediaType } from '../../core/rdf-media-type';
-import { ResourceEditor } from './resource-editor';
+import { ResourceEditor, SAVED_AS_DRAFT_MESSAGE } from './resource-editor';
 
 const schemaId = '11111111-1111-1111-1111-111111111111';
 const resourceId = '22222222-2222-2222-2222-222222222222';
@@ -303,7 +303,7 @@ describe('ResourceEditor', () => {
     expect(flash).toHaveBeenCalledWith('The resource is created.');
   });
 
-  it('puts a violation in plain words, offers to save anyway, and explains what that does', async () => {
+  it('puts a violation in plain words, offers to save a draft anyway, and explains what that does', async () => {
     const fixture = await createComponentForCreate();
 
     clickButton(fixture, 'Create resource');
@@ -334,10 +334,59 @@ describe('ResourceEditor', () => {
     expect(text).toContain('Title is required: add a value.');
     expect(text).not.toContain('MinCount');
     expect(text).toContain('1 point needs attention');
-    expect(text).toContain('will not be linked to the schema until these points are fixed');
+    expect(text).toContain('Save as a draft anyway');
+    expect(text).toContain('Only you can see it, and it is not linked to the schema');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[aria-invalid="true"]'),
     ).not.toBeNull();
+  });
+
+  it('saves a record that does not meet its schema as a draft, never as published', async () => {
+    const fixture = await createComponentForCreate();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const flash = jest.spyOn(TestBed.inject(FlashMessageService), 'show');
+    clickButton(fixture, 'Create resource');
+    httpMock
+      .expectOne((req) => req.url === submitUrl)
+      .flush(
+        [
+          {
+            schema_id: schemaId,
+            conforms: false,
+            report: {
+              conforms: false,
+              violations: [
+                {
+                  focus_node: 'urn:x',
+                  result_path: TITLE_PATH,
+                  message: 'MinCount(1) not satisfied',
+                },
+              ],
+            },
+          },
+        ],
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+    fixture.detectChanges();
+
+    clickButton(fixture, 'Save as a draft anyway');
+
+    const request = httpMock.expectOne((req) => req.url === `${submitUrl}/draft`);
+    expect(request.request.params.get('force')).toBe('true');
+    request.flush({ id: resourceId, results: [] }, { status: 201, statusText: 'Created' });
+    expect(flash).toHaveBeenCalledWith(SAVED_AS_DRAFT_MESSAGE);
+    expect(navigateSpy).toHaveBeenCalledWith(['/resources', resourceId]);
+  });
+
+  it('leaves the heading and breadcrumbs to the page that holds it when embedded', async () => {
+    const fixture = TestBed.createComponent(ResourceEditor);
+    fixture.componentRef.setInput('embedded', true);
+    fixture.detectChanges();
+    await flushSchemaList(fixture);
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('h1')).toBeNull();
+    expect(element.querySelector('fdp-breadcrumbs')).toBeNull();
   });
 
   it('cancels back to the catalogue when creating', async () => {

@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { RdfMediaType } from '../../core/rdf-media-type';
 import { testConfig } from '../../../testing/test-config';
 import type { ImportPlan, PlannedRecord } from './resource-import.model';
@@ -258,6 +260,68 @@ describe('ResourceImportService', () => {
       await discarding;
 
       expect(service.discarded()).toEqual({ deleted: 2, kept: 1 });
+    });
+  });
+
+  describe('counting records in text', () => {
+    it('asks the server for the count and gives the number back', async () => {
+      const counted = firstValueFrom(service.recordCount('ex:a a ex:T .'));
+      const request = httpMock.expectOne(`${importUrl}/outline`);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.headers.get('Content-Type')).toBe(RdfMediaType.turtle);
+      expect(request.request.body).toBe('ex:a a ex:T .');
+      request.flush({ record_count: 4 });
+
+      expect(await counted).toBe(4);
+    });
+
+    it('gives null, not an error, for text that is not Turtle yet', async () => {
+      const counted = firstValueFrom(service.recordCount('ex:a ex:b'));
+      httpMock
+        .expectOne(`${importUrl}/outline`)
+        .flush({ error: 'not Turtle' }, { status: HTTP_BAD_REQUEST, statusText: 'Bad Request' });
+
+      expect(await counted).toBeNull();
+    });
+
+    it('reads text from the form as if it were a file with no name', async () => {
+      const starting = service.startFromText('ex:a a ex:T .');
+      httpMock.expectOne(`${importUrl}/preview`).flush(plan);
+      await starting;
+
+      expect(service.step()).toBe('review');
+      expect(service.fileName()).toBeNull();
+    });
+  });
+
+  describe('counting records in text', () => {
+    it('asks the server for the count and gives the number back', async () => {
+      const counted = firstValueFrom(service.recordCount('ex:a a ex:T .'));
+      const request = httpMock.expectOne(`${importUrl}/outline`);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.headers.get('Content-Type')).toBe(RdfMediaType.turtle);
+      expect(request.request.body).toBe('ex:a a ex:T .');
+      request.flush({ record_count: 4 });
+
+      expect(await counted).toBe(4);
+    });
+
+    it('gives null, not an error, for text that is not Turtle yet', async () => {
+      const counted = firstValueFrom(service.recordCount('ex:a ex:b'));
+      httpMock
+        .expectOne(`${importUrl}/outline`)
+        .flush({ error: 'not Turtle' }, { status: HTTP_BAD_REQUEST, statusText: 'Bad Request' });
+
+      expect(await counted).toBeNull();
+    });
+
+    it('reads text from the form as if it were a file with no name', async () => {
+      const starting = service.startFromText('ex:a a ex:T .');
+      httpMock.expectOne(`${importUrl}/preview`).flush(plan);
+      await starting;
+
+      expect(service.step()).toBe('review');
+      expect(service.fileName()).toBeNull();
     });
   });
 

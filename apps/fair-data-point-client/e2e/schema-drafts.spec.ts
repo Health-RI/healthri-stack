@@ -39,14 +39,14 @@ test('a schema that was never released is reachable from the drafts, and from it
     page.getByRole('row').filter({ hasText: label }).filter({ hasText: 'Never released' }),
   ).toBeVisible();
   await page.getByRole('link', { name: label }).click();
-  await expect(page).toHaveURL(`**/schemas/${schemaId}/draft`);
+  await expect(page).toHaveURL((url) => url.pathname === `/schemas/${schemaId}/draft`);
 
   // Its own address says what it is, not "not found".
   await page.goto(`/schemas/${schemaId}`);
   await expect(page.getByText('not released')).toBeVisible();
   await expect(page.getByText('Schema not found')).toHaveCount(0);
   await page.getByRole('link', { name: 'Edit and release the draft' }).click();
-  await expect(page).toHaveURL(`**/schemas/${schemaId}/draft`);
+  await expect(page).toHaveURL((url) => url.pathname === `/schemas/${schemaId}/draft`);
 });
 
 test('discarding the draft of a schema never released removes the schema too', async ({ page }) => {

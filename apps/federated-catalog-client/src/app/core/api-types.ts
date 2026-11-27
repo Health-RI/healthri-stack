@@ -323,7 +323,10 @@ export interface components {
         };
         /** @description One property a search can filter on, merged across the sources that declare it. */
         SearchField: {
-            /** @description Whether the declarations disagree on datatype, node kind or allowed values. */
+            /**
+             * @description Whether the declarations can't all hold at once: different datatypes, node kinds with
+             *     nothing in common, or different allowed values (see [`PropertyShape::unify`]).
+             */
             has_datatype_conflict: boolean;
             /**
              * @description Whether some resource at a source that answered has a value for the field. A schema can

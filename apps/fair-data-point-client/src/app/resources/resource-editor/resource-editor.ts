@@ -4,6 +4,7 @@ import {
   type ElementRef,
   Injector,
   afterNextRender,
+  booleanAttribute,
   computed,
   inject,
   input,
@@ -39,6 +40,7 @@ import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrum
 import { ErrorState } from '../../shared/error-state/error-state';
 import { FlashMessageService } from '../../shared/flash-message/flash-message.service';
 import { ResourceDisplayService } from '../resource-display.service';
+import { MultiRecordHint } from '../multi-record-hint/multi-record-hint';
 import { NestedField } from '../nested-field/nested-field';
 import { PropertyField } from '../property-field/property-field';
 import { ViolationTextService } from '../violation-text.service';
@@ -58,6 +60,9 @@ const LINKED_RECORD_LABEL = 'Linked record';
 /** How many resource types are offered up front; the rest sit behind "supporting types". */
 const MAIN_TYPE_COUNT = 6;
 
+/** What the person is told after a record that does not meet its schema is kept as a draft. */
+export const SAVED_AS_DRAFT_MESSAGE = 'Saved as a draft. Only you can see it until you publish it.';
+
 /** The two steps of making a resource: choosing what it is, then describing it. */
 const EditorStep = { chooseType: 'choose-type', fill: 'fill' } as const;
 type EditorStep = (typeof EditorStep)[keyof typeof EditorStep];
@@ -69,6 +74,7 @@ type EditorStep = (typeof EditorStep)[keyof typeof EditorStep];
     Breadcrumbs,
     Button,
     ErrorState,
+    MultiRecordHint,
     NestedField,
     NgTemplateOutlet,
     PropertyField,
@@ -92,6 +98,9 @@ export class ResourceEditor {
   // From a `?type=<class IRI>` link (a schema's own "Create" for one of its classes): skips the
   // step of choosing what to describe, as that has already been chosen.
   readonly type = input<string>();
+  // Set by `fdp-resource-create`, which holds this form beside the import and owns the page's
+  // heading and breadcrumbs, so the form leaves its own out.
+  readonly embedded = input(false, { transform: booleanAttribute });
 
   protected readonly display = inject(ResourceDisplayService);
   protected readonly EditorStep = EditorStep;
@@ -739,8 +748,16 @@ export class ResourceEditor {
         error: (error: HttpErrorResponse) =>
           this.onSubmitError(error, 'Unable to update this resource.'),
       });
+    } else if (force) {
+      // A new record that does not meet its schema is never published as it is: it is kept as a
+      // draft, visible only to its owner, until the points are fixed.
+      this.resourceService.createDraft(schemaIds, turtle, true).subscribe({
+        next: ({ id }) => this.onSubmitSuccess(id, true),
+        error: (error: HttpErrorResponse) =>
+          this.onSubmitError(error, 'Unable to submit this resource.'),
+      });
     } else {
-      this.resourceService.submit(schemaIds, turtle, force).subscribe({
+      this.resourceService.submit(schemaIds, turtle).subscribe({
         next: ({ id }) => this.onSubmitSuccess(id),
         error: (error: HttpErrorResponse) =>
           this.onSubmitError(error, 'Unable to submit this resource.'),
@@ -748,9 +765,15 @@ export class ResourceEditor {
     }
   }
 
-  private onSubmitSuccess(resourceId: string): void {
+  private onSubmitSuccess(resourceId: string, savedAsDraft = false): void {
     this.isSubmitting.set(false);
-    this.flash.show(this.isEditMode() ? 'Your changes are saved.' : 'The resource is created.');
+    this.flash.show(
+      this.isEditMode()
+        ? 'Your changes are saved.'
+        : savedAsDraft
+          ? SAVED_AS_DRAFT_MESSAGE
+          : 'The resource is created.',
+    );
     void this.router.navigate(['/resources', resourceId]);
   }
 

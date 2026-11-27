@@ -1,15 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Banner, Button, Checkbox, FileUpload, RadioGroup, Stepper } from '@health-ri/ui';
 import type { StepState, StepperStep } from '@health-ri/ui';
-import { type Breadcrumb, Breadcrumbs } from '../../shared/breadcrumbs/breadcrumbs';
 import { ResourceDisplayService } from '../resource-display.service';
 import { ViolationTextService } from '../violation-text.service';
 import type { PartCount, PlannedRecord, RecordOutcome, SchemaCheck } from './resource-import.model';
 import { RecordStatuses, ResourceImportService } from './resource-import.service';
-
-/** The router's name for a navigation the browser's back or forward button caused. */
-const POP_STATE_TRIGGER = 'popstate';
 
 /** The two answers to "after importing", as the radio group names them. */
 const SAVE_AS_DRAFTS = 'drafts';
@@ -40,20 +36,14 @@ const OUTCOME_TEXT: Readonly<Record<RecordOutcome['outcome'], string>> = {
  */
 @Component({
   selector: 'fdp-resource-import',
-  imports: [Banner, Breadcrumbs, Button, Checkbox, FileUpload, RadioGroup, RouterLink, Stepper],
+  imports: [Banner, Button, Checkbox, FileUpload, RadioGroup, RouterLink, Stepper],
   templateUrl: './resource-import.html',
   styleUrl: './resource-import.scss',
 })
-export class ResourceImport implements OnInit {
+export class ResourceImport {
   protected readonly service = inject(ResourceImportService);
-  private readonly router = inject(Router);
   private readonly display = inject(ResourceDisplayService);
   private readonly violationText = inject(ViolationTextService);
-
-  protected readonly breadcrumbs: readonly Breadcrumb[] = [
-    { label: 'Catalogue', link: ['/resources'] },
-    { label: 'Import records' },
-  ];
 
   protected readonly stepLabels = STEP_STATE_LABELS;
   protected readonly pasted = signal('');
@@ -103,16 +93,6 @@ export class ResourceImport implements OnInit {
   });
 
   protected readonly statuses = RecordStatuses;
-
-  /**
-   * A fresh visit starts over. Coming back with the browser's back button (from a record that was
-   * just imported, say) keeps what the person had, so the result and its undo are still there.
-   */
-  ngOnInit(): void {
-    if (this.router.currentNavigation()?.trigger !== POP_STATE_TRIGGER) {
-      this.service.reset();
-    }
-  }
 
   protected onStepSelected(id: string): void {
     if (id === 'file') {

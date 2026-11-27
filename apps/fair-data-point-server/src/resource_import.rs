@@ -85,14 +85,19 @@ async fn load_classes(state: &AppState) -> Result<Classes, AppError> {
     Ok(Classes { families, rules })
 }
 
-/// Splits the file and refuses one with too many records.
-fn split_file(turtle: &str, classes: &Classes) -> Result<Split, AppError> {
-    let split = record_split::split(turtle, &classes.rules).map_err(|error| match error {
+/// Splits the text into its records.
+fn split_text(turtle: &str, classes: &Classes) -> Result<Split, AppError> {
+    record_split::split(turtle, &classes.rules).map_err(|error| match error {
         SplitError::InvalidTurtle(_) => AppError::InvalidFile(error.to_string()),
         SplitError::Serialize(_) => AppError::InvalidFile(format!(
             "A record in this file could not be written out. {error}"
         )),
-    })?;
+    })
+}
+
+/// Splits the file and refuses one with too many records.
+fn split_file(turtle: &str, classes: &Classes) -> Result<Split, AppError> {
+    let split = split_text(turtle, classes)?;
     if split.records.len() > MAX_IMPORT_RECORDS {
         return Err(AppError::InvalidFile(format!(
             "This file describes {} records; at most {MAX_IMPORT_RECORDS} can be imported at once. \
@@ -319,6 +324,32 @@ pub async fn preview(
     Ok(Json(ImportPlan {
         records,
         unused_parts: split.unused_parts,
+    }))
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ImportOutline {
+    /// How many records the text holds, however many an import would accept.
+    record_count: usize,
+}
+
+/// Counts the records a Turtle text holds without checking or saving any. Cheap enough to ask
+/// while someone types, so the form can notice that what is being written is several records.
+#[utoipa::path(
+    post,
+    path = "/resources/import/outline",
+    operation_id = "outline_resource_import",
+    request_body(content = String, content_type = "text/turtle"),
+    responses((status = axum::http::StatusCode::OK, body = ImportOutline))
+)]
+pub async fn outline(
+    State(state): State<AppState>,
+    turtle: String,
+) -> Result<Json<ImportOutline>, AppError> {
+    let classes = load_classes(&state).await?;
+    let split = split_text(&turtle, &classes)?;
+    Ok(Json(ImportOutline {
+        record_count: split.records.len(),
     }))
 }
 
