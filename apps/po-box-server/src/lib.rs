@@ -10,6 +10,7 @@ pub mod adf;
 pub mod anthropic;
 pub mod api;
 pub mod chat;
+pub mod codemap;
 pub mod config;
 pub mod connect;
 pub mod context;

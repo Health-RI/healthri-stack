@@ -70,8 +70,9 @@ pub struct Product {
 
 /// The public GitHub repository a product's background is read from, and which of its files.
 ///
-/// Only the listed files are fetched, never the whole repository: a repository can hold things
-/// that must not reach the assistant.
+/// The listed files are shown to the assistant whole. Beyond them, a repository is only read for
+/// its code map when it opts in (`code_map`), and then only as an outline of its source files (see
+/// `codemap`), never whole: a repository can hold things that must not reach the assistant.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContextSource {
@@ -80,6 +81,10 @@ pub struct ContextSource {
     /// Paths inside the repository, in the order they are shown to the assistant. A path the
     /// repository does not have (a changelog, say) is skipped.
     pub paths: Vec<String>,
+    /// Whether to add a map of the repository's source code: what each package is, which folders
+    /// hold what, and an outline of the source files. Off unless asked for.
+    #[serde(default)]
+    pub code_map: bool,
 }
 
 /// Where a product's tickets go in Jira.

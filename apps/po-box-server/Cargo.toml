@@ -24,6 +24,8 @@ serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 thiserror = "=2.0.20"
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "fs"] }
+# Reads a repository's pyproject.toml for the code map; parsing only, nothing is written back.
+toml = { version = "=1.2.2", default-features = false, features = ["std", "serde", "parse"] }
 tower-http = { version = "=0.7.1", features = ["trace", "cors"] }
 tracing = "=0.1.44"
 tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }

@@ -125,6 +125,7 @@ mod tests {
         let config = Config {
             context: ContextConfig {
                 base_url: nowhere.clone(),
+                api_base_url: nowhere.clone(),
                 dir: std::env::temp_dir(),
                 refresh_interval: std::time::Duration::from_secs(3600),
             },

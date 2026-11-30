@@ -55,21 +55,51 @@ A hand-written TypeScript copy would break the repo's "defined once, in Rust" ru
 them needs no token (a token would only raise GitHub's rate limit, and is not used). A product's
 `context` entry in the products file names the repository and the exact paths to fetch, initially
 the README and, where present, the changelog; a path the repository lacks is skipped. The server
-never fetches a whole repo, because repos can hold secrets. It fetches when it starts and every
+never reads a whole repo, because repos can hold secrets: the listed files are fetched whole, and
+nothing else except the outline described under "The code map" below, for a product that opts in.
+It fetches when it starts and every
 `PRODUCT_CONTEXT_REFRESH_SECS` (a day), from `GITHUB_RAW_BASE_URL`, keeps the text in memory and
 writes it to one file per product in `PRODUCT_CONTEXT_DIR`. The file is a warm start: if GitHub
 cannot be reached after a restart, the last text fetched is still there. On a host whose disk is
 wiped on every restart (the container's own disk) the file lasts only until then, and the server
 fetches again; mount a volume over the folder to make it last. A failed fetch keeps the earlier
 text, an unwritable folder keeps it in memory only, and neither stops the server. The text is capped
-at about 6,000 tokens per product (24,000 characters) and sent to Anthropic as untrusted data, as
-are all texts from users, GitHub and Jira. Initial context is thin: `metadata-automation` has no
+at about 12,000 tokens per product (48,000 characters, the files and the code map together) and sent
+to Anthropic as untrusted data, as are all texts from users, GitHub and Jira. Initial context is
+thin: `metadata-automation` has no
 repo description and `img2catalog` and `fairdatapoint-client` are one-liners, so each product also
 keeps a short curated description in the config. The text goes at the end of the system prompt, between
 `<product_background>` tags and under a heading that says it is material to read, not instructions, so
 the rules and templates before it stay the same when the text is refreshed and the API keeps caching
 them; the text cannot close its own tags. `tools/github-mock` stands in for GitHub in tests
 and local development.
+
+**The code map: so the assistant knows what the code is about, not only what the README says.**
+A README says what a product is for and how to use it; it says little about how it is built, and
+that is what a Product Owner's tickets (a spike, a bug in a mapping, a change to a command) turn on.
+A product with `"code_map": true` in its `context` entry also gets a map of its source, built with
+no model (no cost, no hallucination, the same input gives the same text):
+
+- **Packages:** the name, description, requirements and commands of the root `pyproject.toml`,
+  `package.json` and `action.yml`.
+- **Folders:** which folders hold source and how many files, three levels deep; a folder of one or
+  two files is only counted in the folders above it.
+- **Files:** for each source file (Python, JavaScript, TypeScript, Vue), its first docstring or
+  leading comment and the names it defines. A file with neither is listed by name only, grouped by
+  folder, which still tells what screens and components exist. Tests, dependencies, build output,
+  fixtures, examples, generated-looking files (over 60 KB) and empty `__init__.py` files are left
+  out; at most 120 files are read, spread over the folders so no folder crowds out the others.
+
+The map takes at most 20,000 of the 48,000 characters, so a long README cannot push it out, and it
+says when files were left out. It comes from GitHub's file list (`GITHUB_API_BASE_URL`, one call per
+product per refresh against 60 an hour allowed without signing in, so even the manual refresh,
+which is limited to once in five minutes, stays inside it) and then the raw files, eight at a time.
+A refresh is one piece: if any part fails, the previous text is kept whole, the README included. It
+is an outline, not the code: it shows what exists, and the prompt says so. Comments are only as good
+as the repository's own, and they are untrusted data like the README. If this proves too thin (the
+assistant still misses how something works), the next step is to have a model write a short briefing
+from the code once per refresh and add that to the map; that costs a model call and a review of its
+text, so it waits until the map is shown to fall short.
 
 ## Signing in to Atlassian: the ticket is the Product Owner's
 
@@ -224,14 +254,18 @@ usage is logged so the real figures show up.
 | Epic suggestion     | `claude-haiku-5-5`, at most 1,000 output tokens                                                                                                                                                   |
 | `max_tokens` (chat) | 8,000. A ceiling, not spend; thinking tokens count toward it                                                                                                                                      |
 | History sent        | the last 12 messages. Drafts are resent in full, so older turns add little                                                                                                                        |
-| Product context     | at most about 6,000 tokens per product                                                                                                                                                            |
-| Prompt caching      | on, for the instructions and product context. It pays off only when the next message comes within 5 minutes                                                                                       |
+| Product context     | at most about 12,000 tokens per product: the listed files and the code map                                                                                                                        |
+| Prompt caching      | on, with the API's one-hour lifetime (it offers five minutes or one hour). Only price and speed depend on it; see below                                                                           |
 | Console             | the spend limit, set at the real budget on a key used only for this app. It is the only limit                                                                                                     |
 
-Estimated cost of one chat turn: about $0.03 on Sonnet (about 10,000 input tokens, of which about
-7,500 are cached, and about 2,500 output tokens including thinking; output dominates) and about
+Estimated cost of one chat turn: about $0.03 on Sonnet (about 16,000 input tokens, of which about
+13,500 are cached, and about 2,500 output tokens including thinking; output dominates) and about
 $0.002 on Haiku. $10 is therefore about 330 Sonnet turns, roughly 65 tickets at 5 turns each, or
-about 6,000 Haiku turns.
+about 6,000 Haiku turns. Writing the cache costs twice the input price with the one-hour lifetime
+(1.25 times with five minutes): about $0.05 on Sonnet, once at the start of an hour of use, after
+which each turn reads it at a tenth of the price. The cache only changes price and speed, never
+what the assistant knows: the server rebuilds the whole prompt from what it holds on every turn, so
+a person who comes back after the hour finds the same context, and only that turn costs a write.
 
 ## Logging
 

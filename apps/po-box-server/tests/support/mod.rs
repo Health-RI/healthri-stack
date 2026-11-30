@@ -309,7 +309,8 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
 
     let config = Config {
         context: ContextConfig {
-            base_url: github_url,
+            base_url: github_url.clone(),
+            api_base_url: github_url,
             dir: std::env::temp_dir().join(format!("po-box-test-{}", uuid::Uuid::new_v4())),
             refresh_interval: std::time::Duration::from_secs(3600),
         },

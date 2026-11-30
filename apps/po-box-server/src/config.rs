@@ -24,6 +24,9 @@ pub struct AnthropicConfig {
 pub struct ContextConfig {
     /// The host that serves a public repository's files, `https://raw.githubusercontent.com`.
     pub base_url: Url,
+    /// The host that lists a repository's files, `https://api.github.com`. Asked once per product
+    /// that has a code map; GitHub allows 60 such calls an hour without signing in.
+    pub api_base_url: Url,
     /// The folder the fetched text is written to, one file per product. It has to be writable.
     pub dir: PathBuf,
     /// How long to wait between fetches.
@@ -72,6 +75,10 @@ impl Config {
         Ok(Self {
             context: ContextConfig {
                 base_url: parse_base_url("GITHUB_RAW_BASE_URL", &required("GITHUB_RAW_BASE_URL")?)?,
+                api_base_url: parse_base_url(
+                    "GITHUB_API_BASE_URL",
+                    &required("GITHUB_API_BASE_URL")?,
+                )?,
                 dir: PathBuf::from(required("PRODUCT_CONTEXT_DIR")?),
                 refresh_interval: Duration::from_secs(refresh_secs),
             },

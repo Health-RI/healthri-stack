@@ -64,6 +64,7 @@ export default defineConfig({
         PORT: '8094',
         PRODUCTS_FILE: 'apps/po-box-server/products.json',
         GITHUB_RAW_BASE_URL: githubMockUrl,
+        GITHUB_API_BASE_URL: githubMockUrl,
         PRODUCT_CONTEXT_DIR: 'apps/po-box-server/.product-context-e2e',
         PRODUCT_CONTEXT_REFRESH_SECS: '3600',
         ANTHROPIC_BASE_URL: anthropicMockUrl,

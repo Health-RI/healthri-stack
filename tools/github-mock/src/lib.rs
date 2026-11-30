@@ -1,21 +1,28 @@
-//! An in-memory stand-in for the one kind of GitHub call `po-box-server` makes, for local
-//! development and for that service's tests: `GET /{owner}/{repo}/HEAD/{path}`, the shape of
-//! `raw.githubusercontent.com`, which serves a file of a public repository's default branch.
+//! An in-memory stand-in for the two kinds of GitHub call `po-box-server` makes, for local
+//! development and for that service's tests:
+//!
+//! - `GET /{owner}/{repo}/HEAD/{path}`, the shape of `raw.githubusercontent.com`, which serves a
+//!   file of a public repository's default branch;
+//! - `GET /repos/{owner}/{repo}/git/trees/{ref}`, the shape of `api.github.com`'s answer with the
+//!   list of every file in a repository.
 //!
 //! # What it does
 //!
 //! Answers `200` with the file's text for a path it holds, and `404` for any other, as the real
-//! host does. Files come from a folder laid out as `<owner>/<repo>/<path>` ([`Mock::load_dir`],
-//! which the binary uses) or from a test ([`Mock::put`]). A test can also make the next requests
-//! fail with a status ([`Mock::fail_next`]). Every requested path is recorded
-//! ([`Mock::requests`]), and the control route `GET /__mock/requests` shows the same to a person.
+//! host does. The file list is built from the same files, each with its size, and a repository the
+//! mock holds no file of is a `404`. Files come from a folder laid out as `<owner>/<repo>/<path>`
+//! ([`Mock::load_dir`], which the binary uses) or from a test ([`Mock::put`]). A test can also make
+//! the next requests fail with a status ([`Mock::fail_next`], and [`Mock::fail_next_tree`] for the
+//! file list). Every requested path is recorded ([`Mock::requests`]; a file list shows as
+//! `tree:owner/repo`), and the control route `GET /__mock/requests` shows the same to a person.
 //!
 //! # What it is not
 //!
 //! It is not GitHub: it serves text only, has no branches, redirects, rate limits or size limits,
 //! and does not authenticate, so it proves how the server builds the request and handles an
-//! answer, not how the real host behaves under load. The fixtures are short invented texts, not
-//! copies of the real repositories.
+//! answer, not how the real host behaves under load. Its file list is always complete and never
+//! says `truncated`, and ignores the `ref` and `recursive` it is given. The fixtures are short
+//! invented texts, not copies of the real repositories.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::io;
@@ -27,15 +34,23 @@ use axum::http::{StatusCode, header::CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
+use serde_json::{Value, json};
 
 const TEXT_PLAIN: &str = "text/plain; charset=utf-8";
 const NOT_FOUND_BODY: &str = "404: Not Found";
+/// What GitHub calls a file (as against a folder) in a file list.
+const TREE_BLOB: &str = "blob";
+/// The mock has no commits; this stands in for the tree's id.
+const TREE_SHA: &str = "mock";
 
 #[derive(Debug, Default)]
 struct Inner {
     /// File text by `owner/repo/path`.
     files: BTreeMap<String, String>,
     failures: VecDeque<u16>,
+    /// Statuses for the next file lists, kept apart from `failures` so a test can fail the one
+    /// without knowing in which order the two kinds of request come.
+    tree_failures: VecDeque<u16>,
     requests: Vec<String>,
 }
 
@@ -63,7 +78,13 @@ impl Mock {
         self.lock().failures.push_back(status);
     }
 
-    /// Every path requested so far, as `owner/repo/path`, oldest first.
+    /// Answers the next request for a repository's file list with this status.
+    pub fn fail_next_tree(&self, status: u16) {
+        self.lock().tree_failures.push_back(status);
+    }
+
+    /// Every path requested so far, as `owner/repo/path` (`tree:owner/repo` for a file list),
+    /// oldest first.
     #[must_use]
     pub fn requests(&self) -> Vec<String> {
         self.lock().requests.clone()
@@ -102,6 +123,7 @@ pub fn app() -> (Router, Mock) {
     let mock = Mock::default();
     let router = Router::new()
         .route("/{owner}/{repo}/HEAD/{*path}", get(raw))
+        .route("/repos/{owner}/{repo}/git/trees/{git_ref}", get(git_tree))
         .route("/__mock/requests", get(list_requests))
         .with_state(mock.clone());
     (router, mock)
@@ -127,6 +149,41 @@ async fn raw(
         |text| (StatusCode::OK, text),
     );
     (status, [(CONTENT_TYPE, TEXT_PLAIN)], body).into_response()
+}
+
+/// The list of every file of a repository, built from the files held under `owner/repo/`. The
+/// `ref` in the path is ignored: the mock has one branch.
+async fn git_tree(
+    State(mock): State<Mock>,
+    Path((owner, repo, _git_ref)): Path<(String, String, String)>,
+) -> Response {
+    let prefix = format!("{owner}/{repo}/");
+    let (failure, entries) = {
+        let mut inner = mock.lock();
+        inner.requests.push(format!("tree:{owner}/{repo}"));
+        let entries: Vec<Value> = inner
+            .files
+            .iter()
+            .filter_map(|(key, text)| {
+                key.strip_prefix(&prefix)
+                    .map(|path| json!({ "path": path, "type": TREE_BLOB, "size": text.len() }))
+            })
+            .collect();
+        (inner.tree_failures.pop_front(), entries)
+    };
+    if let Some(status) = failure {
+        return StatusCode::from_u16(status)
+            .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
+            .into_response();
+    }
+    if entries.is_empty() {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "message": "Not Found" })),
+        )
+            .into_response();
+    }
+    Json(json!({ "sha": TREE_SHA, "tree": entries, "truncated": false })).into_response()
 }
 
 async fn list_requests(State(mock): State<Mock>) -> Json<Vec<String>> {
@@ -182,6 +239,53 @@ mod tests {
             status_and_text(&format!("{base}/o/r/HEAD/a.md")).await.0,
             200
         );
+    }
+
+    #[tokio::test]
+    async fn lists_the_files_of_a_repository_with_their_sizes() {
+        let (base, mock) = start().await;
+        mock.put("o/r/README.md", "hello");
+        mock.put("o/r/src/a.py", "print(1)");
+        mock.put("o/other/README.md", "not this repository");
+
+        let response = reqwest::get(format!("{base}/repos/o/r/git/trees/HEAD?recursive=1"))
+            .await
+            .unwrap();
+        let body: Value = serde_json::from_str(&response.text().await.unwrap()).unwrap();
+
+        assert_eq!(body["truncated"], false);
+        assert_eq!(
+            body["tree"],
+            json!([
+                { "path": "README.md", "type": "blob", "size": 5 },
+                { "path": "src/a.py", "type": "blob", "size": 8 },
+            ])
+        );
+        assert_eq!(mock.requests(), ["tree:o/r"]);
+    }
+
+    #[tokio::test]
+    async fn a_repository_it_holds_nothing_of_has_no_file_list() {
+        let (base, _mock) = start().await;
+        let status = reqwest::get(format!("{base}/repos/o/nothing/git/trees/HEAD"))
+            .await
+            .unwrap()
+            .status();
+        assert_eq!(status.as_u16(), 404);
+    }
+
+    #[tokio::test]
+    async fn a_queued_tree_failure_answers_one_file_list_and_leaves_files_alone() {
+        let (base, mock) = start().await;
+        mock.put("o/r/a.md", "text");
+        mock.fail_next_tree(403);
+        assert_eq!(
+            status_and_text(&format!("{base}/o/r/HEAD/a.md")).await.0,
+            200
+        );
+        let tree_url = format!("{base}/repos/o/r/git/trees/HEAD");
+        assert_eq!(status_and_text(&tree_url).await.0, 403);
+        assert_eq!(status_and_text(&tree_url).await.0, 200);
     }
 
     #[test]
