@@ -89,6 +89,34 @@ impl Draft {
         }
     }
 
+    /// Whether every field is empty: a title with nothing written under it.
+    #[must_use]
+    pub fn has_no_field_content(&self) -> bool {
+        self.fields.iter().all(DraftField::is_empty)
+    }
+
+    /// This draft, as the assistant returned it to update `previous`, with `previous`'s content
+    /// put back into every field it left empty. Both must be [normalised](Self::normalized).
+    ///
+    /// The assistant may add or change content but never erase it: an answer that returns only
+    /// the field that changed (or empty entries for the rest, which a strict schema invites) must
+    /// not wipe the others. Erasing is the person's, by hand. When the type changed the two
+    /// templates differ, so the answer stands as it is.
+    #[must_use]
+    pub fn keeping_content_of(mut self, previous: &Self) -> Self {
+        if self.ticket_type != previous.ticket_type {
+            return self;
+        }
+        for field in &mut self.fields {
+            if field.is_empty()
+                && let Some(kept) = previous.fields.iter().find(|old| old.key == field.key)
+            {
+                field.clone_from(kept);
+            }
+        }
+        self
+    }
+
     /// Every piece of text the draft holds: the title, then each field's text and list items.
     /// Each is returned separately so a check over them never reads across two fields.
     pub fn texts(&self) -> impl Iterator<Item = &str> {
@@ -183,6 +211,54 @@ mod tests {
             field("dependencies", "", &["N/A"]),
             field("out_of_scope", "", &["Nothing else"]),
         ])
+    }
+
+    #[test]
+    fn an_update_keeps_what_the_draft_held_in_every_field_it_leaves_empty() {
+        let before = complete_task();
+        // The model changed the context only; the rest comes back empty (or not at all).
+        let update = task(vec![field(
+            "context",
+            "Needed before the next release.",
+            &[],
+        )]);
+        let merged = update.keeping_content_of(&before);
+        assert_eq!(merged.fields[0].text, "Needed before the next release.");
+        assert_eq!(merged.fields[1..], before.fields[1..]);
+    }
+
+    #[test]
+    fn an_update_can_change_content_but_never_erase_it() {
+        let before = complete_task();
+        let update = task(vec![
+            field("context", "", &[]),
+            field("todo", "", &["Do it differently", "And then this"]),
+        ]);
+        let merged = update.keeping_content_of(&before);
+        assert_eq!(merged.fields[0].text, "Needed before release.");
+        assert_eq!(
+            merged.fields[1].items,
+            ["Do it differently", "And then this"]
+        );
+    }
+
+    #[test]
+    fn an_update_that_changes_the_type_starts_from_the_new_templates_own_fields() {
+        let before = complete_task();
+        let as_bug = Draft {
+            ticket_type: TicketType::Bug,
+            ..task(vec![field("context", "It is a bug after all.", &[])])
+        }
+        .normalized();
+        let merged = as_bug.clone().keeping_content_of(&before);
+        assert_eq!(merged, as_bug);
+    }
+
+    #[test]
+    fn a_draft_with_no_content_in_any_field_says_so() {
+        // The title is not content: it only says what the empty card is called.
+        assert!(task(vec![]).has_no_field_content());
+        assert!(!task(vec![field("context", "x", &[])]).has_no_field_content());
     }
 
     #[test]

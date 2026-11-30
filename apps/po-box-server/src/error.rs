@@ -78,6 +78,8 @@ pub enum AppError {
     ContextUnavailable,
     #[error("the assistant's answer was cut off, ask for fewer or shorter tickets at a time")]
     AssistantTooLong,
+    #[error("the assistant drafted a ticket without filling in any of it, send your message again")]
+    AssistantLeftTicketEmpty,
     #[error("Jira refused the ticket: {0}")]
     JiraRejected(String),
     #[error("Jira is unavailable right now, try again in a moment")]
@@ -129,6 +131,7 @@ impl IntoResponse for AppError {
             }
             Self::AssistantUnavailable
             | Self::AssistantTooLong
+            | Self::AssistantLeftTicketEmpty
             | Self::JiraUnavailable
             | Self::ContextUnavailable => StatusCode::BAD_GATEWAY,
             Self::RefreshTooSoon => StatusCode::TOO_MANY_REQUESTS,

@@ -200,6 +200,27 @@ not add acceptance criteria, steps, sign-off steps, impact claims, dependencies 
 items; if it thinks one is needed it asks in its reply, so the ticket never holds text nobody
 chose. The persona review of the first real-model run found it adding exactly these.
 
+### The server does not trust the answer to be complete
+
+The prompt asks the assistant to return a changed draft "with all of its fields, complete", but a
+model can return only the field it changed, or empty entries for the rest (a strict schema invites
+that). Taking the answer as the draft would then wipe the other fields while the reply says
+everything is fine, so `apply_turn` (`chat.rs`) applies two rules:
+
+- **An update never erases.** A field the answer leaves empty keeps what the draft held
+  (`Draft::keeping_content_of`). The draft it merges with is the one the client sent, so a field
+  the person emptied by hand stays empty: nothing is put back that they removed. Clearing a field
+  is the person's, by hand. When the answer changes the ticket type the two templates differ and
+  the answer stands as it is.
+- **A new ticket needs some content.** A new ticket with nothing in any field fails the turn with
+  a `502` ("the assistant drafted a ticket without filling in any of it, send your message
+  again"), because an empty card under a reply that says "I have drafted it" is worse than an
+  error. The client keeps the message when a turn fails, so the person resends. A ticket of a type
+  the project cannot take is still just dropped, as before.
+
+What this cannot catch: a reply that claims a change the answer did not make (it says "timebox set
+to 4 hours" and returns no ticket). Only the drafts are checked, never what the reply says.
+
 ## Editing a draft by hand
 
 A draft card has an **Edit** button (not on a draft already created in Jira). It swaps the card for
