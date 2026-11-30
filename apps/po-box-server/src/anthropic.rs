@@ -24,6 +24,15 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 const STOP_REFUSAL: &str = "refusal";
 const STOP_MAX_TOKENS: &str = "max_tokens";
 const BLOCK_TEXT: &str = "text";
+const CACHE_TYPE: &str = "ephemeral";
+/// How long the API keeps the cached prompt after its last use. The API offers two lengths, five
+/// minutes and one hour, nothing between. A Product Owner thinks, answers a colleague and comes
+/// back; with five minutes the next turn would often pay to write the whole prompt again, and with
+/// an hour it reads it at a tenth of the price. The cost is a larger write (twice the input price
+/// instead of 1.25 times), paid once per hour of use. The cache only affects price and speed:
+/// the prompt is rebuilt from what the server holds on every turn, so nothing the assistant knows
+/// depends on it.
+const CACHE_TTL: &str = "1h";
 
 #[derive(Debug, thiserror::Error)]
 pub enum AnthropicError {
@@ -158,8 +167,8 @@ impl AnthropicClient {
             "max_tokens": self.max_tokens,
             "system": system,
             "messages": messages,
-            // The system prompt and templates repeat on every turn, so they are cached.
-            "cache_control": {"type": "ephemeral"},
+            // The system prompt, templates and background repeat on every turn, so they are cached.
+            "cache_control": {"type": CACHE_TYPE, "ttl": CACHE_TTL},
             "output_config": {
                 "effort": self.effort,
                 "format": {"type": "json_schema", "schema": schema},
