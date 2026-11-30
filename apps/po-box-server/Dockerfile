@@ -45,5 +45,9 @@ COPY --from=build --chown=65532:65532 /context /var/lib/po-box/context
 # a per-environment setting, so it ships in the image; point PRODUCTS_FILE at it, or mount another
 # file over it. The server needs no other file and writes only to the folder below.
 COPY --from=build /workspace/apps/po-box-server/products.json /etc/po-box/products.json
+# Where GitHub's list of a repository's files is asked for. It is the same for every deployment, so
+# the image sets it; the server itself has no default for it (tests and local development point it
+# at the GitHub mock), and a deployment can still override it.
+ENV GITHUB_API_BASE_URL=https://api.github.com
 EXPOSE 8094
 ENTRYPOINT ["/usr/local/bin/po-box-server"]
