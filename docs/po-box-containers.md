@@ -27,8 +27,8 @@ pnpm nx docker-build po-box-client
   source code where the product asks for one, from GitHub at start and then daily
   (`GITHUB_RAW_BASE_URL` for file text, `GITHUB_API_BASE_URL` for the list of files,
   `PRODUCT_CONTEXT_REFRESH_SECS`; the server requires both addresses, and the image already sets
-  `GITHUB_API_BASE_URL=https://api.github.com`, so a deployment only sets `GITHUB_RAW_BASE_URL`)
-  and writes them to
+  them to `https://raw.githubusercontent.com` and `https://api.github.com`, so a deployment sets
+  neither) and writes them to
   `PRODUCT_CONTEXT_DIR`. In the image that is `/var/lib/po-box/context`, owned by the unprivileged
   user. The container's disk is wiped on every restart, so mount a volume (Azure Files, in Azure
   Container Apps) over it if the text should survive one; without it the server fetches again at
