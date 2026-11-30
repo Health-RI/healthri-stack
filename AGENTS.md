@@ -220,6 +220,18 @@ directory from a different major version; that's fine for this disposable local-
 is exactly the kind of step a production upgrade would need to do properly (`pg_upgrade`,
 Keycloak's own migration tooling) instead.
 
+**CI checks only what a pull request affects, so `nx.json`'s `sharedGlobals` must be complete.**
+`scripts/ci-nx.sh` runs `nx affected` on pull requests and `nx run-many` (everything) on main. Nx
+decides what a changed file affects from the projects' inputs, so a root file that no input names
+affects nothing and its checks are silently skipped. `sharedGlobals` lists the root files that
+change every project's result (`tsconfig.base.json`, `package.json`, `.npmrc`, `jest.config.ts`,
+`eslint.angular.config.mjs`, `rust-toolchain.toml`); `nx.json`, `pnpm-lock.yaml`, `Cargo.*`,
+`eslint.config.mjs`, `jest.preset.js` and `stylelint.config.mjs` are already picked up by their
+plugins or targets. A new root-level config file that a lint, test or build reads goes there. Check
+it with `printf '\n' >> <file>; pnpm nx show projects --affected --base=HEAD` (then undo): an empty
+list means the file is ignored. This is deliberately one short shared list of genuinely global files,
+not a per-app allowlist.
+
 **Linting is maximally strict, deliberately.** The root `eslint.config.mjs` layers
 `typescript-eslint`'s `strict` + `stylistic` configs and `eslint-plugin-security`'s recommended
 rules on top of Nx's base config; `eslint.angular.config.mjs` (imported by every `apps/*-client`

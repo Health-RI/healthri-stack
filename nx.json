@@ -14,7 +14,14 @@
       "!{projectRoot}/**/*.stories.@(js|jsx|ts|tsx|mdx)",
       "!{projectRoot}/.storybook/**/*"
     ],
-    "sharedGlobals": []
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/.npmrc",
+      "{workspaceRoot}/jest.config.ts",
+      "{workspaceRoot}/eslint.angular.config.mjs",
+      "{workspaceRoot}/rust-toolchain.toml"
+    ]
   },
   "plugins": [
     {
