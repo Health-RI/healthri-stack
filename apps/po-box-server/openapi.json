@@ -934,15 +934,18 @@
           "error",
           "kinds",
           "in_message",
-          "in_drafts"
+          "draft_ids"
         ],
         "properties": {
+          "draft_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ids of the drafts that hold some, so the client can open them for editing. Drafts go to\nthe assistant with every turn, and the person can edit them by hand, so what they type\nthere is checked like a message. The ids are the client's own; no draft text is returned."
+          },
           "error": {
             "type": "string"
-          },
-          "in_drafts": {
-            "type": "boolean",
-            "description": "Whether a draft holds some. Drafts go to the assistant with every turn, and the person can\nedit them by hand, so what they type there is checked like a message."
           },
           "in_message": {
             "type": "boolean",

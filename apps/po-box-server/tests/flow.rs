@@ -460,7 +460,7 @@ async fn a_message_that_looks_like_personal_data_is_held_back_before_the_model_s
     assert_eq!(status, 409, "{held}");
     assert_eq!(held["kinds"], json!(["email", "phone"]));
     assert_eq!(held["in_message"], json!(true));
-    assert_eq!(held["in_drafts"], json!(false));
+    assert_eq!(held["draft_ids"], json!([]));
     // The text itself is never echoed back, and nothing reached the assistant.
     assert!(!held.to_string().contains("jan@example.org"));
     assert!(h.anthropic.requests().is_empty());
@@ -532,10 +532,38 @@ async fn a_draft_that_holds_personal_data_is_held_back_before_the_model_sees_it(
 
     assert_eq!(status, 409, "{held}");
     assert_eq!(held["kinds"], json!(["email"]));
-    assert_eq!(held["in_drafts"], json!(true));
+    assert_eq!(held["draft_ids"], json!(["draft-1"]));
     assert_eq!(held["in_message"], json!(false));
     assert!(!held.to_string().contains("jan@example.org"));
     assert!(h.anthropic.requests().is_empty());
+}
+
+#[tokio::test]
+async fn only_the_drafts_that_hold_personal_data_are_named_so_the_client_can_open_them() {
+    let h = start().await;
+    let clean = complete_task();
+    let mut first_flagged = complete_task();
+    first_flagged["id"] = json!("draft-2");
+    first_flagged["fields"][0]["text"] = json!("Ask jan@example.org to check the count.");
+    let mut second_flagged = complete_task();
+    second_flagged["id"] = json!("draft-3");
+    second_flagged["fields"][1]["items"] = json!(["Call 06-12345678"]);
+
+    let (status, held) = h
+        .post(
+            "/chat",
+            &chat_body(
+                "alpha",
+                "go on",
+                &json!([clean, first_flagged, second_flagged]),
+            ),
+        )
+        .await;
+
+    assert_eq!(status, 409, "{held}");
+    // Named in the order they were sent, and the clean draft is not among them.
+    assert_eq!(held["draft_ids"], json!(["draft-2", "draft-3"]));
+    assert_eq!(held["kinds"], json!(["email", "phone"]));
 }
 
 #[tokio::test]
@@ -554,7 +582,7 @@ async fn personal_data_in_both_the_message_and_a_draft_is_reported_for_both() {
     assert_eq!(status, 409, "{held}");
     assert_eq!(held["kinds"], json!(["email", "phone"]));
     assert_eq!(held["in_message"], json!(true));
-    assert_eq!(held["in_drafts"], json!(true));
+    assert_eq!(held["draft_ids"], json!(["draft-1"]));
     assert!(h.anthropic.requests().is_empty());
 }
 

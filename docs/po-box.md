@@ -218,7 +218,9 @@ rules keep it honest:
   wording, never put back what they removed, and a field they filled in is no longer `TBC`.
 - Because what the person types goes to the assistant too, the server checks the **drafts** for
   personal data on every turn (as it checks the newest message), and the `409` says whether it was
-  the message, a draft or both (`in_message`, `in_drafts`). "Send anyway" confirms both.
+  the message (`in_message`), which drafts (`draft_ids`, their ids only, never their text) or both.
+  "Send anyway" confirms both. When only drafts are flagged, the warning's "Edit the draft" button
+  opens those drafts for editing, so the person lands in the field to fix.
 
 ## Description format
 

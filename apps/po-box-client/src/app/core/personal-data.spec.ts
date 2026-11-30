@@ -2,15 +2,15 @@ import { describeHoldSubject, describePersonalData } from './personal-data';
 
 describe('describeHoldSubject', () => {
   it('names the message, a draft, or both', () => {
-    expect(describeHoldSubject({ inMessage: true, inDrafts: false })).toBe('This message');
-    expect(describeHoldSubject({ inMessage: false, inDrafts: true })).toBe('A draft');
-    expect(describeHoldSubject({ inMessage: true, inDrafts: true })).toBe(
+    expect(describeHoldSubject({ inMessage: true, draftIds: [] })).toBe('This message');
+    expect(describeHoldSubject({ inMessage: false, draftIds: ['d1'] })).toBe('A draft');
+    expect(describeHoldSubject({ inMessage: true, draftIds: ['d1'] })).toBe(
       'The message and a draft',
     );
   });
 
   it('says "This message" when the server did not say where', () => {
-    expect(describeHoldSubject({ inMessage: false, inDrafts: false })).toBe('This message');
+    expect(describeHoldSubject({ inMessage: false, draftIds: [] })).toBe('This message');
   });
 });
 

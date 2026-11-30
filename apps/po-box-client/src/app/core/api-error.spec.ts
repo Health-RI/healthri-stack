@@ -27,16 +27,27 @@ describe('personalDataHold', () => {
   it('reads the kinds and where they were found', () => {
     expect(
       personalDataHold(
-        conflict({ error: 'x', kinds: ['email'], in_message: false, in_drafts: true }),
+        conflict({ error: 'x', kinds: ['email'], in_message: false, draft_ids: ['d1', 'd2'] }),
       ),
-    ).toEqual({ kinds: ['email'], inMessage: false, inDrafts: true });
+    ).toEqual({ kinds: ['email'], inMessage: false, draftIds: ['d1', 'd2'] });
   });
 
   it('says neither when the server did not say where', () => {
     expect(personalDataHold(conflict({ error: 'x', kinds: ['phone'] }))).toEqual({
       kinds: ['phone'],
       inMessage: false,
-      inDrafts: false,
+      draftIds: [],
+    });
+  });
+
+  it('keeps only draft ids that are text', () => {
+    expect(
+      personalDataHold(conflict({ error: 'x', kinds: ['email'], draft_ids: ['d1', 7, null] })),
+    ).toEqual({ kinds: ['email'], inMessage: false, draftIds: ['d1'] });
+    expect(personalDataHold(conflict({ error: 'x', kinds: ['email'], draft_ids: 'd1' }))).toEqual({
+      kinds: ['email'],
+      inMessage: false,
+      draftIds: [],
     });
   });
 

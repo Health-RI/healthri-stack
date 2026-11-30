@@ -103,7 +103,11 @@ describe('DraftCard', () => {
       const edited: Draft[] = [];
       const changes: boolean[] = [];
       fixture.componentInstance.edited.subscribe((d) => edited.push(d));
-      fixture.componentInstance.editingChanged.subscribe((open) => changes.push(open));
+      // The panel's part: the card only asks, the conversation says which drafts are open.
+      fixture.componentInstance.editingChanged.subscribe((open) => {
+        changes.push(open);
+        fixture.componentRef.setInput('editing', open);
+      });
       const host = fixture.nativeElement as HTMLElement;
       const button = (name: string) =>
         [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
@@ -151,6 +155,18 @@ describe('DraftCard', () => {
       expect(changes).toEqual([true, false]);
       expect(host.querySelector('form')).toBeNull();
       expect(host.querySelector('dl')).not.toBeNull();
+    });
+
+    it('shows the form when it is told it is being edited, without a click on Edit', () => {
+      // This is how the personal-data warning opens the draft that holds the data.
+      const { fixture, host, changes } = renderCard();
+
+      fixture.componentRef.setInput('editing', true);
+      fixture.detectChanges();
+
+      expect(host.querySelector('form')).not.toBeNull();
+      expect(host.querySelector('dl')).toBeNull();
+      expect(changes).toEqual([]);
     });
 
     it('drops the edit on Cancel: nothing handed over, the draft as it was', () => {

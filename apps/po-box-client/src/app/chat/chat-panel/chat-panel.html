@@ -34,7 +34,7 @@
         personal data (a made-up example, say).
       </p>
       <span class="chat__confirm" role="group" aria-label="What to do with the message">
-        <button uiButton variant="outline" type="button" (click)="conversation.dismissHeld()">
+        <button uiButton variant="outline" type="button" (click)="goBack()">
           {{ heldBackLabel() }}
         </button>
         <button uiButton type="button" (click)="sendHeld()">Send anyway</button>

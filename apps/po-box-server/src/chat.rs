@@ -117,16 +117,27 @@ fn validate(request: &ChatRequest) -> Result<(), AppError> {
     Ok(())
 }
 
-/// The kinds of personal data the drafts appear to hold, each once, in a fixed order.
-fn personal_data_in_drafts(drafts: &[Draft]) -> Vec<pii::PersonalDataKind> {
-    let mut kinds: Vec<_> = drafts
-        .iter()
-        .flat_map(Draft::texts)
-        .flat_map(pii::find)
-        .collect();
+/// What the personal-data check found in the drafts.
+struct DraftFindings {
+    /// The drafts that appear to hold some, in the order they were sent.
+    draft_ids: Vec<String>,
+    /// Their kinds across all of them, each once, in a fixed order.
+    kinds: Vec<pii::PersonalDataKind>,
+}
+
+fn personal_data_in_drafts(drafts: &[Draft]) -> DraftFindings {
+    let mut draft_ids = Vec::new();
+    let mut kinds = Vec::new();
+    for draft in drafts {
+        let found: Vec<_> = draft.texts().flat_map(pii::find).collect();
+        if !found.is_empty() {
+            draft_ids.push(draft.id.clone());
+            kinds.extend(found);
+        }
+    }
     kinds.sort_unstable();
     kinds.dedup();
-    kinds
+    DraftFindings { draft_ids, kinds }
 }
 
 /// The next `draft-N` id not used by any of `ids`.
@@ -218,21 +229,21 @@ pub async fn chat(
     {
         let in_message = pii::find(&latest.content);
         let in_drafts = personal_data_in_drafts(&drafts);
-        if !in_message.is_empty() || !in_drafts.is_empty() {
-            let mut kinds = [in_message.as_slice(), in_drafts.as_slice()].concat();
+        if !in_message.is_empty() || !in_drafts.draft_ids.is_empty() {
+            let mut kinds = [in_message.as_slice(), in_drafts.kinds.as_slice()].concat();
             kinds.sort_unstable();
             kinds.dedup();
-            // Only the kinds are logged, never the text.
+            // Only the kinds and how many drafts are logged, never the text.
             tracing::info!(
                 ?kinds,
                 in_message = !in_message.is_empty(),
-                in_drafts = !in_drafts.is_empty(),
+                drafts = in_drafts.draft_ids.len(),
                 "request held back for possible personal data"
             );
             return Err(AppError::PersonalDataSuspected(PersonalDataFound {
                 kinds,
                 in_message: !in_message.is_empty(),
-                in_drafts: !in_drafts.is_empty(),
+                draft_ids: in_drafts.draft_ids,
             }));
         }
     }

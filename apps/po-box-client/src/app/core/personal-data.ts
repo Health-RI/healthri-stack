@@ -11,14 +11,16 @@ const LABELS = new Map<PersonalDataKind, string>([
 /** Where the server found personal data. */
 export interface HoldWhere {
   inMessage: boolean;
-  inDrafts: boolean;
+  /** The drafts that hold some, by id. */
+  draftIds: readonly string[];
 }
 
 /**
  * What was flagged, as the subject of a sentence: "A draft", "The message and a draft", or (also
  * when the server said nothing about where) "This message".
  */
-export function describeHoldSubject({ inMessage, inDrafts }: HoldWhere): string {
+export function describeHoldSubject({ inMessage, draftIds }: HoldWhere): string {
+  const inDrafts = draftIds.length > 0;
   if (inDrafts && inMessage) {
     return 'The message and a draft';
   }

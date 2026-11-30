@@ -22,15 +22,16 @@ pub struct PersonalDataWarning {
     pub kinds: Vec<PersonalDataKind>,
     /// Whether the newest message holds some.
     pub in_message: bool,
-    /// Whether a draft holds some. Drafts go to the assistant with every turn, and the person can
-    /// edit them by hand, so what they type there is checked like a message.
-    pub in_drafts: bool,
+    /// The ids of the drafts that hold some, so the client can open them for editing. Drafts go to
+    /// the assistant with every turn, and the person can edit them by hand, so what they type
+    /// there is checked like a message. The ids are the client's own; no draft text is returned.
+    pub draft_ids: Vec<String>,
 }
 
 impl PersonalDataWarning {
     #[must_use]
     pub fn new(found: PersonalDataFound) -> Self {
-        let what = match (found.in_message, found.in_drafts) {
+        let what = match (found.in_message, !found.draft_ids.is_empty()) {
             (true, true) => "The message and a draft look like they contain personal data.",
             (false, true) => "A draft looks like it contains personal data.",
             _ => "This message looks like it contains personal data.",
@@ -41,7 +42,7 @@ impl PersonalDataWarning {
             ),
             kinds: found.kinds,
             in_message: found.in_message,
-            in_drafts: found.in_drafts,
+            draft_ids: found.draft_ids,
         }
     }
 }
@@ -51,7 +52,8 @@ impl PersonalDataWarning {
 pub struct PersonalDataFound {
     pub kinds: Vec<PersonalDataKind>,
     pub in_message: bool,
-    pub in_drafts: bool,
+    /// The drafts that hold some.
+    pub draft_ids: Vec<String>,
 }
 
 #[derive(Debug, thiserror::Error)]

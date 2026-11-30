@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { Banner, Button } from '@health-ri/ui';
 import type { CreatedTicket, Draft, FieldSpec, Template } from '../../core/chat.model';
 import type { Product } from '../../core/product.model';
@@ -41,16 +41,19 @@ export class DraftCard {
   /** The editor was opened (`true`) or closed, by saving or cancelling (`false`). */
   readonly editingChanged = output<boolean>();
 
-  /** Whether the editor is open in place of the read-only view. */
-  protected readonly editing = signal(false);
+  /**
+   * Whether the editor is open in place of the read-only view. The card does not decide this
+   * itself: the conversation holds which drafts are open, so that something other than this
+   * card's own button (the personal-data warning) can open one. The card asks through
+   * `editingChanged` and shows what it is told.
+   */
+  readonly editing = input(false);
 
   protected startEditing(): void {
-    this.editing.set(true);
     this.editingChanged.emit(true);
   }
 
   protected stopEditing(): void {
-    this.editing.set(false);
     this.editingChanged.emit(false);
   }
 

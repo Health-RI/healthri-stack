@@ -50,11 +50,34 @@ export class ChatPanel {
     return held === null ? '' : describeHoldSubject(held);
   });
 
-  /** What the "go back" button says: the person goes back to the message, or to the draft. */
-  protected readonly heldBackLabel = computed(() => {
+  /** The data is only in drafts, not in the message the person just wrote. */
+  private readonly heldInDraftsOnly = computed(() => {
     const held = this.conversation.held();
-    return held?.inDrafts === true && !held.inMessage ? 'Edit the draft' : 'Edit message';
+    return held !== null && held.draftIds.length > 0 && !held.inMessage;
   });
+
+  /** What the "go back" button says: the person goes back to the message, or to the draft(s). */
+  protected readonly heldBackLabel = computed(() => {
+    if (!this.heldInDraftsOnly()) {
+      return 'Edit message';
+    }
+    return (this.conversation.held()?.draftIds.length ?? 0) === 1
+      ? 'Edit the draft'
+      : 'Edit the drafts';
+  });
+
+  /**
+   * Goes back to what was flagged. When it is only in drafts the button opens them for editing,
+   * so it is not a dead end; when the message holds some, the person edits the message in the
+   * box, which is where it already is.
+   */
+  protected goBack(): void {
+    if (this.heldInDraftsOnly()) {
+      this.conversation.editHeldDrafts();
+    } else {
+      this.conversation.dismissHeld();
+    }
+  }
 
   protected async sendHeld(): Promise<void> {
     if (await this.conversation.sendHeld()) {

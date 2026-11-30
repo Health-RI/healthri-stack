@@ -16,6 +16,7 @@
           [draft]="draft"
           [template]="template"
           [created]="conversation.created()[draft.id]"
+          [editing]="conversation.editing().has(draft.id)"
           (ticketCreated)="onCreated(draft, $event)"
           (edited)="conversation.updateDraft($event)"
           (editingChanged)="conversation.setEditing(draft.id, $event)"

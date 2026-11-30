@@ -33,8 +33,11 @@ export interface PersonalDataHold {
   kinds: PersonalDataKind[];
   /** The newest message holds some. */
   inMessage: boolean;
-  /** A draft holds some (the person can type into drafts, and they go to the assistant too). */
-  inDrafts: boolean;
+  /**
+   * The drafts that hold some (the person can type into drafts, and they go to the assistant
+   * too), by id, so they can be opened for editing.
+   */
+  draftIds: string[];
 }
 
 /**
@@ -49,10 +52,10 @@ export function personalDataHold(error: unknown): PersonalDataHold | null {
   if (typeof body !== 'object' || body === null || !('kinds' in body)) {
     return null;
   }
-  const { kinds, in_message, in_drafts } = body as {
+  const { kinds, in_message, draft_ids } = body as {
     kinds: unknown;
     in_message?: unknown;
-    in_drafts?: unknown;
+    draft_ids?: unknown;
   };
   if (!Array.isArray(kinds)) {
     return null;
@@ -60,7 +63,9 @@ export function personalDataHold(error: unknown): PersonalDataHold | null {
   return {
     kinds: kinds as PersonalDataKind[],
     inMessage: in_message === true,
-    inDrafts: in_drafts === true,
+    draftIds: Array.isArray(draft_ids)
+      ? draft_ids.filter((id): id is string => typeof id === 'string')
+      : [],
   };
 }
 

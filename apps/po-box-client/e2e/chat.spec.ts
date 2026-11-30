@@ -286,3 +286,32 @@ test('holds back personal data the person typed into a draft until they confirm'
   await expect(page.getByText('nothing has been sent')).toBeHidden();
   expect(await assistantRequestCount()).toBe(before + 1);
 });
+
+test('the personal-data warning takes the person to the draft that holds the data', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+  const before = await assistantRequestCount();
+  await draft.getByRole('button', { name: /^Edit / }).click();
+  await draft.getByLabel('Context').fill('Ask jan@example.org to check the count.');
+  await draft.getByRole('button', { name: 'Save' }).click();
+  await say(page, 'Go on');
+  await expect(page.getByText('A draft may contain an email address')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Edit the draft' }).click();
+
+  // The warning is gone and the draft that holds the data is open, with that text in it.
+  await expect(page.getByText('nothing has been sent')).toBeHidden();
+  await expect(draft.getByLabel('Context')).toHaveValue('Ask jan@example.org to check the count.');
+  await expect(page.getByText('You are editing a draft')).toBeVisible();
+
+  // Fixing it is all it takes: the next message goes through without a warning.
+  await draft.getByLabel('Context').fill('Ask the data steward to check the count.');
+  await draft.getByRole('button', { name: 'Save' }).click();
+  await say(page, 'Go on');
+  await expect(page.getByText('may contain')).toBeHidden();
+  expect(await assistantRequestCount()).toBe(before + 1);
+});

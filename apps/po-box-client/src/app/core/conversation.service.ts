@@ -18,7 +18,7 @@ export const MAX_MESSAGE_CHARS = 8000;
 
 /**
  * A message the server held back because it, or a draft, looks like it contains personal data.
- * `inMessage` and `inDrafts` say which.
+ * `inMessage` and `draftIds` say which.
  */
 export interface HeldMessage extends HoldWhere {
   text: string;
@@ -124,6 +124,23 @@ export class ConversationService {
 
   /** Drops the held message, so the person can edit it. */
   dismissHeld(): void {
+    this.held.set(null);
+  }
+
+  /**
+   * Opens for editing the drafts the request was held back for, and drops the hold, so the person
+   * lands in the draft that holds the data instead of having to find it. A draft that already
+   * became a Jira ticket cannot be edited and is skipped.
+   */
+  editHeldDrafts(): void {
+    const held = this.held();
+    if (held === null) {
+      return;
+    }
+    const editable = held.draftIds.filter(
+      (id) => this.drafts().some((draft) => draft.id === id) && !(id in this.created()),
+    );
+    this.editing.update((open) => new Set([...open, ...editable]));
     this.held.set(null);
   }
 

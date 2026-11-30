@@ -383,12 +383,13 @@ export interface components {
          *     recognised and where, so the client can say so and ask the person to confirm.
          */
         PersonalDataWarning: {
-            error: string;
             /**
-             * @description Whether a draft holds some. Drafts go to the assistant with every turn, and the person can
-             *     edit them by hand, so what they type there is checked like a message.
+             * @description The ids of the drafts that hold some, so the client can open them for editing. Drafts go to
+             *     the assistant with every turn, and the person can edit them by hand, so what they type
+             *     there is checked like a message. The ids are the client's own; no draft text is returned.
              */
-            in_drafts: boolean;
+            draft_ids: string[];
+            error: string;
             /** @description Whether the newest message holds some. */
             in_message: boolean;
             kinds: components["schemas"]["PersonalDataKind"][];

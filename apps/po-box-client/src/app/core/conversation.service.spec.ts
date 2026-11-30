@@ -159,7 +159,7 @@ describe('ConversationService', () => {
               error: 'looks like personal data',
               kinds: ['email', 'phone'],
               in_message: true,
-              in_drafts: false,
+              draft_ids: [],
             },
           }),
       );
@@ -173,7 +173,7 @@ describe('ConversationService', () => {
         text: 'mail jan@example.org',
         kinds: ['email', 'phone'],
         inMessage: true,
-        inDrafts: false,
+        draftIds: [],
       });
       // Not an error to show as one: the panel asks the person to confirm instead.
       expect(service.error()).toBeNull();
@@ -221,7 +221,7 @@ describe('ConversationService', () => {
           () =>
             new HttpErrorResponse({
               status: 409,
-              error: { error: 'x', kinds: ['email'], in_message: false, in_drafts: true },
+              error: { error: 'x', kinds: ['email'], in_message: false, draft_ids: ['draft-1'] },
             }),
         );
 
@@ -231,7 +231,70 @@ describe('ConversationService', () => {
         text: 'go on',
         kinds: ['email'],
         inMessage: false,
-        inDrafts: true,
+        draftIds: ['draft-1'],
+      });
+    });
+
+    describe('opening the flagged drafts for editing', () => {
+      const holdFor = (draftIds: string[]) => {
+        answer = () =>
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 409,
+                error: { error: 'x', kinds: ['email'], in_message: false, draft_ids: draftIds },
+              }),
+          );
+      };
+
+      beforeEach(async () => {
+        // One draft, "draft-1", exists after the first answer.
+        await service.send('I need a task');
+        service.drafts.update((drafts) => [...drafts, draft('draft-2', 'Other')]);
+      });
+
+      it('opens exactly the drafts that hold the data and drops the warning', async () => {
+        holdFor(['draft-2']);
+        await service.send('go on');
+
+        service.editHeldDrafts();
+
+        expect(service.held()).toBeNull();
+        expect([...service.editing()]).toEqual(['draft-2']);
+        // Nothing is sent while the draft is open, so the edit cannot be skipped by accident.
+        expect(service.isEditing()).toBe(true);
+      });
+
+      it('keeps a draft the person already had open when it opens the flagged one', async () => {
+        holdFor(['draft-2']);
+        await service.send('go on');
+        service.setEditing('draft-1', true);
+
+        service.editHeldDrafts();
+
+        expect([...service.editing()].sort()).toEqual(['draft-1', 'draft-2']);
+      });
+
+      it('skips a draft that already became a Jira ticket or is no longer there', async () => {
+        service.markCreated('draft-1', { key: 'IMPL-1', url: 'https://jira.example/IMPL-1' });
+        holdFor(['draft-1', 'draft-9', 'draft-2']);
+        await service.send('go on');
+
+        service.editHeldDrafts();
+
+        expect([...service.editing()]).toEqual(['draft-2']);
+      });
+
+      it('only drops the warning when no flagged draft can be opened, and does nothing without one', async () => {
+        service.editHeldDrafts();
+        expect(service.editing().size).toBe(0);
+
+        holdFor(['draft-9']);
+        await service.send('go on');
+        service.editHeldDrafts();
+
+        expect(service.held()).toBeNull();
+        expect(service.editing().size).toBe(0);
       });
     });
   });
