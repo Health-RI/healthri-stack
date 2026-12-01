@@ -64,8 +64,13 @@ jobs:
       # Only pushes to main save the cache; pull requests restore it. A PR run then starts from
       # what main last built instead of every branch building and keeping a cache of its own, and
       # main's runs keep that cache from being evicted after a week of no use.
+      #
+      # `shared-key` makes this the one Rust cache of the workflow: the e2e job restores it too
+      # (without saving), so the servers it builds are already compiled here instead of being built
+      # a second time. Without it rust-cache keys by job name and each job keeps its own copy.
       - uses: Swatinem/rust-cache@v2
         with:
+          shared-key: rust-workspace
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # Nx caches the Angular builds, Jest runs and stylelint by what they read, so a project a
@@ -131,12 +136,13 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
 
       - run: rustup toolchain install
-      # Only pushes to main save the cache; pull requests restore it. A PR run then starts from
-      # what main last built instead of every branch building and keeping a cache of its own, and
-      # main's runs keep that cache from being evicted after a week of no use.
+      # Restores the cache the checks job saves on main (same `shared-key`) and never saves one of
+      # its own: both jobs would write the same key, and this job's `cargo build` of the very same
+      # dev profile adds nothing the checks job's build has not already put there.
       - uses: Swatinem/rust-cache@v2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          shared-key: rust-workspace
+          save-if: false
       # Each playwright.config.mts starts its API with `cargo run`, and Playwright gives a
       # webServer only 60s to come up - far less than a cold compile (RocksDB alone takes
       # minutes). Building both servers first, in the same dev profile `cargo run` uses, leaves
