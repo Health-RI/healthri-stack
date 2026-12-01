@@ -40,8 +40,8 @@ COPY --from=build /usr/local/bin/po-box-server /usr/local/bin/po-box-server
 # The folder the fetched product text is kept in, and the setting that points the server at it. It
 # is owned by the unprivileged user. Inside the container it is part of the container's own disk,
 # which a restart, a new revision or a new image replaces with an empty one: a deployment that
-# wants the text to outlast that mounts a volume at exactly this path (docs/po-box-containers.md
-# has the Azure Container Apps steps); without one the server fetches the text again at start.
+# wants the text to outlast that mounts a volume at exactly this path; without one the server
+# fetches the text again at start.
 # There is deliberately no VOLUME instruction: it would make Docker create an anonymous volume per
 # container, which looks like persistence and is not.
 ENV PRODUCT_CONTEXT_DIR=/var/lib/po-box/context
