@@ -22,11 +22,9 @@ Then:
 1. Add it to the root `Cargo.toml`'s `[workspace] members`.
 2. Copy `apps/fair-data-point-server/project.json`, replacing the crate name and picking an
    unused `PORT` (8081–8085 are taken) — this gives you `build`/`serve`/`test`/`lint`/
-   `format-check` Nx targets for free. Keep `"cache": false` on `build` and give it no `outputs`:
-   declaring `{workspaceRoot}/target` as its output makes Nx copy the whole shared `target/`
-   directory into its cache after every build, which fails with `No such file or directory` when
-   another cargo task in the same run deletes a file mid-copy (cargo's own incremental cache and
-   CI's rust-cache already cover what caching `build` would).
+   `format-check` Nx targets for free. Note `build` caches the whole shared `target/` directory
+   (about 1.4 GB per build), which raced with other cargo tasks in CI, so CI runs it with
+   `--skip-nx-cache` (see `.github/workflows/ci.yml`); keep the project.json as copied.
 3. Copy `.env.example`, `migrations/0001_init.sql`, and the `main.rs` skeleton from an existing
    server, updating the example `DATABASE_URL` (database name/user) and `PORT` values in
    `.env.example` only — `main.rs` itself must not hardcode a fallback for any of these; it

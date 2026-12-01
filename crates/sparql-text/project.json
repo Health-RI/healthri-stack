@@ -12,7 +12,8 @@
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
-      "cache": false
+      "outputs": ["{workspaceRoot}/target"],
+      "cache": true
     },
     "test": {
       "executor": "nx:run-commands",

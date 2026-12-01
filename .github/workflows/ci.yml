@@ -91,7 +91,15 @@ jobs:
           save-rust-cache: ${{ github.ref == 'refs/heads/main' }}
           nx-cache-key: rust-test
 
-      - run: scripts/ci-nx.sh "test build" --projects=tag:type:rust
+      - run: scripts/ci-nx.sh "test" --projects=tag:type:rust
+
+      # `build` declares the whole shared `target/` directory as its Nx cache output, so every
+      # build copies it (about 1.4 GB for even a tiny crate) into .nx/cache while other cargo tasks
+      # still change it; a file that vanished mid-copy failed the task with "No such file or
+      # directory (os error 2)". Skipping the Nx cache here avoids that and keeps the 1.4 GB per
+      # project out of the cache this job saves. Cargo's own incremental cache and rust-cache
+      # (above) already make a build with nothing changed take seconds; locally Nx still caches it.
+      - run: scripts/ci-nx.sh "build" --projects=tag:type:rust --skip-nx-cache
 
       # The committed openapi.json and api-types.ts are generated from the servers' own structs
       # and handlers. Regenerate them (never from the Nx cache) and fail if that changes anything:
