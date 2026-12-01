@@ -1,0 +1,56 @@
+name: Set up the workspace
+description: pnpm, Node and the locked dependencies; optionally the pinned Rust toolchain with its cache.
+
+# Every CI job needs the same first steps. Kept in one place so a job cannot drift from the others
+# (a different Node version, a cache that saves where another only restores). Checkout is not here:
+# a composite action cannot be loaded before the repository is.
+inputs:
+  rust-cache-key:
+    description: >-
+      Installs the Rust toolchain rust-toolchain.toml pins and restores the Rust build cache under
+      this key. Empty: the job needs no Rust.
+    default: ''
+  nx-cache-key:
+    description: >-
+      Name of the job's Nx cache. Restored on every run; the job saves it itself, on main only
+      (a composite action cannot run a step at the end of the job).
+    required: true
+  save-rust-cache:
+    description: Whether this job saves the Rust cache at the end ('true' only on pushes to main).
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # Reads the pnpm version from package.json's `packageManager` field.
+    - uses: pnpm/action-setup@v4
+
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24
+        cache: 'pnpm'
+
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+
+    # With no arguments, rustup (preinstalled on the runner) installs the channel and components
+    # rust-toolchain.toml pins, up front, so the cache step keys on the right toolchain.
+    - if: inputs.rust-cache-key != ''
+      run: rustup toolchain install
+      shell: bash
+    - if: inputs.rust-cache-key != ''
+      uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: ${{ inputs.rust-cache-key }}
+        save-if: ${{ inputs.save-rust-cache }}
+
+    # Nx caches Angular builds, Jest runs, stylelint and the Rust targets by what they read, so a
+    # project a change did not touch is replayed instead of run again. A hit can only ever be an
+    # exact match of inputs. Restore-keys fall back to the newest cache of the same job.
+    - uses: actions/cache/restore@v4
+      with:
+        path: .nx/cache
+        key: nx-${{ inputs.nx-cache-key }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+        restore-keys: |
+          nx-${{ inputs.nx-cache-key }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          nx-${{ inputs.nx-cache-key }}-${{ runner.os }}-

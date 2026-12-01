@@ -27,13 +27,49 @@ env:
 # single task ran. Everything below runs plain Nx locally on the runner, installed with pnpm.
 
 jobs:
-  # Format + lint/stylelint/test/build for every project, JS/TS and Rust together through one
-  # `nx run-many` (each Rust project's targets are Cargo underneath, see its project.json).
-  # `format-check` is the Rust side of formatting (`cargo fmt -- --check`); the `nx format:check`
-  # before it is Prettier only. Needs no Postgres/Keycloak: no crate uses sqlx's compile-time-checked `query!`
-  # macros.
-  checks:
-    name: Format, lint, test, build
+  # The old single "format, lint, test, build" job ran all of it for every project on one 4-core
+  # runner, where the Rust tasks also queued on cargo's one build-directory lock. It is three jobs
+  # now, which run side by side on their own runners (so their own cores, caches and target dirs):
+  # Rust lint, Rust test+build, and everything that is not Rust. Each runs through
+  # scripts/ci-nx.sh, so a pull request only checks what it affects (what counts as affecting a
+  # project is nx.json's `sharedGlobals`) and main checks everything.
+  #
+  # The checkout asks for full history (`tree:0` keeps it cheap) because `nx affected` and
+  # `nx format:check` diff against the target branch.
+  #
+  # `format-check` is the Rust side of formatting (`cargo fmt -- --check`); the Prettier check is
+  # in the JS job. No job needs Postgres/Keycloak: no crate uses sqlx's compile-time-checked
+  # `query!` macros.
+  rust-lint:
+    name: Rust format and clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: tree:0
+          fetch-depth: 0
+
+      # Clippy checks, it does not build binaries, so it keeps its own Rust cache apart from the
+      # test job's.
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: rust-lint
+          save-rust-cache: ${{ github.ref == 'refs/heads/main' }}
+          nx-cache-key: rust-lint
+
+      - run: scripts/ci-nx.sh "format-check lint" --projects=tag:type:rust
+
+      - uses: actions/cache/save@v4
+        if: always() && github.ref == 'refs/heads/main'
+        with:
+          path: .nx/cache
+          key: nx-rust-lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  # Rust tests, the dev-profile build of the servers, and the generated-API check (which compiles
+  # each server's export-openapi binary). The build is the very one the e2e job needs, so this job
+  # owns the `rust-workspace` cache that the e2e job restores.
+  rust-test:
+    name: Rust test and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -42,51 +78,27 @@ jobs:
           fetch-depth: 0
 
       # ubuntu-latest ships several GB of preinstalled SDKs this job never uses (.NET, Android,
-      # Haskell); the full Rust workspace build plus the Angular builds need that room.
+      # Haskell); the full Rust workspace build needs that room.
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           docker image prune -af
 
-      # Reads the pnpm version from package.json's `packageManager` field.
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v5
+      - uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: 'pnpm'
+          rust-cache-key: rust-workspace
+          save-rust-cache: ${{ github.ref == 'refs/heads/main' }}
+          nx-cache-key: rust-test
 
-      - run: pnpm install --frozen-lockfile
+      - run: scripts/ci-nx.sh "test" --projects=tag:type:rust
 
-      # With no arguments, rustup (preinstalled on the runner) installs the channel and components
-      # rust-toolchain.toml pins, up front, so the cache step below keys on the right toolchain.
-      - run: rustup toolchain install
-      # Only pushes to main save the cache; pull requests restore it. A PR run then starts from
-      # what main last built instead of every branch building and keeping a cache of its own, and
-      # main's runs keep that cache from being evicted after a week of no use.
-      #
-      # `shared-key` makes this the one Rust cache of the workflow: the e2e job restores it too
-      # (without saving), so the servers it builds are already compiled here instead of being built
-      # a second time. Without it rust-cache keys by job name and each job keeps its own copy.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: rust-workspace
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      # Nx caches the Angular builds, Jest runs and stylelint by what they read, so a project a
-      # change did not touch is replayed instead of run again. Restored on every run, saved by
-      # main only, like the Rust cache above; a hit can only ever be an exact match of inputs.
-      - uses: actions/cache/restore@v4
-        id: nx-cache
-        with:
-          path: .nx/cache
-          key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            nx-${{ runner.os }}-
-
-      - run: pnpm nx format:check --base=origin/main
-      - run: pnpm nx run-many -t format-check lint stylelint test build
+      # `build` declares the whole shared `target/` directory as its Nx cache output, so every
+      # build copies it (about 1.4 GB for even a tiny crate) into .nx/cache while other cargo tasks
+      # still change it; a file that vanished mid-copy failed the task with "No such file or
+      # directory (os error 2)". Skipping the Nx cache here avoids that and keeps the 1.4 GB per
+      # project out of the cache this job saves. Cargo's own incremental cache and rust-cache
+      # (above) already make a build with nothing changed take seconds; locally Nx still caches it.
+      - run: scripts/ci-nx.sh "build" --projects=tag:type:rust --skip-nx-cache
 
       # The committed openapi.json and api-types.ts are generated from the servers' own structs
       # and handlers. Regenerate them (never from the Nx cache) and fail if that changes anything:
@@ -94,14 +106,37 @@ jobs:
       # until the next person regenerates them.
       - name: Generated API files are up to date
         run: |
-          pnpm nx run-many -t generate-types --skip-nx-cache
+          scripts/ci-nx.sh "generate-types" --skip-nx-cache
           git diff --exit-code -- 'apps/*/openapi.json' 'apps/*/src/app/core/api-types.ts'
 
       - uses: actions/cache/save@v4
-        if: always() && github.ref == 'refs/heads/main' && steps.nx-cache.outputs.cache-hit != 'true'
+        if: always() && github.ref == 'refs/heads/main'
         with:
           path: .nx/cache
-          key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          key: nx-rust-test-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  # Everything that is not Rust: Prettier, ESLint, stylelint, Jest and the Angular builds.
+  js:
+    name: Format, lint, test, build (JS/TS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: tree:0
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        with:
+          nx-cache-key: js
+
+      - run: pnpm nx format:check --base=origin/main
+      - run: scripts/ci-nx.sh "lint stylelint test build" --exclude=tag:type:rust
+
+      - uses: actions/cache/save@v4
+        if: always() && github.ref == 'refs/heads/main'
+        with:
+          path: .nx/cache
+          key: nx-js-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
   # RustSec advisories + deny.toml's license allowlist. Independent of everything else here, so it
   # gets its own small job instead of waiting on a full build.
@@ -121,7 +156,7 @@ jobs:
     name: Playwright e2e
     runs-on: ubuntu-latest
     steps:
-      # The checks job needs history for `nx format:check --base`; this one runs no Nx command
+      # The js job needs history for `nx format:check --base`; this one runs no Nx command
       # that compares against another commit.
       - uses: actions/checkout@v5
 
@@ -136,9 +171,9 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
 
       - run: rustup toolchain install
-      # Restores the cache the checks job saves on main (same `shared-key`) and never saves one of
+      # Restores the cache the rust-test job saves on main (same `shared-key`) and never saves one of
       # its own: both jobs would write the same key, and this job's `cargo build` of the very same
-      # dev profile adds nothing the checks job's build has not already put there.
+      # dev profile adds nothing the rust-test job's build has not already put there.
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: rust-workspace
