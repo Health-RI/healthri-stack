@@ -37,9 +37,14 @@ FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cc66d222f0a7ec996b78a99fe76a96
 LABEL org.opencontainers.image.source="https://github.com/Health-RI/healthri-stack"
 
 COPY --from=build /usr/local/bin/po-box-server /usr/local/bin/po-box-server
-# The folder the fetched product text is kept in (PRODUCT_CONTEXT_DIR=/var/lib/po-box/context). It
-# is owned by the unprivileged user; a deployment that wants the text to outlast a restart mounts a
-# volume over it, otherwise the server fetches it again at start.
+# The folder the fetched product text is kept in, and the setting that points the server at it. It
+# is owned by the unprivileged user. Inside the container it is part of the container's own disk,
+# which a restart, a new revision or a new image replaces with an empty one: a deployment that
+# wants the text to outlast that mounts a volume at exactly this path (docs/po-box-containers.md
+# has the Azure Container Apps steps); without one the server fetches the text again at start.
+# There is deliberately no VOLUME instruction: it would make Docker create an anonymous volume per
+# container, which looks like persistence and is not.
+ENV PRODUCT_CONTEXT_DIR=/var/lib/po-box/context
 COPY --from=build --chown=65532:65532 /context /var/lib/po-box/context
 # The products and the Jira project, board and issue types each one maps to. It is committed, not
 # a per-environment setting, so it ships in the image; point PRODUCTS_FILE at it, or mount another

@@ -29,10 +29,13 @@ pnpm nx docker-build po-box-client
   `PRODUCT_CONTEXT_REFRESH_SECS`; the server requires both addresses, and the image already sets
   them to `https://raw.githubusercontent.com` and `https://api.github.com`, so a deployment sets
   neither) and writes them to
-  `PRODUCT_CONTEXT_DIR`. In the image that is `/var/lib/po-box/context`, owned by the unprivileged
-  user. The container's disk is wiped on every restart, so mount a volume (Azure Files, in Azure
-  Container Apps) over it if the text should survive one; without it the server fetches again at
-  start, and a GitHub outage at that moment means no product text until the next fetch succeeds.
+  `PRODUCT_CONTEXT_DIR`, one file per product. The image sets that to `/var/lib/po-box/context`,
+  owned by the unprivileged user, so there is nothing to configure. It is not `/tmp`, and the text
+  is not lost for living in memory: the server reads the files back at start. But the folder is on
+  the container's own disk, which a restart, a new revision or a new image replaces with an empty
+  one, so **mount a volume at that path** if the text should survive one (steps for Azure Container
+  Apps below). Without it the server fetches again at start, and a GitHub outage or rate limit at
+  that moment means no product text until the next fetch succeeds.
 - **State:** the sessions and tokens are not on disk. The server keeps its sessions and each person's Atlassian tokens **in
   memory**, so it must run as **exactly one instance** (in Azure Container Apps: minimum and maximum
   replicas both 1). A restart or a new revision signs everyone out; they sign in again with one
@@ -49,6 +52,55 @@ docker run --rm -p 8094:8094 --env-file apps/po-box-server/.env \
 Inside a container `localhost` is the container itself, so the Atlassian and Anthropic base URLs
 in `.env` (the mocks on `localhost`) only work when they point at an address the container can
 reach.
+
+### Keeping the product text across restarts (Azure Container Apps)
+
+The only thing to add is a volume at `/var/lib/po-box/context`; the image already points
+`PRODUCT_CONTEXT_DIR` there. The share holds a few small text files (the README, changelog and code
+map of each product, at most 48,000 characters each), so the smallest share is plenty. Only one
+instance runs, so nothing else writes to it.
+
+1. Create an Azure Files (SMB) share in a storage account, and register it with the Container Apps
+   environment (use `--azure-file-account-key` instead of the identity options if the storage
+   account has no managed-identity access set up):
+
+   ```bash
+   az containerapp env storage set \
+     --name <environment> --resource-group <group> \
+     --storage-name po-box-context --storage-type AzureFile --access-mode ReadWrite \
+     --azure-file-account-name <storage-account> --azure-file-share-name po-box-context \
+     --azure-file-identity system
+   ```
+
+2. Add the volume and its mount to the app (`az containerapp show -o yaml`, edit, then
+   `az containerapp update --yaml`):
+
+   ```yaml
+   template:
+     volumes:
+       - name: product-context
+         storageName: po-box-context
+         storageType: AzureFile
+         mountOptions: uid=65532,gid=65532,dir_mode=0755,file_mode=0644
+     containers:
+       - name: po-box-server
+         volumeMounts:
+           - volumeName: product-context
+             mountPath: /var/lib/po-box/context
+   ```
+
+3. Check the first start's log: `product context loaded from files` with a `loaded` count above
+   zero on every start after the first one. A warning `could not write the product context file`
+   means the server cannot write to the share; it carries on with the text in memory only.
+
+The `uid`, `gid` and mode options are the part to check. A mounted share is not owned by the image's
+unprivileged user (65532) unless the mount options say so, and the Container Apps documentation
+does not state the defaults. The values above are the ones Microsoft documents for Azure Files in
+general; they have not been tried on a real environment yet, so confirm the log line in step 3.
+
+A persisted file is only a warm start. The server still fetches at every start and replaces the file
+when GitHub's text differs, so a new version never serves stale text for longer than that fetch
+takes, and a volume does not freeze the context.
 
 ## po-box-client
 

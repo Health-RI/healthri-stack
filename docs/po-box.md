@@ -60,9 +60,10 @@ nothing else except the outline described under "The code map" below, for a prod
 It fetches when it starts and every
 `PRODUCT_CONTEXT_REFRESH_SECS` (a day), from `GITHUB_RAW_BASE_URL`, keeps the text in memory and
 writes it to one file per product in `PRODUCT_CONTEXT_DIR`. The file is a warm start: if GitHub
-cannot be reached after a restart, the last text fetched is still there. On a host whose disk is
-wiped on every restart (the container's own disk) the file lasts only until then, and the server
-fetches again; mount a volume over the folder to make it last. A failed fetch keeps the earlier
+cannot be reached after a restart, the last text fetched is still there. The container image sets
+the folder to `/var/lib/po-box/context`, on the container's own disk, which a restart or a new
+revision replaces; mount a volume at that path to make the file last (`docs/po-box-containers.md`
+has the Azure Container Apps steps). A failed fetch keeps the earlier
 text, an unwritable folder keeps it in memory only, and neither stops the server. The text is capped
 at about 12,000 tokens per product (48,000 characters, the files and the code map together) and sent
 to Anthropic as untrusted data, as are all texts from users, GitHub and Jira. Initial context is
