@@ -260,7 +260,10 @@ change, don't wait to be asked. This isn't hypothetical caution — `rdf_negotia
 `fair-data-point-server`'s `sparql.rs` (see their own doc comments) each shipped a real content-
 negotiation bug that every unit test and hand-written `curl` check missed, and only a real
 Playwright browser session caught: a browser's default `Accept` header behaves differently from
-anything a test double or `curl` sends by default.
+anything a test double or `curl` sends by default. CI runs the Playwright suites only on pushes to
+`main` and on a manual run of the `CI` workflow for a chosen branch, not on pull requests (they are
+the costliest job), so run `pnpm nx e2e <client>` yourself, or dispatch the workflow for your branch,
+before merging a UI change.
 
 **Security tooling that actually runs, not just aspirational docs.** `deny.toml` configures
 `cargo-deny` with an explicit _allow-list_ of OSS licenses (not a deny-list — anything not
