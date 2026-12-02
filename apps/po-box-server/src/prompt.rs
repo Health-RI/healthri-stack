@@ -363,7 +363,7 @@ mod tests {
     #[test]
     fn the_prompt_says_the_drafts_may_have_been_edited_by_hand() {
         let catalog = catalog();
-        let prompt = system_prompt(catalog.get("a").expect("exists"));
+        let prompt = system_prompt(catalog.get("a").expect("exists"), None);
         assert!(prompt.contains("may edit a draft by hand between turns"));
         assert!(prompt.contains("never put back something they removed or rewrote"));
     }

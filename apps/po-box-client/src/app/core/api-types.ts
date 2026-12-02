@@ -179,7 +179,8 @@ export interface paths {
          * @description # Errors
          *
          *     401 without a session, 404 for an unknown product, 502 when the assistant or
-         *     Jira is unavailable.
+         *     Jira is unavailable. A draft that looks like it holds personal data is answered with no
+         *     suggestion, without asking the assistant.
          */
         post: operations["suggest_epic"];
         delete?: never;

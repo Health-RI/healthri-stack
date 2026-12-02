@@ -30,6 +30,7 @@ use crate::{
     draft::Draft,
     error::{ApiErrorBody, AppError},
     jira::{Epic, JiraClient, JiraError},
+    pii,
     prompt::{EPIC_SYSTEM_PROMPT, epic_schema},
     templates::template_for,
 };
@@ -218,7 +219,8 @@ pub struct SuggestEpicRequest {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct EpicSuggestion {
-    /// The epic the assistant thinks the ticket belongs under, or none when nothing fits clearly.
+    /// The epic the assistant thinks the ticket belongs under, or none when nothing fits clearly
+    /// or the draft looks like it holds personal data (it is then not sent to the assistant).
     pub epic: Option<EpicView>,
 }
 
@@ -256,7 +258,8 @@ fn suggestion_message(draft: &Draft, epics: &[Epic]) -> String {
 /// # Errors
 ///
 /// 401 without a session, 404 for an unknown product, 502 when the assistant or
-/// Jira is unavailable.
+/// Jira is unavailable. A draft that looks like it holds personal data is answered with no
+/// suggestion, without asking the assistant.
 #[utoipa::path(
     post,
     path = "/products/{id}/epics/suggest",
@@ -285,6 +288,14 @@ pub async fn suggest_epic(
         return Ok(Json(EpicSuggestion { epic: None }));
     }
     let draft = request.draft.normalized();
+    // The person can type into a draft, and this sends the whole of it to the assistant, so it
+    // gets the same check as a chat turn. A suggestion is only a convenience and the person can
+    // still choose an epic themselves, so a draft that looks like it holds personal data is
+    // simply not sent: no model call, no suggestion. Only the fact is logged, never the text.
+    if draft.texts().any(|text| !pii::find(text).is_empty()) {
+        tracing::info!("epic suggestion skipped for possible personal data in the draft");
+        return Ok(Json(EpicSuggestion { epic: None }));
+    }
     let messages = [Message {
         role: Role::User,
         content: suggestion_message(&draft, &epics),

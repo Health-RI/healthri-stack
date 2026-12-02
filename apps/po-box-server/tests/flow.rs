@@ -315,6 +315,31 @@ async fn an_epic_is_suggested_and_only_ever_one_that_exists() {
 }
 
 #[tokio::test]
+async fn a_draft_that_holds_personal_data_gets_no_epic_suggestion_and_is_not_sent_to_the_model() {
+    let h = start_connected().await;
+    let mut typed_in = complete_task();
+    typed_in["fields"][0]["text"] = json!("Ask jan@example.org to check the count.");
+
+    let (status, suggestion) = h
+        .post("/products/alpha/epics/suggest", &json!({"draft": typed_in}))
+        .await;
+
+    assert_eq!(status, 200, "{suggestion}");
+    assert_eq!(suggestion["epic"], Value::Null);
+    assert!(h.anthropic.requests().is_empty());
+
+    // The same draft without the address is suggested for as usual.
+    let (_, clean) = h
+        .post(
+            "/products/alpha/epics/suggest",
+            &json!({"draft": complete_task()}),
+        )
+        .await;
+    assert_eq!(clean["epic"]["key"], "IMPL-1");
+    assert_eq!(h.anthropic.requests().len(), 1);
+}
+
+#[tokio::test]
 async fn a_ready_ticket_is_created_in_jira_as_the_product_owner_under_the_chosen_epic() {
     let h = start_connected().await;
     let (status, created) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
