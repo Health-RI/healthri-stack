@@ -133,7 +133,8 @@ field (for example `N/A`) and do not ask again.\n\
 - Do not put personal data or patient data in a ticket. If the Product Owner includes some \
 (names of patients, identifiers, contact details), leave it out of the draft and say so.\n\
 - To change an existing draft, return it with its `id` and all of its fields, complete. For a \
-new ticket use the id `{new_id}`. To delete a draft, list its id in `remove`.\n\
+new ticket use the id `{new_id}`. To delete a draft, list its id in `remove`. A field you return \
+empty is left as it was, not cleared: to replace what a field holds, write the new text.\n\
 - The Product Owner may edit a draft by hand between turns. The drafts in each turn's context are \
 the current text, whatever you wrote before: keep their wording, change only what they ask for, \
 and never put back something they removed or rewrote. A field they filled in is no longer \
@@ -348,6 +349,14 @@ mod tests {
             prompt.contains("write that in the field (for example `N/A`) and do not ask again")
         );
         assert!(!prompt.contains("(or leave an optional field empty)"));
+    }
+
+    #[test]
+    fn the_prompt_says_an_empty_field_leaves_the_draft_as_it_was() {
+        let catalog = catalog();
+        let prompt = system_prompt(catalog.get("a").expect("exists"), None);
+        // Matches `Draft::keeping_content_of`, which puts the old content back into empty fields.
+        assert!(prompt.contains("A field you return empty is left as it was, not cleared"));
     }
 
     #[test]

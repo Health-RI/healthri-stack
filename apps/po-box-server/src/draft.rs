@@ -243,6 +243,29 @@ mod tests {
     }
 
     #[test]
+    fn an_unknown_marker_is_cleared_by_writing_the_answer_not_by_leaving_the_field_empty() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let mut before = complete_task();
+        before.fields[2] = field("dependencies", "", &["TBC: is there one?"]);
+        assert_eq!(before.problems(product).len(), 1);
+
+        // An empty field cannot clear it: the marker comes back and the ticket is not ready.
+        let left_empty = task(vec![field("dependencies", "", &[])]).keeping_content_of(&before);
+        assert_eq!(
+            left_empty.fields[2].items,
+            ["TBC: is there one?"],
+            "the prompt must not tell the assistant to clear a field by leaving it empty"
+        );
+        assert_eq!(left_empty.problems(product).len(), 1);
+
+        // Writing the answer replaces it, and the ticket is ready.
+        let answered = task(vec![field("dependencies", "", &["N/A"])]).keeping_content_of(&before);
+        assert_eq!(answered.fields[2].items, ["N/A"]);
+        assert!(answered.problems(product).is_empty());
+    }
+
+    #[test]
     fn an_update_that_changes_the_type_starts_from_the_new_templates_own_fields() {
         let before = complete_task();
         let as_bug = Draft {
