@@ -81,6 +81,12 @@ pub struct ProductContext {
     texts: RwLock<HashMap<String, Arc<str>>>,
     /// When a person last asked for a refresh.
     last_requested: Mutex<Option<Instant>>,
+    /// Held for the whole of one product's refresh, from the first fetch to the file written.
+    /// Without it a manual refresh and the background one could run at once, and whichever
+    /// finished last would win even if it fetched first, so an older README could replace a newer
+    /// one; they would also both write the same temporary file. With it a refresh that starts
+    /// later also stores later, so the newest fetch always wins.
+    refreshing: tokio::sync::Mutex<()>,
 }
 
 /// Cuts `text` to [`MAX_CONTEXT_CHARS`] characters, saying so when it had to.
@@ -102,6 +108,7 @@ impl ProductContext {
             dir: config.dir.clone(),
             texts: RwLock::new(HashMap::new()),
             last_requested: Mutex::new(None),
+            refreshing: tokio::sync::Mutex::new(()),
         })
     }
 
@@ -208,6 +215,7 @@ impl ProductContext {
         let Some(source) = &product.context else {
             return Ok(Refresh::NoSource);
         };
+        let _one_refresh_at_a_time = self.refreshing.lock().await;
         let mut sections = Vec::new();
         for path in &source.paths {
             if let Some(text) = self.fetch(&source.repo, path).await? {
@@ -335,6 +343,32 @@ mod tests {
             "## README.md\n\n# A\n\nDoes a."
         );
         assert_eq!(mock.requests(), ["o/a/README.md", "o/a/CHANGELOG.md"]);
+    }
+
+    #[tokio::test]
+    async fn refreshes_that_overlap_run_one_after_the_other() {
+        let (url, mock) = github().await;
+        mock.put("o/a/README.md", "text");
+        mock.put("o/a/CHANGELOG.md", "log");
+        let context = context(&url, &fresh_dir());
+        let catalog = catalog();
+        let product = catalog.get("a").unwrap();
+
+        // A person's refresh and the background one arriving together.
+        let (first, second) = tokio::join!(context.refresh(product), context.refresh(product));
+        first.unwrap();
+        second.unwrap();
+
+        // Run at once they would both ask for the README before either asked for the changelog.
+        assert_eq!(
+            mock.requests(),
+            [
+                "o/a/README.md",
+                "o/a/CHANGELOG.md",
+                "o/a/README.md",
+                "o/a/CHANGELOG.md"
+            ]
+        );
     }
 
     #[tokio::test]
