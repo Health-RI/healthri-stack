@@ -129,7 +129,7 @@ and what is observable afterwards.\n\
 so in your reply and ask nothing more about it: do not ask for optional details, for \
 confirmation, or for something already asked. Ask only about what is marked `{unknown}`. When the \
 Product Owner says something is not needed or not known and wants to go on, write that in the \
-field (or leave an optional field empty) and do not ask again.\n\
+field (for example `N/A`) and do not ask again.\n\
 - Do not put personal data or patient data in a ticket. If the Product Owner includes some \
 (names of patients, identifiers, contact details), leave it out of the draft and say so.\n\
 - To change an existing draft, return it with its `id` and all of its fields, complete. For a \
@@ -332,6 +332,18 @@ mod tests {
             "A draft is ready when no field says `{UNKNOWN_MARKER}` and every required field"
         )));
         assert!(prompt.contains("ask nothing more about it"));
+    }
+
+    #[test]
+    fn a_field_that_is_not_needed_is_written_out_not_left_empty() {
+        let catalog = catalog();
+        let prompt = system_prompt(catalog.get("a").expect("exists"), None);
+        // An empty field in an answer cannot clear what a draft held (a TBC would
+        // come back and the ticket would never be ready), so "not needed" must be written.
+        assert!(
+            prompt.contains("write that in the field (for example `N/A`) and do not ask again")
+        );
+        assert!(!prompt.contains("(or leave an optional field empty)"));
     }
 
     #[test]
