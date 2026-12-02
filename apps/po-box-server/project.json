@@ -4,7 +4,13 @@
   "projectType": "application",
   "sourceRoot": "apps/po-box-server/src",
   "tags": ["type:rust"],
-  "implicitDependencies": ["auth-core", "atlassian-oauth", "anthropic-mock", "github-mock", "jira-mock"],
+  "implicitDependencies": [
+    "auth-core",
+    "atlassian-oauth",
+    "anthropic-mock",
+    "github-mock",
+    "jira-mock"
+  ],
   "targets": {
     "build": {
       "executor": "nx:run-commands",
