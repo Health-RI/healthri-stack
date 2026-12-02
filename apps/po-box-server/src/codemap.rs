@@ -234,8 +234,11 @@ fn finish(purpose: Option<String>, mut symbols: Vec<String>) -> Outline {
 pub fn outline(path: &str, text: &str) -> Outline {
     match extension(path) {
         Some("py") => python_outline(text),
-        Some("vue") => script_outline(text, true),
-        Some("js" | "mjs" | "jsx" | "ts" | "tsx") => script_outline(text, false),
+        Some("vue") => {
+            let script = vue_script(text);
+            script_outline(&script, vue_component_name(&script))
+        }
+        Some("js" | "mjs" | "jsx" | "ts" | "tsx") => script_outline(text, None),
         _ => Outline::default(),
     }
 }
@@ -306,28 +309,88 @@ const DECLARATIONS: [&str; 8] = [
     "enum ",
 ];
 
-/// `is_vue`: a single-file component names itself with `name: 'DatasetList'`. Only there, and only
-/// as a quoted string: in a TypeScript file `name: string;` is a field of a type, not a name.
-fn script_outline(text: &str, is_vue: bool) -> Outline {
-    let symbols = text
-        .lines()
-        .map(str::trim_start)
-        .filter_map(|line| {
-            if is_vue && let Some(rest) = line.strip_prefix("name:") {
-                let quoted = rest.trim().strip_prefix(['\'', '"'])?;
-                let name = identifier(quoted);
-                return (!name.is_empty()).then(|| name.to_owned());
-            }
-            let rest = line.strip_prefix("export ")?;
-            let rest = rest.strip_prefix("default ").unwrap_or(rest);
-            let rest = rest.strip_prefix("async ").unwrap_or(rest);
-            let rest = DECLARATIONS
-                .iter()
-                .find_map(|keyword| rest.strip_prefix(keyword))?;
-            let name = identifier(rest);
-            (!name.is_empty()).then(|| name.to_owned())
-        })
-        .collect();
+/// The text inside the `<script>` blocks of a single-file component, one after the other.
+///
+/// A `.vue` file starts with `<template>` as often as not, so its leading comment and its
+/// `name:` are only meaningful in the script: elsewhere a `name: 'title'` is a form field or a
+/// route record, not the component.
+fn vue_script(text: &str) -> String {
+    const OPEN: &str = "<script";
+    const CLOSE: &str = "</script>";
+    let mut script = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        // `<scripts>` or `<script-x>` is some other element.
+        let is_script_tag = after.starts_with(|c: char| c.is_whitespace() || c == '>');
+        let Some(tag_end) = after.find('>').filter(|_| is_script_tag) else {
+            rest = after;
+            continue;
+        };
+        let body = &after[tag_end + 1..];
+        let end = body.find(CLOSE).unwrap_or(body.len());
+        script.push_str(&body[..end]);
+        script.push('\n');
+        rest = &body[end..];
+    }
+    script
+}
+
+/// The `name: 'DatasetList'` a component gives itself, taken only from the top level of its
+/// `export default { ... }`, and only as a quoted string.
+///
+/// The nesting is followed by counting braces line by line, which is enough for the options
+/// object of a component; a brace inside a string or comment can throw it off, and then the
+/// component is simply listed without a name.
+fn vue_component_name(script: &str) -> Option<String> {
+    let mut depth = 0_usize;
+    let mut inside_default = false;
+    for line in script.lines().map(str::trim_start) {
+        if !inside_default {
+            let Some(rest) = line.strip_prefix("export default") else {
+                continue;
+            };
+            // The opening brace is normally on this line; its options start one level down.
+            depth = rest.matches('{').count();
+            depth = depth.saturating_sub(rest.matches('}').count());
+            inside_default = depth > 0;
+            continue;
+        }
+        if depth == 1
+            && let Some(name) = line.strip_prefix("name:").and_then(quoted_name)
+        {
+            return Some(name);
+        }
+        depth += line.matches('{').count();
+        depth = depth.saturating_sub(line.matches('}').count());
+        if depth == 0 {
+            return None;
+        }
+    }
+    None
+}
+
+/// The identifier in a quoted string at the start of `text` (after any spaces).
+fn quoted_name(text: &str) -> Option<String> {
+    let quoted = text.trim().strip_prefix(['\'', '"'])?;
+    let name = identifier(quoted);
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
+/// What a JavaScript or TypeScript file, or the script of a component, says about itself.
+/// `component_name` is a Vue component's own name, which comes first in its list.
+fn script_outline(text: &str, component_name: Option<String>) -> Outline {
+    let declared = text.lines().map(str::trim_start).filter_map(|line| {
+        let rest = line.strip_prefix("export ")?;
+        let rest = rest.strip_prefix("default ").unwrap_or(rest);
+        let rest = rest.strip_prefix("async ").unwrap_or(rest);
+        let rest = DECLARATIONS
+            .iter()
+            .find_map(|keyword| rest.strip_prefix(keyword))?;
+        let name = identifier(rest);
+        (!name.is_empty()).then(|| name.to_owned())
+    });
+    let symbols = component_name.into_iter().chain(declared).collect();
     finish(leading_comment(text), symbols)
 }
 
@@ -803,6 +866,40 @@ export const BASE = 1;\nexport default class Client {}\nfunction internal() {}\n
         let outline = outline("src/views/DatasetList.vue", text);
         assert_eq!(outline.purpose, None);
         assert_eq!(outline.symbols, ["DatasetList"]);
+    }
+
+    #[test]
+    fn a_vue_file_that_starts_with_its_template_still_gets_the_purpose_from_its_script() {
+        let text = "<template>\n  <div>// not a purpose</div>\n</template>\n\n\
+<script>\n// Lists the datasets of a catalog.\nexport default {\n  name: 'DatasetList',\n};\n</script>\n";
+        let outline = outline("src/views/DatasetList.vue", text);
+        assert_eq!(
+            outline.purpose.as_deref(),
+            Some("Lists the datasets of a catalog.")
+        );
+    }
+
+    #[test]
+    fn only_the_components_own_name_is_listed_not_a_name_field_elsewhere() {
+        let text = "<template>\n  <form />\n</template>\n\
+<script>\n\
+const fields = [\n  { name: 'title' },\n];\n\
+export default {\n  data() {\n    return { form: {\n      name: 'email',\n    } };\n  },\n  \
+name: 'Login',\n  routes: [\n    { name: 'home' },\n  ],\n};\n</script>\n";
+        assert_eq!(outline("Login.vue", text).symbols, ["Login"]);
+
+        // `name:` in the template or in a nested object is never taken for the component.
+        let no_name = "<template>\n  name: 'x'\n</template>\n\
+<script>\nexport default {\n  data() {\n    return { name: 'title' };\n  },\n};\n</script>\n";
+        assert!(outline("Form.vue", no_name).symbols.is_empty());
+    }
+
+    #[test]
+    fn a_vue_file_without_a_script_block_gives_an_empty_outline() {
+        assert_eq!(
+            outline("A.vue", "<template><div name: 'x' /></template>"),
+            Outline::default()
+        );
     }
 
     #[test]
