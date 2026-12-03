@@ -24,10 +24,26 @@ report format these personas share.
 Claude, `github-mock` for the product repositories and `jira-mock` for Atlassian and Jira. This
 reviews the **screens and the flow**: signing in, picking a product, the chat, the draft cards,
 editing by hand, the personal-data warning, the epic and confirm step, creating, and what Jira got.
-It does **not** review what the assistant writes: the mock answers every message with a fixed
-draft, whatever was said. It picks the ticket type from an English keyword in the message (`bug`,
-`spike`, `story`, else a task), so a message in Dutch always gets a Task. A persona in this mode
-skips the tasks marked _(real model only)_ and does not report the canned text as a finding.
+It does **not** review what the assistant writes: the mock's drafts are canned text. It is scripted
+by keywords, in English and Dutch, so a review can still walk every path of the screens (the full
+list is in `tools/anthropic-mock`'s crate doc):
+
+| Write                                                      | The mock answers                                                    |
+| ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| `onduidelijk`, `vaag`, `unclear`                           | clarifying questions with answers to pick, no draft                 |
+| `fout`, `werkt niet`, `klopt niet`, `bug`                  | a bug that still has a `TBC`, with a question about the environment |
+| `uitzoeken`, `onderzoek`, `spike`                          | a spike                                                             |
+| `als een … wil ik … zodat`, `story`                        | a story                                                             |
+| two or more numbered or bulleted lines                     | one draft per line                                                  |
+| anything else, with drafts already there and no type named | fills in the newest draft's `TBC` (`niet nodig`: "Not needed.")     |
+| `verwijder`, with drafts already there                     | removes the newest draft                                            |
+| anything else                                              | a task                                                              |
+
+Give the persona this table when you start it, as stage directions. Two control routes help too:
+`curl -X POST localhost:8096/__mock/latency -H 'content-type: application/json' -d '{"ms":5000}'`
+makes every answer take as long as the real model's, so waiting states can be judged, and
+`.../__mock/queue` with `{"status": 529}` makes the next answer fail. A persona in this mode skips
+the tasks marked _(real model only)_ and does not report the canned text as a finding.
 
 **The real model**, when a key with budget for reviews is available (there is none for now), adds
 the assistant: its questions, what it invents, its English, how it splits a message. It needs the

@@ -9,17 +9,29 @@
 //!
 //! 1. the next reply a test queued ([`Mock::queue`]), which can also be an error status, a
 //!    refusal or a reply cut off at `max_tokens`; otherwise
-//! 2. for a request whose `output_config.format.schema` has a `tickets` property (a chat turn): a
-//!    canned draft whose type follows a keyword in what the person wrote (`bug`, `spike`,
-//!    `story`, else a task), the text before the server's `---` context marker. Words with
-//!    `unclear` in them get no draft but two clarifying questions with answers to pick from, as the
-//!    assistant asks about a request too vague to draft; or
+//! 2. for a request whose `output_config.format.schema` has a `tickets` property (a chat turn), an
+//!    answer scripted by what the person wrote (the text before the server's `---` context
+//!    marker), in English or Dutch, so a review can walk every path of the screens:
+//!    - words with `unclear` (`onduidelijk`, `vaag`) get no draft but two clarifying questions
+//!      with answers to pick from, as the assistant asks about a request too vague to draft;
+//!    - a pasted list (two or more numbered or bulleted lines) gets one draft per item;
+//!    - otherwise, with drafts already there and no ticket type named, a follow-up: the newest
+//!      draft's `TBC` fields are filled in with the words (or "Not needed." for `not needed`,
+//!      `niet nodig`), or it is removed for `remove` (`verwijder`);
+//!    - otherwise one new draft whose type follows a keyword (`bug`/`fout`/`werkt niet`,
+//!      `spike`/`uitzoeken`, `story`/`als een`/`wil ik`, else a task).
+//!
+//!    A bug draft comes with a question about the environment, so a draft and questions show
+//!    together; or
 //! 3. for a schema with an `epic_key` property (an epic suggestion): the first epic key listed in
 //!    the prompt as `- KEY-1: summary`, or an empty key when none is listed.
 //!
 //! Every request is recorded ([`Mock::requests`]), so a test can check the model, the effort, the
 //! prompt and that the API key arrived as a header and nowhere else. The control route `GET
-//! /__mock/requests` shows the same, minus message text, to a person.
+//! /__mock/requests` shows the same, minus message text, to a person. Two more control routes let
+//! a person do what a test does with [`Mock::queue`]: `POST /__mock/queue` with `{"status": 529}`,
+//! `{"refusal": true}` or `{"truncated": true}` makes the next answer fail that way, and `POST
+//! /__mock/latency` with `{"ms": 8000}` makes every answer wait, as the real model does.
 //!
 //! # What it is not
 //!
@@ -30,6 +42,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
@@ -40,6 +53,10 @@ use serde_json::{Value, json};
 
 /// Where the server's per-turn context starts; the person's own words come before it.
 const CONTEXT_MARKER: &str = "\n\n---\nContext for this turn";
+/// What precedes the drafts' JSON in that context.
+const DRAFTS_LABEL: &str = "Current drafts (JSON, empty when there are none):";
+/// What a draft field holds while something in it is still unknown.
+const UNKNOWN: &str = "TBC";
 const API_KEY_HEADER: &str = "x-api-key";
 const VERSION_HEADER: &str = "anthropic-version";
 const MOCK_INPUT_TOKENS: u64 = 1_200;
@@ -70,6 +87,7 @@ struct Inner {
     expected_api_key: Option<String>,
     queue: VecDeque<Reply>,
     requests: Vec<Recorded>,
+    latency: Duration,
 }
 
 /// A handle on the mock's state, for Rust tests.
@@ -104,6 +122,8 @@ pub fn app() -> (Router, Mock) {
     let router = Router::new()
         .route("/v1/messages", post(messages))
         .route("/__mock/requests", get(list_requests))
+        .route("/__mock/queue", post(queue_failure))
+        .route("/__mock/latency", post(set_latency))
         .with_state(mock.clone());
     (router, mock)
 }
@@ -204,6 +224,10 @@ async fn messages(
         );
     }
     let model = &body["model"];
+    let latency = mock.lock().latency;
+    if !latency.is_zero() {
+        tokio::time::sleep(latency).await;
+    }
 
     if let Some(reply) = queued {
         return match reply {
@@ -216,12 +240,8 @@ async fn messages(
 
     let text = last_user_text(&body);
     if schema_has(&body, "tickets") {
-        let own_words = text.split(CONTEXT_MARKER).next().unwrap_or_default();
-        let answer = if own_words.to_lowercase().contains("unclear") {
-            canned_clarifying_questions()
-        } else {
-            canned_chat_reply(own_words)
-        };
+        let (own_words, context) = text.split_once(CONTEXT_MARKER).unwrap_or((&text, ""));
+        let answer = canned_chat_answer(own_words, context);
         return text_response(model, &answer.to_string(), "end_turn");
     }
     if schema_has(&body, "epic_key") {
@@ -284,16 +304,43 @@ fn canned_clarifying_questions() -> Value {
     })
 }
 
-fn canned_chat_reply(own_words: &str) -> Value {
-    let lower = own_words.to_lowercase();
-    let title: String = own_words
+/// Which kind of ticket some words are about, by keyword, in English or in Dutch (the language
+/// the Product Owners write in). Anything without a keyword is a task.
+fn ticket_type_of(words: &str) -> &'static str {
+    let lower = words.to_lowercase();
+    let has = |keys: &[&str]| keys.iter().any(|key| lower.contains(key));
+    if has(&["bug", "wrong", "fout", "klopt niet", "werkt niet", "kapot"]) {
+        "bug"
+    } else if has(&["spike", "investigate", "uitzoeken", "onderzoek", "timebox"]) {
+        "spike"
+    } else if has(&["story", "as a ", "als data", "als een", "wil ik", "zodat"]) {
+        "story"
+    } else {
+        "task"
+    }
+}
+
+/// The first eight words, without a leading list number or `Bug:`-style type label.
+fn title_of(words: &str) -> String {
+    let words = words.trim_start_matches(|c: char| {
+        c.is_ascii_digit() || matches!(c, '.' | ')' | '-' | '*' | ' ')
+    });
+    let words = match words.split_once(':') {
+        Some((label, rest)) if !label.contains(' ') && !rest.trim().is_empty() => rest,
+        _ => words,
+    };
+    words
         .split_whitespace()
         .take(8)
         .collect::<Vec<_>>()
-        .join(" ");
-    let (ticket_type, fields, reply) = if lower.contains("bug") || lower.contains("wrong") {
-        (
-            "bug",
+        .join(" ")
+}
+
+/// A canned draft for these words, and the sentence the reply says about it.
+fn canned_draft(words: &str) -> (Value, &'static str) {
+    let ticket_type = ticket_type_of(words);
+    let (fields, reply) = match ticket_type {
+        "bug" => (
             vec![
                 field(
                     "context",
@@ -316,10 +363,8 @@ fn canned_chat_reply(own_words: &str) -> Value {
                 field("environment", "", &[]),
             ],
             "I drafted a bug. Which two counts do you see, and in which environment?",
-        )
-    } else if lower.contains("spike") || lower.contains("investigate") {
-        (
-            "spike",
+        ),
+        "spike" => (
             vec![
                 field(
                     "context",
@@ -337,10 +382,8 @@ fn canned_chat_reply(own_words: &str) -> Value {
                 field("timebox", "3 days", &[]),
             ],
             "I drafted a spike with a proposed timebox of 3 days.",
-        )
-    } else if lower.contains("story") || lower.contains("as a ") {
-        (
-            "story",
+        ),
+        "story" => (
             vec![
                 field(
                     "story",
@@ -359,10 +402,8 @@ fn canned_chat_reply(own_words: &str) -> Value {
                 field("out_of_scope", "", &["Bulk publishing"]),
             ],
             "I drafted a user story.",
-        )
-    } else {
-        (
-            "task",
+        ),
+        _ => (
             vec![
                 field(
                     "context",
@@ -378,13 +419,185 @@ fn canned_chat_reply(own_words: &str) -> Value {
                 field("out_of_scope", "", &["Anything beyond the agreed approach"]),
             ],
             "I drafted a task.",
-        )
+        ),
     };
+    let ticket = json!({"id": "new", "ticket_type": ticket_type, "title": title_of(words), "fields": fields});
+    (ticket, reply)
+}
+
+/// The question the assistant asks next to a bug draft, with answers to pick.
+fn environment_question() -> Value {
+    json!({
+        "question": "In which environment do you see it?",
+        "options": ["Production", "Acceptance", "Test"],
+        "multi_select": false,
+    })
+}
+
+/// The items of a list the person pasted: lines that start with a number or a bullet. A line
+/// that ends in a question mark is not an item, so the numbered questions of an answer to
+/// clarifying questions are not taken for a list of work.
+fn list_items(own_words: &str) -> Vec<&str> {
+    own_words
+        .lines()
+        .map(str::trim)
+        .filter(|line| {
+            let numbered = line.split_once(['.', ')']).is_some_and(|(number, _)| {
+                !number.is_empty() && number.chars().all(|c| c.is_ascii_digit())
+            });
+            (numbered || line.starts_with("- ") || line.starts_with("* ")) && !line.ends_with('?')
+        })
+        .collect()
+}
+
+/// The drafts the server put in the turn's context, after the marker.
+fn current_drafts(context: &str) -> Vec<Value> {
+    context
+        .split_once(DRAFTS_LABEL)
+        .and_then(|(_, json)| serde_json::from_str::<Vec<Value>>(json.trim()).ok())
+        .unwrap_or_default()
+}
+
+/// Whether the words ask to remove a draft.
+fn asks_to_remove(lower: &str) -> bool {
+    ["verwijder", "remove", "delete", "weg met"]
+        .iter()
+        .any(|key| lower.contains(key))
+}
+
+/// Whether the words say what is still unknown does not matter.
+fn says_not_needed(lower: &str) -> bool {
+    [
+        "niet nodig",
+        "not needed",
+        "maakt niet uit",
+        "doesn't matter",
+    ]
+    .iter()
+    .any(|key| lower.contains(key))
+}
+
+/// A follow-up about the newest draft: fills in what it still marks as unknown with what the
+/// person wrote (or "Not needed."), or removes it when asked to. This is what lets a review get a
+/// draft to ready by chatting, as with the real assistant.
+fn follow_up(own_words: &str, latest: &Value) -> Value {
+    let lower = own_words.to_lowercase();
+    let id = latest["id"].clone();
+    let title = latest["title"].as_str().unwrap_or_default();
+    if asks_to_remove(&lower) {
+        return json!({
+            "reply": format!("I removed \"{title}\"."),
+            "tickets": [], "remove": [id], "questions": [],
+        });
+    }
+    let answer = if says_not_needed(&lower) {
+        "Not needed.".to_owned()
+    } else {
+        own_words
+            .split_whitespace()
+            .take(40)
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let mut updated = latest.clone();
+    let mut changed = 0;
+    if let Some(fields) = updated["fields"].as_array_mut() {
+        for field in fields {
+            if field["text"]
+                .as_str()
+                .is_some_and(|text| text.contains(UNKNOWN))
+            {
+                field["text"] = json!(answer);
+                changed += 1;
+            }
+        }
+    }
+    if changed == 0 {
+        return json!({
+            "reply": format!("\"{title}\" has nothing left to fill in; it is ready to create."),
+            "tickets": [], "remove": [], "questions": [],
+        });
+    }
+    json!({
+        "reply": format!("I updated \"{title}\"; it is ready to create."),
+        "tickets": [updated], "remove": [], "questions": [],
+    })
+}
+
+/// The canned answer to a chat turn, scripted by what the person wrote (see the crate docs).
+fn canned_chat_answer(own_words: &str, context: &str) -> Value {
+    let lower = own_words.to_lowercase();
+    if ["unclear", "onduidelijk", "vaag"]
+        .iter()
+        .any(|key| lower.contains(key))
+    {
+        return canned_clarifying_questions();
+    }
+    let items = list_items(own_words);
+    if items.len() >= 2 {
+        let tickets: Vec<Value> = items.iter().map(|item| canned_draft(item).0).collect();
+        let bug = tickets.iter().any(|ticket| ticket["ticket_type"] == "bug");
+        return json!({
+            "reply": format!("I drafted {} tickets, one per item of your list.", tickets.len()),
+            "tickets": tickets,
+            "remove": [],
+            "questions": if bug { vec![environment_question()] } else { vec![] },
+        });
+    }
+    let drafts = current_drafts(context);
+    let names_a_type =
+        ticket_type_of(own_words) != "task" || lower.contains("task") || lower.contains("taak");
+    if let Some(latest) = drafts.last().filter(|_| !names_a_type) {
+        return follow_up(own_words, latest);
+    }
+    let (ticket, reply) = canned_draft(own_words);
+    let bug = ticket["ticket_type"] == "bug";
     json!({
         "reply": reply,
-        "tickets": [{"id": "new", "ticket_type": ticket_type, "title": title, "fields": fields}],
-        "remove": [], "questions": [],
+        "tickets": [ticket],
+        "remove": [],
+        "questions": if bug { vec![environment_question()] } else { vec![] },
     })
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct QueueRequest {
+    #[serde(default)]
+    status: Option<u16>,
+    #[serde(default)]
+    refusal: bool,
+    #[serde(default)]
+    truncated: bool,
+}
+
+/// Lets a person (or a review) make the next answer fail, as `Mock::queue` does for a test:
+/// `{"status": 529}`, `{"refusal": true}` or `{"truncated": true}`.
+async fn queue_failure(State(mock): State<Mock>, Json(request): Json<QueueRequest>) -> StatusCode {
+    let reply = match request {
+        QueueRequest {
+            status: Some(status),
+            ..
+        } => Reply::Status(status),
+        QueueRequest { refusal: true, .. } => Reply::Refusal,
+        QueueRequest {
+            truncated: true, ..
+        } => Reply::Truncated("{\"reply\": \"cut".to_owned()),
+        _ => return StatusCode::BAD_REQUEST,
+    };
+    mock.queue(reply);
+    StatusCode::NO_CONTENT
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct LatencyRequest {
+    ms: u64,
+}
+
+/// Makes every answer wait this long first, so the screens can be seen while the real model,
+/// which takes seconds, would still be thinking.
+async fn set_latency(State(mock): State<Mock>, Json(request): Json<LatencyRequest>) -> StatusCode {
+    mock.lock().latency = Duration::from_millis(request.ms);
+    StatusCode::NO_CONTENT
 }
 
 async fn list_requests(State(mock): State<Mock>) -> Json<Value> {
@@ -401,4 +614,103 @@ async fn list_requests(State(mock): State<Mock>) -> Json<Value> {
         })
         .collect();
     Json(json!({"requests": summary}))
+}
+
+#[cfg(test)]
+// A test fails loudly on a missing value, which is what it should do.
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    fn context_with(drafts: &Value) -> String {
+        format!("\n{DRAFTS_LABEL} {drafts}")
+    }
+
+    #[test]
+    fn a_dutch_bug_report_becomes_a_bug_with_a_question_about_the_environment() {
+        let answer = canned_chat_answer("De export werkt niet meer sinds gisteren", "");
+        assert_eq!(answer["tickets"][0]["ticket_type"], "bug");
+        assert_eq!(
+            answer["questions"][0]["question"],
+            "In which environment do you see it?"
+        );
+    }
+
+    #[test]
+    fn a_pasted_list_becomes_one_draft_per_item_of_the_type_each_names() {
+        let words = "Uit de refinement:\n1. Bug: de teller klopt niet\n2. Spike: uitzoeken of Pinia past\n3. Task: Node bijwerken";
+        let answer = canned_chat_answer(words, "");
+        let types: Vec<&str> = answer["tickets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|ticket| ticket["ticket_type"].as_str().unwrap())
+            .collect();
+        assert_eq!(types, ["bug", "spike", "task"]);
+        assert_eq!(answer["tickets"][0]["title"], "de teller klopt niet");
+    }
+
+    #[test]
+    fn answers_to_clarifying_questions_are_not_taken_for_a_list_of_work() {
+        let words = "My answers to your questions:\n1. Which part of the product does this change?\n   The web form\n2. Which formats must it support?\n   Turtle";
+        assert!(list_items(words).is_empty());
+        assert_eq!(
+            canned_chat_answer(words, "")["tickets"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_follow_up_fills_in_what_the_newest_draft_still_marks_as_unknown() {
+        let (draft, _) = canned_draft("the count is wrong");
+        let mut draft = draft;
+        draft["id"] = json!("d1");
+        let answer = canned_chat_answer("niet nodig", &context_with(&json!([draft])));
+        let ticket = &answer["tickets"][0];
+        assert_eq!(ticket["id"], "d1");
+        let actual = ticket["fields"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|field| field["key"] == "actual")
+            .unwrap();
+        assert_eq!(actual["text"], "Not needed.");
+    }
+
+    #[test]
+    fn a_follow_up_with_nothing_unknown_left_changes_nothing() {
+        let (mut draft, _) = canned_draft("move the catalogue");
+        draft["id"] = json!("d1");
+        let answer = canned_chat_answer("Go on", &context_with(&json!([draft])));
+        assert!(answer["tickets"].as_array().unwrap().is_empty());
+        assert!(
+            answer["reply"]
+                .as_str()
+                .unwrap()
+                .contains("ready to create")
+        );
+    }
+
+    #[test]
+    fn asking_to_remove_removes_the_newest_draft() {
+        let (mut draft, _) = canned_draft("move the catalogue");
+        draft["id"] = json!("d1");
+        let answer = canned_chat_answer("verwijder die maar", &context_with(&json!([draft])));
+        assert_eq!(answer["remove"], json!(["d1"]));
+    }
+
+    #[test]
+    fn naming_a_type_with_drafts_there_starts_a_new_draft_instead_of_changing_one() {
+        let (mut draft, _) = canned_draft("move the catalogue");
+        draft["id"] = json!("d1");
+        let answer = canned_chat_answer(
+            "As a data steward I want to see my drafts",
+            &context_with(&json!([draft])),
+        );
+        assert_eq!(answer["tickets"][0]["id"], "new");
+        assert_eq!(answer["tickets"][0]["ticket_type"], "story");
+    }
 }
