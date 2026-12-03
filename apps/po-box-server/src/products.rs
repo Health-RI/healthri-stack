@@ -40,6 +40,12 @@ pub enum ProductsError {
     NoIssueTypes(String),
     #[error("product {0:?} names an empty Jira issue type")]
     EmptyIssueType(String),
+    #[error("product {0:?} has a context repository that is not `owner/name`")]
+    BadContextRepo(String),
+    #[error(
+        "product {0:?} lists no context paths, or one that is not a plain path in the repository"
+    )]
+    BadContextPath(String),
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,7 +62,24 @@ pub struct Product {
     pub name: String,
     /// A sentence or two the assistant reads as background for every draft.
     pub description: String,
+    /// Where the assistant reads more about the product, when there is a repository for it.
+    #[serde(default)]
+    pub context: Option<ContextSource>,
     pub jira: JiraTarget,
+}
+
+/// The public GitHub repository a product's background is read from, and which of its files.
+///
+/// Only the listed files are fetched, never the whole repository: a repository can hold things
+/// that must not reach the assistant.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContextSource {
+    /// `owner/name`.
+    pub repo: String,
+    /// Paths inside the repository, in the order they are shown to the assistant. A path the
+    /// repository does not have (a changelog, say) is skipped.
+    pub paths: Vec<String>,
 }
 
 /// Where a product's tickets go in Jira.
@@ -163,6 +186,46 @@ fn is_project_key(key: &str) -> bool {
             .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
 }
 
+fn is_repo_name_part(part: &str) -> bool {
+    !part.is_empty()
+        && !part.starts_with('.')
+        && part
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+/// `owner/name`, each a plain GitHub name.
+fn is_repo(repo: &str) -> bool {
+    repo.split_once('/')
+        .is_some_and(|(owner, name)| is_repo_name_part(owner) && is_repo_name_part(name))
+}
+
+/// A path inside a repository: segments of plain characters, never empty, never `.` or `..`, so
+/// it cannot climb out of the repository or change what is asked for.
+fn is_repo_path(path: &str) -> bool {
+    path.split('/').all(|segment| {
+        !segment.is_empty()
+            && segment != "."
+            && segment != ".."
+            && segment
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    })
+}
+
+fn validate_context(product: &Product) -> Result<(), ProductsError> {
+    let Some(source) = &product.context else {
+        return Ok(());
+    };
+    if !is_repo(&source.repo) {
+        return Err(ProductsError::BadContextRepo(product.id.clone()));
+    }
+    if source.paths.is_empty() || !source.paths.iter().all(|path| is_repo_path(path)) {
+        return Err(ProductsError::BadContextPath(product.id.clone()));
+    }
+    Ok(())
+}
+
 fn validate(products: &[Product]) -> Result<(), ProductsError> {
     if products.is_empty() {
         return Err(ProductsError::Empty);
@@ -195,6 +258,7 @@ fn validate(products: &[Product]) -> Result<(), ProductsError> {
         {
             return Err(ProductsError::EmptyIssueType(product.id.clone()));
         }
+        validate_context(product)?;
     }
     Ok(())
 }
@@ -294,6 +358,80 @@ mod tests {
         assert!(matches!(
             with(|v| v.replace(r#""bug": "Bug""#, r#""bug": " ""#)),
             Err(ProductsError::EmptyIssueType(_))
+        ));
+    }
+
+    const CONTEXT: &str = r#""context": {"repo": "Health-RI/img2catalog", "paths": ["README.md", "docs/CHANGELOG.md"]},"#;
+
+    fn with_context(context: &str) -> Result<ProductCatalog, ProductsError> {
+        with(|v| {
+            v.replace(
+                r#""description": "d","#,
+                &format!(r#""description": "d", {context}"#),
+            )
+        })
+    }
+
+    #[test]
+    fn a_product_may_name_the_repository_files_it_is_described_by() {
+        let catalog = with_context(CONTEXT).expect("valid");
+        let source = catalog.all()[0].context.as_ref().expect("has context");
+        assert_eq!(source.repo, "Health-RI/img2catalog");
+        assert_eq!(source.paths, ["README.md", "docs/CHANGELOG.md"]);
+        assert!(
+            ProductCatalog::from_json(VALID).expect("valid").all()[0]
+                .context
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn refuses_a_context_repository_that_is_not_owner_slash_name() {
+        for repo in [
+            "img2catalog",
+            "a/b/c",
+            "/b",
+            "a/",
+            "a/.hidden",
+            "a b/c",
+            "a/b?x=1",
+        ] {
+            let context = format!(r#""context": {{"repo": "{repo}", "paths": ["README.md"]}},"#);
+            assert!(
+                matches!(
+                    with_context(&context),
+                    Err(ProductsError::BadContextRepo(_))
+                ),
+                "{repo}"
+            );
+        }
+    }
+
+    #[test]
+    fn refuses_context_paths_that_could_leave_the_repository_or_change_the_request() {
+        for path in [
+            "",
+            "/README.md",
+            "../secret",
+            "a/../b",
+            "a//b",
+            "./a",
+            "a?x=1",
+            "a b",
+            "a#b",
+        ] {
+            let context = format!(r#""context": {{"repo": "o/r", "paths": ["{path}"]}},"#);
+            assert!(
+                matches!(
+                    with_context(&context),
+                    Err(ProductsError::BadContextPath(_))
+                ),
+                "{path:?}"
+            );
+        }
+        assert!(matches!(
+            with_context(r#""context": {"repo": "o/r", "paths": []},"#),
+            Err(ProductsError::BadContextPath(_))
         ));
     }
 

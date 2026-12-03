@@ -1059,6 +1059,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "github-mock"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "dotenvy",
+ "reqwest 0.13.4",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "glob"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2172,6 +2187,7 @@ dependencies = [
  "auth-core",
  "axum",
  "dotenvy",
+ "github-mock",
  "jira-mock",
  "reqwest 0.13.4",
  "serde",

@@ -4,6 +4,10 @@
       "id": "img2catalog",
       "name": "img2catalog",
       "description": "A tool that helps make XNAT into a FAIR Data Point.",
+      "context": {
+        "repo": "Health-RI/img2catalog",
+        "paths": ["README.md", "CHANGELOG.md"]
+      },
       "jira": {
         "project_key": "IMPL",
         "board_id": 41,
@@ -19,6 +23,10 @@
       "id": "metadata-automation",
       "name": "metadata-automation",
       "description": "Health-RI's metadata automation: a Python package that is also published as a GitHub Action.",
+      "context": {
+        "repo": "Health-RI/metadata-automation",
+        "paths": ["README.md"]
+      },
       "jira": {
         "project_key": "IMPL",
         "board_id": 41,
@@ -34,6 +42,10 @@
       "id": "fairdatapoint-client",
       "name": "fairdatapoint-client",
       "description": "The FAIR Data Point client application (Vue) for browsing the metadata and for administration.",
+      "context": {
+        "repo": "Health-RI/fairdatapoint-client",
+        "paths": ["README.md", "CHANGELOG.md"]
+      },
       "jira": {
         "project_key": "FDP",
         "board_id": 176,
