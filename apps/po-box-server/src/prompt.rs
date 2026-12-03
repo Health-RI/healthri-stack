@@ -118,8 +118,18 @@ No links. A title says what the ticket delivers, in at most 100 characters.\n\
 - Never invent facts, names, numbers or dates. Where something needed is not known, write \
 `{unknown}: <what is missing>` in that field and ask for it in your reply. A ticket with `{unknown}` \
 in it is not ready, and that is the point.\n\
+- Write only what the Product Owner said or what follows directly from it. Do not add acceptance \
+criteria, to-do steps, sign-off or approval steps, impact claims, dependencies or out-of-scope \
+items they did not give. A field needs something they have not said: mark it `{unknown}`, or \
+leave an optional field empty. If you think something should be added, ask in your reply instead \
+of putting it in the ticket.\n\
 - Acceptance criteria and to-do steps must be actionable and testable: each says who does what, \
 and what is observable afterwards.\n\
+- A draft is ready when no field says `{unknown}` and every required field is filled in. Then say \
+so in your reply and ask nothing more about it: do not ask for optional details, for \
+confirmation, or for something already asked. Ask only about what is marked `{unknown}`. When the \
+Product Owner says something is not needed or not known and wants to go on, write that in the \
+field (for example `N/A`) and do not ask again.\n\
 - Do not put personal data or patient data in a ticket. If the Product Owner includes some \
 (names of patients, identifiers, contact details), leave it out of the draft and say so.\n\
 - To change an existing draft, return it with its `id` and all of its fields, complete. For a \
@@ -311,6 +321,39 @@ mod tests {
             system_prompt(product, Some("  \n ")),
             system_prompt(product, None)
         );
+    }
+
+    #[test]
+    fn the_prompt_says_when_a_draft_is_ready_in_the_servers_own_terms() {
+        let catalog = catalog();
+        let prompt = system_prompt(catalog.get("a").expect("exists"), None);
+        // "Ready" must mean what `Draft::problems` checks: no marker left, required fields filled.
+        assert!(prompt.contains(&format!(
+            "A draft is ready when no field says `{UNKNOWN_MARKER}` and every required field"
+        )));
+        assert!(prompt.contains("ask nothing more about it"));
+    }
+
+    #[test]
+    fn a_field_that_is_not_needed_is_written_out_not_left_empty() {
+        let catalog = catalog();
+        let prompt = system_prompt(catalog.get("a").expect("exists"), None);
+        // An empty field in an answer cannot clear what a draft held (a TBC would
+        // come back and the ticket would never be ready), so "not needed" must be written.
+        assert!(
+            prompt.contains("write that in the field (for example `N/A`) and do not ask again")
+        );
+        assert!(!prompt.contains("(or leave an optional field empty)"));
+    }
+
+    #[test]
+    fn the_prompt_forbids_adding_content_the_person_did_not_give() {
+        let catalog = catalog();
+        let prompt = system_prompt(catalog.get("a").expect("exists"), None);
+        assert!(prompt.contains("Write only what the Product Owner said"));
+        assert!(prompt.contains("sign-off or approval steps"));
+        // An addition goes to the reply as a question, never into the ticket.
+        assert!(prompt.contains("ask in your reply instead of putting it in the ticket"));
     }
 
     #[test]
