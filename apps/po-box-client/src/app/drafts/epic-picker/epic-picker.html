@@ -8,12 +8,15 @@
     [id]="searchId"
     [value]="searchText()"
     (input)="onSearchInput($event)"
+    (keydown.enter)="onSearchEnter($event)"
   />
 
-  @if (matches.error()) {
+  @if (matches.error() && !searching()) {
     <p class="epic-picker__note" role="alert">Unable to load the epics.</p>
   } @else if (matches.hasValue()) {
     @let page = matches.value();
+    <!-- While a search runs, the earlier matches stay (they are real epics, still choosable),
+         but nothing is said about them that could be wrong for the new text. -->
     <ul class="epic-picker__matches" aria-label="Matching epics">
       @for (epic of page.items; track epic.key) {
         <li>
@@ -23,8 +26,14 @@
         </li>
       }
     </ul>
-    @if (page.total === 0) {
-      <p class="epic-picker__note">No open epics match.</p>
+    @if (searching()) {
+      <p class="epic-picker__note" role="status">Searching…</p>
+    } @else if (page.total === 0) {
+      <p class="epic-picker__note">
+        No open epics match. Try another word, or clear the search to see them all.
+      </p>
+    } @else if (page.total === 1) {
+      <p class="epic-picker__note">Press Enter to choose it.</p>
     } @else if (page.total > page.items.length) {
       <p class="epic-picker__note">
         Showing {{ page.items.length }} of {{ page.total }}. Type to narrow them.

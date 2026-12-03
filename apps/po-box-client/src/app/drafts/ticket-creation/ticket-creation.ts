@@ -1,4 +1,13 @@
-import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { Banner, Button } from '@health-ri/ui';
@@ -9,6 +18,7 @@ import { JiraConnectionService } from '../../core/jira-connection.service';
 import { SessionService } from '../../core/session.service';
 import type { Product } from '../../core/product.model';
 import { TicketService } from '../../core/ticket.service';
+import { RecentEpics } from '../../core/recent-epics.service';
 import { EpicPicker } from '../epic-picker/epic-picker';
 
 /**
@@ -28,6 +38,7 @@ export class TicketCreation {
   private readonly ticketService = inject(TicketService);
   protected readonly jira = inject(JiraConnectionService);
   private readonly session = inject(SessionService);
+  private readonly recentEpics = inject(RecentEpics);
 
   readonly product = input.required<Product>();
   readonly draft = input.required<Draft>();
@@ -73,6 +84,23 @@ export class TicketCreation {
     });
   }
 
+  /**
+   * The epic this product's last ticket went under, offered beside the suggestion. Not offered
+   * when it is the suggestion: one button for the same epic is enough.
+   */
+  protected readonly lastUsed = computed(() => {
+    const last = this.recentEpics.lastUsed(this.product().id);
+    const suggested = this.suggestion.value()?.epic;
+    return last !== undefined && last.key !== suggested?.key ? last : undefined;
+  });
+
+  /** Closes the create step without creating anything, back to the button that opened it. */
+  protected cancel(): void {
+    this.open.set(false);
+    this.epic.set(null);
+    this.error.set(null);
+  }
+
   protected signIn(): void {
     this.session.login();
   }
@@ -83,8 +111,8 @@ export class TicketCreation {
   }
 
   protected async create(): Promise<void> {
-    const epicKey = this.epic()?.key;
-    if (epicKey === undefined || this.creating()) {
+    const epic = this.epic();
+    if (epic === null || this.creating()) {
       return;
     }
     this.creating.set(true);
@@ -92,8 +120,9 @@ export class TicketCreation {
     this.attemptKey ??= this.ticketService.newAttemptKey();
     try {
       const ticket = await firstValueFrom(
-        this.ticketService.create(this.product().id, this.draft(), epicKey, this.attemptKey),
+        this.ticketService.create(this.product().id, this.draft(), epic.key, this.attemptKey),
       );
+      this.recentEpics.remember(this.product().id, epic);
       this.created.emit(ticket);
     } catch (error) {
       if (isJiraNotConnected(error)) {

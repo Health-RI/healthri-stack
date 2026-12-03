@@ -32,6 +32,14 @@
       } @else if (!suggestion.error()) {
         <p class="creation__note">No epic is an obvious fit. Choose one below.</p>
       }
+      @if (lastUsed(); as last) {
+        <p class="creation__suggestion">
+          Used last: <strong>{{ last.key }}</strong> {{ last.summary }}
+          <button uiButton variant="outline" type="button" (click)="chooseEpic(last)">
+            Use this epic
+          </button>
+        </p>
+      }
       <pob-epic-picker [productId]="product().id" (chosen)="chooseEpic($event)" />
     }
 
@@ -63,5 +71,8 @@
     @if (error(); as message) {
       <ui-banner>{{ message }}</ui-banner>
     }
+    <button uiButton variant="outline" type="button" [disabled]="creating()" (click)="cancel()">
+      Cancel
+    </button>
   </section>
 }
