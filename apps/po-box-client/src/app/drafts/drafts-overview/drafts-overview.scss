@@ -47,11 +47,11 @@
   }
 
   &__row--ready &__jump {
-    border-left-color: var(--color-success);
+    border-left-color: var(--color-success-border);
   }
 
   &__row--not-ready &__jump {
-    border-left-color: var(--color-danger);
+    border-left-color: var(--color-danger-border);
   }
 
   &__type {
