@@ -17,10 +17,13 @@
 //! commit is caught. A repository the mock holds no file of is a `404` on both routes.
 //!
 //! A test can make the next requests fail with a status ([`Mock::fail_next_head`],
-//! [`Mock::fail_next_archive`]) and make the archive slow ([`Mock::set_archive_delay`]), to hold a
-//! download open while another request arrives. Every request is recorded ([`Mock::requests`]; a
-//! commit check shows as `head:owner/repo` and a download as `archive:owner/repo@sha`), and the
-//! control route `GET /__mock/requests` shows the same to a person.
+//! [`Mock::fail_next_archive`]) and hold the archive back, either until the test lets it go
+//! ([`Mock::hold_archive`], [`Mock::release_archive`]: how a test keeps a download open while
+//! another request arrives, without sleeping) or for a fixed time ([`Mock::set_archive_delay`],
+//! which the binary uses so a person can watch a build). Every request is recorded
+//! ([`Mock::requests`]; a commit check shows as `head:owner/repo` and a download as
+//! `archive:owner/repo@sha`, counted by [`Mock::downloads`]), and the control route
+//! `GET /__mock/requests` shows the same to a person.
 //!
 //! # What it is not
 //!
@@ -42,7 +45,11 @@ use axum::routing::get;
 use axum::{Json, Router};
 use flate2::{Compression, write::GzEncoder};
 use tar::{Builder, Header};
+use tokio::sync::watch;
 
+/// How an archive download shows in the request log, followed by `owner/repo@sha`.
+const ARCHIVE_REQUEST_PREFIX: &str = "archive:";
+const HEAD_REQUEST_PREFIX: &str = "head:";
 const TEXT_PLAIN: &str = "text/plain; charset=utf-8";
 const GZIP: &str = "application/gzip";
 const NOT_FOUND_BODY: &str = "404: Not Found";
@@ -50,6 +57,16 @@ const NOT_FOUND_BODY: &str = "404: Not Found";
 const FILE_MODE: u32 = 0o644;
 /// Commit ids are 40 hexadecimal digits, like git's.
 const SHA_DIGITS: usize = 40;
+
+/// Whether archive downloads may go ahead. Open unless a test holds them.
+#[derive(Debug)]
+struct Gate(watch::Sender<bool>);
+
+impl Default for Gate {
+    fn default() -> Self {
+        Self(watch::channel(true).0)
+    }
+}
 
 #[derive(Debug, Default)]
 struct Inner {
@@ -62,6 +79,7 @@ struct Inner {
     /// the two kinds of request come.
     archive_failures: VecDeque<u16>,
     archive_delay: Duration,
+    archive_gate: Gate,
     requests: Vec<String>,
 }
 
@@ -126,6 +144,27 @@ impl Mock {
     /// Makes every archive download wait this long before it answers.
     pub fn set_archive_delay(&self, delay: Duration) {
         self.lock().archive_delay = delay;
+    }
+
+    /// Holds every archive download from now on, until [`Mock::release_archive`]. The request is
+    /// recorded when it arrives, so a test can tell it is waiting.
+    pub fn hold_archive(&self) {
+        self.lock().archive_gate.0.send_replace(false);
+    }
+
+    /// Lets the archive downloads that were held, and later ones, go ahead.
+    pub fn release_archive(&self) {
+        self.lock().archive_gate.0.send_replace(true);
+    }
+
+    /// How many archive downloads have been asked for so far.
+    #[must_use]
+    pub fn downloads(&self) -> usize {
+        self.lock()
+            .requests
+            .iter()
+            .filter(|request| request.starts_with(ARCHIVE_REQUEST_PREFIX))
+            .count()
     }
 
     /// Every request so far, oldest first: `head:owner/repo` for a commit check and
@@ -197,7 +236,7 @@ async fn head(
     let repo = format!("{owner}/{repo}");
     let (failure, sha) = {
         let mut inner = mock.lock();
-        inner.requests.push(format!("head:{repo}"));
+        inner.requests.push(format!("{HEAD_REQUEST_PREFIX}{repo}"));
         (inner.head_failures.pop_front(), inner.head_sha(&repo))
     };
     if let Some(status) = failure {
@@ -233,18 +272,23 @@ async fn archive(
     Path((owner, repo, sha)): Path<(String, String, String)>,
 ) -> Response {
     let repo = format!("{owner}/{repo}");
-    let (failure, delay, body) = {
+    let (failure, delay, mut gate, body) = {
         let mut inner = mock.lock();
-        inner.requests.push(format!("archive:{repo}@{sha}"));
+        inner
+            .requests
+            .push(format!("{ARCHIVE_REQUEST_PREFIX}{repo}@{sha}"));
         let current = inner.head_sha(&repo).filter(|current| *current == sha);
         let body = current.map(|sha| tarball(&inner, &repo, &sha));
         (
             inner.archive_failures.pop_front(),
             inner.archive_delay,
+            inner.archive_gate.0.subscribe(),
             body,
         )
     };
-    // Waited for outside the lock, so other requests are answered meanwhile.
+    // Waited for outside the lock, so other requests are answered meanwhile. A closed gate only
+    // ends when the mock itself is dropped, which ends the wait as well.
+    gate.wait_for(|open| *open).await.ok();
     if !delay.is_zero() {
         tokio::time::sleep(delay).await;
     }
@@ -398,6 +442,25 @@ mod tests {
         assert_eq!(status_and_text(&archive).await.0, 200);
         assert_eq!(status_and_text(&head).await.0, 403);
         assert_eq!(status_and_text(&head).await.0, 200);
+    }
+
+    #[tokio::test]
+    async fn a_held_archive_waits_for_the_release_and_downloads_are_counted() {
+        let (base, mock) = start().await;
+        mock.put("o/r/a.md", "text");
+        let url = format!("{base}/o/r/tar.gz/{}", mock.head_sha("o/r").unwrap());
+        mock.hold_archive();
+
+        let download = tokio::spawn(async move { status_and_text(&url).await.0 });
+        // The request arrives and is recorded, but is not answered.
+        while mock.downloads() == 0 {
+            tokio::task::yield_now().await;
+        }
+        assert!(!download.is_finished());
+        mock.release_archive();
+
+        assert_eq!(download.await.unwrap(), 200);
+        assert_eq!(mock.downloads(), 1);
     }
 
     #[test]
