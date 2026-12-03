@@ -53,6 +53,7 @@
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
+      "dependsOn": ["install-repomix"],
       "cache": true
     },
     "lint": {
