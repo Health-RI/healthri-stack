@@ -427,10 +427,11 @@ pnpm nx e2e-visual fair-data-point-client             # screenshot regression; o
 
 A Playwright MCP server is also configured (`.mcp.json`) so an agent that supports MCP can
 interactively drive a real browser against the running apps — see that same skill.
-`.claude/agents/persona-*` are six subagents that each review the FAIR Data Point as one kind of
-user (data steward, research data manager, data user, schema curator, integrator) or as a UI/UX
-designer who walks its user journeys; how to run them and what they report is in
-`docs/persona-reviews.md`.
+`.claude/agents/persona-*` are subagents that each review an app as one kind of user. Six review the
+FAIR Data Point (data steward, research data manager, data user, schema curator, integrator, and a
+UI/UX designer who walks its user journeys; `docs/persona-reviews.md`), and two review PO Box as a
+new and an experienced Product Owner (`persona-po-box-*`, against the mocks or the real model;
+`docs/persona-reviews-po-box.md`). Each doc says how to run them and what they report.
 
 ## Architecture notes
 

@@ -12,6 +12,8 @@ confusing words, dead ends, missing capabilities and wrong assumptions about who
 | `persona-schema-curator` | Maintains DCAT-AP and Health-RI profiles, knows SHACL                       | Browser, plus the schema files           |
 | `persona-integrator`     | Runs another FDP or catalog and queries this one by machine                 | `curl` against the API                   |
 
+PO Box has its own personas, which share this file's report format: see `docs/persona-reviews-po-box.md`.
+
 These are working hypotheses about users, not research. A finding is a lead to check with a real
 person of that kind, not a verdict.
 
