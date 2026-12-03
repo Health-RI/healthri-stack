@@ -10,8 +10,8 @@
     } @empty {
       <li class="chat__hint">
         Tell me what the Implementation Team should do for {{ product().name }}: a bug you saw, a
-        question to investigate, work to plan or something a user needs. I will draft the ticket and
-        ask for what is missing.
+        question to investigate, work to plan or something a user needs. I will ask what I need to
+        know, then draft the ticket.
       </li>
     }
     @if (conversation.sending()) {
@@ -21,6 +21,19 @@
       </li>
     }
   </ol>
+
+  @if (conversation.questions().length > 0) {
+    <pob-clarifying-questions
+      [questions]="conversation.questions()"
+      [disabled]="
+        conversation.sending() ||
+        conversation.full() ||
+        conversation.isEditing() ||
+        conversation.held() !== null
+      "
+      (answered)="sendAnswers($event)"
+    />
+  }
 
   @if (conversation.error(); as error) {
     <ui-banner>{{ error }}</ui-banner>

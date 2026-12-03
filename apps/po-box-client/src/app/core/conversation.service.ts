@@ -1,8 +1,9 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { errorMessage, personalDataHold } from './api-error';
-import type { ChatMessage, CreatedTicket, Draft, PersonalDataKind } from './chat.model';
+import type { ChatMessage, CreatedTicket, Draft, PersonalDataKind, Question } from './chat.model';
 import { ChatService } from './chat.service';
+import { type Answer, Clarification } from './clarification.service';
 import { ConversationStorage } from './conversation-storage';
 import type { HoldWhere } from './personal-data';
 
@@ -36,11 +37,18 @@ export interface HeldMessage extends HoldWhere {
 export class ConversationService {
   private readonly chat = inject(ChatService);
   private readonly storage = inject(ConversationStorage);
+  private readonly clarification = inject(Clarification);
 
   private readonly productId = signal<string | null>(null);
 
   readonly messages = signal<ChatMessage[]>([]);
   readonly drafts = signal<Draft[]>([]);
+  /**
+   * What the assistant asked in its latest reply, with answers to pick from. They belong to that
+   * reply only: whatever the person sends next (their answers or a message of their own) replaces
+   * them with whatever the assistant asks then.
+   */
+  readonly questions = signal<Question[]>([]);
   /** The tickets already created from drafts, by draft id. */
   readonly created = signal<Record<string, CreatedTicket>>({});
   readonly sending = signal(false);
@@ -67,6 +75,7 @@ export class ConversationService {
     const stored = this.storage.load(productId);
     this.messages.set(stored?.messages ?? []);
     this.drafts.set(stored?.drafts ?? []);
+    this.questions.set(stored?.questions ?? []);
     this.created.set(stored?.created ?? {});
     this.sending.set(false);
     this.error.set(null);
@@ -101,6 +110,7 @@ export class ConversationService {
       );
       this.messages.set([...messages, { role: 'assistant', content: response.reply }]);
       this.drafts.set(response.drafts);
+      this.questions.set(response.questions);
       this.persist();
       return true;
     } catch (error) {
@@ -114,6 +124,19 @@ export class ConversationService {
     } finally {
       this.sending.set(false);
     }
+  }
+
+  /**
+   * Sends the person's answers to the assistant's latest questions, as one message that repeats
+   * each question with its answer (see `Clarification`). Nothing is sent when no question has an
+   * answer: to skip them all, the person writes a message of their own instead.
+   */
+  async answer(answers: readonly Answer[]): Promise<boolean> {
+    const questions = this.questions();
+    if (questions.length === 0 || !this.clarification.anyAnswered(answers)) {
+      return false;
+    }
+    return this.send(this.clarification.compose(questions, answers));
   }
 
   /** Sends the held message after all: the person has seen what it was flagged for. */
@@ -190,6 +213,7 @@ export class ConversationService {
     const productId = this.productId();
     this.messages.set([]);
     this.drafts.set([]);
+    this.questions.set([]);
     this.created.set({});
     this.error.set(null);
     this.held.set(null);
@@ -205,6 +229,7 @@ export class ConversationService {
       this.storage.save(productId, {
         messages: this.messages(),
         drafts: this.drafts(),
+        questions: this.questions(),
         created: this.created(),
       });
     }

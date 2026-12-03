@@ -17,6 +17,7 @@ use crate::{
     pii,
     products::Product,
     prompt::{NEW_DRAFT_ID, chat_schema, system_prompt, turn_message},
+    questions::{self, Question},
     templates::TicketType,
 };
 
@@ -52,6 +53,10 @@ pub struct ChatResponse {
     pub reply: String,
     /// The drafts after this turn, in the order they should be shown.
     pub drafts: Vec<Draft>,
+    /// What the assistant asks before it can draft, or to fill in a `TBC`, with answers to pick
+    /// from. Empty when it has nothing to ask. They belong to this reply only: the person answers
+    /// them in their next message.
+    pub questions: Vec<Question>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -70,6 +75,8 @@ pub struct ModelTurn {
     pub tickets: Vec<ModelTicket>,
     #[serde(default)]
     pub remove: Vec<String>,
+    #[serde(default)]
+    pub questions: Vec<Question>,
 }
 
 fn invalid(message: &str) -> AppError {
@@ -292,13 +299,15 @@ pub async fn chat(
             &chat_schema(product),
         )
         .await?;
-    let turn: ModelTurn = serde_json::from_str(&text)
+    let mut turn: ModelTurn = serde_json::from_str(&text)
         .map_err(|_| AppError::from(crate::anthropic::AnthropicError::Malformed))?;
 
     let reply = turn.reply.trim().to_owned();
+    let questions = questions::sanitize(std::mem::take(&mut turn.questions));
     Ok(Json(ChatResponse {
         reply,
         drafts: apply_turn(product, drafts, turn)?,
+        questions,
     }))
 }
 
@@ -378,6 +387,7 @@ mod tests {
             reply: "ok".to_owned(),
             tickets,
             remove: remove.iter().map(|id| (*id).to_owned()).collect(),
+            questions: vec![],
         }
     }
 

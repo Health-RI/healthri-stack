@@ -298,6 +298,12 @@ export interface components {
         ChatResponse: {
             /** @description The drafts after this turn, in the order they should be shown. */
             drafts: components["schemas"]["Draft"][];
+            /**
+             * @description What the assistant asks before it can draft, or to fill in a `TBC`, with answers to pick
+             *     from. Empty when it has nothing to ask. They belong to this reply only: the person answers
+             *     them in their next message.
+             */
+            questions: components["schemas"]["Question"][];
             reply: string;
         };
         CreateRequest: {
@@ -413,6 +419,15 @@ export interface components {
             project_key: string;
             /** @description The ticket types this product's Jira project can take. */
             ticket_types: components["schemas"]["TicketType"][];
+        };
+        /** @description One question for the Product Owner, with answers to pick from. */
+        Question: {
+            /** @description Whether more than one of the options may be picked. */
+            multi_select: boolean;
+            /** @description Suggested answers. Empty for a question only the person can answer in their own words. */
+            options: string[];
+            /** @description The question, as a whole sentence. */
+            question: string;
         };
         /** @enum {string} */
         Role: "user" | "assistant";

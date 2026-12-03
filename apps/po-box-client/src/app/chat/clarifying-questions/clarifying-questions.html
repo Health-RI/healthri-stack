@@ -1,0 +1,59 @@
+<section class="questions" aria-labelledby="pob-questions-heading">
+  <h2 class="questions__heading" id="pob-questions-heading">The assistant asks</h2>
+  <p class="questions__hint">
+    Pick an answer or write your own, and skip what you do not know. Rather explain it yourself?
+    Write a message below instead.
+  </p>
+
+  <form class="questions__form" (submit)="$event.preventDefault(); submit()">
+    @for (question of questions(); track $index; let index = $index) {
+      <fieldset class="questions__question" [disabled]="disabled()">
+        <legend class="questions__legend">{{ question.question }}</legend>
+        @if (question.options.length > 0) {
+          @if (question.multi_select) {
+            <p class="questions__note">Pick all that apply.</p>
+          }
+          <div class="questions__options">
+            @for (option of question.options; track option; let optionIndex = $index) {
+              <label class="questions__option" [for]="optionId(index, optionIndex)">
+                @if (question.multi_select) {
+                  <input
+                    uiCheckbox
+                    type="checkbox"
+                    [id]="optionId(index, optionIndex)"
+                    [checked]="isPicked(index, option)"
+                    (change)="pick(index, option)"
+                  />
+                } @else {
+                  <input
+                    class="field-radio"
+                    type="radio"
+                    [id]="optionId(index, optionIndex)"
+                    [name]="name(index)"
+                    [checked]="isPicked(index, option)"
+                    (change)="pick(index, option)"
+                  />
+                }
+                {{ option }}
+              </label>
+            }
+          </div>
+        }
+        <label class="questions__own-label" [for]="ownId(index)">
+          {{ question.options.length > 0 ? 'Or in your own words' : 'Your answer' }}
+        </label>
+        <input
+          uiTextField
+          type="text"
+          [id]="ownId(index)"
+          [value]="answers().at(index)?.own ?? ''"
+          (input)="write(index, $event)"
+        />
+      </fieldset>
+    }
+
+    <div class="questions__actions">
+      <button uiButton type="submit" [disabled]="!canSend()">Send answers</button>
+    </div>
+  </form>
+</section>

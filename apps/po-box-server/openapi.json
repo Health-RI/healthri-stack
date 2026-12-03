@@ -665,7 +665,8 @@
         "type": "object",
         "required": [
           "reply",
-          "drafts"
+          "drafts",
+          "questions"
         ],
         "properties": {
           "drafts": {
@@ -674,6 +675,13 @@
               "$ref": "#/components/schemas/Draft"
             },
             "description": "The drafts after this turn, in the order they should be shown."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "description": "What the assistant asks before it can draft, or to fill in a `TBC`, with answers to pick\nfrom. Empty when it has nothing to ask. They belong to this reply only: the person answers\nthem in their next message."
           },
           "reply": {
             "type": "string"
@@ -1012,6 +1020,32 @@
               "$ref": "#/components/schemas/TicketType"
             },
             "description": "The ticket types this product's Jira project can take."
+          }
+        }
+      },
+      "Question": {
+        "type": "object",
+        "description": "One question for the Product Owner, with answers to pick from.",
+        "required": [
+          "question",
+          "options",
+          "multi_select"
+        ],
+        "properties": {
+          "multi_select": {
+            "type": "boolean",
+            "description": "Whether more than one of the options may be picked."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Suggested answers. Empty for a question only the person can answer in their own words."
+          },
+          "question": {
+            "type": "string",
+            "description": "The question, as a whole sentence."
           }
         }
       },

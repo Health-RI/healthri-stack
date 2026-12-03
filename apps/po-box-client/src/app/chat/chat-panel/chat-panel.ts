@@ -3,12 +3,14 @@ import { Banner, Button, TextField } from '@health-ri/ui';
 import { ConversationService, MAX_MESSAGE_CHARS } from '../../core/conversation.service';
 import { describeHoldSubject, describePersonalData } from '../../core/personal-data';
 import type { Product } from '../../core/product.model';
+import type { Answer } from '../../core/clarification.service';
+import { ClarifyingQuestions } from '../clarifying-questions/clarifying-questions';
 import { DataNotice } from '../data-notice/data-notice';
 
 /** The conversation: what was said, a box to say more, and the way to start over. */
 @Component({
   selector: 'pob-chat-panel',
-  imports: [Banner, Button, TextField, DataNotice],
+  imports: [Banner, Button, TextField, ClarifyingQuestions, DataNotice],
   templateUrl: './chat-panel.html',
   styleUrl: './chat-panel.scss',
 })
@@ -77,6 +79,11 @@ export class ChatPanel {
     } else {
       this.conversation.dismissHeld();
     }
+  }
+
+  /** Sends the answers to the assistant's questions; what is in the message box stays there. */
+  protected async sendAnswers(answers: Answer[]): Promise<void> {
+    await this.conversation.answer(answers);
   }
 
   protected async sendHeld(): Promise<void> {

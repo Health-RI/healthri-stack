@@ -1,10 +1,15 @@
 import { Service } from '@angular/core';
-import type { ChatMessage, CreatedTicket, Draft } from './chat.model';
+import type { ChatMessage, CreatedTicket, Draft, Question } from './chat.model';
 
 /** Everything of one conversation that survives a reload: it stays in this browser and nowhere else. */
 export interface StoredConversation {
   messages: ChatMessage[];
   drafts: Draft[];
+  /**
+   * The questions of the assistant's latest reply, still to be answered. Optional, because a
+   * conversation stored before PO Box asked questions has none.
+   */
+  questions?: Question[];
   /** The Jira tickets already made from drafts, by draft id, so a draft is never created twice. */
   created: Record<string, CreatedTicket>;
 }
@@ -19,6 +24,7 @@ function isStored(value: unknown): value is StoredConversation {
   return (
     Array.isArray(candidate.messages) &&
     Array.isArray(candidate.drafts) &&
+    (candidate.questions === undefined || Array.isArray(candidate.questions)) &&
     typeof candidate.created === 'object' &&
     candidate.created !== null
   );

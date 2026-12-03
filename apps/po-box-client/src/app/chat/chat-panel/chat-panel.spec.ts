@@ -21,7 +21,7 @@ describe('ChatPanel', () => {
 
   function render() {
     sent = [];
-    sendResult = () => of({ reply: 'Drafted a task.', drafts: [] });
+    sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
     TestBed.configureTestingModule({
       providers: [
         {
@@ -260,7 +260,7 @@ describe('ChatPanel', () => {
 
     it('sends it anyway only when the person says so, then clears the box', async () => {
       const { fixture, box } = await holdOne();
-      sendResult = () => of({ reply: 'Drafted a task.', drafts: [] });
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
 
       find(fixture, 'Send anyway')?.click();
       await fixture.whenStable();
@@ -284,6 +284,65 @@ describe('ChatPanel', () => {
       );
       expect(box.value).toBe('mail jan@example.org');
       expect(sent).toHaveLength(1);
+    });
+  });
+  describe('questions the assistant asks', () => {
+    const button = (fixture: ReturnType<typeof render>, label: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === label,
+      );
+
+    async function asked() {
+      const fixture = render();
+      sendResult = () =>
+        of({
+          reply: 'A few questions first.',
+          drafts: [],
+          questions: [
+            { question: 'Which part?', options: ['The CLI', 'The API'], multi_select: false },
+          ],
+        });
+      const box = type(fixture, 'Make metadata easier');
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('shows them under the reply, with the answers to pick from', async () => {
+      const root = (await asked()).nativeElement as HTMLElement;
+      expect(root.querySelector('pob-clarifying-questions')?.textContent).toContain('Which part?');
+      expect(root.querySelectorAll('input[type=radio]')).toHaveLength(2);
+    });
+
+    it('sends the picked answer as the next message and leaves the message box alone', async () => {
+      const fixture = await asked();
+      const root = fixture.nativeElement as HTMLElement;
+      const box = type(fixture, 'half-written note');
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+
+      const radio = root.querySelector('input[type=radio]') as HTMLInputElement;
+      radio.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      button(fixture, 'Send answers')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(sent.at(-1)?.messages.at(-1)?.content).toContain('1. Which part?\n   The CLI');
+      expect(root.querySelector('pob-clarifying-questions')).toBeNull();
+      expect(box.value).toBe('half-written note');
+    });
+
+    it('shows no questions when the reply asks none', async () => {
+      const fixture = render();
+      type(fixture, 'Move the catalogue').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter' }),
+      );
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('pob-clarifying-questions'),
+      ).toBeNull();
     });
   });
 });

@@ -315,3 +315,35 @@ test('the personal-data warning takes the person to the draft that holds the dat
   await expect(page.getByText('may contain')).toBeHidden();
   expect(await assistantRequestCount()).toBe(before + 1);
 });
+
+test('asks about a request too vague to draft, with answers to pick, then drafts from the answers', async ({
+  page,
+}) => {
+  await openProduct(page, 'metadata-automation');
+  await say(page, 'Something unclear about generating metadata');
+
+  // No draft yet: the assistant asks first, with suggested answers.
+  await expect(
+    page.getByText('Before I draft this, I need to know what the work is.'),
+  ).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(0);
+  const questions = page.getByRole('region', { name: 'The assistant asks' });
+  const part = questions.getByRole('group', {
+    name: 'Which part of the product does this change?',
+  });
+  const formats = questions.getByRole('group', { name: 'Which formats must it support?' });
+  await expect(questions.getByRole('button', { name: 'Send answers' })).toBeDisabled();
+
+  await part.getByRole('radio', { name: 'The command-line tool' }).check();
+  await formats.getByRole('checkbox', { name: 'Turtle' }).check();
+  await formats.getByRole('checkbox', { name: 'JSON-LD' }).check();
+  await formats.getByLabel('Or in your own words').fill('N-Triples later');
+  await questions.getByRole('button', { name: 'Send answers' }).click();
+
+  // The answers are sent as a message that says what was asked and what was chosen.
+  const answers = page.getByRole('listitem').filter({ hasText: 'My answers to your questions:' });
+  await expect(answers).toContainText('The command-line tool');
+  await expect(answers).toContainText('Turtle; JSON-LD; N-Triples later');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(questions).toBeHidden();
+});

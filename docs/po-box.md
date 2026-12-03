@@ -190,7 +190,7 @@ confirms it before anything is created.
 
 A draft is ready when no field still says `TBC` and every required field is filled in. The
 **server** decides this (`Draft::problems`), not the model: the assistant marks what it does not
-know as `TBC` and asks about it, and "Create in Jira" stays disabled until none is left. The prompt
+know as `TBC` and asks about it (see "Asking before drafting" below), and "Create in Jira" stays disabled until none is left. The prompt
 tells the assistant to say so when a draft is ready and then stop asking: it asks only about what
 is marked `TBC`, and when the Product Owner says something is not needed it writes that in the
 field and does not ask again.
@@ -220,6 +220,45 @@ everything is fine, so `apply_turn` (`chat.rs`) applies two rules:
 
 What this cannot catch: a reply that claims a change the answer did not make (it says "timebox set
 to 4 hours" and returns no ticket). Only the drafts are checked, never what the reply says.
+
+## Asking before drafting: clarifying questions with answers to pick
+
+A Product Owner often starts with a wish, not a piece of work. A real first message: "As a
+dataholder I want to use the metadata-automation tool for generating the right (most actual version
+of HealthDCAT-AP) metadata for my data(sets), so that I can onboard more easily, keep the data up to
+date and update towards a newer version". That is a goal: it does not say which part of the tool,
+what exactly to build or change, or how to tell it is done. Drafted as it stood, it gave a ticket
+the Product Owner was not happy with.
+
+So the prompt checks every request against four points before drafting: what problem it solves and
+for whom, what exactly to deliver or change, which part of the product it touches, and how to tell
+it is done. When more than one is missing, or the request holds several goals with no clear first
+one, the assistant **drafts nothing and asks**; otherwise it drafts, marks the gaps `TBC` and asks
+about those.
+
+- **Questions are structured, not prose.** The answer schema has `questions`: each a one-sentence
+  question, two to four suggested answers (`options`) and `multi_select`. The prompt tells the
+  assistant to make the options specific to the product from its repository text, to ask at most
+  four per turn, never to offer "Other" (the person can always type their own) and never to put a
+  suggested answer in a draft until it is picked. A question only the person can answer (a date, a
+  name) has no options.
+- **The server does not trust them to fit** (`questions.rs`): it trims them, drops empty and repeated
+  questions and options, cuts their length, keeps at most four questions of at most four options,
+  and turns a question with one option into an open one (one option is not a choice).
+- **The client shows them as a form** under the reply (`chat/clarifying-questions`): radios for one
+  answer, checkboxes for several, each answer a whole row to click, and a box per question for the
+  person's own words. "Send answers" needs at least one answer. The questions are kept with the
+  conversation in the browser and replaced by whatever the next reply asks, whether the person
+  answered them or wrote a message of their own.
+- **Answers go back as an ordinary message** (`Clarification`, `core/clarification.service.ts`),
+  numbered, each question with its answer under it, and `(skipped)` for one left open. The server
+  keeps nothing between turns, so the message itself must say what was asked and what was chosen;
+  saying a question was skipped keeps the assistant from reading silence as agreement with one of its
+  suggestions. Being a normal message, it goes through the same personal-data check as any other.
+
+What this cannot do: make the assistant ask the right questions. That depends on the model and on
+the product's repository text; the mock asks fixed questions, so only a run against the real model
+shows how good they are.
 
 ## Editing a draft by hand
 
@@ -257,7 +296,7 @@ templates require.
 | `GET /me`                           | who is signed in (`401` without a session)                                                                                                       |
 | `GET /products`                     | the configured products (bounded, not paged)                                                                                                     |
 | `GET /templates`                    | the ticket type templates                                                                                                                        |
-| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                                          |
+| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts, questions}`: one turn; the server keeps nothing between turns                               |
 | `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                        |
 | `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                            |
 | `POST /context/refresh`             | fetches every product's repository text again now (`204`); anyone signed in, at most once per five minutes in all (`429`), `502` if GitHub fails |

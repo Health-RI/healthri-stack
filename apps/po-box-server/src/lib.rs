@@ -21,6 +21,7 @@ pub mod jira;
 pub mod pii;
 pub mod products;
 pub mod prompt;
+pub mod questions;
 pub mod session;
 pub mod templates;
 pub mod tickets;
