@@ -51,32 +51,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/context/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * `POST /api/context/refresh`: fetches every product's repository text again now.
-         * @description That is instead of waiting for the daily refresh. Anyone signed in may ask, at most once every
-         *     five minutes (for everyone together), so it cannot be used to keep GitHub busy.
-         *
-         *     # Errors
-         *
-         *     401 without a session, 429 when a refresh was asked for less than five minutes ago, 502 when
-         *     GitHub could not be reached for some product (the text held before is kept for it).
-         */
-        post: operations["refresh_context"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/jira/connection": {
         parameters: {
             query?: never;
@@ -136,6 +110,37 @@ export interface paths {
         get: operations["list_products"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/products/{id}/context/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/products/{id}/context/prepare`: gets a product's background text ready for a chat.
+         * @description The client calls it when a chat is opened. If the product's repository has not been looked at
+         *     for a day (`PRODUCT_CONTEXT_CHECK_SECS`) the server asks GitHub which commit it is at and, when
+         *     that is not the commit the held text was built from, starts building the text again in the
+         *     background. It answers at once, never waiting for the build: `building` means "ask again in a
+         *     moment" (the client says "Building context" meanwhile and does not let a first message through),
+         *     `ready` means go ahead. Asking while a build runs, from this chat or another person's, starts
+         *     no second build. A check or build that fails answers `ready`: the chat goes on with the
+         *     earlier text.
+         *
+         *     # Errors
+         *
+         *     401 without a session, 404 for an unknown product.
+         */
+        post: operations["prepare_context"];
         delete?: never;
         options?: never;
         head?: never;
@@ -299,6 +304,14 @@ export interface components {
             /** @description The drafts after this turn, in the order they should be shown. */
             drafts: components["schemas"]["Draft"][];
             reply: string;
+        };
+        /**
+         * @description Whether a product's background text is ready to chat with.
+         * @enum {string}
+         */
+        ContextState: "ready" | "building";
+        ContextStatus: {
+            state: components["schemas"]["ContextState"];
         };
         CreateRequest: {
             draft: components["schemas"]["Draft"];
@@ -546,47 +559,6 @@ export interface operations {
             };
         };
     };
-    refresh_context: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorBody"];
-                };
-            };
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorBody"];
-                };
-            };
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorBody"];
-                };
-            };
-        };
-    };
     get_jira_connection: {
         parameters: {
             query?: never;
@@ -659,6 +631,44 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    prepare_context: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The product's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextStatus"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
