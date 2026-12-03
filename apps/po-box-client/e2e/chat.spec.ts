@@ -113,6 +113,24 @@ test('creates several tickets from one conversation, each as its own ticket', as
   expect(issues.find((issue) => issue.key === created[1])).toMatchObject({ issue_type: 'Story' });
 });
 
+test('a discarded draft can be put back with Undo, where it was', async ({ page }) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, '1. Move the catalogue\n2. Story: as a steward I want my drafts');
+  await expect(page.getByRole('article')).toHaveCount(2);
+
+  await page
+    .getByRole('article', { name: /^Task:/ })
+    .getByRole('button', { name: 'Discard this draft' })
+    .click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByText('Discarded “Move the catalogue”.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('article').first()).toHaveAccessibleName(/^Task:/);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+});
+
 test('asks to sign in on the way to a product, comes back to it, and says so once', async ({
   page,
 }) => {
