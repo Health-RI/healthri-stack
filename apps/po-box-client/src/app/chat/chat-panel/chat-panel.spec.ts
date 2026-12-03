@@ -117,6 +117,115 @@ describe('ChatPanel', () => {
     expect(TestBed.inject(ConversationService).messages()).toEqual([]);
   });
 
+  describe('while a draft is open for editing', () => {
+    it('cannot send, says why, and can again once the edit is closed', () => {
+      const fixture = render();
+      const conversation = TestBed.inject(ConversationService);
+      type(fixture, 'a bug');
+      const host = fixture.nativeElement as HTMLElement;
+      const send = [...host.querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === 'Send',
+      );
+
+      conversation.setEditing('draft-1', true);
+      fixture.detectChanges();
+      expect(send?.disabled).toBe(true);
+      expect(host.textContent).toContain('Save or cancel the edit before sending a message');
+
+      conversation.setEditing('draft-1', false);
+      fixture.detectChanges();
+      expect(send?.disabled).toBe(false);
+      expect(host.textContent).not.toContain('Save or cancel the edit');
+    });
+  });
+
+  describe('a draft the server holds back for possible personal data', () => {
+    it('names the draft, not the message, and offers to go back to the draft', async () => {
+      const fixture = render();
+      sendResult = () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { error: 'x', kinds: ['email'], in_message: false, draft_ids: ['draft-1'] },
+            }),
+        );
+      type(fixture, 'go on').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.textContent).toContain('A draft may contain an email address');
+      expect(host.textContent).toContain('nothing has been sent');
+      const labels = [...host.querySelectorAll('button')].map((b) => b.textContent.trim());
+      expect(labels).toContain('Edit the draft');
+      expect(labels).not.toContain('Edit message');
+    });
+
+    describe('the button that goes back', () => {
+      const draft = (id: string) => ({
+        id,
+        ticket_type: 'task' as const,
+        title: `Draft ${id}`,
+        fields: [],
+      });
+
+      async function holdFor(draftIds: string[], inMessage = false) {
+        const fixture = render();
+        const conversation = TestBed.inject(ConversationService);
+        conversation.drafts.set([draft('draft-1'), draft('draft-2')]);
+        sendResult = () =>
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 409,
+                error: { error: 'x', kinds: ['email'], in_message: inMessage, draft_ids: draftIds },
+              }),
+          );
+        type(fixture, 'go on').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const click = (label: string) => {
+          [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+            .find((b) => b.textContent.trim() === label)
+            ?.click();
+          fixture.detectChanges();
+        };
+        return { fixture, conversation, click };
+      }
+
+      it('opens the draft that holds the data, instead of only closing the warning', async () => {
+        const { fixture, conversation, click } = await holdFor(['draft-2']);
+
+        click('Edit the draft');
+
+        expect([...conversation.editing()]).toEqual(['draft-2']);
+        expect(conversation.held()).toBeNull();
+        const text = (fixture.nativeElement as HTMLElement).textContent;
+        expect(text).not.toContain('may contain');
+        // And now the person is told why Send is off, rather than left to wonder.
+        expect(text).toContain('You are editing a draft');
+      });
+
+      it('says "drafts" and opens each one when more than one holds the data', async () => {
+        const { conversation, click } = await holdFor(['draft-1', 'draft-2']);
+
+        click('Edit the drafts');
+
+        expect([...conversation.editing()].sort()).toEqual(['draft-1', 'draft-2']);
+      });
+
+      it('leaves the drafts alone when the message holds the data: the person edits the message', async () => {
+        const { conversation, click } = await holdFor(['draft-1'], true);
+
+        click('Edit message');
+
+        expect(conversation.editing().size).toBe(0);
+        expect(conversation.held()).toBeNull();
+      });
+    });
+  });
+
   describe('a message the server holds back for possible personal data', () => {
     async function holdOne() {
       const fixture = render();

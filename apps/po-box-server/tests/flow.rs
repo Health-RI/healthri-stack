@@ -315,6 +315,31 @@ async fn an_epic_is_suggested_and_only_ever_one_that_exists() {
 }
 
 #[tokio::test]
+async fn a_draft_that_holds_personal_data_gets_no_epic_suggestion_and_is_not_sent_to_the_model() {
+    let h = start_connected().await;
+    let mut typed_in = complete_task();
+    typed_in["fields"][0]["text"] = json!("Ask jan@example.org to check the count.");
+
+    let (status, suggestion) = h
+        .post("/products/alpha/epics/suggest", &json!({"draft": typed_in}))
+        .await;
+
+    assert_eq!(status, 200, "{suggestion}");
+    assert_eq!(suggestion["epic"], Value::Null);
+    assert!(h.anthropic.requests().is_empty());
+
+    // The same draft without the address is suggested for as usual.
+    let (_, clean) = h
+        .post(
+            "/products/alpha/epics/suggest",
+            &json!({"draft": complete_task()}),
+        )
+        .await;
+    assert_eq!(clean["epic"]["key"], "IMPL-1");
+    assert_eq!(h.anthropic.requests().len(), 1);
+}
+
+#[tokio::test]
 async fn a_ready_ticket_is_created_in_jira_as_the_product_owner_under_the_chosen_epic() {
     let h = start_connected().await;
     let (status, created) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
@@ -459,6 +484,8 @@ async fn a_message_that_looks_like_personal_data_is_held_back_before_the_model_s
 
     assert_eq!(status, 409, "{held}");
     assert_eq!(held["kinds"], json!(["email", "phone"]));
+    assert_eq!(held["in_message"], json!(true));
+    assert_eq!(held["draft_ids"], json!([]));
     // The text itself is never echoed back, and nothing reached the assistant.
     assert!(!held.to_string().contains("jan@example.org"));
     assert!(h.anthropic.requests().is_empty());
@@ -490,6 +517,112 @@ async fn confirming_sends_the_held_message_and_only_the_newest_message_is_checke
     });
     let (status, _) = h.post("/chat", &next).await;
     assert_eq!(status, 200);
+}
+
+#[tokio::test]
+async fn a_hand_edited_draft_reaches_the_model_exactly_as_it_now_reads() {
+    let h = start().await;
+    let mut edited = complete_task();
+    edited["title"] = json!("Move the catalogue to the new host");
+    edited["fields"][0]["text"] = json!("Needed before the March release.");
+
+    let (status, _) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "also add a note", &json!([edited])),
+        )
+        .await;
+
+    assert_eq!(status, 200);
+    let sent = &h.anthropic.requests()[0];
+    let last = sent.body["messages"].as_array().unwrap().last().unwrap()["content"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(last.contains("Move the catalogue to the new host"));
+    assert!(last.contains("Needed before the March release."));
+    // The text before the edit is gone: the model works from the person's version.
+    assert!(!last.contains("Needed before the release."));
+}
+
+#[tokio::test]
+async fn a_draft_that_holds_personal_data_is_held_back_before_the_model_sees_it() {
+    let h = start().await;
+    let mut typed_in = complete_task();
+    typed_in["fields"][0]["text"] = json!("Ask jan@example.org to check the count.");
+
+    let (status, held) = h
+        .post("/chat", &chat_body("alpha", "go on", &json!([typed_in])))
+        .await;
+
+    assert_eq!(status, 409, "{held}");
+    assert_eq!(held["kinds"], json!(["email"]));
+    assert_eq!(held["draft_ids"], json!(["draft-1"]));
+    assert_eq!(held["in_message"], json!(false));
+    assert!(!held.to_string().contains("jan@example.org"));
+    assert!(h.anthropic.requests().is_empty());
+}
+
+#[tokio::test]
+async fn only_the_drafts_that_hold_personal_data_are_named_so_the_client_can_open_them() {
+    let h = start().await;
+    let clean = complete_task();
+    let mut first_flagged = complete_task();
+    first_flagged["id"] = json!("draft-2");
+    first_flagged["fields"][0]["text"] = json!("Ask jan@example.org to check the count.");
+    let mut second_flagged = complete_task();
+    second_flagged["id"] = json!("draft-3");
+    second_flagged["fields"][1]["items"] = json!(["Call 06-12345678"]);
+
+    let (status, held) = h
+        .post(
+            "/chat",
+            &chat_body(
+                "alpha",
+                "go on",
+                &json!([clean, first_flagged, second_flagged]),
+            ),
+        )
+        .await;
+
+    assert_eq!(status, 409, "{held}");
+    // Named in the order they were sent, and the clean draft is not among them.
+    assert_eq!(held["draft_ids"], json!(["draft-2", "draft-3"]));
+    assert_eq!(held["kinds"], json!(["email", "phone"]));
+}
+
+#[tokio::test]
+async fn personal_data_in_both_the_message_and_a_draft_is_reported_for_both() {
+    let h = start().await;
+    let mut typed_in = complete_task();
+    typed_in["fields"][0]["text"] = json!("Ask jan@example.org to check the count.");
+
+    let (status, held) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "call 06-12345678", &json!([typed_in])),
+        )
+        .await;
+
+    assert_eq!(status, 409, "{held}");
+    assert_eq!(held["kinds"], json!(["email", "phone"]));
+    assert_eq!(held["in_message"], json!(true));
+    assert_eq!(held["draft_ids"], json!(["draft-1"]));
+    assert!(h.anthropic.requests().is_empty());
+}
+
+#[tokio::test]
+async fn confirming_sends_drafts_that_hold_personal_data_anyway() {
+    let h = start().await;
+    let mut typed_in = complete_task();
+    typed_in["fields"][0]["text"] = json!("Ask jan@example.org to check the count.");
+    let mut body = chat_body("alpha", "go on", &json!([typed_in]));
+    body["acknowledge_personal_data"] = json!(true);
+
+    let (status, _) = h.post("/chat", &body).await;
+
+    assert_eq!(status, 200);
+    assert_eq!(h.anthropic.requests().len(), 1);
 }
 
 // --- Signing in to Atlassian ------------------------------------------------------------------

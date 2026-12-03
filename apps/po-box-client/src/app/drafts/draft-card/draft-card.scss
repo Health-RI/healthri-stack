@@ -11,6 +11,13 @@
     gap: 0.25rem;
   }
 
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
   &__type {
     justify-self: start;
     padding: 0.1rem 0.6rem;
@@ -53,7 +60,7 @@
     }
 
     &--unknown {
-      border-left-color: var(--color-accent);
+      border-left-color: var(--color-danger-border);
     }
   }
 

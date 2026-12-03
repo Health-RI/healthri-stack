@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Banner, Button, TextField } from '@health-ri/ui';
 import { ConversationService, MAX_MESSAGE_CHARS } from '../../core/conversation.service';
-import { describePersonalData } from '../../core/personal-data';
+import { describeHoldSubject, describePersonalData } from '../../core/personal-data';
 import type { Product } from '../../core/product.model';
 import { DataNotice } from '../data-notice/data-notice';
 
@@ -43,6 +43,41 @@ export class ChatPanel {
   protected readonly heldKinds = computed(() =>
     describePersonalData(this.conversation.held()?.kinds ?? []),
   );
+
+  /** What was flagged, as the start of the warning: "This message", "A draft" or both. */
+  protected readonly heldSubject = computed(() => {
+    const held = this.conversation.held();
+    return held === null ? '' : describeHoldSubject(held);
+  });
+
+  /** The data is only in drafts, not in the message the person just wrote. */
+  private readonly heldInDraftsOnly = computed(() => {
+    const held = this.conversation.held();
+    return held !== null && held.draftIds.length > 0 && !held.inMessage;
+  });
+
+  /** What the "go back" button says: the person goes back to the message, or to the draft(s). */
+  protected readonly heldBackLabel = computed(() => {
+    if (!this.heldInDraftsOnly()) {
+      return 'Edit message';
+    }
+    return (this.conversation.held()?.draftIds.length ?? 0) === 1
+      ? 'Edit the draft'
+      : 'Edit the drafts';
+  });
+
+  /**
+   * Goes back to what was flagged. When it is only in drafts the button opens them for editing,
+   * so it is not a dead end; when the message holds some, the person edits the message in the
+   * box, which is where it already is.
+   */
+  protected goBack(): void {
+    if (this.heldInDraftsOnly()) {
+      this.conversation.editHeldDrafts();
+    } else {
+      this.conversation.dismissHeld();
+    }
+  }
 
   protected async sendHeld(): Promise<void> {
     if (await this.conversation.sendHeld()) {

@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { Banner, Button } from '@health-ri/ui';
 import type { CreatedTicket, Draft, FieldSpec, Template } from '../../core/chat.model';
 import type { Product } from '../../core/product.model';
+import { DraftEditor } from '../draft-editor/draft-editor';
 import { TicketCreation } from '../ticket-creation/ticket-creation';
 
 /**
@@ -22,7 +23,7 @@ interface Row {
 /** One draft, laid out by its template, with what it takes to make it a Jira ticket. */
 @Component({
   selector: 'pob-draft-card',
-  imports: [Banner, Button, TicketCreation],
+  imports: [Banner, Button, DraftEditor, TicketCreation],
   templateUrl: './draft-card.html',
   styleUrl: './draft-card.scss',
 })
@@ -35,6 +36,31 @@ export class DraftCard {
 
   readonly ticketCreated = output<CreatedTicket>();
   readonly removed = output();
+  /** The person saved their own version of the draft. */
+  readonly edited = output<Draft>();
+  /** The editor was opened (`true`) or closed, by saving or cancelling (`false`). */
+  readonly editingChanged = output<boolean>();
+
+  /**
+   * Whether the editor is open in place of the read-only view. The card does not decide this
+   * itself: the conversation holds which drafts are open, so that something other than this
+   * card's own button (the personal-data warning) can open one. The card asks through
+   * `editingChanged` and shows what it is told.
+   */
+  readonly editing = input(false);
+
+  protected startEditing(): void {
+    this.editingChanged.emit(true);
+  }
+
+  protected stopEditing(): void {
+    this.editingChanged.emit(false);
+  }
+
+  protected save(draft: Draft): void {
+    this.edited.emit(draft);
+    this.stopEditing();
+  }
 
   protected readonly rows = computed<Row[]>(() =>
     this.template().fields.map((spec) => {

@@ -40,8 +40,8 @@ export interface paths {
          * `POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.
          * @description # Errors
          *
-         *     401 without a session, 404 for an unknown product, 409 for a latest message that
-         *     looks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that
+         *     401 without a session, 404 for an unknown product, 409 for a latest message or drafts that
+         *     look like they hold personal data (unless acknowledged), 422 for a conversation or drafts that
          *     break the limits or an answer the assistant refused, 502 when the assistant is unavailable.
          */
         post: operations["chat"];
@@ -179,7 +179,8 @@ export interface paths {
          * @description # Errors
          *
          *     401 without a session, 404 for an unknown product, 502 when the assistant or
-         *     Jira is unavailable.
+         *     Jira is unavailable. A draft that looks like it holds personal data is answered with no
+         *     suggestion, without asking the assistant.
          */
         post: operations["suggest_epic"];
         delete?: never;
@@ -379,11 +380,19 @@ export interface components {
          */
         PersonalDataKind: "email" | "iban" | "bsn" | "phone";
         /**
-         * @description The `409` answer to a message that looks like it holds personal data: what was recognised,
-         *     so the client can say so and ask the person to confirm.
+         * @description The `409` answer to a message or drafts that look like they hold personal data: what was
+         *     recognised and where, so the client can say so and ask the person to confirm.
          */
         PersonalDataWarning: {
+            /**
+             * @description The ids of the drafts that hold some, so the client can open them for editing. Drafts go to
+             *     the assistant with every turn, and the person can edit them by hand, so what they type
+             *     there is checked like a message. The ids are the client's own; no draft text is returned.
+             */
+            draft_ids: string[];
             error: string;
+            /** @description Whether the newest message holds some. */
+            in_message: boolean;
             kinds: components["schemas"]["PersonalDataKind"][];
         };
         PreviewRequest: {

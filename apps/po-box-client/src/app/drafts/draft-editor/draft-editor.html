@@ -1,0 +1,39 @@
+<form class="editor" (submit)="$event.preventDefault(); save()">
+  <ui-form-field label="Title" [required]="true" [error]="titleProblem()">
+    <input
+      uiTextField
+      uiFormFieldControl
+      type="text"
+      [maxLength]="maxTitleChars"
+      [value]="form().title"
+      (input)="setTitle($event)"
+    />
+  </ui-form-field>
+
+  @for (spec of template().fields; track spec.key) {
+    <ui-form-field [label]="spec.label" [hint]="hintOf(spec)" [required]="!spec.optional">
+      @if (isOneLine(spec)) {
+        <input
+          uiTextField
+          uiFormFieldControl
+          type="text"
+          [value]="valueOf(spec)"
+          (input)="setValue(spec, $event)"
+        />
+      } @else {
+        <textarea
+          uiTextField
+          uiFormFieldControl
+          rows="4"
+          [value]="valueOf(spec)"
+          (input)="setValue(spec, $event)"
+        ></textarea>
+      }
+    </ui-form-field>
+  }
+
+  <div class="editor__actions">
+    <button uiButton type="submit" [disabled]="titleProblem() !== null">Save</button>
+    <button uiButton variant="outline" type="button" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

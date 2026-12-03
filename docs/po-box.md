@@ -200,6 +200,28 @@ not add acceptance criteria, steps, sign-off steps, impact claims, dependencies 
 items; if it thinks one is needed it asks in its reply, so the ticket never holds text nobody
 chose. The persona review of the first real-model run found it adding exactly these.
 
+## Editing a draft by hand
+
+A draft card has an **Edit** button (not on a draft already created in Jira). It swaps the card for
+a form with the title and one control per template field; a list or numbered-steps field is one
+item per line. **Save** replaces the draft in the browser, **Cancel** drops the change. The form
+and its conversion back to a draft live in `DraftEditing` (`core/draft-editing.service.ts`), not in
+the component.
+
+The assistant reads the edit because the client already sends the current drafts with every
+message and the server puts them in the turn it gives the model; nothing about that changed. Three
+rules keep it honest:
+
+- While any draft is open for editing, **Send is disabled**, so the assistant never works from a
+  version that is about to change.
+- The prompt tells the assistant the drafts may have been edited by hand: keep the person's
+  wording, never put back what they removed, and a field they filled in is no longer `TBC`.
+- Because what the person types goes to the assistant too, the server checks the **drafts** for
+  personal data on every turn (as it checks the newest message), and the `409` says whether it was
+  the message (`in_message`), which drafts (`draft_ids`, their ids only, never their text) or both.
+  "Send anyway" confirms both. When only drafts are flagged, the warning's "Edit the draft" button
+  opens those drafts for editing, so the person lands in the field to fix.
+
 ## Description format
 
 Jira Cloud's REST v3 needs the description as ADF (Atlassian Document Format), not markdown. The

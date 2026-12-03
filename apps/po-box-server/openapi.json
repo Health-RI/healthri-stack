@@ -34,7 +34,7 @@
     "/api/chat": {
       "post": {
         "summary": "`POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.",
-        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 409 for a latest message that\nlooks like it holds personal data (unless acknowledged), 422 for a conversation or drafts that\nbreak the limits or an answer the assistant refused, 502 when the assistant is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 409 for a latest message or drafts that\nlook like they hold personal data (unless acknowledged), 422 for a conversation or drafts that\nbreak the limits or an answer the assistant refused, 502 when the assistant is unavailable.",
         "operationId": "chat",
         "requestBody": {
           "content": {
@@ -346,7 +346,7 @@
     "/api/products/{id}/epics/suggest": {
       "post": {
         "summary": "`POST /api/products/{id}/epics/suggest`: the epic the assistant would file a draft under.",
-        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 502 when the assistant or\nJira is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 502 when the assistant or\nJira is unavailable. A draft that looks like it holds personal data is answered with no\nsuggestion, without asking the assistant.",
         "operationId": "suggest_epic",
         "parameters": [
           {
@@ -812,7 +812,7 @@
               },
               {
                 "$ref": "#/components/schemas/EpicView",
-                "description": "The epic the assistant thinks the ticket belongs under, or none when nothing fits clearly."
+                "description": "The epic the assistant thinks the ticket belongs under, or none when nothing fits clearly\nor the draft looks like it holds personal data (it is then not sent to the assistant)."
               }
             ]
           }
@@ -929,14 +929,27 @@
       },
       "PersonalDataWarning": {
         "type": "object",
-        "description": "The `409` answer to a message that looks like it holds personal data: what was recognised,\nso the client can say so and ask the person to confirm.",
+        "description": "The `409` answer to a message or drafts that look like they hold personal data: what was\nrecognised and where, so the client can say so and ask the person to confirm.",
         "required": [
           "error",
-          "kinds"
+          "kinds",
+          "in_message",
+          "draft_ids"
         ],
         "properties": {
+          "draft_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ids of the drafts that hold some, so the client can open them for editing. Drafts go to\nthe assistant with every turn, and the person can edit them by hand, so what they type\nthere is checked like a message. The ids are the client's own; no draft text is returned."
+          },
           "error": {
             "type": "string"
+          },
+          "in_message": {
+            "type": "boolean",
+            "description": "Whether the newest message holds some."
           },
           "kinds": {
             "type": "array",
