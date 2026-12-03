@@ -84,6 +84,8 @@ pub struct Harness {
     pub anthropic: AnthropicMock,
     pub github: GithubMock,
     pub jira: JiraMock,
+    /// Keeps the product text folder until the harness is dropped.
+    _context_dir: tempfile::TempDir,
     /// The cookies this "browser" holds for the server, by name.
     jar: Mutex<HashMap<String, String>>,
     /// Every `Set-Cookie` the server has sent, as sent.
@@ -315,13 +317,15 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     // bound first.
     let (listener, base) = bind().await;
 
+    // The folder the server keeps its product text in, removed with the harness.
+    let context_dir = tempfile::tempdir().unwrap();
     let config = Config {
         context: ContextConfig {
             github: GitHubConfig {
                 api_base_url: github_url.clone(),
                 archive_base_url: github_url,
             },
-            dir: std::env::temp_dir().join(format!("po-box-test-{}", uuid::Uuid::new_v4())),
+            dir: context_dir.path().to_owned(),
             check_interval: std::time::Duration::from_secs(3600),
             // Repomix is a Node program; the tests run a shell script that stands in for it.
             node_bin: PathBuf::from("/bin/sh"),
@@ -369,6 +373,7 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         anthropic,
         github,
         jira,
+        _context_dir: context_dir,
         jar: Mutex::new(HashMap::new()),
         set_cookies: Mutex::new(Vec::new()),
     }

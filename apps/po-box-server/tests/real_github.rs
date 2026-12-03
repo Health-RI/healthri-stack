@@ -2,18 +2,18 @@
 //! does the commit check answer as expected, is the archive's layout what `archive` unpacks, does
 //! Repomix accept the configuration it is given and write the JSON that is read back?
 //!
-//! It talks to the internet and runs Node, so it does not run with the other tests. Install the
-//! pinned Repomix once, then run it by hand:
+//! It talks to the internet, so it does not run with the other tests. Install the pinned Repomix
+//! once, then run it by hand from the workspace root (the entry path is absolute because tests run
+//! from the package's folder):
 //!
 //! ```text
 //! pnpm nx run po-box-server:install-repomix
-//! NODE_BIN=node REPOMIX_ENTRY=apps/po-box-server/repomix/node_modules/repomix/bin/repomix.cjs \
+//! NODE_BIN=node REPOMIX_ENTRY=$PWD/apps/po-box-server/repomix/node_modules/repomix/bin/repomix.cjs \
 //!   cargo test -p po-box-server --test real_github -- --ignored --nocapture
 //! ```
 //!
-//! (the entry path is relative to the folder the tests run in, so from the workspace root use
-//! `--manifest-path` or an absolute path.) It only reads a public repository and prints sizes, not
-//! the repository's text.
+//! It only reads a public repository and prints sizes, not the repository's text. What Repomix does
+//! with a hostile repository is checked, without the network, in `real_repomix.rs`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -35,7 +35,8 @@ const PRODUCTS: &str = r#"{"products": [
 #[tokio::test]
 #[ignore = "talks to the real GitHub and runs the real Repomix; run it by hand"]
 async fn builds_a_products_text_from_the_real_repository_with_the_real_repomix() {
-    let dir = env::temp_dir().join(format!("po-box-real-{}", uuid::Uuid::new_v4()));
+    let work = tempfile::tempdir().unwrap();
+    let dir = work.path().to_owned();
     let config = ContextConfig {
         github: GitHubConfig {
             api_base_url: Url::parse("https://api.github.com").unwrap(),
@@ -63,5 +64,8 @@ async fn builds_a_products_text_from_the_real_repository_with_the_real_repomix()
     );
     assert!(text.contains("## README.md"));
     assert!(text.contains("## Source code (compressed)"));
-    assert!(dir.join("img2catalog.sha").exists(), "the commit was kept");
+    assert!(
+        dir.join("img2catalog.build.json").exists(),
+        "what the text was built from was kept"
+    );
 }

@@ -15,6 +15,29 @@ use support::{
 
 /// The route that gets `alpha`'s background text ready for a chat.
 const PREPARE_ALPHA: &str = "/products/alpha/context/prepare";
+/// How often, and how many times, a test asks again whether a product's text is ready, as the
+/// client does.
+const PREPARE_POLL: std::time::Duration = std::time::Duration::from_millis(50);
+const PREPARE_ATTEMPTS: usize = 100;
+
+/// The system prompt of the first request the model received.
+fn system_prompt(h: &Harness) -> String {
+    h.anthropic.requests()[0].body["system"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+/// Waits, without a fixed sleep, until `done`: for something another request has to do.
+async fn until(what: &str, mut done: impl FnMut() -> bool) {
+    for _ in 0..PREPARE_ATTEMPTS {
+        if done() {
+            return;
+        }
+        tokio::time::sleep(PREPARE_POLL).await;
+    }
+    assert!(done(), "timed out waiting for {what}");
+}
 
 fn chat_body(product: &str, text: &str, drafts: &Value) -> Value {
     json!({
@@ -120,10 +143,7 @@ async fn what_the_product_repository_says_goes_to_the_model_as_background_not_as
             format!("archive:acme/alpha@{sha}")
         ]
     );
-    let system = h.anthropic.requests()[0].body["system"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let system = system_prompt(&h);
     assert!(
         system.contains("<product_background>\n## README.md\n\nAlpha keeps the ledger of widgets.")
     );
@@ -136,14 +156,14 @@ async fn what_the_product_repository_says_goes_to_the_model_as_background_not_as
 /// Asks to prepare `alpha`'s text until the server says it is ready, as the client does.
 async fn prepared(h: &Harness) {
     let mut state = Value::Null;
-    for _ in 0..100 {
+    for _ in 0..PREPARE_ATTEMPTS {
         let (status, body) = h.post(PREPARE_ALPHA, &json!({})).await;
         assert_eq!(status, 200);
         state = body["state"].clone();
         if state == "ready" {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        tokio::time::sleep(PREPARE_POLL).await;
     }
     assert_eq!(state, "ready", "the context never became ready");
 }
@@ -151,71 +171,58 @@ async fn prepared(h: &Harness) {
 #[tokio::test]
 async fn opening_a_chat_on_a_changed_repository_says_building_until_the_text_is_made() {
     let h = start().await;
-    h.github
-        .set_archive_delay(std::time::Duration::from_millis(300));
+    h.github.hold_archive();
 
     let (status, body) = h.post(PREPARE_ALPHA, &json!({})).await;
 
-    // It answers at once and does not wait for the download.
+    // It answers at once and does not wait for the download, which is held until the test lets go.
     assert_eq!((status, body["state"].as_str()), (200, Some("building")));
+    h.github.release_archive();
     prepared(&h).await;
     h.post("/chat", &chat_body("alpha", "a task please", &json!([])))
         .await;
-    let system = h.anthropic.requests()[0].body["system"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let system = system_prompt(&h);
     assert!(system.contains(ALPHA_README));
 }
 
 #[tokio::test]
 async fn a_second_person_during_a_build_is_told_it_is_building_and_starts_no_second_build() {
     let h = start().await;
-    h.github
-        .set_archive_delay(std::time::Duration::from_millis(300));
+    h.github.hold_archive();
 
     let (_, first) = h.post(PREPARE_ALPHA, &json!({})).await;
     let (_, second) = h.post(PREPARE_ALPHA, &json!({})).await;
+    h.github.release_archive();
     prepared(&h).await;
 
     assert_eq!(first["state"], "building");
     assert_eq!(second["state"], "building");
-    let downloads = h
-        .github
-        .requests()
-        .into_iter()
-        .filter(|request| request.starts_with("archive:"))
-        .count();
-    assert_eq!(downloads, 1);
+    assert_eq!(h.github.downloads(), 1);
 }
 
 #[tokio::test]
 async fn a_message_sent_during_a_build_waits_for_it_and_is_answered_from_the_new_text() {
     let h = start().await;
-    h.github
-        .set_archive_delay(std::time::Duration::from_millis(300));
+    h.github.hold_archive();
     h.post(PREPARE_ALPHA, &json!({})).await;
-    // The build is running, so this message has to wait for it rather than be answered without the
-    // text or start a build of its own.
-    let (status, _) = h
-        .post("/chat", &chat_body("alpha", "a task please", &json!([])))
-        .await;
 
-    assert_eq!(status, 200);
-    // The model was only called once the text was there.
-    let system = h.anthropic.requests()[0].body["system"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    assert!(system.contains(ALPHA_README));
-    assert_eq!(
-        h.github
-            .requests()
-            .iter()
-            .filter(|request| request.starts_with("archive:"))
-            .count(),
-        1
-    );
+    // The build is running and held, so this message has to wait for it rather than be answered
+    // without the text or start a build of its own.
+    let body = chat_body("alpha", "a task please", &json!([]));
+    let (chat, ()) = tokio::join!(h.post("/chat", &body), async {
+        until("the download to start", || h.github.downloads() == 1).await;
+        // Give the message the time it would need to get to the model, were it not waiting.
+        tokio::time::sleep(PREPARE_POLL).await;
+        assert!(
+            h.anthropic.requests().is_empty(),
+            "the model was called before the text was there"
+        );
+        h.github.release_archive();
+    });
+
+    assert_eq!(chat.0, 200);
+    assert!(system_prompt(&h).contains(ALPHA_README));
+    assert_eq!(h.github.downloads(), 1);
 }
 
 #[tokio::test]
@@ -243,10 +250,7 @@ async fn a_github_outage_never_blocks_the_chat_it_goes_on_without_background() {
 
     assert_eq!((status, body["state"].as_str()), (200, Some("ready")));
     assert_eq!(chat_status, 200);
-    let system = h.anthropic.requests()[0].body["system"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let system = system_prompt(&h);
     assert!(!system.contains("product_background"));
     // The failure was not retried by the message: it left the product alone for a while.
     assert_eq!(h.github.requests(), ["head:acme/alpha"]);
@@ -278,10 +282,7 @@ async fn a_product_with_no_repository_is_described_by_its_description_alone() {
     h.post("/chat", &chat_body("beta", "a task please", &json!([])))
         .await;
 
-    let system = h.anthropic.requests()[0].body["system"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let system = system_prompt(&h);
     assert!(system.contains("The beta product."));
     assert!(!system.contains("product_background"));
     assert!(!system.contains(ALPHA_README));

@@ -20,12 +20,21 @@ const HEADING: &str = "## Source code (compressed)";
 const INTRO: &str = "Produced by a tool from the repository's source files, not written by a \
 person: classes, signatures and docstrings are kept and function bodies are left out, marked \
 `⋮----`. It is an outline of what exists, not the code itself.";
-const SEPARATOR: &str = "\n\n";
-/// Room kept free at the end for the note that counts the files left out, so the reader is always
-/// told when the list is not complete.
-const OMITTED_NOTE_RESERVE: usize = 2_000;
+/// What goes between two blocks of text. The text of a product's listed files uses it too, so the
+/// two halves of the finished text are laid out alike.
+pub const SEPARATOR: &str = "\n\n";
 /// How many of the files left out are named in the note.
 const MAX_NAMED_OMITTED: usize = 30;
+/// A path longer than this is shortened in the note, so a repository of very long names cannot
+/// make the note outgrow the room kept for it.
+const MAX_NAMED_PATH_CHARS: usize = 80;
+/// The note's own words and counts, with the most digits the counts can have, plus slack.
+const OMITTED_NOTE_FIXED_CHARS: usize = 100;
+/// Room kept free at the end for the note that counts the files left out, so the reader is always
+/// told when the list is not complete. It is the note's size in the worst case: the most paths, each
+/// at its longest and followed by `", "`.
+const OMITTED_NOTE_RESERVE: usize =
+    OMITTED_NOTE_FIXED_CHARS + MAX_NAMED_OMITTED * (MAX_NAMED_PATH_CHARS + 2);
 /// The shortest fence that starts a Markdown code block.
 const MIN_FENCE: usize = 3;
 const FENCE_CHAR: char = '`';
@@ -36,6 +45,16 @@ fn printable(path: &str) -> String {
     path.chars()
         .map(|c| if c.is_control() { '?' } else { c })
         .collect()
+}
+
+/// The path as it is named in the note: made printable and cut to [`MAX_NAMED_PATH_CHARS`].
+fn named(path: &str) -> String {
+    let path = printable(path);
+    if path.chars().count() <= MAX_NAMED_PATH_CHARS {
+        return path;
+    }
+    let kept: String = path.chars().take(MAX_NAMED_PATH_CHARS - 1).collect();
+    format!("{kept}…")
 }
 
 /// A fence longer than any run of backticks in `text`, so the text cannot close its own block.
@@ -62,6 +81,32 @@ fn block(path: &str, text: &str) -> String {
 /// How far a path is from the top of the repository: the number of folders above the file.
 fn depth(path: &str) -> usize {
     path.matches('/').count()
+}
+
+/// Whether `text` holds a digest made by [`render`].
+#[must_use]
+pub fn contains_digest(text: &str) -> bool {
+    text.contains(HEADING)
+}
+
+/// The line that says how many files were left out and names the first few.
+fn omitted_note(omitted: &[String]) -> String {
+    let names = omitted
+        .iter()
+        .take(MAX_NAMED_OMITTED)
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let more = omitted.len().saturating_sub(MAX_NAMED_OMITTED);
+    let tail = if more > 0 {
+        format!(", and {more} more")
+    } else {
+        String::new()
+    };
+    format!(
+        "[{} more source files were left out for space: {names}{tail}.]",
+        omitted.len()
+    )
 }
 
 /// The compressed source files as one Markdown text of at most `budget` characters, or `None` when
@@ -91,7 +136,7 @@ pub fn render(files: &BTreeMap<String, String>, budget: usize) -> Option<String>
             used += cost;
             shown.push(block);
         } else {
-            omitted.push(printable(path));
+            omitted.push(named(path));
         }
     }
     if shown.is_empty() {
@@ -101,22 +146,7 @@ pub fn render(files: &BTreeMap<String, String>, budget: usize) -> Option<String>
     let mut parts = vec![head];
     parts.extend(shown);
     if !omitted.is_empty() {
-        let named = omitted
-            .iter()
-            .take(MAX_NAMED_OMITTED)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(", ");
-        let more = omitted.len().saturating_sub(MAX_NAMED_OMITTED);
-        let tail = if more > 0 {
-            format!(", and {more} more")
-        } else {
-            String::new()
-        };
-        parts.push(format!(
-            "[{} more source files were left out for space: {named}{tail}.]",
-            omitted.len()
-        ));
+        parts.push(omitted_note(&omitted));
     }
     Some(parts.join(SEPARATOR))
 }
@@ -223,5 +253,41 @@ mod tests {
         let map = files(&[("b.py", "def b()"), ("a.py", "def a()")]);
 
         assert_eq!(render(&map, 10_000), render(&map, 10_000));
+    }
+
+    #[test]
+    fn very_long_file_names_cannot_push_the_note_past_the_budget() {
+        // Far more files than are named, each with a name far longer than is shown.
+        let map: BTreeMap<String, String> = (0..500)
+            .map(|n| {
+                (
+                    format!("{}/m{n:03}.py", "very-long-folder-name/".repeat(20)),
+                    "x".repeat(400),
+                )
+            })
+            .chain([("a.py".to_owned(), "def a()".to_owned())])
+            .collect();
+        let budget = OMITTED_NOTE_RESERVE + 3_000;
+
+        let text = render(&map, budget).unwrap();
+
+        assert!(text.chars().count() <= budget, "{}", text.chars().count());
+        assert!(text.contains("more source files were left out for space"));
+        // A long name is cut and says so.
+        assert!(text.contains('…'));
+    }
+
+    #[test]
+    fn the_reserve_covers_the_note_in_the_worst_case() {
+        let worst: Vec<String> = (0..20_000)
+            .map(|_| named(&"p".repeat(MAX_NAMED_PATH_CHARS * 3)))
+            .collect();
+
+        assert!(omitted_note(&worst).chars().count() <= OMITTED_NOTE_RESERVE);
+    }
+
+    #[test]
+    fn a_short_path_is_named_as_it_is() {
+        assert_eq!(named("src/a.py"), "src/a.py");
     }
 }
