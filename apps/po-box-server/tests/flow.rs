@@ -207,6 +207,72 @@ async fn the_current_drafts_go_with_the_last_message_so_the_model_can_change_the
     assert!(last.contains("Move the catalogue"));
 }
 
+/// What the model answers when it returns `tickets` and nothing is removed.
+fn model_answer(reply: &str, tickets: &Value) -> anthropic_mock::Reply {
+    anthropic_mock::Reply::Text(
+        json!({"reply": reply, "tickets": tickets, "remove": []}).to_string(),
+    )
+}
+
+#[tokio::test]
+async fn an_answer_that_returns_only_the_changed_field_keeps_the_rest_of_the_draft() {
+    let h = start().await;
+    h.anthropic.queue(model_answer(
+        "Done.",
+        &json!([{
+            "id": "draft-1", "ticket_type": "task", "title": "Move the catalogue",
+            "fields": [{"key": "dependencies", "text": "", "items": ["The new storage"]}],
+        }]),
+    ));
+
+    let (status, body) = h
+        .post(
+            "/chat",
+            &chat_body(
+                "alpha",
+                "it depends on the new storage",
+                &json!([complete_task()]),
+            ),
+        )
+        .await;
+
+    assert_eq!(status, 200);
+    let fields = &body["drafts"][0]["fields"];
+    assert_eq!(fields[0]["text"], "Needed before the release.");
+    assert_eq!(
+        fields[1]["items"],
+        json!(["Agree the approach", "Do the work"])
+    );
+    assert_eq!(fields[2]["items"], json!(["The new storage"]));
+    assert_eq!(fields[3]["items"], json!(["Anything else"]));
+}
+
+#[tokio::test]
+async fn a_new_ticket_with_nothing_in_it_fails_the_turn_instead_of_showing_an_empty_card() {
+    let h = start().await;
+    h.anthropic.queue(model_answer(
+        "I drafted a spike.",
+        &json!([{"id": "new", "ticket_type": "task", "title": "Review the README", "fields": []}]),
+    ));
+
+    let (status, body) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "review the README", &json!([])),
+        )
+        .await;
+
+    assert_eq!(status, 502);
+    // The person is told what to do, and the reply that claimed a draft is not passed on.
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("send your message again")
+    );
+    assert!(body.get("reply").is_none());
+}
+
 #[tokio::test]
 async fn a_product_without_a_spike_type_never_gets_a_spike_draft() {
     let h = start().await;

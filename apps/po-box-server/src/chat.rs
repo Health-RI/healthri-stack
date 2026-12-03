@@ -150,12 +150,24 @@ fn next_id<'a>(ids: impl Iterator<Item = &'a str>) -> String {
 }
 
 /// Applies the assistant's answer to the drafts: a ticket with the id of an existing draft
-/// replaces it in place, any other ticket is added under a new id, and `remove` deletes.
+/// updates it in place, any other ticket is added under a new id, and `remove` deletes.
 ///
-/// Tickets of a type the product's Jira project cannot take are dropped, and so are new tickets
-/// past [`MAX_DRAFTS`]; the answer is the model's, so none of it is trusted to fit.
-#[must_use]
-pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> Vec<Draft> {
+/// An update changes or adds content but never erases it: a field the answer leaves empty keeps
+/// what the draft held (see [`Draft::keeping_content_of`]). Tickets of a type the product's Jira
+/// project cannot take are dropped, and so are new tickets past [`MAX_DRAFTS`]; the answer is the
+/// model's, so none of it is trusted to fit.
+///
+/// # Errors
+///
+/// [`AppError::AssistantLeftTicketEmpty`] for a new ticket with nothing in any of its fields.
+/// Showing it would be an empty card under a reply that says it was drafted, and dropping it
+/// would leave a reply about a draft that does not exist; failing the turn lets the person
+/// resend instead (the client keeps their message when a turn fails).
+pub fn apply_turn(
+    product: &Product,
+    existing: Vec<Draft>,
+    turn: ModelTurn,
+) -> Result<Vec<Draft>, AppError> {
     let supported = product.jira.issue_types.supported();
     let mut drafts = existing;
     for ticket in turn.tickets {
@@ -180,12 +192,20 @@ pub fn apply_turn(product: &Product, existing: Vec<Draft>, turn: ModelTurn) -> V
         }
         .normalized();
         match position {
-            Some(index) => drafts[index] = draft,
+            Some(index) => {
+                let updated = draft.keeping_content_of(&drafts[index]);
+                drafts[index] = updated;
+            }
+            None if draft.has_no_field_content() => {
+                // Only the fact is logged, never the ticket.
+                tracing::warn!("the assistant drafted a ticket with no field content");
+                return Err(AppError::AssistantLeftTicketEmpty);
+            }
             None => drafts.push(draft),
         }
     }
     drafts.retain(|draft| !turn.remove.contains(&draft.id));
-    drafts
+    Ok(drafts)
 }
 
 /// `POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.
@@ -278,7 +298,7 @@ pub async fn chat(
     let reply = turn.reply.trim().to_owned();
     Ok(Json(ChatResponse {
         reply,
-        drafts: apply_turn(product, drafts, turn),
+        drafts: apply_turn(product, drafts, turn)?,
     }))
 }
 
@@ -308,13 +328,49 @@ mod tests {
         .normalized()
     }
 
-    fn ticket(id: &str, ticket_type: TicketType, title: &str) -> ModelTicket {
+    fn text_field(key: &str, text: &str) -> DraftField {
+        DraftField {
+            key: key.to_owned(),
+            text: text.to_owned(),
+            items: vec![],
+        }
+    }
+
+    /// A draft that already holds content in two fields, as one the person has been working on.
+    fn written_draft(id: &str) -> Draft {
+        Draft {
+            id: id.to_owned(),
+            ticket_type: TicketType::Task,
+            title: "Move the catalogue".to_owned(),
+            fields: vec![
+                text_field("context", "Needed before release."),
+                DraftField {
+                    key: "todo".to_owned(),
+                    text: String::new(),
+                    items: vec!["Do it".to_owned()],
+                },
+            ],
+        }
+        .normalized()
+    }
+
+    fn ticket_with(
+        id: &str,
+        ticket_type: TicketType,
+        title: &str,
+        fields: Vec<DraftField>,
+    ) -> ModelTicket {
         ModelTicket {
             id: id.to_owned(),
             ticket_type,
             title: title.to_owned(),
-            fields: vec![],
+            fields,
         }
+    }
+
+    /// A ticket with something written in it, which is what a usable answer has.
+    fn ticket(id: &str, ticket_type: TicketType, title: &str) -> ModelTicket {
+        ticket_with(id, ticket_type, title, vec![text_field("context", "Why.")])
     }
 
     fn turn(tickets: Vec<ModelTicket>, remove: &[&str]) -> ModelTurn {
@@ -334,7 +390,8 @@ mod tests {
             product,
             existing,
             turn(vec![ticket(NEW_DRAFT_ID, TicketType::Task, "five")], &[]),
-        );
+        )
+        .expect("the turn applies");
         assert_eq!(result.last().map(|d| d.id.as_str()), Some("draft-5"));
         assert_eq!(result.len(), 3);
     }
@@ -351,7 +408,8 @@ mod tests {
                 vec![ticket("draft-1", TicketType::Bug, "one, as a bug")],
                 &[],
             ),
-        );
+        )
+        .expect("the turn applies");
         assert_eq!(result[0].id, "draft-1");
         assert_eq!(result[0].ticket_type, TicketType::Bug);
         assert_eq!(result[0].title, "one, as a bug");
@@ -366,7 +424,8 @@ mod tests {
             product,
             vec![],
             turn(vec![ticket("whatever", TicketType::Task, "t")], &[]),
-        );
+        )
+        .expect("the turn applies");
         assert_eq!(result[0].id, "draft-1");
     }
 
@@ -382,7 +441,8 @@ mod tests {
                 vec![ticket("draft-1", TicketType::Task, "changed")],
                 &["draft-1"],
             ),
-        );
+        )
+        .expect("the turn applies");
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].id, "draft-2");
     }
@@ -398,7 +458,8 @@ mod tests {
                 vec![ticket(NEW_DRAFT_ID, TicketType::Spike, "no spikes here")],
                 &[],
             ),
-        );
+        )
+        .expect("the turn applies");
         assert!(result.is_empty());
     }
 
@@ -416,8 +477,116 @@ mod tests {
                 vec![ticket(NEW_DRAFT_ID, TicketType::Task, "one too many")],
                 &[],
             ),
-        );
+        )
+        .expect("the turn applies");
         assert_eq!(result.len(), MAX_DRAFTS);
+    }
+
+    #[test]
+    fn an_answer_with_only_the_changed_field_does_not_wipe_the_others() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let result = apply_turn(
+            product,
+            vec![written_draft("draft-1")],
+            turn(
+                vec![ticket_with(
+                    "draft-1",
+                    TicketType::Task,
+                    "Move the catalogue",
+                    vec![DraftField {
+                        key: "dependencies".to_owned(),
+                        text: String::new(),
+                        items: vec!["N/A".to_owned()],
+                    }],
+                )],
+                &[],
+            ),
+        )
+        .expect("the turn applies");
+        let kept = written_draft("draft-1");
+        assert_eq!(result[0].fields[0], kept.fields[0], "context was erased");
+        assert_eq!(result[0].fields[1], kept.fields[1], "to-do was erased");
+        let dependencies = result[0]
+            .fields
+            .iter()
+            .find(|f| f.key == "dependencies")
+            .expect("the template has dependencies");
+        assert_eq!(dependencies.items, ["N/A"], "the change itself was lost");
+    }
+
+    #[test]
+    fn an_answer_cannot_erase_a_field_by_returning_it_empty() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let result = apply_turn(
+            product,
+            vec![written_draft("draft-1")],
+            turn(
+                vec![ticket_with(
+                    "draft-1",
+                    TicketType::Task,
+                    "New title",
+                    vec![text_field("context", "")],
+                )],
+                &[],
+            ),
+        )
+        .expect("the turn applies");
+        assert_eq!(result[0].title, "New title");
+        assert_eq!(result[0].fields[0].text, "Needed before release.");
+    }
+
+    #[test]
+    fn a_new_ticket_with_nothing_in_any_field_fails_the_turn() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let result = apply_turn(
+            product,
+            vec![written_draft("draft-1")],
+            turn(
+                vec![ticket_with(NEW_DRAFT_ID, TicketType::Task, "Empty", vec![])],
+                &[],
+            ),
+        );
+        assert!(matches!(result, Err(AppError::AssistantLeftTicketEmpty)));
+    }
+
+    #[test]
+    fn an_empty_ticket_of_a_type_the_project_cannot_take_is_dropped_not_an_error() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let result = apply_turn(
+            product,
+            vec![],
+            turn(
+                vec![ticket_with(NEW_DRAFT_ID, TicketType::Spike, "No", vec![])],
+                &[],
+            ),
+        )
+        .expect("the turn applies");
+        assert!(result.is_empty());
+    }
+
+    #[test]
+    fn updating_a_draft_that_is_still_empty_with_nothing_new_is_not_an_error() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let result = apply_turn(
+            product,
+            vec![draft("draft-1", "one")],
+            turn(
+                vec![ticket_with(
+                    "draft-1",
+                    TicketType::Task,
+                    "one, retitled",
+                    vec![],
+                )],
+                &[],
+            ),
+        )
+        .expect("the turn applies");
+        assert_eq!(result[0].title, "one, retitled");
     }
 
     fn request(roles: &[Role]) -> ChatRequest {
