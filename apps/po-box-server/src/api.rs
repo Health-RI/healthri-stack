@@ -1,14 +1,16 @@
 //! The read-only routes the client needs before anything is drafted: which products exist and
 //! what a ticket of each type looks like.
 
-use std::time::Instant;
-
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{
+    Json,
+    extract::{Path, State},
+};
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::{
     AppState,
+    context::Readiness,
     error::{ApiErrorBody, AppError},
     products::Product,
     templates::{TEMPLATES, Template, TicketType},
@@ -70,35 +72,55 @@ pub async fn list_templates() -> Json<&'static [Template]> {
     Json(&TEMPLATES)
 }
 
-/// `POST /api/context/refresh`: fetches every product's repository text again now.
+/// Whether a product's background text is ready to chat with.
+#[derive(Debug, Clone, Copy, Serialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ContextState {
+    Ready,
+    /// The product's repository has changed and its text is being made again.
+    Building,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ContextStatus {
+    pub state: ContextState,
+}
+
+/// `POST /api/products/{id}/context/prepare`: gets a product's background text ready for a chat.
 ///
-/// That is instead of waiting for the daily refresh. Anyone signed in may ask, at most once every
-/// five minutes (for everyone together), so it cannot be used to keep GitHub busy.
+/// The client calls it when a chat is opened. If the product's repository has not been looked at
+/// for a day (`PRODUCT_CONTEXT_CHECK_SECS`) the server asks GitHub which commit it is at and, when
+/// that is not the commit the held text was built from, starts building the text again in the
+/// background. It answers at once, never waiting for the build: `building` means "ask again in a
+/// moment" (the client says "Building context" meanwhile and does not let a first message through),
+/// `ready` means go ahead. Asking while a build runs, from this chat or another person's, starts
+/// no second build. A check or build that fails answers `ready`: the chat goes on with the
+/// earlier text.
 ///
 /// # Errors
 ///
-/// 401 without a session, 429 when a refresh was asked for less than five minutes ago, 502 when
-/// GitHub could not be reached for some product (the text held before is kept for it).
+/// 401 without a session, 404 for an unknown product.
 #[utoipa::path(
     post,
-    path = "/context/refresh",
-    operation_id = "refresh_context",
+    path = "/products/{id}/context/prepare",
+    operation_id = "prepare_context",
+    params(("id" = String, Path, description = "The product's id")),
     responses(
-        (status = axum::http::StatusCode::NO_CONTENT),
+        (status = axum::http::StatusCode::OK, body = ContextStatus),
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
-        (status = axum::http::StatusCode::TOO_MANY_REQUESTS, body = ApiErrorBody),
-        (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
+        (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
     )
 )]
-pub async fn refresh_context(State(state): State<AppState>) -> Result<StatusCode, AppError> {
-    state
-        .context
-        .claim_requested_refresh(Instant::now())
-        .map_err(|_| AppError::RefreshTooSoon)?;
-    if state.context.refresh_all(&state.products).await.failed > 0 {
-        return Err(AppError::ContextUnavailable);
-    }
-    Ok(StatusCode::NO_CONTENT)
+pub async fn prepare_context(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<ContextStatus>, AppError> {
+    let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
+    let state = match state.context.prepare(product).await {
+        Readiness::Ready => ContextState::Ready,
+        Readiness::Building => ContextState::Building,
+    };
+    Ok(Json(ContextStatus { state }))
 }
 
 #[cfg(test)]
@@ -110,7 +132,7 @@ mod tests {
 
     use super::*;
     use crate::{
-        config::{AnthropicConfig, Config, ContextConfig},
+        config::{AnthropicConfig, Config, ContextConfig, GitHubConfig},
         products::ProductCatalog,
     };
 
@@ -124,10 +146,19 @@ mod tests {
         let nowhere = Url::parse("http://127.0.0.1:9").expect("valid");
         let config = Config {
             context: ContextConfig {
-                base_url: nowhere.clone(),
-                api_base_url: nowhere.clone(),
+                github: GitHubConfig {
+                    api_base_url: nowhere.clone(),
+                    archive_base_url: nowhere.clone(),
+                },
                 dir: std::env::temp_dir(),
-                refresh_interval: std::time::Duration::from_secs(3600),
+                check_interval: std::time::Duration::from_secs(3600),
+                // Looked for when the state is built, but never run: these routes build no text.
+                node_bin: "/bin/sh".into(),
+                repomix_entry: concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/tests/support/fake-repomix.sh"
+                )
+                .into(),
             },
             anthropic: AnthropicConfig {
                 base_url: nowhere.clone(),

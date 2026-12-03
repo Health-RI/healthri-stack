@@ -11,7 +11,11 @@
 // A failed unwrap or panic is the failed assertion in a test.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::{collections::HashMap, collections::HashSet, sync::Mutex};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+    sync::Mutex,
+};
 
 use anthropic_mock::Mock as AnthropicMock;
 use atlassian_oauth::{AtlassianConfig, Secret};
@@ -21,7 +25,7 @@ use github_mock::Mock as GithubMock;
 use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
     AppState,
-    config::{AnthropicConfig, Config, ContextConfig},
+    config::{AnthropicConfig, Config, ContextConfig, GitHubConfig},
     products::ProductCatalog,
     protected_router, public_router,
     session::require_session,
@@ -32,7 +36,7 @@ use url::Url;
 
 pub const PRODUCTS: &str = r#"{"products": [
     {"id": "alpha", "name": "Alpha", "description": "The alpha product.",
-     "context": {"repo": "acme/alpha", "paths": ["README.md", "CHANGELOG.md"]},
+     "context": {"repo": "acme/alpha", "paths": ["README.md", "CHANGELOG.md"], "source_digest": true},
      "jira": {"project_key": "IMPL", "board_id": 41,
               "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}} },
     {"id": "beta", "name": "Beta", "description": "The beta product.",
@@ -42,6 +46,9 @@ pub const PRODUCTS: &str = r#"{"products": [
 
 /// What the invented repository of the product `alpha` says in its README.
 pub const ALPHA_README: &str = "Alpha keeps the ledger of widgets.";
+/// What the fake Repomix (`tests/support/fake-repomix.sh`) lists as the folder it ran in: the
+/// files of `alpha`'s invented repository, as `ls` prints them.
+pub const ALPHA_SEEN: &str = "# saw: README.md src";
 pub const API_KEY: &str = "sk-test-key-123";
 pub const CLIENT_ID: &str = "po-box-test-client";
 pub const CLIENT_SECRET: &str = "super-secret-client-secret";
@@ -277,6 +284,7 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     anthropic.expect_api_key(API_KEY);
     let (github_router, github) = github_mock::app();
     github.put("acme/alpha/README.md", ALPHA_README);
+    github.put("acme/alpha/src/ledger.py", "class Ledger: ...");
     let (jira_router, jira) = jira_mock::app();
     jira.expect_client(CLIENT_ID, CLIENT_SECRET);
     for (account_id, display_name, email) in [
@@ -309,10 +317,16 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
 
     let config = Config {
         context: ContextConfig {
-            base_url: github_url.clone(),
-            api_base_url: github_url,
+            github: GitHubConfig {
+                api_base_url: github_url.clone(),
+                archive_base_url: github_url,
+            },
             dir: std::env::temp_dir().join(format!("po-box-test-{}", uuid::Uuid::new_v4())),
-            refresh_interval: std::time::Duration::from_secs(3600),
+            check_interval: std::time::Duration::from_secs(3600),
+            // Repomix is a Node program; the tests run a shell script that stands in for it.
+            node_bin: PathBuf::from("/bin/sh"),
+            repomix_entry: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/support/fake-repomix.sh"),
         },
         anthropic: AnthropicConfig {
             base_url: anthropic_url,
@@ -333,9 +347,6 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         client_url: Url::parse(CLIENT_URL).unwrap(),
     };
     let state = AppState::new(ProductCatalog::from_json(PRODUCTS).unwrap(), &config).unwrap();
-    // The server fetches this in the background as it starts; here it is done before the first
-    // request, so a test sees what a person would a moment after start-up.
-    state.context.refresh_all(&state.products).await;
     let (protected, _) = protected_router().split_for_parts();
     let (public, _) = public_router().split_for_parts();
     let protected = match auth {

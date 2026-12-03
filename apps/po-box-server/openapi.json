@@ -110,48 +110,6 @@
         }
       }
     },
-    "/api/context/refresh": {
-      "post": {
-        "summary": "`POST /api/context/refresh`: fetches every product's repository text again now.",
-        "description": "That is instead of waiting for the daily refresh. Anyone signed in may ask, at most once every\nfive minutes (for everyone together), so it cannot be used to keep GitHub busy.\n\n# Errors\n\n401 without a session, 429 when a refresh was asked for less than five minutes ago, 502 when\nGitHub could not be reached for some product (the text held before is kept for it).",
-        "operationId": "refresh_context",
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorBody"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorBody"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/jira/connection": {
       "get": {
         "summary": "`GET /api/jira/connection`: whether the person's Atlassian sign-in is still good. A session\noutlives the Atlassian token when the app has no refresh token, so the two can differ.",
@@ -230,6 +188,56 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/context/prepare": {
+      "post": {
+        "summary": "`POST /api/products/{id}/context/prepare`: gets a product's background text ready for a chat.",
+        "description": "The client calls it when a chat is opened. If the product's repository has not been looked at\nfor a day (`PRODUCT_CONTEXT_CHECK_SECS`) the server asks GitHub which commit it is at and, when\nthat is not the commit the held text was built from, starts building the text again in the\nbackground. It answers at once, never waiting for the build: `building` means \"ask again in a\nmoment\" (the client says \"Building context\" meanwhile and does not let a first message through),\n`ready` means go ahead. Asking while a build runs, from this chat or another person's, starts\nno second build. A check or build that fails answers `ready`: the chat goes on with the\nearlier text.\n\n# Errors\n\n401 without a session, 404 for an unknown product.",
+        "operationId": "prepare_context",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The product's id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "",
             "content": {
               "application/json": {
@@ -677,6 +685,25 @@
           },
           "reply": {
             "type": "string"
+          }
+        }
+      },
+      "ContextState": {
+        "type": "string",
+        "description": "Whether a product's background text is ready to chat with.",
+        "enum": [
+          "ready",
+          "building"
+        ]
+      },
+      "ContextStatus": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ContextState"
           }
         }
       },

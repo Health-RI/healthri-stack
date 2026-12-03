@@ -19,13 +19,17 @@ atlassian-oauth = { version = "=0.1.0", path = "../../crates/atlassian-oauth" }
 auth-core = { version = "=0.1.0", path = "../../crates/auth-core" }
 axum = "=0.8.9"
 dotenvy = "=0.15.7"
+# Reads the .tar.gz of a repository that GitHub's codeload serves; decompression only, in pure Rust.
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
 reqwest = { version = "=0.13.4", default-features = false, features = ["rustls", "http2", "json", "query"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
+# Unpacks that archive. No extended attributes or permissions are restored (default features off).
+tar = { version = "=0.4.46", default-features = false }
+# The scratch folder one context build unpacks into; removed when the build ends, however it ends.
+tempfile = "=3.27.0"
 thiserror = "=2.0.20"
-tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "fs"] }
-# Reads a repository's pyproject.toml for the code map; parsing only, nothing is written back.
-toml = { version = "=1.2.2", default-features = false, features = ["std", "serde", "parse"] }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "fs", "process"] }
 tower-http = { version = "=0.7.1", features = ["trace", "cors"] }
 tracing = "=0.1.44"
 tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }

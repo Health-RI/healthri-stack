@@ -9,18 +9,21 @@
 pub mod adf;
 pub mod anthropic;
 pub mod api;
+pub mod archive;
 pub mod chat;
-pub mod codemap;
 pub mod config;
 pub mod connect;
 pub mod context;
+pub mod digest;
 pub mod draft;
 pub mod epics;
 pub mod error;
+pub mod github;
 pub mod jira;
 pub mod pii;
 pub mod products;
 pub mod prompt;
+pub mod repomix;
 pub mod session;
 pub mod templates;
 pub mod tickets;
@@ -135,7 +138,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(connect::logout))
         .routes(routes!(api::list_products))
         .routes(routes!(api::list_templates))
-        .routes(routes!(api::refresh_context))
+        .routes(routes!(api::prepare_context))
         .routes(routes!(chat::chat))
         .routes(routes!(epics::list_epics))
         .routes(routes!(epics::suggest_epic))

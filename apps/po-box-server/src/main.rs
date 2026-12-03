@@ -1,4 +1,4 @@
-use std::{env, net::SocketAddr, path::PathBuf, sync::Arc};
+use std::{env, net::SocketAddr, path::PathBuf};
 
 use anyhow::Context;
 use axum::{
@@ -27,13 +27,9 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::from_env()?;
     let state = AppState::new(products, &config)?;
 
-    // What an earlier run fetched is there at once; fetching again (now, then every interval)
-    // happens in the background, so a slow or unreachable GitHub never delays the server.
+    // What an earlier run built is there at once. Nothing is fetched now and nothing on a timer:
+    // the repository is looked at when someone opens a chat for the product (see `context`).
     state.context.load(&state.products).await;
-    tokio::spawn(
-        Arc::clone(&state.context)
-            .run(Arc::clone(&state.products), config.context.refresh_interval),
-    );
 
     // The session check wraps the protected routes alone; `/health` and the sign-in routes stay
     // public.

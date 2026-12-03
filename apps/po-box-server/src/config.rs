@@ -19,18 +19,30 @@ pub struct AnthropicConfig {
     pub max_tokens: u32,
 }
 
-/// Where product background is fetched from, kept, and how often it is fetched again.
+/// The two GitHub hosts the server reads a public repository from.
+#[derive(Debug, Clone)]
+pub struct GitHubConfig {
+    /// `https://api.github.com`. Asked once per product per check interval, for the commit the
+    /// default branch is at; GitHub allows 60 such calls an hour without signing in.
+    pub api_base_url: Url,
+    /// `https://codeload.github.com`. Serves a commit's source as one `.tar.gz`.
+    pub archive_base_url: Url,
+}
+
+/// Where product background comes from, where it is kept, and how it is made.
 #[derive(Debug, Clone)]
 pub struct ContextConfig {
-    /// The host that serves a public repository's files, `https://raw.githubusercontent.com`.
-    pub base_url: Url,
-    /// The host that lists a repository's files, `https://api.github.com`. Asked once per product
-    /// that has a code map; GitHub allows 60 such calls an hour without signing in.
-    pub api_base_url: Url,
-    /// The folder the fetched text is written to, one file per product. It has to be writable.
+    pub github: GitHubConfig,
+    /// The folder the built text and its commit are written to, two files per product. It has to
+    /// be writable, and a volume if the text is to outlast the container.
     pub dir: PathBuf,
-    /// How long to wait between fetches.
-    pub refresh_interval: Duration,
+    /// How long a check of a repository counts: a chat that starts sooner than this after the last
+    /// check does not ask GitHub again.
+    pub check_interval: Duration,
+    /// The Node binary that runs Repomix.
+    pub node_bin: PathBuf,
+    /// Repomix's script (`bin/repomix.cjs` in its package).
+    pub repomix_entry: PathBuf,
 }
 
 #[derive(Debug, Clone)]
@@ -66,21 +78,28 @@ impl Config {
         if max_tokens == 0 {
             bail!("ANTHROPIC_MAX_TOKENS must be above zero");
         }
-        let refresh_secs: u64 = required("PRODUCT_CONTEXT_REFRESH_SECS")?
+        let check_secs: u64 = required("PRODUCT_CONTEXT_CHECK_SECS")?
             .parse()
-            .context("PRODUCT_CONTEXT_REFRESH_SECS must be a whole number of seconds")?;
-        if refresh_secs == 0 {
-            bail!("PRODUCT_CONTEXT_REFRESH_SECS must be above zero");
+            .context("PRODUCT_CONTEXT_CHECK_SECS must be a whole number of seconds")?;
+        if check_secs == 0 {
+            bail!("PRODUCT_CONTEXT_CHECK_SECS must be above zero");
         }
         Ok(Self {
             context: ContextConfig {
-                base_url: parse_base_url("GITHUB_RAW_BASE_URL", &required("GITHUB_RAW_BASE_URL")?)?,
-                api_base_url: parse_base_url(
-                    "GITHUB_API_BASE_URL",
-                    &required("GITHUB_API_BASE_URL")?,
-                )?,
+                github: GitHubConfig {
+                    api_base_url: parse_base_url(
+                        "GITHUB_API_BASE_URL",
+                        &required("GITHUB_API_BASE_URL")?,
+                    )?,
+                    archive_base_url: parse_base_url(
+                        "GITHUB_ARCHIVE_BASE_URL",
+                        &required("GITHUB_ARCHIVE_BASE_URL")?,
+                    )?,
+                },
                 dir: PathBuf::from(required("PRODUCT_CONTEXT_DIR")?),
-                refresh_interval: Duration::from_secs(refresh_secs),
+                check_interval: Duration::from_secs(check_secs),
+                node_bin: PathBuf::from(required("NODE_BIN")?),
+                repomix_entry: PathBuf::from(required("REPOMIX_ENTRY")?),
             },
             anthropic: AnthropicConfig {
                 base_url: parse_base_url("ANTHROPIC_BASE_URL", &required("ANTHROPIC_BASE_URL")?)?,
