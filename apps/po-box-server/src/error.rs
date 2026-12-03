@@ -38,6 +38,10 @@ pub enum AppError {
     AssistantRefused,
     #[error("the assistant is unavailable right now, try again in a moment")]
     AssistantUnavailable,
+    #[error("the product text was refreshed a moment ago, try again in a few minutes")]
+    RefreshTooSoon,
+    #[error("some of the product text could not be fetched from GitHub, try again in a moment")]
+    ContextUnavailable,
     #[error("the assistant's answer was cut off, ask for fewer or shorter tickets at a time")]
     AssistantTooLong,
     #[error("Jira refused the ticket: {0}")]
@@ -92,9 +96,11 @@ impl IntoResponse for AppError {
             Self::InvalidRequest(_) | Self::AssistantRefused | Self::JiraRejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
-            Self::AssistantUnavailable | Self::AssistantTooLong | Self::JiraUnavailable => {
-                StatusCode::BAD_GATEWAY
-            }
+            Self::AssistantUnavailable
+            | Self::AssistantTooLong
+            | Self::JiraUnavailable
+            | Self::ContextUnavailable => StatusCode::BAD_GATEWAY,
+            Self::RefreshTooSoon => StatusCode::TOO_MANY_REQUESTS,
             // The call needs something that is not there yet: the person's own Jira sign-in.
             Self::JiraNotConnected => StatusCode::PRECONDITION_FAILED,
         };

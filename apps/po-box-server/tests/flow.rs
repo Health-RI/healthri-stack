@@ -120,6 +120,58 @@ async fn what_the_product_repository_says_goes_to_the_model_as_background_not_as
 }
 
 #[tokio::test]
+async fn asking_for_a_refresh_fetches_the_repositories_again_and_the_next_chat_uses_the_new_text() {
+    let h = start().await;
+    h.github.put(
+        "acme/alpha/README.md",
+        "Alpha now keeps the ledger of gadgets.",
+    );
+
+    assert_eq!(h.post_empty("/context/refresh").await, 204);
+    h.post("/chat", &chat_body("alpha", "a task please", &json!([])))
+        .await;
+
+    let system = h.anthropic.requests()[0].body["system"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(system.contains("ledger of gadgets"));
+    assert!(!system.contains(ALPHA_README));
+}
+
+#[tokio::test]
+async fn a_second_request_to_refresh_soon_after_is_turned_away() {
+    let h = start().await;
+    assert_eq!(h.post_empty("/context/refresh").await, 204);
+    let fetched = h.github.requests().len();
+
+    let (status, body) = h.post("/context/refresh", &json!({})).await;
+
+    assert_eq!(status, 429);
+    assert!(body["error"].as_str().unwrap().contains("a few minutes"));
+    // Turned away before anything was fetched.
+    assert_eq!(h.github.requests().len(), fetched);
+}
+
+#[tokio::test]
+async fn a_refresh_that_cannot_reach_github_says_so_and_keeps_the_text_held() {
+    let h = start().await;
+    h.github.fail_next(503);
+
+    let (status, body) = h.post("/context/refresh", &json!({})).await;
+
+    assert_eq!(status, 502);
+    assert!(body["error"].as_str().unwrap().contains("GitHub"));
+    h.post("/chat", &chat_body("alpha", "a task please", &json!([])))
+        .await;
+    let system = h.anthropic.requests()[0].body["system"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(system.contains(ALPHA_README));
+}
+
+#[tokio::test]
 async fn a_product_with_no_repository_is_described_by_its_description_alone() {
     let h = start().await;
     h.post("/chat", &chat_body("beta", "a task please", &json!([])))

@@ -1,13 +1,15 @@
 //! The read-only routes the client needs before anything is drafted: which products exist and
 //! what a ticket of each type looks like.
 
-use axum::{Json, extract::State};
+use std::time::Instant;
+
+use axum::{Json, extract::State, http::StatusCode};
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::{
     AppState,
-    error::ApiErrorBody,
+    error::{ApiErrorBody, AppError},
     products::Product,
     templates::{TEMPLATES, Template, TicketType},
 };
@@ -66,6 +68,37 @@ pub async fn list_products(State(state): State<AppState>) -> Json<Vec<ProductVie
 )]
 pub async fn list_templates() -> Json<&'static [Template]> {
     Json(&TEMPLATES)
+}
+
+/// `POST /api/context/refresh`: fetches every product's repository text again now.
+///
+/// That is instead of waiting for the daily refresh. Anyone signed in may ask, at most once every
+/// five minutes (for everyone together), so it cannot be used to keep GitHub busy.
+///
+/// # Errors
+///
+/// 401 without a session, 429 when a refresh was asked for less than five minutes ago, 502 when
+/// GitHub could not be reached for some product (the text held before is kept for it).
+#[utoipa::path(
+    post,
+    path = "/context/refresh",
+    operation_id = "refresh_context",
+    responses(
+        (status = axum::http::StatusCode::NO_CONTENT),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
+        (status = axum::http::StatusCode::TOO_MANY_REQUESTS, body = ApiErrorBody),
+        (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
+    )
+)]
+pub async fn refresh_context(State(state): State<AppState>) -> Result<StatusCode, AppError> {
+    state
+        .context
+        .claim_requested_refresh(Instant::now())
+        .map_err(|_| AppError::RefreshTooSoon)?;
+    if state.context.refresh_all(&state.products).await.failed > 0 {
+        return Err(AppError::ContextUnavailable);
+    }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[cfg(test)]

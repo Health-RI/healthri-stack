@@ -20,8 +20,8 @@
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{Arc, PoisonError, RwLock},
-    time::Duration,
+    sync::{Arc, Mutex, PoisonError, RwLock},
+    time::{Duration, Instant},
 };
 
 use reqwest::{Client, StatusCode};
@@ -37,6 +37,9 @@ use crate::{
 pub const MAX_CONTEXT_CHARS: usize = 24_000;
 /// The most of one file that is read; a larger file is cut off.
 const MAX_FILE_BYTES: usize = 100_000;
+/// The shortest time between two refreshes that people ask for, so nobody can keep GitHub busy.
+/// The daily refresh is not held to it.
+pub const MANUAL_REFRESH_COOLDOWN: Duration = Duration::from_secs(300);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 const FILE_EXTENSION: &str = "md";
 const TEMP_EXTENSION: &str = "tmp";
@@ -63,12 +66,27 @@ pub enum Refresh {
     Done { changed: bool },
 }
 
+/// How a refresh of every product went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RefreshReport {
+    /// How many products could not be fetched; their earlier text, if any, is kept.
+    pub failed: usize,
+}
+
 #[derive(Debug)]
 pub struct ProductContext {
     http: Client,
     base_url: Url,
     dir: PathBuf,
     texts: RwLock<HashMap<String, Arc<str>>>,
+    /// When a person last asked for a refresh.
+    last_requested: Mutex<Option<Instant>>,
+    /// Held for the whole of one product's refresh, from the first fetch to the file written.
+    /// Without it a manual refresh and the background one could run at once, and whichever
+    /// finished last would win even if it fetched first, so an older README could replace a newer
+    /// one; they would also both write the same temporary file. With it a refresh that starts
+    /// later also stores later, so the newest fetch always wins.
+    refreshing: tokio::sync::Mutex<()>,
 }
 
 /// Cuts `text` to [`MAX_CONTEXT_CHARS`] characters, saying so when it had to.
@@ -89,6 +107,8 @@ impl ProductContext {
             base_url: config.base_url.clone(),
             dir: config.dir.clone(),
             texts: RwLock::new(HashMap::new()),
+            last_requested: Mutex::new(None),
+            refreshing: tokio::sync::Mutex::new(()),
         })
     }
 
@@ -100,6 +120,30 @@ impl ProductContext {
             .unwrap_or_else(PoisonError::into_inner)
             .get(product_id)
             .cloned()
+    }
+
+    /// Lets a person's request for a refresh through, unless one was let through less than
+    /// [`MANUAL_REFRESH_COOLDOWN`] ago. Checking and noting the time is one step, so two requests
+    /// at once cannot both pass.
+    ///
+    /// # Errors
+    ///
+    /// How long to wait, when it is too soon.
+    pub fn claim_requested_refresh(&self, now: Instant) -> Result<(), Duration> {
+        let mut last = self
+            .last_requested
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let wait = last
+            .and_then(|earlier| {
+                MANUAL_REFRESH_COOLDOWN.checked_sub(now.saturating_duration_since(earlier))
+            })
+            .filter(|wait| !wait.is_zero());
+        if wait.is_none() {
+            *last = Some(now);
+        }
+        drop(last);
+        wait.map_or(Ok(()), Err)
     }
 
     /// A product's file. Product ids are validated slugs, so this cannot leave the folder.
@@ -171,6 +215,7 @@ impl ProductContext {
         let Some(source) = &product.context else {
             return Ok(Refresh::NoSource);
         };
+        let _one_refresh_at_a_time = self.refreshing.lock().await;
         let mut sections = Vec::new();
         for path in &source.paths {
             if let Some(text) = self.fetch(&source.repo, path).await? {
@@ -206,7 +251,8 @@ impl ProductContext {
     }
 
     /// Fetches every product's files again, one product at a time, logging how each went.
-    pub async fn refresh_all(&self, products: &ProductCatalog) {
+    pub async fn refresh_all(&self, products: &ProductCatalog) -> RefreshReport {
+        let mut failed = 0;
         for product in products.all().iter().filter(|p| p.context.is_some()) {
             match self.refresh(product).await {
                 Ok(Refresh::Done { changed }) => {
@@ -217,10 +263,12 @@ impl ProductContext {
                 }
                 Ok(Refresh::NoSource) => {}
                 Err(error) => {
+                    failed += 1;
                     tracing::warn!(product = %product.id, %error, "refreshing the product context failed");
                 }
             }
         }
+        RefreshReport { failed }
     }
 
     /// Refreshes everything now and then every `interval`, for as long as the server runs.
@@ -295,6 +343,32 @@ mod tests {
             "## README.md\n\n# A\n\nDoes a."
         );
         assert_eq!(mock.requests(), ["o/a/README.md", "o/a/CHANGELOG.md"]);
+    }
+
+    #[tokio::test]
+    async fn refreshes_that_overlap_run_one_after_the_other() {
+        let (url, mock) = github().await;
+        mock.put("o/a/README.md", "text");
+        mock.put("o/a/CHANGELOG.md", "log");
+        let context = context(&url, &fresh_dir());
+        let catalog = catalog();
+        let product = catalog.get("a").unwrap();
+
+        // A person's refresh and the background one arriving together.
+        let (first, second) = tokio::join!(context.refresh(product), context.refresh(product));
+        first.unwrap();
+        second.unwrap();
+
+        // Run at once they would both ask for the README before either asked for the changelog.
+        assert_eq!(
+            mock.requests(),
+            [
+                "o/a/README.md",
+                "o/a/CHANGELOG.md",
+                "o/a/README.md",
+                "o/a/CHANGELOG.md"
+            ]
+        );
     }
 
     #[tokio::test]
@@ -399,6 +473,27 @@ mod tests {
 
         assert_eq!(outcome, Refresh::Done { changed: true });
         assert_eq!(&*context.get("a").unwrap(), "## README.md\n\nkept");
+    }
+
+    #[test]
+    fn a_requested_refresh_is_let_through_once_per_cooldown() {
+        let context = context(&Url::parse("http://127.0.0.1:9").unwrap(), &fresh_dir());
+        let start = Instant::now();
+
+        assert_eq!(context.claim_requested_refresh(start), Ok(()));
+        let wait = context
+            .claim_requested_refresh(start + Duration::from_secs(60))
+            .unwrap_err();
+        assert_eq!(
+            wait,
+            MANUAL_REFRESH_COOLDOWN
+                .checked_sub(Duration::from_secs(60))
+                .unwrap()
+        );
+        assert_eq!(
+            context.claim_requested_refresh(start + MANUAL_REFRESH_COOLDOWN),
+            Ok(())
+        );
     }
 
     #[test]

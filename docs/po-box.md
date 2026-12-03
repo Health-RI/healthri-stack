@@ -165,20 +165,21 @@ templates require.
 
 ## API
 
-| Endpoint                            | Purpose                                                                                                                              |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /me`                           | who is signed in (`401` without a session)                                                                                           |
-| `GET /products`                     | the configured products (bounded, not paged)                                                                                         |
-| `GET /templates`                    | the ticket type templates                                                                                                            |
-| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                              |
-| `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                            |
-| `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                |
-| `GET /jira/connection`              | whether the person is signed in to Atlassian, and as whom (never cached)                                                             |
-| `POST /auth/logout`                 | ends the session and makes the server forget the Atlassian tokens                                                                    |
-| `GET /oauth/atlassian/login`        | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                          |
-| `GET /oauth/atlassian/callback`     | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                |
-| `POST /tickets/preview`             | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing |
-| `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                            |
+| Endpoint                            | Purpose                                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /me`                           | who is signed in (`401` without a session)                                                                                                       |
+| `GET /products`                     | the configured products (bounded, not paged)                                                                                                     |
+| `GET /templates`                    | the ticket type templates                                                                                                                        |
+| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                                          |
+| `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                        |
+| `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                            |
+| `POST /context/refresh`             | fetches every product's repository text again now (`204`); anyone signed in, at most once per five minutes in all (`429`), `502` if GitHub fails |
+| `GET /jira/connection`              | whether the person is signed in to Atlassian, and as whom (never cached)                                                                         |
+| `POST /auth/logout`                 | ends the session and makes the server forget the Atlassian tokens                                                                                |
+| `GET /oauth/atlassian/login`        | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                      |
+| `GET /oauth/atlassian/callback`     | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                            |
+| `POST /tickets/preview`             | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing             |
+| `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                        |
 
 DTOs are defined once in Rust (utoipa); the client generates its types from the OpenAPI document.
 The server builds the prompt, so the instructions live in one place. `POST /tickets` takes an
@@ -254,7 +255,7 @@ product, chat, see the draft, confirm the epic, create.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
 - More products' repositories: add the product to `products.json` with a `context` entry.
-- Refreshing the fetched product text on demand, not only daily.
+- A button for refreshing the product text: the endpoint exists, the client has no screen for it yet.
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
 ## What we left out

@@ -134,6 +134,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(connect::logout))
         .routes(routes!(api::list_products))
         .routes(routes!(api::list_templates))
+        .routes(routes!(api::refresh_context))
         .routes(routes!(chat::chat))
         .routes(routes!(epics::list_epics))
         .routes(routes!(epics::suggest_epic))
