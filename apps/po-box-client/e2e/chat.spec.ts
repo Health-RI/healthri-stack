@@ -131,6 +131,31 @@ test('a discarded draft can be put back with Undo, where it was', async ({ page 
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
 });
 
+test('the epic step chooses a single match on Enter, can be cancelled, and offers the epic used last', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, '1. Move the catalogue\n2. Tidy the README');
+  const first = page.getByRole('article', { name: /Move the catalogue/ });
+  const second = page.getByRole('article', { name: /Tidy the README/ });
+
+  // Not the suggestion (IMPL-1): searched for and chosen with Enter, as there is only one match.
+  await first.getByRole('button', { name: 'Create in Jira…' }).click();
+  const search = first.getByLabel("Search the product's open epics");
+  await search.fill('XNAT');
+  await expect(first.getByText('Press Enter to choose it.')).toBeVisible();
+  await search.press('Enter');
+  await expect(first.getByText('under IMPL-2')).toBeVisible();
+  await first.getByRole('button', { name: 'Create ticket' }).click();
+  await expect(first.getByRole('link', { name: /^IMPL-\d+$/ })).toBeVisible();
+
+  await second.getByRole('button', { name: 'Create in Jira…' }).click();
+  await expect(second.getByText('Used last: IMPL-2')).toBeVisible();
+  await second.getByRole('button', { name: 'Cancel' }).click();
+  await expect(second.getByRole('button', { name: 'Create ticket' })).toBeHidden();
+  await expect(second.getByRole('button', { name: 'Create in Jira…' })).toBeVisible();
+});
+
 test('asks to sign in on the way to a product, comes back to it, and says so once', async ({
   page,
 }) => {

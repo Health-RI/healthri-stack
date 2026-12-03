@@ -179,6 +179,11 @@ confirms it before anything is created.
 - **Suggestion:** at the confirm step the server makes one small model call with the draft's title
   and context plus the open epics' key and summary (capped), and returns the best fit or none. No
   fit means the Product Owner must pick.
+- **Used last:** the epic the person's last ticket for the product went under is offered beside
+  the suggestion, for this visit only (in memory, `RecentEpics`). Like the suggestion it is only
+  offered; the person still chooses. In the search, Enter chooses the epic when exactly one
+  matches, and while a search runs the picker says "Searching…" rather than "No open epics match."
+  about the earlier text. The create step has a Cancel that closes it without creating anything.
 - **Confirm step:** before creating, the screen shows the target project and issue type, the
   matched Jira user (name and avatar), and the epic. The Product Owner confirms or changes the
   epic. Only then does `POST /tickets` run. The server re-checks that the epic is open and belongs
