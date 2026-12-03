@@ -64,10 +64,29 @@ can judge the change without checking the branch out.
 - A change with nothing visible to show (a refactor, a test, a docs change, a server change with no
   screen) needs none; say in a line that it has no visual effect rather than leaving a reviewer
   wondering.
-- `gh` cannot upload images into a description, and committing screenshots to the repository just
-  to host them is not wanted. Save them outside the source tree, list their paths when you hand the
-  PR over, and ask the person to drag them into the description on GitHub. Say so plainly if a PR
-  is still missing them.
+- Never commit screenshots to the repository just to host them (no branch, no contents-API upload):
+  they would stay in its history. Save them outside the source tree and upload them with `gh`'s
+  `--attach` flag (`gh` v2.99.0 or later, on `gh pr create`, `gh pr edit` and `gh pr comment`).
+  It uploads each image to GitHub and puts its link in the body: a local path the body already
+  references, such as `![Resource editor at phone width](./editor-phone.png)`, is replaced in place,
+  and an image the body does not reference is appended at the end. Write the description to a file
+  that references each screenshot by a relative path, then, from the folder holding both:
+
+  ```bash
+  gh pr edit <number> --repo health-ri/healthri-stack --body-file pr-body.md --attach ./editor-phone.png --attach ./editor-empty.png
+  ```
+
+  `--body-file` replaces the whole description, so the file is the complete description, not just
+  the screenshots. Uploading needs write access to the repository and a `gh auth login` OAuth token
+  or a personal access token; GitHub App tokens are refused.
+- **On the person's own machine** (a local agent session), run that command yourself once the PR
+  exists.
+- **In a cloud session** (Claude Code on the web) it cannot work: the session's GitHub proxy only
+  passes JSON API calls, so the binary upload is blocked, and its GitHub credential is an app
+  token that the upload endpoint refuses anyway. Put the screenshots and the description file in
+  one zip in the scratchpad, send it to the person (`SendUserFile`), and give them the exact
+  `gh pr edit ... --attach ...` command to run from the unzipped folder. Say so plainly if a PR is
+  still missing its screenshots.
 
 ## Code a reviewer can follow
 
