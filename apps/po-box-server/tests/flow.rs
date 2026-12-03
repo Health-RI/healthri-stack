@@ -93,6 +93,9 @@ async fn the_request_to_the_model_carries_the_key_only_as_a_header_and_the_setti
     assert_eq!(sent.body["model"], "claude-sonnet-5-5");
     assert_eq!(sent.body["output_config"]["effort"], "medium");
     assert_eq!(sent.body["cache_control"]["type"], "ephemeral");
+    // The API's longer cache, so a person who comes back within the hour does not pay to write the
+    // whole prompt again.
+    assert_eq!(sent.body["cache_control"]["ttl"], "1h");
     // The product's description and the templates are in the system prompt.
     let system = sent.body["system"].as_str().unwrap();
     assert!(system.contains("The alpha product."));

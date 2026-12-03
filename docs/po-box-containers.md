@@ -23,15 +23,21 @@ pnpm nx docker-build po-box-client
 - **Products:** `products.json` is committed and ships in the image at
   `/etc/po-box/products.json`. Set `PRODUCTS_FILE=/etc/po-box/products.json`, or mount another file
   and point at that.
-- **Product context:** the server fetches each product's README and changelog from GitHub at
-  start and then daily (`GITHUB_RAW_BASE_URL`, `PRODUCT_CONTEXT_REFRESH_SECS`) and writes them to
-  `PRODUCT_CONTEXT_DIR`. In the image that is `/var/lib/po-box/context`, owned by the unprivileged
-  user. The container's disk is wiped on every restart, so mount a volume (Azure Files, in Azure
-  Container Apps) over it if the text should survive one; without it the server fetches again at
-  start, and a GitHub outage at that moment means no product text until the next fetch succeeds.
+- **Product context:** the server fetches each product's README and changelog, and a map of its
+  source code where the product asks for one, from GitHub at start and then daily
+  (`GITHUB_RAW_BASE_URL` for file text, `GITHUB_API_BASE_URL` for the list of files,
+  `PRODUCT_CONTEXT_REFRESH_SECS`; the server requires both addresses, and the image already sets
+  them to `https://raw.githubusercontent.com` and `https://api.github.com`, so a deployment sets
+  neither) and writes them to
+  `PRODUCT_CONTEXT_DIR`, one file per product. The image sets that to `/var/lib/po-box/context`,
+  owned by the unprivileged user, so there is nothing to configure. It is not `/tmp`, and the text
+  is not lost for living in memory: the server reads the files back at start. But the folder is on
+  the container's own disk, which a restart, a new revision or a new image replaces with an empty
+  one, so **mount a volume at that path** if the text should survive one. Without it the server
+  fetches again at start, and a GitHub outage or rate limit at that moment means no product text
+  until the next fetch succeeds.
 - **State:** the sessions and tokens are not on disk. The server keeps its sessions and each person's Atlassian tokens **in
-  memory**, so it must run as **exactly one instance** (in Azure Container Apps: minimum and maximum
-  replicas both 1). A restart or a new revision signs everyone out; they sign in again with one
+  memory**, so it must run as **exactly one instance** (minimum and maximum replicas both 1). A restart or a new revision signs everyone out; they sign in again with one
   click and their drafts, which live in the browser, are untouched. More than one instance would
   send a person to one that has never heard of their session.
 - **Probes:** `GET /health` (the image has no shell, so there is no `HEALTHCHECK`; probe from the
