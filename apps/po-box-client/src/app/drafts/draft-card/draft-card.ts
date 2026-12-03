@@ -1,6 +1,12 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { Banner, Button } from '@health-ri/ui';
-import type { CreatedTicket, Draft, FieldSpec, Template } from '../../core/chat.model';
+import type {
+  CreatedTicket,
+  Draft,
+  DraftReadiness,
+  FieldSpec,
+  Template,
+} from '../../core/chat.model';
 import type { Product } from '../../core/product.model';
 import { DraftEditor } from '../draft-editor/draft-editor';
 import { TicketCreation } from '../ticket-creation/ticket-creation';
@@ -33,6 +39,11 @@ export class DraftCard {
   readonly template = input.required<Template>();
   /** The Jira ticket this draft already became, if it did. */
   readonly created = input<CreatedTicket>();
+  /**
+   * Whether the server finds the draft ready to create, and what is missing; absent while it has
+   * not answered for the draft as it is now.
+   */
+  readonly readiness = input<DraftReadiness>();
 
   readonly ticketCreated = output<CreatedTicket>();
   readonly removed = output();
@@ -48,6 +59,12 @@ export class DraftCard {
    * `editingChanged` and shows what it is told.
    */
   readonly editing = input(false);
+
+  /**
+   * Whether a draft already in Jira shows its fields. Folded by default: once created, what
+   * matters is the Jira key, and a long column of finished tickets buries the ones still to do.
+   */
+  protected readonly showSent = signal(false);
 
   protected startEditing(): void {
     this.editingChanged.emit(true);

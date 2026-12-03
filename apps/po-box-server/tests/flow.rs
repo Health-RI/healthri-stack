@@ -916,3 +916,55 @@ async fn removing_the_app_in_atlassian_signs_the_person_out_and_they_can_sign_in
     let (status, _) = h.get("/products/alpha/epics").await;
     assert_eq!(status, 200);
 }
+
+#[tokio::test]
+async fn every_draft_is_checked_for_readiness_at_once_with_the_rule_creating_applies() {
+    let h = start_connected().await;
+    let mut unfinished = complete_task();
+    unfinished["id"] = json!("d2");
+    unfinished["fields"][0]["text"] = json!("TBC: which release");
+    let mut first = complete_task();
+    first["id"] = json!("d1");
+
+    let (status, body) = h
+        .post(
+            "/drafts/check",
+            &json!({"product_id": "alpha", "drafts": [first, unfinished]}),
+        )
+        .await;
+
+    assert_eq!(status, 200);
+    assert_eq!(body["drafts"][0]["id"], "d1");
+    assert_eq!(body["drafts"][0]["ready"], true);
+    assert_eq!(body["drafts"][1]["ready"], false);
+    assert!(body["drafts"][1]["problems"].to_string().contains("TBC"));
+    // Checking creates nothing and asks nothing of the model.
+    assert!(h.jira.issues().is_empty());
+}
+
+#[tokio::test]
+async fn checking_drafts_refuses_an_unknown_product_and_more_drafts_than_a_conversation_holds() {
+    let h = start_connected().await;
+    let (unknown, _) = h
+        .post(
+            "/drafts/check",
+            &json!({"product_id": "nope", "drafts": []}),
+        )
+        .await;
+    assert_eq!(unknown, 404);
+
+    let too_many: Vec<Value> = (0..=po_box_server::chat::MAX_DRAFTS)
+        .map(|i| {
+            let mut draft = complete_task();
+            draft["id"] = json!(format!("d{i}"));
+            draft
+        })
+        .collect();
+    let (status, _) = h
+        .post(
+            "/drafts/check",
+            &json!({"product_id": "alpha", "drafts": too_many}),
+        )
+        .await;
+    assert_eq!(status, 422);
+}

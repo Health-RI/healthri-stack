@@ -1,0 +1,75 @@
+.overview {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  &__heading {
+    margin: 0;
+  }
+
+  &__summary,
+  &__note {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  &__list {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__jump {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.1rem 0.5rem;
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--color-border);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--color-primary);
+    }
+  }
+
+  &__row--ready &__jump {
+    border-left-color: var(--color-success);
+  }
+
+  &__row--not-ready &__jump {
+    border-left-color: var(--color-danger);
+  }
+
+  &__type {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__title {
+    font-weight: var(--font-weight-bold);
+    overflow-wrap: anywhere;
+  }
+
+  &__status {
+    grid-column: 1 / -1;
+    font-size: var(--font-size-sm);
+  }
+
+  &__row--in-jira &__status {
+    color: var(--color-text-muted);
+  }
+}

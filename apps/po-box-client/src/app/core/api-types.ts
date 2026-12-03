@@ -77,6 +77,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drafts/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /api/drafts/check`: whether each draft is ready to create, and what is missing.
+         * @description # Errors
+         *
+         *     401 without a session, 404 for an unknown product, 422 for more drafts, or longer ones, than
+         *     a conversation can hold.
+         */
+        post: operations["check_drafts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jira/connection": {
         parameters: {
             query?: never;
@@ -333,6 +356,26 @@ export interface components {
             items?: string[];
             key: string;
             text?: string;
+        };
+        DraftReadiness: {
+            /** @description The draft's id, as sent. */
+            id: string;
+            /** @description What still stands in the way, in words for the Product Owner; empty when ready. */
+            problems: string[];
+            /** @description Whether it could be created now, once an epic is chosen. */
+            ready: boolean;
+        };
+        DraftsCheck: {
+            /** @description One entry per draft, in the order sent. */
+            drafts: components["schemas"]["DraftReadiness"][];
+        };
+        DraftsCheckRequest: {
+            /**
+             * @description The conversation's drafts; at most as many as a conversation can hold, so this is a
+             *     bounded list and not paged.
+             */
+            drafts: components["schemas"]["Draft"][];
+            product_id: string;
         };
         EpicPage: {
             items: components["schemas"]["EpicView"][];
@@ -593,6 +636,53 @@ export interface operations {
                 };
             };
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    check_drafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftsCheckRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftsCheck"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

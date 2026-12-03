@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { CreatedTicket, Draft, Template } from '../../core/chat.model';
+import type { CreatedTicket, Draft, DraftReadiness, Template } from '../../core/chat.model';
 import type { Product } from '../../core/product.model';
 import { DraftCard } from './draft-card';
 
@@ -36,7 +36,7 @@ const draft: Draft = {
 };
 
 describe('DraftCard', () => {
-  function render(created?: CreatedTicket): HTMLElement {
+  function render(created?: CreatedTicket, readiness?: DraftReadiness): HTMLElement {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -45,6 +45,7 @@ describe('DraftCard', () => {
     fixture.componentRef.setInput('draft', draft);
     fixture.componentRef.setInput('template', template);
     fixture.componentRef.setInput('created', created);
+    fixture.componentRef.setInput('readiness', readiness);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -181,5 +182,52 @@ describe('DraftCard', () => {
       expect(changes).toEqual([true, false]);
       expect(host.querySelector('h3')?.textContent).toContain('Move the catalogue');
     });
+  });
+
+  describe('whether it is ready', () => {
+    it('says so, before the person opens the create step', () => {
+      const host = render(undefined, { id: 'draft-1', ready: true, problems: [] });
+      expect(host.textContent).toContain('Ready to create');
+    });
+
+    it('lists what is missing, in the words the server gives', () => {
+      const host = render(undefined, {
+        id: 'draft-1',
+        ready: false,
+        problems: ['Context still has a TBC: fill in what is missing', 'Steps is empty'],
+      });
+      expect(host.textContent).toContain('Not ready yet:');
+      expect(host.textContent).toContain('Context still has a TBC');
+      expect(host.textContent).toContain('Steps is empty');
+    });
+
+    it('claims nothing while the server has not answered', () => {
+      const host = render();
+      expect(host.textContent).toContain('Checking whether it is ready');
+      expect(host.textContent).not.toContain('Ready to create');
+    });
+
+    it('says nothing about readiness once the draft is in Jira', () => {
+      const host = render(
+        { key: 'IMPL-7', url: 'u' },
+        { id: 'draft-1', ready: true, problems: [] },
+      );
+      expect(host.textContent).not.toContain('Ready to create');
+      expect(host.textContent).not.toContain('Checking');
+    });
+  });
+
+  it('folds the fields of a draft already in Jira, and shows them on request', () => {
+    const host = render({ key: 'IMPL-7', url: 'u' });
+    expect(host.querySelector('dl')).toBeNull();
+    expect(host.textContent).toContain('IMPL-7');
+
+    const show = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('Show what was sent to Jira'),
+    );
+    show?.click();
+    TestBed.tick();
+
+    expect(host.querySelector('dl')).not.toBeNull();
   });
 });

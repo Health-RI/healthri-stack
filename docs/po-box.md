@@ -226,6 +226,40 @@ everything is fine, so `apply_turn` (`chat.rs`) applies two rules:
 What this cannot catch: a reply that claims a change the answer did not make (it says "timebox set
 to 4 hours" and returns no ticket). Only the drafts are checked, never what the reply says.
 
+## How many tickets a request becomes
+
+Product Owners describe work in their own grouping, which is rarely the team's. The prompt's "How
+many tickets" section (`SCOPING` in `prompt.rs`) has the assistant work out the number of tickets
+that captures the intent: **one ticket per piece of work that delivers complete behaviour, end to
+end**, so someone can check it working without waiting for another ticket. Scoped, but not too
+small:
+
+- One feature is one ticket, back end, front end, data, configuration and tests together. It is
+  never split by layer or discipline (a back-end and a front-end ticket for one feature).
+- Separate tickets only for pieces that each deliver something on their own, in any order.
+- No tickets that are steps of one piece of work ("set up", "build", "deploy"); steps go in the
+  ticket's own fields. No unrelated work lumped into one ticket either.
+- A pasted list is a hint: parts of one behaviour become one ticket, and an item holding two pieces
+  of work becomes two. When it merges or splits what was listed, the reply says how and why, so
+  the Product Owner can disagree.
+
+The mock does not follow this (it drafts one ticket per listed line); only a run against the real
+model shows whether it holds.
+
+## Drafts overview
+
+With two or more drafts, the drafts column starts with an **overview**: every draft with its type,
+title and status (ready to create, not ready and the first thing missing, or in Jira with its
+key), the totals, and a button per draft that brings its card into view and moves focus to it. Each
+card also says, before the create step is opened, whether it is ready and lists what is missing.
+
+Readiness is the **server's** answer, never worked out in the client: `POST /drafts/check` applies
+`Draft::problems`, the rule creating a ticket applies, to every draft at once (no epic, no Jira
+call, no model call), and the client asks again whenever a draft changes. Until it has answered for
+the drafts as they now are, the screen says "Checking…" rather than repeat an answer about older
+text. A draft already in Jira folds its fields away behind "Show what was sent to Jira", so the
+column stays about the work still to do.
+
 ## Asking before drafting: clarifying questions with answers to pick
 
 A Product Owner often starts with a wish, not a piece of work. A real first message: "As a
@@ -317,6 +351,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | `POST /auth/logout`                 | ends the session and makes the server forget the Atlassian tokens                                                                                |
 | `GET /oauth/atlassian/login`        | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                      |
 | `GET /oauth/atlassian/callback`     | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                            |
+| `POST /drafts/check`                | `{product_id, drafts}` to each draft's `ready` and `problems`, by the rule creating applies; no epic, Jira or model call (at most 10 drafts)     |
 | `POST /tickets/preview`             | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing             |
 | `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                        |
 

@@ -27,34 +27,57 @@
       (cancelled)="stopEditing()"
     />
   } @else {
-    <dl class="draft__fields">
-      @for (row of rows(); track row.spec.key) {
-        <div class="draft__field" [class.draft__field--unknown]="row.unknown">
-          <dt>{{ row.spec.label }}</dt>
-          <dd>
-            @if (row.empty) {
-              <span class="draft__empty">{{
-                row.spec.optional ? 'Not needed' : 'Not filled in yet'
-              }}</span>
-            } @else if (row.spec.kind === 'steps') {
-              <ol>
-                @for (item of row.items; track $index) {
-                  <li>{{ item }}</li>
-                }
-              </ol>
-            } @else if (row.spec.kind === 'list') {
-              <ul>
-                @for (item of row.items; track $index) {
-                  <li>{{ item }}</li>
-                }
-              </ul>
-            } @else {
-              <p class="draft__text">{{ row.text }}</p>
-            }
-          </dd>
-        </div>
+    @if (created() && !showSent()) {
+      <button
+        uiButton
+        variant="outline"
+        type="button"
+        class="draft__toggle"
+        (click)="showSent.set(true)"
+      >
+        Show what was sent to Jira
+      </button>
+    } @else {
+      <dl class="draft__fields">
+        @for (row of rows(); track row.spec.key) {
+          <div class="draft__field" [class.draft__field--unknown]="row.unknown">
+            <dt>{{ row.spec.label }}</dt>
+            <dd>
+              @if (row.empty) {
+                <span class="draft__empty">{{
+                  row.spec.optional ? 'Not needed' : 'Not filled in yet'
+                }}</span>
+              } @else if (row.spec.kind === 'steps') {
+                <ol>
+                  @for (item of row.items; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ol>
+              } @else if (row.spec.kind === 'list') {
+                <ul>
+                  @for (item of row.items; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="draft__text">{{ row.text }}</p>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+      @if (created()) {
+        <button
+          uiButton
+          variant="outline"
+          type="button"
+          class="draft__toggle"
+          (click)="showSent.set(false)"
+        >
+          Hide what was sent
+        </button>
       }
-    </dl>
+    }
 
     @if (created(); as ticket) {
       <ui-banner variant="success">
@@ -63,6 +86,22 @@
         >.
       </ui-banner>
     } @else {
+      <div class="draft__readiness" role="status">
+        @if (readiness(); as check) {
+          @if (check.ready) {
+            <p class="draft__ready">Ready to create: choose an epic below and create it.</p>
+          } @else {
+            <p class="draft__not-ready">Not ready yet:</p>
+            <ul class="draft__problems">
+              @for (problem of check.problems; track problem) {
+                <li>{{ problem }}</li>
+              }
+            </ul>
+          }
+        } @else {
+          <p class="draft__checking">Checking whether it is ready…</p>
+        }
+      </div>
       <pob-ticket-creation
         [product]="product()"
         [draft]="draft()"

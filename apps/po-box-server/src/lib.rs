@@ -22,6 +22,7 @@ pub mod pii;
 pub mod products;
 pub mod prompt;
 pub mod questions;
+pub mod readiness;
 pub mod session;
 pub mod templates;
 pub mod tickets;
@@ -140,6 +141,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(chat::chat))
         .routes(routes!(epics::list_epics))
         .routes(routes!(epics::suggest_epic))
+        .routes(routes!(readiness::check_drafts))
         .routes(routes!(tickets::preview_ticket))
         .routes(routes!(tickets::create_ticket))
         .routes(routes!(connect::get_jira_connection))

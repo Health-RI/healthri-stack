@@ -16,14 +16,20 @@
       <p>Loading…</p>
     }
   } @else {
+    @if (conversation.drafts().length > 1) {
+      <pob-drafts-overview [overview]="overview()" (jump)="jumpTo($event)" />
+    }
     <h2 class="drafts__heading">Drafts</h2>
     @for (draft of conversation.drafts(); track draft.id) {
       @if (templateOf(draft); as template) {
         <pob-draft-card
+          [attr.id]="cardId(draft)"
+          tabindex="-1"
           [product]="product()"
           [draft]="draft"
           [template]="template"
           [created]="conversation.created()[draft.id]"
+          [readiness]="readinessOf(draft)"
           [editing]="conversation.editing().has(draft.id)"
           (ticketCreated)="onCreated(draft, $event)"
           (edited)="conversation.updateDraft($event)"

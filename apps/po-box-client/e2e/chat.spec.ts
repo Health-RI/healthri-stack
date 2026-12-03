@@ -45,7 +45,9 @@ test('turns a message into a draft, and says what still blocks creating it', asy
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
   await draft.getByRole('button', { name: 'Use this epic' }).click();
   // The assistant left a TBC, so creating is blocked and the field is named.
-  await expect(draft.getByText('Actual behaviour still has a TBC')).toBeVisible();
+  await expect(
+    draft.getByRole('list', { name: 'Still to fix' }).getByText('Actual behaviour still has a TBC'),
+  ).toBeVisible();
   await expect(draft.getByRole('button', { name: 'Create ticket' })).toBeDisabled();
 });
 
@@ -179,6 +181,38 @@ test('an optional field left empty reaches Jira as "Not needed.", as the card sh
   const description = JSON.stringify(issue?.description);
   expect(description).toContain('Possible solution');
   expect(description).toContain('Not needed.');
+});
+
+test('the overview says which drafts are ready and why not, jumps to one, and folds what is in Jira', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, '1. Move the catalogue\n2. The count is wrong in the catalogue');
+  const overview = page.getByRole('navigation', { name: 'Overview' });
+  await expect(overview.getByText('1 ready to create · 1 not ready yet · 0 in Jira')).toBeVisible();
+  await expect(overview.getByText('Not ready: Actual behaviour still has a TBC')).toBeVisible();
+
+  // The card says the same before the person opens the create step.
+  const bug = page.getByRole('article', { name: /^Bug:/ });
+  await expect(bug.getByText('Not ready yet:')).toBeVisible();
+  await overview.getByRole('button', { name: /The count is wrong/ }).click();
+  await expect(page.locator('pob-draft-card').nth(1)).toBeFocused();
+
+  const task = page.getByRole('article', { name: /^Task:/ });
+  await expect(task.getByText('Ready to create')).toBeVisible();
+  await task.getByRole('button', { name: 'Create in Jira…' }).click();
+  await task.getByRole('button', { name: 'Use this epic' }).click();
+  await task.getByRole('button', { name: 'Create ticket' }).click();
+  const link = task.getByRole('link', { name: /^IMPL-\d+$/ });
+  await expect(link).toBeVisible();
+  const key = (await link.textContent()) ?? '';
+
+  await expect(overview.getByText(`In Jira as ${key}`)).toBeVisible();
+  await expect(overview.getByText('0 ready to create · 1 not ready yet · 1 in Jira')).toBeVisible();
+  // What was sent is folded away, and can be shown again.
+  await expect(task.getByText('Agree the approach')).toBeHidden();
+  await task.getByRole('button', { name: 'Show what was sent to Jira' }).click();
+  await expect(task.getByText('Agree the approach')).toBeVisible();
 });
 
 test('asks to sign in on the way to a product, comes back to it, and says so once', async ({

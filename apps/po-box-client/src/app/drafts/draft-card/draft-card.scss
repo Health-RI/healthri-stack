@@ -33,6 +33,39 @@
     margin: 0;
   }
 
+  &__toggle {
+    justify-self: start;
+  }
+
+  &__readiness {
+    display: grid;
+    gap: 0.25rem;
+
+    p,
+    ul {
+      margin: 0;
+    }
+  }
+
+  &__ready {
+    color: var(--color-success-text);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__not-ready {
+    color: var(--color-danger-text);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__problems {
+    color: var(--color-danger-text);
+  }
+
+  &__checking {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
   // Discarding is the card's least wanted action: kept small and to the side, away from the
   // full-width create step above it, so it is not hit by mistake.
   &__discard {

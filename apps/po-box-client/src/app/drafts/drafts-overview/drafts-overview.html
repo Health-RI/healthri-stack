@@ -1,0 +1,49 @@
+@let view = overview();
+<nav class="overview" aria-labelledby="pob-overview-heading">
+  <h2 class="overview__heading" id="pob-overview-heading">Overview</h2>
+  <p class="overview__summary">
+    {{ view.readyCount }} ready to create · {{ view.notReadyCount }} not ready yet ·
+    {{ view.inJira.length }} in Jira
+  </p>
+  <ul class="overview__list">
+    @for (row of view.open; track row.id) {
+      <li class="overview__row" [class]="'overview__row--' + row.status">
+        <button type="button" class="overview__jump" (click)="jump.emit(row.id)">
+          <span class="overview__type">{{ row.typeLabel }}</span>
+          <span class="overview__title">{{ row.title }}</span>
+          <span class="overview__status">
+            @switch (row.status) {
+              @case ('ready') {
+                Ready to create
+              }
+              @case ('not-ready') {
+                Not ready: {{ row.problems[0] }}
+                @if (row.problems.length > 1) {
+                  (and {{ row.problems.length - 1 }} more)
+                }
+              }
+              @default {
+                Checking…
+              }
+            }
+          </span>
+        </button>
+      </li>
+    }
+    @for (row of view.inJira; track row.id) {
+      <li class="overview__row overview__row--in-jira">
+        <button type="button" class="overview__jump" (click)="jump.emit(row.id)">
+          <span class="overview__type">{{ row.typeLabel }}</span>
+          <span class="overview__title">{{ row.title }}</span>
+          <span class="overview__status">In Jira as {{ row.ticket?.key }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (view.notReadyCount > 0) {
+    <p class="overview__note">
+      “TBC” means to be confirmed: something the assistant still needs to know. Answer it in the
+      chat, or edit the draft yourself.
+    </p>
+  }
+</nav>
