@@ -688,22 +688,16 @@
           }
         }
       },
-      "ContextState": {
-        "type": "string",
-        "description": "Whether a product's background text is ready to chat with.",
-        "enum": [
-          "ready",
-          "building"
-        ]
-      },
       "ContextStatus": {
         "type": "object",
+        "description": "Whether a product's background text is ready to chat with.",
         "required": [
           "state"
         ],
         "properties": {
           "state": {
-            "$ref": "#/components/schemas/ContextState"
+            "$ref": "#/components/schemas/Readiness",
+            "description": "`ready` also covers a check or build that failed: the chat goes on with the earlier text."
           }
         }
       },
@@ -1041,6 +1035,14 @@
             "description": "The ticket types this product's Jira project can take."
           }
         }
+      },
+      "Readiness": {
+        "type": "string",
+        "description": "Whether a product's text can be used now. This is also what `prepare_context` answers with.",
+        "enum": [
+          "ready",
+          "building"
+        ]
       },
       "Role": {
         "type": "string",

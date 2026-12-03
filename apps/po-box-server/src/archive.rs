@@ -25,11 +25,11 @@ use flate2::read::GzDecoder;
 use tar::{Archive, EntryType};
 
 /// The most the archive may unpack to, all files together.
-pub const MAX_UNPACKED_BYTES: u64 = 200_000_000;
+const MAX_UNPACKED_BYTES: u64 = 200_000_000;
 /// The most entries (files and folders) the archive may hold.
-pub const MAX_ENTRIES: usize = 20_000;
+const MAX_ENTRIES: usize = 20_000;
 /// A file larger than this is left out.
-pub const MAX_FILE_BYTES: u64 = 1_000_000;
+const MAX_FILE_BYTES: u64 = 1_000_000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ArchiveError {

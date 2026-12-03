@@ -42,14 +42,16 @@ use std::{
     time::{Duration, Instant},
 };
 
+use serde::Serialize;
 use tokio::sync::Mutex as AsyncMutex;
+use utoipa::ToSchema;
 
 use crate::{
     archive::{self, ArchiveError},
     config::ContextConfig,
     digest,
     github::{CommitSha, GitHub, GitHubError},
-    products::{ContextSource, Product, ProductCatalog},
+    products::{ContextSource, Product, ProductCatalog, RepoPath},
     repomix::{Repomix, RepomixError},
 };
 
@@ -58,7 +60,7 @@ use crate::{
 ///
 /// It is cheap to carry on every turn, because the prompt is cached (see `anthropic`); it is not
 /// free to read, so the listed files and the source digest share it.
-pub const MAX_CONTEXT_CHARS: usize = 48_000;
+const MAX_CONTEXT_CHARS: usize = 48_000;
 /// The part of [`MAX_CONTEXT_CHARS`] the source digest may take, when there is one. The listed
 /// files get the rest, so a long README cannot push the digest out.
 const DIGEST_CHARS: usize = 20_000;
@@ -88,8 +90,9 @@ pub enum ContextError {
     Interrupted,
 }
 
-/// Whether a product's text can be used now.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Whether a product's text can be used now. This is also what `prepare_context` answers with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
 pub enum Readiness {
     /// The held text is current (or the best there is): go ahead.
     Ready,
@@ -171,14 +174,15 @@ fn assemble(sections: &[String], digest: Option<&str>) -> String {
 
 /// The listed files that the unpacked repository has, each under a heading with its path. A path
 /// the repository lacks (a changelog, say) is skipped.
-async fn read_listed_files(root: &Path, paths: &[String]) -> Result<Vec<String>, ContextError> {
+async fn read_listed_files(root: &Path, paths: &[RepoPath]) -> Result<Vec<String>, ContextError> {
     let mut sections = Vec::new();
     for path in paths {
-        // The paths are plain relative paths (checked when the products load) and the unpacked
-        // tree holds no links, so this cannot leave `root`.
-        match tokio::fs::read(root.join(path)).await {
+        // A `RepoPath` is a plain relative path by construction and the unpacked tree holds no
+        // links, so this cannot leave `root`.
+        match tokio::fs::read(root.join(path.as_str())).await {
             Ok(bytes) => sections.push(format!(
-                "## {path}\n\n{}",
+                "## {}\n\n{}",
+                path.as_str(),
                 String::from_utf8_lossy(&bytes).trim()
             )),
             Err(error) if error.kind() == ErrorKind::NotFound => {}

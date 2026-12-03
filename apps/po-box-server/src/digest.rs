@@ -6,7 +6,7 @@
 //!
 //! - Files nearer the top of the repository come first: the entry points, the package's own
 //!   modules, before the deep leaf files. Within a depth, by path, so the same input always gives
-//!   the same text and a refresh that finds nothing new changes nothing.
+//!   the same text and a rebuild that finds nothing new changes nothing.
 //! - A file is never cut in the middle. One that does not fit is left out and a smaller one after
 //!   it may still go in.
 //! - What was left out is said, with the names of the first few, so the assistant and the person
@@ -40,16 +40,12 @@ fn printable(path: &str) -> String {
 
 /// A fence longer than any run of backticks in `text`, so the text cannot close its own block.
 fn fence_for(text: &str) -> String {
-    let mut longest = 0;
-    let mut run = 0;
-    for c in text.chars() {
-        if c == FENCE_CHAR {
-            run += 1;
-            longest = longest.max(run);
-        } else {
-            run = 0;
-        }
-    }
+    // The runs of backticks are what is left between the other characters.
+    let longest = text
+        .split(|c| c != FENCE_CHAR)
+        .map(str::len)
+        .max()
+        .unwrap_or(0);
     FENCE_CHAR.to_string().repeat((longest + 1).max(MIN_FENCE))
 }
 

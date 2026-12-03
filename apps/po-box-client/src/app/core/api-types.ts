@@ -305,13 +305,10 @@ export interface components {
             drafts: components["schemas"]["Draft"][];
             reply: string;
         };
-        /**
-         * @description Whether a product's background text is ready to chat with.
-         * @enum {string}
-         */
-        ContextState: "ready" | "building";
+        /** @description Whether a product's background text is ready to chat with. */
         ContextStatus: {
-            state: components["schemas"]["ContextState"];
+            /** @description `ready` also covers a check or build that failed: the chat goes on with the earlier text. */
+            state: components["schemas"]["Readiness"];
         };
         CreateRequest: {
             draft: components["schemas"]["Draft"];
@@ -427,6 +424,11 @@ export interface components {
             /** @description The ticket types this product's Jira project can take. */
             ticket_types: components["schemas"]["TicketType"][];
         };
+        /**
+         * @description Whether a product's text can be used now. This is also what `prepare_context` answers with.
+         * @enum {string}
+         */
+        Readiness: "ready" | "building";
         /** @enum {string} */
         Role: "user" | "assistant";
         /**

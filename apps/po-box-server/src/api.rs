@@ -73,17 +73,10 @@ pub async fn list_templates() -> Json<&'static [Template]> {
 }
 
 /// Whether a product's background text is ready to chat with.
-#[derive(Debug, Clone, Copy, Serialize, ToSchema, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum ContextState {
-    Ready,
-    /// The product's repository has changed and its text is being made again.
-    Building,
-}
-
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ContextStatus {
-    pub state: ContextState,
+    /// `ready` also covers a check or build that failed: the chat goes on with the earlier text.
+    pub state: Readiness,
 }
 
 /// `POST /api/products/{id}/context/prepare`: gets a product's background text ready for a chat.
@@ -116,11 +109,8 @@ pub async fn prepare_context(
     Path(id): Path<String>,
 ) -> Result<Json<ContextStatus>, AppError> {
     let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
-    let state = match state.context.prepare(product).await {
-        Readiness::Ready => ContextState::Ready,
-        Readiness::Building => ContextState::Building,
-    };
-    Ok(Json(ContextStatus { state }))
+    let readiness = state.context.prepare(product).await;
+    Ok(Json(ContextStatus { state: readiness }))
 }
 
 #[cfg(test)]

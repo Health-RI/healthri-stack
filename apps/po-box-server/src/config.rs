@@ -63,6 +63,11 @@ fn required(name: &str) -> anyhow::Result<String> {
     Ok(value)
 }
 
+/// A required variable holding an origin (scheme, host and port, no path).
+fn required_url(name: &str) -> anyhow::Result<Url> {
+    parse_base_url(name, &required(name)?)
+}
+
 impl Config {
     /// # Errors
     ///
@@ -87,14 +92,8 @@ impl Config {
         Ok(Self {
             context: ContextConfig {
                 github: GitHubConfig {
-                    api_base_url: parse_base_url(
-                        "GITHUB_API_BASE_URL",
-                        &required("GITHUB_API_BASE_URL")?,
-                    )?,
-                    archive_base_url: parse_base_url(
-                        "GITHUB_ARCHIVE_BASE_URL",
-                        &required("GITHUB_ARCHIVE_BASE_URL")?,
-                    )?,
+                    api_base_url: required_url("GITHUB_API_BASE_URL")?,
+                    archive_base_url: required_url("GITHUB_ARCHIVE_BASE_URL")?,
                 },
                 dir: PathBuf::from(required("PRODUCT_CONTEXT_DIR")?),
                 check_interval: Duration::from_secs(check_secs),
@@ -102,22 +101,16 @@ impl Config {
                 repomix_entry: PathBuf::from(required("REPOMIX_ENTRY")?),
             },
             anthropic: AnthropicConfig {
-                base_url: parse_base_url("ANTHROPIC_BASE_URL", &required("ANTHROPIC_BASE_URL")?)?,
+                base_url: required_url("ANTHROPIC_BASE_URL")?,
                 api_key: Secret::new(required("ANTHROPIC_API_KEY")?),
                 model: required("ANTHROPIC_MODEL")?,
                 effort,
                 max_tokens,
             },
             atlassian: AtlassianConfig {
-                site_url: parse_base_url("JIRA_BASE_URL", &required("JIRA_BASE_URL")?)?,
-                auth_base_url: parse_base_url(
-                    "ATLASSIAN_AUTH_BASE_URL",
-                    &required("ATLASSIAN_AUTH_BASE_URL")?,
-                )?,
-                api_base_url: parse_base_url(
-                    "ATLASSIAN_API_BASE_URL",
-                    &required("ATLASSIAN_API_BASE_URL")?,
-                )?,
+                site_url: required_url("JIRA_BASE_URL")?,
+                auth_base_url: required_url("ATLASSIAN_AUTH_BASE_URL")?,
+                api_base_url: required_url("ATLASSIAN_API_BASE_URL")?,
                 client_id: required("ATLASSIAN_CLIENT_ID")?,
                 client_secret: Secret::new(required("ATLASSIAN_CLIENT_SECRET")?),
                 redirect_uri: parse_callback_url(
@@ -126,7 +119,7 @@ impl Config {
                 )?,
                 scopes: parse_scopes("ATLASSIAN_SCOPES", &required("ATLASSIAN_SCOPES")?)?,
             },
-            client_url: parse_base_url("PO_BOX_CLIENT_URL", &required("PO_BOX_CLIENT_URL")?)?,
+            client_url: required_url("PO_BOX_CLIENT_URL")?,
         })
     }
 }

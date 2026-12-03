@@ -10,13 +10,13 @@
 //!
 //! This module only fetches. Unpacking is `archive`'s job and reading the source is `repomix`'s.
 
-use std::{fmt, path::Path, time::Duration};
+use std::{path::Path, time::Duration};
 
 use reqwest::{Client, StatusCode, header::ACCEPT};
 use tokio::io::AsyncWriteExt;
 use url::Url;
 
-use crate::config::GitHubConfig;
+use crate::{config::GitHubConfig, products::RepoName};
 
 /// Asks the API for a commit's id alone, as text, instead of the commit's JSON.
 const SHA_MEDIA_TYPE: &str = "application/vnd.github.sha";
@@ -25,7 +25,7 @@ const USER_AGENT: &str = "po-box-server";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// The most of a repository's archive that is downloaded. The source of a product is far below
 /// it; a repository over it holds data or binaries and is not summarised.
-pub const MAX_ARCHIVE_BYTES: u64 = 50_000_000;
+const MAX_ARCHIVE_BYTES: u64 = 50_000_000;
 /// Git object ids are 40 (SHA-1) or 64 (SHA-256) hexadecimal digits.
 const SHA_LENGTHS: [usize; 2] = [40, 64];
 
@@ -72,12 +72,6 @@ impl CommitSha {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
-    }
-}
-
-impl fmt::Display for CommitSha {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
     }
 }
 
@@ -133,9 +127,9 @@ impl GitHub {
     ///
     /// [`GitHubError::NotFound`] when there is no such public repository, and the other variants
     /// when GitHub cannot be reached or answers with something unexpected.
-    pub async fn head_sha(&self, repo: &str) -> Result<CommitSha, GitHubError> {
+    pub async fn head_sha(&self, repo: &RepoName) -> Result<CommitSha, GitHubError> {
         let segments: Vec<&str> = std::iter::once("repos")
-            .chain(repo.split('/'))
+            .chain(repo.as_str().split('/'))
             .chain(["commits", "HEAD"])
             .collect();
         let response = self
@@ -158,11 +152,15 @@ impl GitHub {
     /// [`GitHub::head_sha`].
     pub async fn download_archive(
         &self,
-        repo: &str,
+        repo: &RepoName,
         sha: &CommitSha,
         dest: &Path,
     ) -> Result<(), GitHubError> {
-        let segments: Vec<&str> = repo.split('/').chain(["tar.gz", sha.as_str()]).collect();
+        let segments: Vec<&str> = repo
+            .as_str()
+            .split('/')
+            .chain(["tar.gz", sha.as_str()])
+            .collect();
         let mut response = self
             .http
             .get(endpoint(&self.archive_base_url, &segments)?)
