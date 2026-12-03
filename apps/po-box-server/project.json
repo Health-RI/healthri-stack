@@ -27,13 +27,24 @@
       "outputs": ["{workspaceRoot}/target"],
       "cache": true
     },
+    "install-repomix": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm --dir apps/po-box-server/repomix install --frozen-lockfile --ignore-workspace",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": ["{projectRoot}/repomix/package.json", "{projectRoot}/repomix/pnpm-lock.yaml"],
+      "outputs": ["{projectRoot}/repomix/node_modules"],
+      "cache": true
+    },
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,
       "options": {
         "command": "cargo run -p po-box-server",
         "cwd": "{workspaceRoot}"
-      }
+      },
+      "dependsOn": ["install-repomix"]
     },
     "test": {
       "executor": "nx:run-commands",

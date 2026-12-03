@@ -28,6 +28,19 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 # runtime image has no shell to create one).
 RUN mkdir /context
 
+# Repomix, which the server runs over a product's source (src/repomix.rs), and the Node that runs
+# it. Node is the same pinned image as po-box-client's, and Repomix is installed from its own
+# lockfile (apps/po-box-server/repomix), so the image holds exactly the versions that were reviewed
+# and nothing that was published since.
+FROM docker.io/library/node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS repomix
+ENV CI=true \
+    PNPM_HOME=/pnpm
+RUN corepack enable
+WORKDIR /repomix
+COPY apps/po-box-server/repomix/package.json apps/po-box-server/repomix/pnpm-lock.yaml ./
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --frozen-lockfile --prod --ignore-workspace --store-dir /pnpm/store
+
 # glibc, libgcc and CA certificates (which the calls to Atlassian and Anthropic need), and nothing
 # else: no shell and no package manager. Runs as the unprivileged user 65532.
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cc66d222f0a7ec996b78a99fe76a969bc80b539a5016ad866c14d1949bc6d0ab
@@ -37,11 +50,17 @@ FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cc66d222f0a7ec996b78a99fe76a96
 LABEL org.opencontainers.image.source="https://github.com/Health-RI/healthri-stack"
 
 COPY --from=build /usr/local/bin/po-box-server /usr/local/bin/po-box-server
-# The folder the fetched product text is kept in, and the setting that points the server at it. It
-# is owned by the unprivileged user. Inside the container it is part of the container's own disk,
-# which a restart, a new revision or a new image replaces with an empty one: a deployment that
-# wants the text to outlast that mounts a volume at exactly this path; without one the server
-# fetches the text again at start.
+# Node and Repomix, and the settings that tell the server where they are. Distroless has no shell
+# and no `env`, so the server starts Node by this path and never through a script's shebang.
+COPY --from=repomix /usr/local/bin/node /usr/local/bin/node
+COPY --from=repomix /repomix/node_modules /opt/repomix/node_modules
+ENV NODE_BIN=/usr/local/bin/node \
+    REPOMIX_ENTRY=/opt/repomix/node_modules/repomix/bin/repomix.cjs
+# The folder the built product text (and the commit it was built from) is kept in, and the setting
+# that points the server at it. It is owned by the unprivileged user. Inside the container it is
+# part of the container's own disk, which a restart, a new revision or a new image replaces with an
+# empty one: a deployment that wants the text to outlast that mounts a volume at exactly this path;
+# without one the server builds the text again the first time someone opens a chat for a product.
 # There is deliberately no VOLUME instruction: it would make Docker create an anonymous volume per
 # container, which looks like persistence and is not.
 ENV PRODUCT_CONTEXT_DIR=/var/lib/po-box/context
@@ -50,11 +69,13 @@ COPY --from=build --chown=65532:65532 /context /var/lib/po-box/context
 # a per-environment setting, so it ships in the image; point PRODUCTS_FILE at it, or mount another
 # file over it. The server needs no other file and writes only to the folder below.
 COPY --from=build /workspace/apps/po-box-server/products.json /etc/po-box/products.json
-# Where a repository's files are fetched from (their text, raw.githubusercontent.com) and where
-# GitHub's list of them is asked for (api.github.com). They are the same for every deployment, so
-# the image sets them; the server itself has no default for either (tests and local development
-# point them at the GitHub mock), and a deployment can still override them.
-ENV GITHUB_RAW_BASE_URL=https://raw.githubusercontent.com \
-    GITHUB_API_BASE_URL=https://api.github.com
+# Where the commit a repository is at is asked for (api.github.com), where its source is downloaded
+# from (codeload.github.com), and how long a check counts: a day. They are the same for every
+# deployment, so the image sets them; the server itself has no default for any of them (tests and
+# local development point the addresses at the GitHub mock), and a deployment can still override
+# them.
+ENV GITHUB_API_BASE_URL=https://api.github.com \
+    GITHUB_ARCHIVE_BASE_URL=https://codeload.github.com \
+    PRODUCT_CONTEXT_CHECK_SECS=86400
 EXPOSE 8094
 ENTRYPOINT ["/usr/local/bin/po-box-server"]
