@@ -69,4 +69,25 @@ describe('ChatPage', () => {
       'There is no product called nope.',
     );
   });
+
+  describe('leaving the page', () => {
+    function unload(): Event {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event;
+    }
+
+    it('asks the browser to confirm while a draft is open for editing', () => {
+      render('alpha');
+      TestBed.inject(ConversationService).setEditing('draft-1', true);
+
+      expect(unload().defaultPrevented).toBe(true);
+    });
+
+    it('lets the page go without asking when no draft is being edited', () => {
+      render('alpha');
+
+      expect(unload().defaultPrevented).toBe(false);
+    });
+  });
 });

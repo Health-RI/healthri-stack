@@ -1,4 +1,12 @@
 <section class="drafts" aria-label="Drafts">
+  @if (conversation.discarded(); as discarded) {
+    <div class="drafts__discarded" role="status">
+      <span>Discarded “{{ discarded.draft.title }}”.</span>
+      <button uiButton variant="outline" type="button" (click)="conversation.undoDiscard()">
+        Undo
+      </button>
+    </div>
+  }
   @if (templates.error()) {
     <ui-banner>Unable to load the ticket templates.</ui-banner>
   } @else if (conversation.drafts().length === 0) {

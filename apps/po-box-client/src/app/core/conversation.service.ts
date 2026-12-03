@@ -26,6 +26,14 @@ export interface HeldMessage extends HoldWhere {
   kinds: PersonalDataKind[];
 }
 
+/** The draft discarded last, and where it stood, so discarding it can be undone. */
+export interface DiscardedDraft {
+  draft: Draft;
+  index: number;
+  /** The Jira ticket it had become, if it had, so undoing puts that record back too. */
+  created?: CreatedTicket;
+}
+
 /**
  * The conversation with the assistant about one product, and the drafts it produces.
  *
@@ -65,6 +73,12 @@ export class ConversationService {
    */
   readonly editing = signal<ReadonlySet<string>>(new Set());
   readonly isEditing = computed(() => this.editing().size > 0);
+  /**
+   * The draft the person discarded last, until they undo it or do something else (send a
+   * message, discard another, start over). Discarding takes one click, so it must be as easy to
+   * take back; it is kept in memory only, as it is meant for the moment right after the click.
+   */
+  readonly discarded = signal<DiscardedDraft | null>(null);
 
   /** Whether one more message would go past what the server accepts. */
   readonly full = computed(() => this.messages().length + 1 > MAX_MESSAGES);
@@ -81,6 +95,7 @@ export class ConversationService {
     this.error.set(null);
     this.held.set(null);
     this.editing.set(new Set());
+    this.discarded.set(null);
   }
 
   /**
@@ -98,6 +113,7 @@ export class ConversationService {
     this.sending.set(true);
     this.error.set(null);
     this.held.set(null);
+    this.discarded.set(null);
     const messages: ChatMessage[] = [...this.messages(), { role: 'user', content: trimmed }];
     try {
       const response = await firstValueFrom(
@@ -200,11 +216,37 @@ export class ConversationService {
   }
 
   removeDraft(draftId: string): void {
+    const index = this.drafts().findIndex((draft) => draft.id === draftId);
+    const draft = this.drafts().at(index);
+    if (index === -1 || draft === undefined) {
+      return;
+    }
+    const created = Object.entries(this.created()).find(([id]) => id === draftId)?.[1];
+    this.discarded.set({ draft, index, created });
     this.setEditing(draftId, false);
     this.drafts.update((drafts) => drafts.filter((draft) => draft.id !== draftId));
     this.created.update((created) =>
       Object.fromEntries(Object.entries(created).filter(([id]) => id !== draftId)),
     );
+    this.persist();
+  }
+
+  /** Puts the draft discarded last back where it was. */
+  undoDiscard(): void {
+    const discarded = this.discarded();
+    if (discarded === null) {
+      return;
+    }
+    this.drafts.update((drafts) => {
+      const next = [...drafts];
+      next.splice(Math.min(discarded.index, next.length), 0, discarded.draft);
+      return next;
+    });
+    const created = discarded.created;
+    if (created !== undefined) {
+      this.created.update((tickets) => ({ ...tickets, [discarded.draft.id]: created }));
+    }
+    this.discarded.set(null);
     this.persist();
   }
 
@@ -218,6 +260,7 @@ export class ConversationService {
     this.error.set(null);
     this.held.set(null);
     this.editing.set(new Set());
+    this.discarded.set(null);
     if (productId !== null) {
       this.storage.clear(productId);
     }

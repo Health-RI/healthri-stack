@@ -141,6 +141,55 @@ describe('ConversationService', () => {
     expect(storage.load('alpha')?.drafts).toEqual([]);
   });
 
+  describe('undoing a discard', () => {
+    const twoDrafts = (): ReturnType<ChatService['send']> =>
+      of({
+        reply: 'Drafted.',
+        drafts: [draft('draft-1', 'Move it'), draft('draft-2', 'Test it')],
+        questions: [],
+      });
+
+    it('puts the discarded draft back where it was, here and in the browser', async () => {
+      answer = twoDrafts;
+      await service.send('Two things');
+      service.removeDraft('draft-1');
+      expect(service.discarded()?.draft.title).toBe('Move it');
+
+      service.undoDiscard();
+
+      expect(service.drafts().map((d) => d.id)).toEqual(['draft-1', 'draft-2']);
+      expect(storage.load('alpha')?.drafts.map((d) => d.id)).toEqual(['draft-1', 'draft-2']);
+      expect(service.discarded()).toBeNull();
+    });
+
+    it('puts back the record that the draft became a Jira ticket', async () => {
+      await service.send('I need a task');
+      service.markCreated('draft-1', { key: 'IMPL-100', url: 'u' });
+      service.removeDraft('draft-1');
+
+      service.undoDiscard();
+
+      expect(service.created()).toEqual({ 'draft-1': { key: 'IMPL-100', url: 'u' } });
+    });
+
+    it('can no longer be undone once the next message is sent', async () => {
+      answer = twoDrafts;
+      await service.send('Two things');
+      service.removeDraft('draft-1');
+      await service.send('Go on');
+
+      expect(service.discarded()).toBeNull();
+      service.undoDiscard();
+      expect(service.drafts().map((d) => d.id)).toEqual(['draft-1', 'draft-2']);
+      expect(sent[1].drafts.map((d) => d.id)).toEqual(['draft-2']);
+    });
+
+    it('ignores a draft id it does not hold, and has nothing to undo', () => {
+      service.removeDraft('nope');
+      expect(service.discarded()).toBeNull();
+    });
+  });
+
   it('works without remembering when browser storage is unavailable', async () => {
     const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');

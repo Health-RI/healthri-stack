@@ -33,6 +33,12 @@
     margin: 0;
   }
 
+  // Discarding is the card's least wanted action: kept small and to the side, away from the
+  // full-width create step above it, so it is not hit by mistake.
+  &__discard {
+    justify-self: end;
+  }
+
   &__fields {
     display: grid;
     gap: 0.5rem;

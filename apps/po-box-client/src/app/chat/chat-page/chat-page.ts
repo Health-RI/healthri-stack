@@ -14,6 +14,7 @@ import { ChatPanel } from '../chat-panel/chat-panel';
   imports: [Banner, RouterLink, ChatPanel, DraftsPanel, JiraStatus],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.scss',
+  host: { '(window:beforeunload)': 'warnOfOpenEdits($event)' },
 })
 export class ChatPage {
   private readonly productService = inject(ProductService);
@@ -32,6 +33,16 @@ export class ChatPage {
       (product) => product.id === this.id(),
     ),
   );
+
+  /**
+   * Asks the browser to confirm leaving or reloading the page while a draft is open for editing:
+   * an edit lives only in its form until it is saved, so a reload would lose it without a word.
+   */
+  protected warnOfOpenEdits(event: BeforeUnloadEvent): void {
+    if (this.conversation.isEditing()) {
+      event.preventDefault();
+    }
+  }
 
   constructor() {
     // Each product has its own conversation, restored from this browser when there is one.
