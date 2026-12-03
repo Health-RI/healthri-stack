@@ -299,7 +299,8 @@ or reloading the page asks the browser to confirm, because an unsaved edit lives
 Jira Cloud's REST v3 needs the description as ADF (Atlassian Document Format), not markdown. The
 server renders a draft into ADF: a bold label then the text, bullet lists, numbered steps for bug
 reproduction. This is a small module with unit tests. Links are stripped from drafts, as the
-templates require.
+templates require. An optional field left empty keeps its heading and says "Not needed.", as the
+draft card shows it, so a developer can tell a section skipped on purpose from one that went missing.
 
 ## API
 
