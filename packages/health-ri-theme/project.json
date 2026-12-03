@@ -6,17 +6,6 @@
   "tags": [],
   "targets": {
     "stylelint": {},
-    "test": {
-      "executor": "nx:run-commands",
-      "cache": true,
-      "inputs": [
-        "{workspaceRoot}/scripts/stylelint-no-undefined-custom-property*.mjs",
-        "{workspaceRoot}/package.json"
-      ],
-      "options": {
-        "command": "node --test scripts/stylelint-no-undefined-custom-property.test.mjs"
-      }
-    },
     "design-system": {
       "executor": "nx:run-commands",
       "cache": false,

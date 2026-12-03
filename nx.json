@@ -79,7 +79,7 @@
       "inputs": [
         "{projectRoot}/**/*.scss",
         "{workspaceRoot}/stylelint.config.mjs",
-        "{workspaceRoot}/scripts/stylelint-no-undefined-custom-property.mjs",
+        "{workspaceRoot}/apps/*/src/_app-tokens.scss",
         "{workspaceRoot}/packages/health-ri-theme/src/_tokens.scss"
       ],
       "options": {

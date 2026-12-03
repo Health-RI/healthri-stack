@@ -240,17 +240,19 @@ rather than added as a one-off token. If a design genuinely needs a value the to
 token (named for its role, not its hue) instead of silencing stylelint; the one standing
 exemption is `schema-shape-diagram.scss`, whose SVG `<text>` sizes are in viewBox units.
 
-Stylelint also rejects a `var(--name)` whose `--name` nothing defines
-(`health-ri/no-undefined-custom-property`, in `scripts/stylelint-no-undefined-custom-property.mjs`):
-a browser renders an undefined `var()` as the property's initial value, so a misspelt or
-never-added token (`var(--color-success)`, which the theme doesn't have) silently draws a black
-border. A name counts as defined when the theme's `_tokens.scss`, the nearest `_app-tokens.scss`
-above the file, the file itself, or a local partial it `@use`s declares it. A component's own
-custom property that a consumer or a `[style.--x]` binding sets at runtime (`--drawer-inset`,
-`--ui-side-nav-width`) is read with a fallback, `var(--drawer-inset, 0rem)`, so the component
-renders when nothing sets it. A fallback never excuses a name in a token namespace (the first word
-of any token: `--color-`, `--font-`, `--line-`, `--radius-`, `--shadow-`, and an app's own such as
-`--layout-`): if the token doesn't exist, add it to the theme rather than papering over it.
+Stylelint also rejects a `var(--name)` whose `--name` nothing defines (the built-in
+`no-unknown-custom-properties`): a browser renders an undefined `var()` as the property's initial
+value, so a misspelt or never-added token (`var(--color-success)`, which the theme doesn't have)
+silently draws a black border. A name counts as defined when the theme's `_tokens.scss`, any
+app's `_app-tokens.scss` (`referenceFiles` in `stylelint.config.mjs`) or the file itself declares
+it. A component's own custom property that a consumer or a `[style.--x]` binding sets at runtime
+(`--drawer-inset`, `--ui-side-nav-width`), or that a mixin from a partial sets
+(`--maturity-color`; the rule does not follow `@use`), is read with a fallback,
+`var(--drawer-inset, 0rem)`, so the component renders when nothing sets it. Never put a fallback
+on a theme token to quiet the rule: any fallback silences it, so it would hide exactly the typo
+it exists to catch. If the token doesn't exist, add it to the theme. One gap to know: every app's
+tokens count as defined everywhere, so the rule won't stop `packages/ui` reading the portal's
+`--layout-gutter`; shared components read only the shared theme's tokens.
 
 Units: never set a root `font-size` (no `html { font-size: 62.5% }`), so `1rem` stays the
 browser's 16px or whatever the user chose. Use `rem` for type, spacing, radii and layout widths,

@@ -23,16 +23,18 @@ const COLOR_LITERAL_FUNCTIONS = [
 /** The only `font-size` values allowed outside the token definitions. */
 const TOKEN_FONT_SIZES = ['/^var\\(--font-size-[a-z]+\\)$/', 'inherit'];
 
-/**
- * The files that define the shared theme's tokens. An app's own `_app-tokens.scss` is found by
- * the rule itself (the nearest one above the linted file), so it is not listed here.
- */
-const THEME_TOKEN_FILES = ['packages/health-ri-theme/src/_tokens.scss'];
-
 /** @type {import('stylelint').Config} */
 export default {
   extends: ['stylelint-config-standard-scss'],
-  plugins: ['./scripts/stylelint-no-undefined-custom-property.mjs'],
+  // Where tokens are defined, for `no-unknown-custom-properties`: the shared theme's, and every
+  // app's own `_app-tokens.scss` (the same glob convention as the override below). Parsed as SCSS,
+  // since stylelint reads reference files with the plain CSS parser otherwise.
+  referenceFiles: [
+    {
+      files: ['packages/health-ri-theme/src/_tokens.scss', 'apps/*/src/_app-tokens.scss'],
+      customSyntax: 'postcss-scss',
+    },
+  ],
   rules: {
     // BEM (`block__element--modifier`, each part kebab-case) is this workspace's class naming
     // convention (`.btn--primary`, `.banner--danger`, `.header__nav-link--active`); the standard config's plain
@@ -60,11 +62,11 @@ export default {
     // Unitless line heights only (a ratio of the element's own font size): a `rem`/`px` line
     // height is inherited as a fixed length, so nested text at another size gets a wrong one.
     'declaration-property-unit-allowed-list': { 'line-height': [] },
-    // Every `var(--x)` reads a token that exists (the theme's, the app's `_app-tokens.scss`) or a
-    // property this file defines; a component property set at runtime needs a fallback. A
-    // misspelt or never-added token otherwise renders as the property's initial value, silently.
-    // See scripts/stylelint-no-undefined-custom-property.mjs.
-    'health-ri/no-undefined-custom-property': [true, { tokenFiles: THEME_TOKEN_FILES }],
+    // Every `var(--x)` reads a token from `referenceFiles` or a property this file declares; a
+    // component property set at runtime (a `[style.--x]` binding) is read with a fallback. An
+    // undefined `var()` otherwise renders as the property's initial value, silently: a misspelt
+    // or never-added token on a border draws it black.
+    'no-unknown-custom-properties': true,
   },
   overrides: [
     {
