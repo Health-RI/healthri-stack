@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, inject, signal } from '@angular/core';
-import { firstValueFrom, type Observable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import type { ContextStatus } from './chat.model';
 import { ConfigService } from './config.service';
 
@@ -35,10 +35,12 @@ export class ContextService {
   private latest = 0;
 
   /** Asks the server to check the product's repository and, if it changed, build the text now. */
-  prepare(productId: string): Observable<ContextStatus> {
-    return this.http.post<ContextStatus>(
-      `${this.config.apiBaseUrl}/api/products/${encodeURIComponent(productId)}/context/prepare`,
-      {},
+  private ask(productId: string): Promise<ContextStatus> {
+    return firstValueFrom(
+      this.http.post<ContextStatus>(
+        `${this.config.apiBaseUrl}/api/products/${encodeURIComponent(productId)}/context/prepare`,
+        {},
+      ),
     );
   }
 
@@ -46,28 +48,42 @@ export class ContextService {
    * Resolves when the product's text is ready to chat with. While it is being built `building` is
    * true and this asks again every `CONTEXT_POLL_MS`. A failed request ends the wait without
    * blocking the chat: the server makes a message wait for the text itself, so nothing is answered
-   * from old text either way.
+   * from old text either way. A newer call, or `stop`, ends this wait without touching `building`.
    */
   async ensureReady(productId: string): Promise<void> {
     const call = ++this.latest;
+    // Whatever an earlier product was waiting for says nothing about this one until it answers.
+    this.building.set(false);
     const giveUpAt = Date.now() + CONTEXT_GIVE_UP_MS;
     try {
-      let status = await firstValueFrom(this.prepare(productId));
-      while (status.state === 'building' && call === this.latest && Date.now() < giveUpAt) {
-        this.building.set(true);
-        await new Promise((resolve) => setTimeout(resolve, CONTEXT_POLL_MS));
+      do {
+        const status = await this.ask(productId);
         if (call !== this.latest) {
           return;
         }
-        status = await firstValueFrom(this.prepare(productId));
+        if (status.state !== 'building' || Date.now() >= giveUpAt) {
+          break;
+        }
+        this.building.set(true);
+        await new Promise((resolve) => setTimeout(resolve, CONTEXT_POLL_MS));
+      } while (call === this.latest);
+    } catch (error) {
+      // A failed request is not a reason to hold the chat: the message waits for the text on the
+      // server. Anything else is a bug here and is not swallowed.
+      if (!(error instanceof HttpErrorResponse)) {
+        throw error;
       }
-    } catch {
-      // Nothing to show: the message itself waits for the text on the server.
     } finally {
       // A newer chat has taken over the flag, and so owns it.
       if (call === this.latest) {
         this.building.set(false);
       }
     }
+  }
+
+  /** Ends any wait, as when the person leaves the product's page: nothing asks again after it. */
+  stop(): void {
+    this.latest++;
+    this.building.set(false);
   }
 }

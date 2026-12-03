@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { ContextStatus } from './chat.model';
@@ -81,6 +81,8 @@ describe('ContextService', () => {
 
     // The person moves to another product, whose text is current.
     const newer = service.ensureReady('beta');
+    // The note about alpha does not stay on while beta has not answered.
+    expect(service.building()).toBe(false);
     await answer('beta', 'ready');
     await newer;
     expect(service.building()).toBe(false);
@@ -92,16 +94,86 @@ describe('ContextService', () => {
     expect(service.building()).toBe(false);
   });
 
-  it('gives up waiting after a while rather than waiting for ever', async () => {
+  it('ignores a late answer for a product the person has already left', async () => {
+    const older = service.ensureReady('alpha');
+    const newer = service.ensureReady('beta');
+
+    // Alpha answers after beta was asked for: it must not switch the note on for beta.
+    await answer('alpha', 'building');
+    expect(service.building()).toBe(false);
+    await older;
+    await answer('beta', 'ready');
+    await newer;
+
+    expect(service.building()).toBe(false);
+    http.expectNone(prepareUrl('alpha'));
+  });
+
+  it('stops asking, and drops the note, when told to stop', async () => {
     const done = service.ensureReady('alpha');
     await answer('alpha', 'building');
-    for (let waited = 0; waited < CONTEXT_GIVE_UP_MS; waited += CONTEXT_POLL_MS) {
-      await jest.advanceTimersByTimeAsync(CONTEXT_POLL_MS);
-      http.match(prepareUrl('alpha')).forEach((request) => request.flush({ state: 'building' }));
-      await jest.advanceTimersByTimeAsync(0);
-    }
+    expect(service.building()).toBe(true);
+
+    service.stop();
+    await jest.advanceTimersByTimeAsync(CONTEXT_POLL_MS);
+
+    http.expectNone(prepareUrl('alpha'));
+    await done;
+    expect(service.building()).toBe(false);
+  });
+
+  it('does not hold the chat back when a later request fails', async () => {
+    const done = service.ensureReady('alpha');
+    await answer('alpha', 'building');
+    expect(service.building()).toBe(true);
+
+    await jest.advanceTimersByTimeAsync(CONTEXT_POLL_MS);
+    http.expectOne(prepareUrl('alpha')).flush('boom', { status: 502, statusText: 'Bad Gateway' });
     await done;
 
     expect(service.building()).toBe(false);
+  });
+
+  it('gives up waiting after a while rather than waiting for ever, and then asks no more', async () => {
+    let asked = 0;
+    const answerPending = () => {
+      const pending = http.match(prepareUrl('alpha'));
+      asked += pending.length;
+      pending.forEach((request) => request.flush({ state: 'building' }));
+    };
+    const done = service.ensureReady('alpha');
+    answerPending();
+    for (let waited = 0; waited < CONTEXT_GIVE_UP_MS; waited += CONTEXT_POLL_MS) {
+      await jest.advanceTimersByTimeAsync(CONTEXT_POLL_MS);
+      answerPending();
+    }
+    await jest.advanceTimersByTimeAsync(0);
+    await done;
+
+    // One ask to begin with and one per wait, no more.
+    expect(asked).toBe(CONTEXT_GIVE_UP_MS / CONTEXT_POLL_MS + 1);
+    expect(service.building()).toBe(false);
+    await jest.advanceTimersByTimeAsync(CONTEXT_POLL_MS * 10);
+    http.expectNone(prepareUrl('alpha'));
+  });
+});
+
+describe('ContextService when something other than the request goes wrong', () => {
+  it('does not hide a bug behind the chat carrying on', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: HttpClient,
+          useValue: {
+            post: () => {
+              throw new TypeError('a bug, not a failed request');
+            },
+          },
+        },
+      ],
+    });
+
+    await expect(TestBed.inject(ContextService).ensureReady('alpha')).rejects.toThrow(TypeError);
+    expect(TestBed.inject(ContextService).building()).toBe(false);
   });
 });

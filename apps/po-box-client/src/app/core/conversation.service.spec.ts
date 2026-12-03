@@ -22,15 +22,17 @@ describe('ConversationService', () => {
   let storage: ConversationStorage;
   let building: ReturnType<typeof signal<boolean>>;
   let ensureReady: jest.Mock<Promise<void>, [string]>;
+  let stop: jest.Mock<void, []>;
 
   beforeEach(() => {
     building = signal(false);
     ensureReady = jest.fn(() => Promise.resolve());
+    stop = jest.fn();
     sent = [];
     answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Move it')] });
     TestBed.configureTestingModule({
       providers: [
-        { provide: ContextService, useValue: { building, ensureReady } },
+        { provide: ContextService, useValue: { building, ensureReady, stop } },
         {
           provide: ChatService,
           useValue: {
@@ -386,6 +388,12 @@ describe('ConversationService', () => {
       building.set(false);
       expect(await service.send('I need a task')).toBe(true);
       expect(sent).toHaveLength(1);
+    });
+
+    it('stops being waited for when the person leaves the product', () => {
+      service.close();
+
+      expect(stop).toHaveBeenCalledTimes(1);
     });
 
     it('is asked for again when the person starts over, which is a new chat', async () => {

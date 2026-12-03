@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Banner } from '@health-ri/ui';
@@ -37,6 +37,10 @@ export class ChatPage {
     // Each product has its own conversation, restored from this browser when there is one.
     effect(() => {
       this.conversation.open(this.id());
+    });
+    // The service outlives the page, so it has to be told to stop waiting for the text.
+    inject(DestroyRef).onDestroy(() => {
+      this.conversation.close();
     });
   }
 }

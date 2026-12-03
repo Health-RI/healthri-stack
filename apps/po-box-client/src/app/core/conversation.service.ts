@@ -86,6 +86,11 @@ export class ConversationService {
     void this.context.ensureReady(productId);
   }
 
+  /** The person left the product's page: stops waiting for its text. */
+  close(): void {
+    this.context.stop();
+  }
+
   /**
    * Sends what the person wrote. Resolves to whether it went through: when it did not, nothing
    * was added to the conversation (so the person can try the same words again) and `error` says
