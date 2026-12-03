@@ -67,10 +67,10 @@
     content: '';
     background: linear-gradient(
       to right,
-      var(--color-border-control) var(--range-from),
-      var(--color-link) var(--range-from),
-      var(--color-link) var(--range-to),
-      var(--color-border-control) var(--range-to)
+      var(--color-border-control) var(--range-from, 0%),
+      var(--color-link) var(--range-from, 0%),
+      var(--color-link) var(--range-to, 100%),
+      var(--color-border-control) var(--range-to, 100%)
     );
     border-radius: var(--radius-pill);
     transform: translateY(-50%);
