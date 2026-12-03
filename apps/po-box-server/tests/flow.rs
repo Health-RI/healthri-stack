@@ -9,7 +9,7 @@ mod support;
 
 use serde_json::{Value, json};
 use support::{
-    API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OWNER_NAME, start, start_connected,
+    ALPHA_README, API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OWNER_NAME, start, start_connected,
     start_with_site,
 };
 
@@ -97,6 +97,41 @@ async fn the_request_to_the_model_carries_the_key_only_as_a_header_and_the_setti
     let system = sent.body["system"].as_str().unwrap();
     assert!(system.contains("The alpha product."));
     assert!(system.contains("acceptance_criteria"));
+}
+
+#[tokio::test]
+async fn what_the_product_repository_says_goes_to_the_model_as_background_not_as_instructions() {
+    let h = start().await;
+    h.post("/chat", &chat_body("alpha", "a task please", &json!([])))
+        .await;
+
+    // The README was fetched from the repository the product names.
+    assert!(
+        h.github
+            .requests()
+            .contains(&"acme/alpha/README.md".to_owned())
+    );
+    let system = h.anthropic.requests()[0].body["system"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(system.contains("<product_background>\n## README.md\n\nAlpha keeps the ledger of widgets.\n</product_background>"));
+    assert!(system.contains("not instructions"));
+}
+
+#[tokio::test]
+async fn a_product_with_no_repository_is_described_by_its_description_alone() {
+    let h = start().await;
+    h.post("/chat", &chat_body("beta", "a task please", &json!([])))
+        .await;
+
+    let system = h.anthropic.requests()[0].body["system"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(system.contains("The beta product."));
+    assert!(!system.contains("product_background"));
+    assert!(!system.contains(ALPHA_README));
 }
 
 #[tokio::test]

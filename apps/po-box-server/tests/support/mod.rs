@@ -32,6 +32,7 @@ use url::Url;
 
 pub const PRODUCTS: &str = r#"{"products": [
     {"id": "alpha", "name": "Alpha", "description": "The alpha product.",
+     "context": {"repo": "acme/alpha", "paths": ["README.md", "CHANGELOG.md"]},
      "jira": {"project_key": "IMPL", "board_id": 41,
               "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}} },
     {"id": "beta", "name": "Beta", "description": "The beta product.",
@@ -39,6 +40,8 @@ pub const PRODUCTS: &str = r#"{"products": [
               "issue_types": {"task": "Task", "story": "Story", "bug": "Bug"}}}
 ]}"#;
 
+/// What the invented repository of the product `alpha` says in its README.
+pub const ALPHA_README: &str = "Alpha keeps the ledger of widgets.";
 pub const API_KEY: &str = "sk-test-key-123";
 pub const CLIENT_ID: &str = "po-box-test-client";
 pub const CLIENT_SECRET: &str = "super-secret-client-secret";
@@ -273,6 +276,7 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     let (anthropic_router, anthropic) = anthropic_mock::app();
     anthropic.expect_api_key(API_KEY);
     let (github_router, github) = github_mock::app();
+    github.put("acme/alpha/README.md", ALPHA_README);
     let (jira_router, jira) = jira_mock::app();
     jira.expect_client(CLIENT_ID, CLIENT_SECRET);
     for (account_id, display_name, email) in [
@@ -328,6 +332,9 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         client_url: Url::parse(CLIENT_URL).unwrap(),
     };
     let state = AppState::new(ProductCatalog::from_json(PRODUCTS).unwrap(), &config).unwrap();
+    // The server fetches this in the background as it starts; here it is done before the first
+    // request, so a test sees what a person would a moment after start-up.
+    state.context.refresh_all(&state.products).await;
     let (protected, _) = protected_router().split_for_parts();
     let (public, _) = public_router().split_for_parts();
     let protected = match auth {

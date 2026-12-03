@@ -224,9 +224,14 @@ pub async fn chat(
         })
         .collect();
 
+    let background = state.context.get(&product.id);
     let text = state
         .anthropic
-        .complete(&system_prompt(product), &messages, &chat_schema(product))
+        .complete(
+            &system_prompt(product, background.as_deref()),
+            &messages,
+            &chat_schema(product),
+        )
         .await?;
     let turn: ModelTurn = serde_json::from_str(&text)
         .map_err(|_| AppError::from(crate::anthropic::AnthropicError::Malformed))?;
