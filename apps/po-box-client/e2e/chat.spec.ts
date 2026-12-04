@@ -123,12 +123,17 @@ test('a discarded draft can be put back with Undo, where it was', async ({ page 
     .getByRole('button', { name: 'Discard this draft' })
     .click();
   await expect(page.getByRole('article')).toHaveCount(1);
-  await expect(page.getByText('Discarded “Move the catalogue”.')).toBeVisible();
+  await expect(page.getByText('Discarded “Move the catalogue”.', { exact: true })).toBeVisible();
+  // Screen readers hear it through a live region that was already in the page.
+  await expect(page.getByRole('status').filter({ hasText: 'Undo is available' })).toContainText(
+    'Discarded “Move the catalogue”.',
+  );
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('article')).toHaveCount(2);
   await expect(page.getByRole('article').first()).toHaveAccessibleName(/^Task:/);
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: 'Undo is available' })).toHaveCount(0);
 });
 
 test('asks to sign in on the way to a product, comes back to it, and says so once', async ({
