@@ -260,9 +260,12 @@ card also says, before the create step is opened, whether it is ready and lists 
 
 Readiness is the **server's** answer, never worked out in the client: `POST /drafts/check` applies
 `Draft::problems`, the rule creating a ticket applies, to every draft at once (no epic, no Jira
-call, no model call), and the client asks again whenever a draft changes. Until it has answered for
-the drafts as they now are, the screen says "Checking…" rather than repeat an answer about older
-text. A draft already in Jira folds its fields away behind "Show what was sent to Jira", so the
+call, no model call), and the client asks again whenever a draft changes. While it checks again,
+the previous answer stays on screen, greyed out and marked "Checking again after the change", so a
+card does not blink back to "Checking…" on every edit; a draft it has never answered for says
+"Checking…". If the check fails, the overview and each card say "Couldn't check whether it is
+ready", claim nothing, and offer Retry. The overview's jump scrolls instantly for someone whose
+system asks for reduced motion. A draft already in Jira folds its fields away behind "Show what was sent to Jira", so the
 column stays about the work still to do.
 
 ## Asking before drafting: clarifying questions with answers to pick

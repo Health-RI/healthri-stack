@@ -61,6 +61,18 @@
     color: var(--color-danger-text);
   }
 
+  // The previous answer, shown while a changed draft is checked again: still readable, but
+  // visibly not the final word.
+  &__readiness--stale &__ready,
+  &__readiness--stale &__not-ready,
+  &__readiness--stale &__problems {
+    color: var(--color-text-muted);
+  }
+
+  &__check-failed {
+    color: var(--color-danger-text);
+  }
+
   &__checking {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);

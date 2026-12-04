@@ -1,11 +1,21 @@
 @let view = overview();
 <nav class="overview" aria-labelledby="pob-overview-heading">
   <h2 class="overview__heading" id="pob-overview-heading">Overview</h2>
-  <p class="overview__summary">
-    {{ view.readyCount }} ready to create · {{ view.notReadyCount }} not ready yet ·
-    {{ view.inJira.length }} in Jira
-  </p>
-  <ul class="overview__list">
+  @if (view.readiness === 'failed') {
+    <p class="overview__failed">
+      Couldn't check whether the drafts are ready.
+      <button uiButton variant="outline" type="button" (click)="retry.emit()">Retry</button>
+    </p>
+  } @else {
+    <p class="overview__summary">
+      {{ view.readyCount }} ready to create · {{ view.notReadyCount }} not ready yet ·
+      {{ view.inJira.length }} in Jira
+      @if (view.readiness === 'rechecking') {
+        · checking…
+      }
+    </p>
+  }
+  <ul class="overview__list" [class.overview__list--stale]="view.readiness === 'rechecking'">
     @for (row of view.open; track row.id) {
       <li class="overview__row" [class]="'overview__row--' + row.status">
         <button type="button" class="overview__jump" (click)="jump.emit(row.id)">
@@ -21,6 +31,9 @@
                 @if (row.problems.length > 1) {
                   (and {{ row.problems.length - 1 }} more)
                 }
+              }
+              @case ('unchecked') {
+                Not checked
               }
               @default {
                 Checking…

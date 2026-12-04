@@ -7,6 +7,7 @@ import type {
   FieldSpec,
   Template,
 } from '../../core/chat.model';
+import type { ReadinessState } from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
 import { DraftEditor } from '../draft-editor/draft-editor';
 import { TicketCreation } from '../ticket-creation/ticket-creation';
@@ -44,9 +45,16 @@ export class DraftCard {
    * not answered for the draft as it is now.
    */
   readonly readiness = input<DraftReadiness>();
+  /**
+   * Whether `readiness` is about the draft as it is (`current`), the previous answer while a
+   * change is rechecked (`rechecking`), or whether the last check failed (`failed`).
+   */
+  readonly readinessState = input<ReadinessState>('current');
 
   readonly ticketCreated = output<CreatedTicket>();
   readonly removed = output();
+  /** The person wants readiness checked again after a check failed. */
+  readonly recheck = output();
   /** The person saved their own version of the draft. */
   readonly edited = output<Draft>();
   /** The editor was opened (`true`) or closed, by saving or cancelling (`false`). */

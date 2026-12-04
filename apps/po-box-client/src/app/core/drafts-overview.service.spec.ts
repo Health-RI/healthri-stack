@@ -21,11 +21,14 @@ describe('DraftsOverviewService', () => {
     const overview = build(
       [draft('a', 'Move it'), draft('b', 'Fix the count', 'bug'), draft('c', 'Tidy')],
       { c: { key: 'IMPL-7', url: 'u' } },
-      [
-        { id: 'a', ready: true, problems: [] },
-        { id: 'b', ready: false, problems: ['Actual behaviour still has a TBC'] },
-        { id: 'c', ready: true, problems: [] },
-      ],
+      {
+        checks: [
+          { id: 'a', ready: true, problems: [] },
+          { id: 'b', ready: false, problems: ['Actual behaviour still has a TBC'] },
+          { id: 'c', ready: true, problems: [] },
+        ],
+        state: 'current',
+      },
       templates,
     );
 
@@ -40,7 +43,12 @@ describe('DraftsOverviewService', () => {
   });
 
   it('claims nothing about a draft the server has not answered for yet', () => {
-    const overview = build([draft('a', 'Move it')], {}, [], templates);
+    const overview = build(
+      [draft('a', 'Move it')],
+      {},
+      { checks: [], state: 'current' },
+      templates,
+    );
 
     expect(overview.open[0].status).toBe('checking');
     expect(overview.readyCount).toBe(0);
@@ -48,10 +56,44 @@ describe('DraftsOverviewService', () => {
   });
 
   it('keeps the conversation order and names a type it has no template for by its id', () => {
-    const overview = build([draft('z', 'Last', 'spike'), draft('y', 'First')], {}, [], templates);
+    const overview = build(
+      [draft('z', 'Last', 'spike'), draft('y', 'First')],
+      {},
+      { checks: [], state: 'current' },
+      templates,
+    );
     expect(overview.open.map((row) => [row.id, row.typeLabel])).toEqual([
       ['z', 'spike'],
       ['y', 'Task'],
     ]);
+  });
+
+  it('keeps the previous answer while rechecking, and says it is being rechecked', () => {
+    const overview = build(
+      [draft('a', 'Move it'), draft('b', 'Just drafted')],
+      {},
+      { checks: [{ id: 'a', ready: true, problems: [] }], state: 'rechecking' },
+      templates,
+    );
+
+    expect(overview.open.map((row) => [row.id, row.status])).toEqual([
+      ['a', 'ready'],
+      ['b', 'checking'],
+    ]);
+    expect(overview.readiness).toBe('rechecking');
+  });
+
+  it('claims no readiness for any open draft when the check failed, but still lists Jira tickets', () => {
+    const overview = build(
+      [draft('a', 'Move it'), draft('c', 'Done')],
+      { c: { key: 'IMPL-7', url: 'u' } },
+      { checks: [{ id: 'a', ready: true, problems: [] }], state: 'failed' },
+      templates,
+    );
+
+    expect(overview.open.map((row) => [row.id, row.status])).toEqual([['a', 'unchecked']]);
+    expect(overview.inJira.map((row) => row.id)).toEqual(['c']);
+    expect(overview.readyCount).toBe(0);
+    expect(overview.readiness).toBe('failed');
   });
 });

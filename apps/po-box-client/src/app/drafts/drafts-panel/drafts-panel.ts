@@ -1,15 +1,22 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Banner, Button } from '@health-ri/ui';
 import type { CreatedTicket, Draft, DraftReadiness, Template } from '../../core/chat.model';
 import { ConversationService } from '../../core/conversation.service';
 import { DraftReadinessService } from '../../core/draft-readiness.service';
-import { DraftsOverviewService } from '../../core/drafts-overview.service';
+import {
+  DraftsOverviewService,
+  type Readiness,
+  type ReadinessState,
+} from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
 import { TemplateService } from '../../core/template.service';
 import { DraftCard } from '../draft-card/draft-card';
 import { DraftsOverview } from '../drafts-overview/drafts-overview';
 import { TemplatePreview } from '../template-preview/template-preview';
+
+/** The media query of a person who asked their system for less motion. */
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
  * The right-hand side: the empty templates until there are drafts, then an overview of where each
@@ -45,12 +52,29 @@ export class DraftsPanel {
   });
 
   /**
-   * Where each draft stands. While the server is still answering for the current drafts, the
-   * previous answer may be about text that has since changed, so nothing is claimed until then.
+   * The server's last answer. Kept while a changed draft is checked again, so a card does not
+   * blink back to "Checking" on every edit; `readinessState` marks it as the previous answer.
    */
-  private readonly currentReadiness = computed<readonly DraftReadiness[]>(() =>
-    this.readiness.hasValue() && !this.readiness.isLoading() ? this.readiness.value() : [],
-  );
+  private readonly lastAnswer = linkedSignal<
+    readonly DraftReadiness[] | undefined,
+    readonly DraftReadiness[]
+  >({
+    source: () =>
+      this.readiness.hasValue() && !this.readiness.isLoading() ? this.readiness.value() : undefined,
+    computation: (answer, previous) => answer ?? previous?.value ?? [],
+  });
+
+  protected readonly readinessState = computed<ReadinessState>(() => {
+    if (this.readiness.error() !== undefined) {
+      return 'failed';
+    }
+    return this.readiness.isLoading() ? 'rechecking' : 'current';
+  });
+
+  private readonly currentReadiness = computed<Readiness>(() => ({
+    checks: this.lastAnswer(),
+    state: this.readinessState(),
+  }));
 
   protected readonly overview = computed(() =>
     this.overviewService.build(
@@ -61,9 +85,13 @@ export class DraftsPanel {
     ),
   );
 
-  /** The server's readiness for one draft, once it has answered for the drafts as they are. */
+  /** The server's last readiness answer for one draft; see `readinessState` for how current. */
   protected readinessOf(draft: Draft): DraftReadiness | undefined {
-    return this.currentReadiness().find((check) => check.id === draft.id);
+    return this.lastAnswer().find((check) => check.id === draft.id);
+  }
+
+  protected recheckReadiness(): void {
+    this.readiness.reload();
   }
 
   /** The element id of a draft's card, which the overview jumps to. */
@@ -71,13 +99,17 @@ export class DraftsPanel {
     return `pob-draft-${draft.id}`;
   }
 
-  /** Brings a draft's card into view and moves focus to it, so the keyboard lands there too. */
+  /**
+   * Brings a draft's card into view and moves focus to it, so the keyboard lands there too. The
+   * scroll is instant for someone who asked their system for less motion.
+   */
   protected jumpTo(draftId: string): void {
     const card = document.getElementById(this.cardId({ id: draftId }));
     if (card === null) {
       return;
     }
-    card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const reduceMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+    card.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
     card.focus({ preventScroll: true });
   }
 

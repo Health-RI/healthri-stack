@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { CreatedTicket, Draft, DraftReadiness, Template } from '../../core/chat.model';
+import type { ReadinessState } from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
 import { DraftCard } from './draft-card';
 
@@ -36,7 +37,19 @@ const draft: Draft = {
 };
 
 describe('DraftCard', () => {
-  function render(created?: CreatedTicket, readiness?: DraftReadiness): HTMLElement {
+  function render(
+    created?: CreatedTicket,
+    readiness?: DraftReadiness,
+    readinessState: ReadinessState = 'current',
+  ): HTMLElement {
+    return renderFixture(created, readiness, readinessState).nativeElement as HTMLElement;
+  }
+
+  function renderFixture(
+    created?: CreatedTicket,
+    readiness?: DraftReadiness,
+    readinessState: ReadinessState = 'current',
+  ) {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -46,8 +59,9 @@ describe('DraftCard', () => {
     fixture.componentRef.setInput('template', template);
     fixture.componentRef.setInput('created', created);
     fixture.componentRef.setInput('readiness', readiness);
+    fixture.componentRef.setInput('readinessState', readinessState);
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return fixture;
   }
 
   it('lays the draft out by its template, in the template order', () => {
@@ -207,6 +221,29 @@ describe('DraftCard', () => {
       expect(host.textContent).not.toContain('Ready to create');
     });
 
+    it('keeps showing the previous answer while a change is checked again, and says so', () => {
+      const host = render(undefined, { id: 'draft-1', ready: true, problems: [] }, 'rechecking');
+      expect(host.textContent).toContain('Ready to create');
+      expect(host.textContent).toContain('Checking again after the change');
+      expect(host.querySelector('.draft__readiness--stale')).not.toBeNull();
+    });
+
+    it('says the check failed, claims no readiness, and offers to retry', () => {
+      const fixture = renderFixture(
+        undefined,
+        { id: 'draft-1', ready: true, problems: [] },
+        'failed',
+      );
+      const host = fixture.nativeElement as HTMLElement;
+      const retried: unknown[] = [];
+      fixture.componentInstance.recheck.subscribe(() => retried.push(true));
+
+      expect(host.textContent).toContain("Couldn't check whether it is ready.");
+      expect(host.textContent).not.toContain('Ready to create');
+      [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Retry')?.click();
+      expect(retried).toHaveLength(1);
+    });
+
     it('says nothing about readiness once the draft is in Jira', () => {
       const host = render(
         { key: 'IMPL-7', url: 'u' },
@@ -225,9 +262,14 @@ describe('DraftCard', () => {
     const show = [...host.querySelectorAll('button')].find((b) =>
       b.textContent.includes('Show what was sent to Jira'),
     );
+    expect(show?.getAttribute('aria-expanded')).toBe('false');
     show?.click();
     TestBed.tick();
 
     expect(host.querySelector('dl')).not.toBeNull();
+    const hide = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('Hide what was sent'),
+    );
+    expect(hide?.getAttribute('aria-expanded')).toBe('true');
   });
 });

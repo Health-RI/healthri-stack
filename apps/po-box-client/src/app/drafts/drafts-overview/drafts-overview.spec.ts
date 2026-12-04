@@ -26,12 +26,13 @@ const overview: Overview = {
   ],
   readyCount: 1,
   notReadyCount: 1,
+  readiness: 'current',
 };
 
 describe('DraftsOverview', () => {
-  function render() {
+  function render(view: Overview = overview) {
     const fixture = TestBed.createComponent(DraftsOverview);
-    fixture.componentRef.setInput('overview', overview);
+    fixture.componentRef.setInput('overview', view);
     fixture.detectChanges();
     return fixture;
   }
@@ -57,5 +58,33 @@ describe('DraftsOverview', () => {
     buttons[3].click();
 
     expect(jumped).toEqual(['b', 'd']);
+  });
+
+  it('says the answer is being rechecked while a changed draft is checked again', () => {
+    const text = (
+      render({ ...overview, readiness: 'rechecking' }).nativeElement as HTMLElement
+    ).textContent.replace(/\s+/g, ' ');
+
+    expect(text).toContain('1 in Jira · checking…');
+  });
+
+  it('says the check failed, claims no counts, and offers to retry', () => {
+    const fixture = render({
+      ...overview,
+      open: [{ id: 'a', title: 'Move it', typeLabel: 'Task', status: 'unchecked', problems: [] }],
+      readyCount: 0,
+      notReadyCount: 0,
+      readiness: 'failed',
+    });
+    const element = fixture.nativeElement as HTMLElement;
+    const retried: unknown[] = [];
+    fixture.componentInstance.retry.subscribe(() => retried.push(true));
+
+    const text = element.textContent.replace(/\s+/g, ' ');
+    expect(text).toContain("Couldn't check whether the drafts are ready.");
+    expect(text).toContain('Move it Not checked');
+    expect(text).not.toContain('ready to create');
+    [...element.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Retry')?.click();
+    expect(retried).toHaveLength(1);
   });
 });

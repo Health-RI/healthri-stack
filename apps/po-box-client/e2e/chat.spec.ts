@@ -176,7 +176,7 @@ test('an optional field left empty reaches Jira as "Not needed.", as the card sh
   await expect(draft.getByText('The catalogue says 12')).toBeVisible();
 
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-  await draft.getByRole('button', { name: 'Use this epic' }).click();
+  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
   await draft.getByRole('button', { name: 'Create ticket' }).click();
   const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
   await expect(link).toBeVisible();
@@ -206,7 +206,7 @@ test('the overview says which drafts are ready and why not, jumps to one, and fo
   const task = page.getByRole('article', { name: /^Task:/ });
   await expect(task.getByText('Ready to create')).toBeVisible();
   await task.getByRole('button', { name: 'Create in Jira…' }).click();
-  await task.getByRole('button', { name: 'Use this epic' }).click();
+  await task.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
   await task.getByRole('button', { name: 'Create ticket' }).click();
   const link = task.getByRole('link', { name: /^IMPL-\d+$/ });
   await expect(link).toBeVisible();
@@ -216,8 +216,33 @@ test('the overview says which drafts are ready and why not, jumps to one, and fo
   await expect(overview.getByText('0 ready to create · 1 not ready yet · 1 in Jira')).toBeVisible();
   // What was sent is folded away, and can be shown again.
   await expect(task.getByText('Agree the approach')).toBeHidden();
-  await task.getByRole('button', { name: 'Show what was sent to Jira' }).click();
+  const show = task.getByRole('button', { name: 'Show what was sent to Jira' });
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await show.click();
   await expect(task.getByText('Agree the approach')).toBeVisible();
+  await expect(task.getByRole('button', { name: 'Hide what was sent' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+});
+
+test('says when readiness could not be checked, and checks again on Retry', async ({ page }) => {
+  // The first readiness check fails; the retry reaches the real server.
+  await page.route('**/api/drafts/check', (route) => route.fulfill({ status: 502 }), {
+    times: 1,
+  });
+  await openProduct(page, 'img2catalog');
+  await say(page, '1. Move the catalogue\n2. The count is wrong in the catalogue');
+  const overview = page.getByRole('navigation', { name: 'Overview' });
+  const task = page.getByRole('article', { name: /^Task:/ });
+
+  await expect(overview.getByText("Couldn't check whether the drafts are ready.")).toBeVisible();
+  await expect(task.getByText("Couldn't check whether it is ready.")).toBeVisible();
+  await expect(task.getByText('Ready to create')).toBeHidden();
+
+  await task.getByRole('button', { name: 'Retry' }).click();
+  await expect(overview.getByText('1 ready to create · 1 not ready yet · 0 in Jira')).toBeVisible();
+  await expect(task.getByText('Ready to create')).toBeVisible();
 });
 
 test('asks to sign in on the way to a product, comes back to it, and says so once', async ({

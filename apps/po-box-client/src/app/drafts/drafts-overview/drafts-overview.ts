@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { Button } from '@health-ri/ui';
 import type { Overview } from '../../core/drafts-overview.service';
 
 /**
@@ -8,6 +9,7 @@ import type { Overview } from '../../core/drafts-overview.service';
  */
 @Component({
   selector: 'pob-drafts-overview',
+  imports: [Button],
   templateUrl: './drafts-overview.html',
   styleUrl: './drafts-overview.scss',
 })
@@ -16,4 +18,7 @@ export class DraftsOverview {
 
   /** The person wants to go to this draft's card. */
   readonly jump = output<string>();
+
+  /** The person wants readiness checked again after a check failed. */
+  readonly retry = output();
 }
