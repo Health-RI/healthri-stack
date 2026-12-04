@@ -33,7 +33,7 @@
         No open epics match. Try another word, or clear the search to see them all.
       </p>
     } @else if (page.total === 1) {
-      <p class="epic-picker__note">Press Enter to choose it.</p>
+      <p class="epic-picker__note">Press Enter to choose {{ page.items[0]?.key }}.</p>
     } @else if (page.total > page.items.length) {
       <p class="epic-picker__note">
         Showing {{ page.items.length }} of {{ page.total }}. Type to narrow them.

@@ -42,7 +42,7 @@ test('turns a message into a draft, and says what still blocks creating it', asy
   await expect(draft.getByText('Reproduction steps')).toBeVisible();
 
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-  await draft.getByRole('button', { name: 'Use this epic' }).click();
+  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
   // The assistant left a TBC, so creating is blocked and the field is named.
   await expect(draft.getByText('Actual behaviour still has a TBC')).toBeVisible();
   await expect(draft.getByRole('button', { name: 'Create ticket' })).toBeDisabled();
@@ -64,7 +64,7 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
     expect.objectContaining({ summary: 'Move the catalogue to the new hosting' }),
   );
 
-  await draft.getByRole('button', { name: 'Use this epic' }).click();
+  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
   await expect(draft.getByText('reported by Test User')).toBeVisible();
   await draft.getByRole('button', { name: 'Create ticket' }).click();
 
@@ -99,7 +99,7 @@ test('creates several tickets from one conversation, each as its own ticket', as
   for (const name of [/^Task:/, /^User story:/]) {
     const draft = page.getByRole('article', { name });
     await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-    await draft.getByRole('button', { name: 'Use this epic' }).click();
+    await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
     await draft.getByRole('button', { name: 'Create ticket' }).click();
     const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
     await expect(link).toBeVisible();
@@ -148,7 +148,7 @@ test('the epic step chooses a single match on Enter, can be cancelled, and offer
   await first.getByRole('button', { name: 'Create in Jira…' }).click();
   const search = first.getByLabel("Search the product's open epics");
   await search.fill('XNAT');
-  await expect(first.getByText('Press Enter to choose it.')).toBeVisible();
+  await expect(first.getByText('Press Enter to choose IMPL-2.')).toBeVisible();
   await search.press('Enter');
   await expect(first.getByText('under IMPL-2')).toBeVisible();
   await first.getByRole('button', { name: 'Create ticket' }).click();

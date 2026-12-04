@@ -86,9 +86,14 @@ export class TicketCreation {
 
   /**
    * The epic this product's last ticket went under, offered beside the suggestion. Not offered
-   * when it is the suggestion: one button for the same epic is enough.
+   * when it is the suggestion: one button for the same epic is enough. Not offered while the
+   * suggestion is still loading either: it could turn out to be the same epic, and a line that
+   * appears and then vanishes under the pointer invites a click on the wrong button.
    */
   protected readonly lastUsed = computed(() => {
+    if (this.suggestion.isLoading()) {
+      return undefined;
+    }
     const last = this.recentEpics.lastUsed(this.product().id);
     const suggested = this.suggestion.value()?.epic;
     return last !== undefined && last.key !== suggested?.key ? last : undefined;
