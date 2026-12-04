@@ -1,6 +1,15 @@
 <section class="drafts" aria-label="Drafts">
+  <!--
+    The live region is always in the page and only its text changes: a status region inserted
+    together with its text is not announced by every screen reader.
+  -->
+  <p class="visually-hidden" role="status">
+    @if (conversation.discarded(); as discarded) {
+      Discarded “{{ discarded.draft.title }}”. Undo is available.
+    }
+  </p>
   @if (conversation.discarded(); as discarded) {
-    <div class="drafts__discarded" role="status">
+    <div class="drafts__discarded">
       <span>Discarded “{{ discarded.draft.title }}”.</span>
       <button uiButton variant="outline" type="button" (click)="conversation.undoDiscard()">
         Undo

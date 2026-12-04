@@ -28,22 +28,31 @@ It does **not** review what the assistant writes: the mock's drafts are canned t
 by keywords, in English and Dutch, so a review can still walk every path of the screens (the full
 list is in `tools/anthropic-mock`'s crate doc):
 
-| Write                                                      | The mock answers                                                    |
-| ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| `onduidelijk`, `vaag`, `unclear`                           | clarifying questions with answers to pick, no draft                 |
-| `fout`, `werkt niet`, `klopt niet`, `bug`                  | a bug that still has a `TBC`, with a question about the environment |
-| `uitzoeken`, `onderzoek`, `spike`                          | a spike                                                             |
-| `als een … wil ik … zodat`, `story`                        | a story                                                             |
-| two or more numbered or bulleted lines                     | one draft per line                                                  |
-| anything else, with drafts already there and no type named | fills in the newest draft's `TBC` (`niet nodig`: "Not needed.")     |
-| `verwijder`, with drafts already there                     | removes the newest draft                                            |
-| anything else                                              | a task                                                              |
+| Write                                                      | The mock answers                                                                  |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `onduidelijk`, `vaag`, `unclear`                           | clarifying questions with answers to pick, no draft                               |
+| `fout`, `werkt niet`, `klopt niet`, `kapot`, `bug`         | a bug that still has a `TBC`, with a question about the environment               |
+| `uitzoeken`, `onderzoek`, `timebox`, `spike`               | a spike                                                                           |
+| `als een`, `wil ik`, `zodat`, `story` (any one is enough)  | a story                                                                           |
+| `taak`, `task`, or none of the above with no drafts yet    | a task (with drafts there, `taak` still makes a new one)                          |
+| two or more numbered or bulleted lines (not ending in `?`) | one draft per line, typed by each line's keyword                                  |
+| answers to its questions                                   | the environment answer goes into the newest bug's Environment, nothing else       |
+| `verwijder`, `weg met`, with drafts there                  | removes the newest draft, or the newest of a type you name ("verwijder de bug")   |
+| anything else, with drafts there and no type named         | fills in the newest draft's `TBC` (`niet nodig`, `maakt niet uit`: "Not needed.") |
+
+A bug keyword wins over a spike one, and a spike one over a story one. Only the **newest** draft (of
+a type) is ever filled in or removed, so a persona that needs several drafts names a type (`taak`,
+`story`, ...) in each message that should make one.
 
 Give the persona this table when you start it, as stage directions. Two control routes help too:
 `curl -X POST localhost:8096/__mock/latency -H 'content-type: application/json' -d '{"ms":5000}'`
 makes every answer take as long as the real model's, so waiting states can be judged, and
 `.../__mock/queue` with `{"status": 529}` makes the next answer fail. A persona in this mode skips
 the tasks marked _(real model only)_ and does not report the canned text as a finding.
+
+**Reset the mock afterwards.** A wait or a queued failure stays until undone, and `pnpm nx e2e
+po-box-client` reuses a mock that is already running, so a review that used either ends with
+`curl -X POST localhost:8096/__mock/reset` (no wait, nothing queued), or by stopping the mock.
 
 **The real model**, when a key with budget for reviews is available (there is none for now), adds
 the assistant: its questions, what it invents, its English, how it splits a message. It needs the
