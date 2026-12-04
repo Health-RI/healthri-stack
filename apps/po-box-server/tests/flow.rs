@@ -347,6 +347,131 @@ async fn an_answer_that_returns_only_the_changed_field_keeps_the_rest_of_the_dra
 }
 
 #[tokio::test]
+async fn a_request_too_vague_to_draft_gets_questions_with_answers_to_pick_and_no_draft() {
+    let h = start().await;
+    let (status, body) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "Something unclear about metadata", &json!([])),
+        )
+        .await;
+
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"], json!([]));
+    assert_eq!(
+        body["questions"][0],
+        json!({
+            "question": "Which part of the product does this change?",
+            "options": ["The command-line tool", "The web form", "The mapping rules"],
+            "multi_select": false,
+        })
+    );
+    assert_eq!(body["questions"][1]["multi_select"], true);
+}
+
+#[tokio::test]
+async fn a_draft_comes_with_no_questions_when_there_is_nothing_to_ask() {
+    let h = start().await;
+    let (status, body) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "Move the catalogue to the new hosting", &json!([])),
+        )
+        .await;
+
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["questions"], json!([]));
+    assert_eq!(body["drafts"].as_array().map(Vec::len), Some(1));
+}
+
+#[tokio::test]
+async fn the_questions_the_model_asks_are_cleaned_up_and_capped_before_the_client_sees_them() {
+    let h = start().await;
+    let many: Vec<Value> = (1..=6)
+        .map(|n| json!({"question": format!("Question {n}?"), "options": ["a", "b"], "multi_select": false}))
+        .collect();
+    let mut questions = vec![
+        json!({"question": "  ", "options": ["a", "b"], "multi_select": false}),
+        json!({"question": "When is it due?", "options": ["Friday"], "multi_select": true}),
+    ];
+    questions.extend(many);
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "Some questions first.", "tickets": [], "remove": [], "questions": questions})
+            .to_string(),
+    ));
+
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "plan the work", &json!([])))
+        .await;
+
+    assert_eq!(status, 200, "{body}");
+    let returned = body["questions"].as_array().unwrap();
+    assert_eq!(returned.len(), 4, "{body}");
+    // One suggested answer is not a choice: it becomes a question answered in the person's words.
+    assert_eq!(
+        returned[0],
+        json!({"question": "When is it due?", "options": [], "multi_select": false})
+    );
+    assert_eq!(returned[3]["question"], "Question 3?");
+}
+
+#[tokio::test]
+async fn a_turn_can_draft_and_ask_at_once_and_one_that_omits_questions_asks_none() {
+    let h = start().await;
+    let ticket = json!({"id": "new", "ticket_type": "task", "title": "Move hosting",
+        "fields": [{"key": "context", "text": "Needed before the release.", "items": []}]});
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "I drafted a task.", "tickets": [ticket], "remove": [],
+            "questions": [{"question": "When is it due?", "options": ["This sprint", "Next sprint"], "multi_select": false}]})
+            .to_string(),
+    ));
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "move the hosting", &json!([])))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"].as_array().map(Vec::len), Some(1));
+    assert_eq!(body["questions"][0]["question"], "When is it due?");
+
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "I drafted a task.", "tickets": [ticket], "remove": []}).to_string(),
+    ));
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "move the hosting", &json!([])))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["questions"], json!([]));
+}
+
+#[tokio::test]
+async fn an_empty_reply_fails_the_turn_instead_of_breaking_every_later_one() {
+    let h = start().await;
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "  ", "tickets": [], "remove": [],
+            "questions": [{"question": "Which part?", "options": ["a", "b"], "multi_select": false}]})
+            .to_string(),
+    ));
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "plan the work", &json!([])))
+        .await;
+    assert_eq!(status, 502, "{body}");
+}
+
+#[tokio::test]
+async fn questions_that_are_all_dropped_with_no_draft_fail_the_turn_instead_of_a_dead_end() {
+    let h = start().await;
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "I have a few questions first.", "tickets": [], "remove": [],
+            "questions": [{"question": " ", "options": [], "multi_select": false},
+                          {"question": "\u{200B}", "options": ["a", "b"], "multi_select": false}]})
+        .to_string(),
+    ));
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "plan the work", &json!([])))
+        .await;
+    assert_eq!(status, 502, "{body}");
+}
+
+#[tokio::test]
 async fn a_new_ticket_with_nothing_in_it_fails_the_turn_instead_of_showing_an_empty_card() {
     let h = start().await;
     h.anthropic.queue(model_answer(
@@ -945,4 +1070,130 @@ async fn removing_the_app_in_atlassian_signs_the_person_out_and_they_can_sign_in
     h.connect("/products/alpha").await;
     let (status, _) = h.get("/products/alpha/epics").await;
     assert_eq!(status, 200);
+}
+
+#[tokio::test]
+async fn every_draft_is_checked_for_readiness_at_once_with_the_rule_creating_applies() {
+    let h = start_connected().await;
+    let mut unfinished = complete_task();
+    unfinished["id"] = json!("d2");
+    unfinished["fields"][0]["text"] = json!("TBC: which release");
+    let mut first = complete_task();
+    first["id"] = json!("d1");
+
+    let (status, body) = h
+        .post(
+            "/drafts/check",
+            &json!({"product_id": "alpha", "drafts": [first, unfinished]}),
+        )
+        .await;
+
+    assert_eq!(status, 200);
+    assert_eq!(body["drafts"][0]["id"], "d1");
+    assert_eq!(body["drafts"][0]["ready"], true);
+    assert_eq!(body["drafts"][1]["ready"], false);
+    assert!(body["drafts"][1]["problems"].to_string().contains("TBC"));
+    // Checking creates nothing and asks nothing of the model.
+    assert!(h.jira.issues().is_empty());
+}
+
+#[tokio::test]
+async fn checking_drafts_refuses_an_unknown_product_and_more_drafts_than_a_conversation_holds() {
+    let h = start_connected().await;
+    let (unknown, _) = h
+        .post(
+            "/drafts/check",
+            &json!({"product_id": "nope", "drafts": []}),
+        )
+        .await;
+    assert_eq!(unknown, 404);
+
+    let too_many: Vec<Value> = (0..=po_box_server::chat::MAX_DRAFTS)
+        .map(|i| {
+            let mut draft = complete_task();
+            draft["id"] = json!(format!("d{i}"));
+            draft
+        })
+        .collect();
+    let (status, _) = h
+        .post(
+            "/drafts/check",
+            &json!({"product_id": "alpha", "drafts": too_many}),
+        )
+        .await;
+    assert_eq!(status, 422);
+}
+
+// The scripted mock's paths, driven through the real server: these break if the server's turn
+// context and the mock's reading of it (`CONTEXT_MARKER`, `DRAFTS_LABEL`) drift apart.
+
+async fn bug_draft(h: &Harness) -> Value {
+    let (status, body) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "De teller klopt niet", &json!([])),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"][0]["ticket_type"], "bug");
+    body["drafts"].clone()
+}
+
+fn field_text<'a>(draft: &'a Value, key: &str) -> &'a str {
+    draft["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|field| field["key"] == key)
+        .map_or("", |field| field["text"].as_str().unwrap_or(""))
+}
+
+#[tokio::test]
+async fn the_mock_fills_in_the_unknowns_of_the_draft_the_server_sends_it() {
+    let h = start().await;
+    let drafts = bug_draft(&h).await;
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "niet nodig", &drafts))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"].as_array().map(Vec::len), Some(1));
+    assert_eq!(field_text(&body["drafts"][0], "actual"), "Not needed.");
+}
+
+#[tokio::test]
+async fn an_answer_to_the_environment_question_lands_in_the_environment_field_only() {
+    let h = start().await;
+    let drafts = bug_draft(&h).await;
+    let answers =
+        "My answers to your questions:\n1. In which environment do you see it?\n   Production";
+    let (status, body) = h.post("/chat", &chat_body("alpha", answers, &drafts)).await;
+    assert_eq!(status, 200, "{body}");
+    let bug = &body["drafts"][0];
+    assert_eq!(field_text(bug, "environment"), "Production");
+    assert!(field_text(bug, "actual").starts_with("TBC"));
+}
+
+#[tokio::test]
+async fn a_pasted_list_becomes_one_draft_per_item_and_a_removal_removes_one() {
+    let h = start().await;
+    let list = "1. Bug: de teller klopt niet\n2. Task: Node bijwerken";
+    let (status, body) = h.post("/chat", &chat_body("alpha", list, &json!([]))).await;
+    assert_eq!(status, 200, "{body}");
+    let types: Vec<&str> = body["drafts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|draft| draft["ticket_type"].as_str().unwrap())
+        .collect();
+    assert_eq!(types, ["bug", "task"]);
+
+    let (status, body) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "verwijder de bug", &body["drafts"]),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"].as_array().map(Vec::len), Some(1));
+    assert_eq!(body["drafts"][0]["ticket_type"], "task");
 }

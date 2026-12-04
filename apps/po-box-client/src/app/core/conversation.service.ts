@@ -1,8 +1,9 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { errorMessage, personalDataHold } from './api-error';
-import type { ChatMessage, CreatedTicket, Draft, PersonalDataKind } from './chat.model';
+import type { ChatMessage, CreatedTicket, Draft, PersonalDataKind, Question } from './chat.model';
 import { ChatService } from './chat.service';
+import { type Answer, Clarification } from './clarification.service';
 import { ContextService } from './context.service';
 import { ConversationStorage } from './conversation-storage';
 import type { HoldWhere } from './personal-data';
@@ -24,7 +25,24 @@ export const MAX_MESSAGE_CHARS = 8000;
 export interface HeldMessage extends HoldWhere {
   text: string;
   kinds: PersonalDataKind[];
+  /**
+   * Where the held text came from: the message box, or the answers to the assistant's questions.
+   * The panel clears the box after sending only a message that came from it, so confirming held
+   * answers never wipes what the person had half-typed in the box.
+   */
+  source: MessageSource;
 }
+
+/** The draft discarded last, and where it stood, so discarding it can be undone. */
+export interface DiscardedDraft {
+  draft: Draft;
+  index: number;
+  /** The Jira ticket it had become, if it had, so undoing puts that record back too. */
+  created?: CreatedTicket;
+}
+
+/** What a message was written in: the message box, or the clarifying questions' answers form. */
+export type MessageSource = 'box' | 'answers';
 
 /**
  * The conversation with the assistant about one product, and the drafts it produces.
@@ -38,11 +56,18 @@ export class ConversationService {
   private readonly chat = inject(ChatService);
   private readonly storage = inject(ConversationStorage);
   private readonly context = inject(ContextService);
+  private readonly clarification = inject(Clarification);
 
   private readonly productId = signal<string | null>(null);
 
   readonly messages = signal<ChatMessage[]>([]);
   readonly drafts = signal<Draft[]>([]);
+  /**
+   * What the assistant asked in its latest reply, with answers to pick from. They belong to that
+   * reply only: whatever the person sends next (their answers or a message of their own) replaces
+   * them with whatever the assistant asks then.
+   */
+  readonly questions = signal<Question[]>([]);
   /** The tickets already created from drafts, by draft id. */
   readonly created = signal<Record<string, CreatedTicket>>({});
   readonly sending = signal(false);
@@ -59,6 +84,12 @@ export class ConversationService {
    */
   readonly editing = signal<ReadonlySet<string>>(new Set());
   readonly isEditing = computed(() => this.editing().size > 0);
+  /**
+   * The draft the person discarded last, until they undo it or do something else (send a
+   * message, discard another, start over). Discarding takes one click, so it must be as easy to
+   * take back; it is kept in memory only, as it is meant for the moment right after the click.
+   */
+  readonly discarded = signal<DiscardedDraft | null>(null);
 
   /**
    * Whether the server is making the product's text from its repository. A first message waits
@@ -78,11 +109,13 @@ export class ConversationService {
     const stored = this.storage.load(productId);
     this.messages.set(stored?.messages ?? []);
     this.drafts.set(stored?.drafts ?? []);
+    this.questions.set(stored?.questions ?? []);
     this.created.set(stored?.created ?? {});
     this.sending.set(false);
     this.error.set(null);
     this.held.set(null);
     this.editing.set(new Set());
+    this.discarded.set(null);
     void this.context.ensureReady(productId);
   }
 
@@ -97,7 +130,11 @@ export class ConversationService {
    * why, or `held` says the message looks like it holds personal data and needs confirming.
    * `acknowledgePersonalData` is that confirmation: the person has been told and sends it anyway.
    */
-  async send(text: string, acknowledgePersonalData = false): Promise<boolean> {
+  async send(
+    text: string,
+    acknowledgePersonalData = false,
+    source: MessageSource = 'box',
+  ): Promise<boolean> {
     const productId = this.productId();
     const trimmed = text.trim();
     if (
@@ -113,6 +150,7 @@ export class ConversationService {
     this.sending.set(true);
     this.error.set(null);
     this.held.set(null);
+    this.discarded.set(null);
     const messages: ChatMessage[] = [...this.messages(), { role: 'user', content: trimmed }];
     try {
       const response = await firstValueFrom(
@@ -125,6 +163,7 @@ export class ConversationService {
       );
       this.messages.set([...messages, { role: 'assistant', content: response.reply }]);
       this.drafts.set(response.drafts);
+      this.questions.set(response.questions);
       this.persist();
       return true;
     } catch (error) {
@@ -132,7 +171,7 @@ export class ConversationService {
       if (hold === null) {
         this.error.set(errorMessage(error));
       } else {
-        this.held.set({ text: trimmed, ...hold });
+        this.held.set({ text: trimmed, ...hold, source });
       }
       return false;
     } finally {
@@ -140,10 +179,23 @@ export class ConversationService {
     }
   }
 
+  /**
+   * Sends the person's answers to the assistant's latest questions, as one message that repeats
+   * each question with its answer (see `Clarification`). Nothing is sent when no question has an
+   * answer: to skip them all, the person writes a message of their own instead.
+   */
+  async answer(answers: readonly Answer[]): Promise<boolean> {
+    const questions = this.questions();
+    if (questions.length === 0 || !this.clarification.anyAnswered(answers)) {
+      return false;
+    }
+    return this.send(this.clarification.compose(questions, answers), false, 'answers');
+  }
+
   /** Sends the held message after all: the person has seen what it was flagged for. */
   async sendHeld(): Promise<boolean> {
     const held = this.held();
-    return held === null ? false : this.send(held.text, true);
+    return held === null ? false : this.send(held.text, true, held.source);
   }
 
   /** Drops the held message, so the person can edit it. */
@@ -201,6 +253,13 @@ export class ConversationService {
   }
 
   removeDraft(draftId: string): void {
+    const index = this.drafts().findIndex((draft) => draft.id === draftId);
+    const draft = this.drafts().at(index);
+    if (index === -1 || draft === undefined) {
+      return;
+    }
+    const created = Object.entries(this.created()).find(([id]) => id === draftId)?.[1];
+    this.discarded.set({ draft, index, created });
     this.setEditing(draftId, false);
     this.drafts.update((drafts) => drafts.filter((draft) => draft.id !== draftId));
     this.created.update((created) =>
@@ -209,15 +268,36 @@ export class ConversationService {
     this.persist();
   }
 
+  /** Puts the draft discarded last back where it was. */
+  undoDiscard(): void {
+    const discarded = this.discarded();
+    if (discarded === null) {
+      return;
+    }
+    this.drafts.update((drafts) => {
+      const next = [...drafts];
+      next.splice(Math.min(discarded.index, next.length), 0, discarded.draft);
+      return next;
+    });
+    const created = discarded.created;
+    if (created !== undefined) {
+      this.created.update((tickets) => ({ ...tickets, [discarded.draft.id]: created }));
+    }
+    this.discarded.set(null);
+    this.persist();
+  }
+
   /** Forgets the conversation and its drafts, here and in the browser's storage. */
   reset(): void {
     const productId = this.productId();
     this.messages.set([]);
     this.drafts.set([]);
+    this.questions.set([]);
     this.created.set({});
     this.error.set(null);
     this.held.set(null);
     this.editing.set(new Set());
+    this.discarded.set(null);
     if (productId !== null) {
       this.storage.clear(productId);
       // Starting over is a new chat: it checks the repository again if a day has passed.
@@ -231,6 +311,7 @@ export class ConversationService {
       this.storage.save(productId, {
         messages: this.messages(),
         drafts: this.drafts(),
+        questions: this.questions(),
         created: this.created(),
       });
     }

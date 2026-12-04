@@ -11,7 +11,7 @@
       <li class="chat__hint">
         Tell me what the Implementation Team should do for {{ product().name }}: a bug you saw, a
         question to investigate, work to plan or something a user needs. I will draft the ticket and
-        ask for what is missing.
+        ask for what is missing, or ask first when too much is unclear.
       </li>
     }
     @if (conversation.contextBuilding()) {
@@ -26,6 +26,19 @@
       </li>
     }
   </ol>
+
+  @if (conversation.questions().length > 0) {
+    <pob-clarifying-questions
+      [questions]="conversation.questions()"
+      [disabled]="
+        conversation.sending() ||
+        conversation.full() ||
+        conversation.isEditing() ||
+        conversation.held() !== null
+      "
+      (answered)="sendAnswers($event)"
+    />
+  }
 
   @if (conversation.error(); as error) {
     <ui-banner>{{ error }}</ui-banner>
@@ -62,9 +75,13 @@
 
   <form class="chat__form" (submit)="$event.preventDefault(); submit()">
     <label class="chat__label" for="pob-message">Your message</label>
+    <p class="chat__hint" id="pob-message-hint">
+      Write in Dutch or English. The tickets are written in English.
+    </p>
     <textarea
       uiTextField
       id="pob-message"
+      aria-describedby="pob-message-hint"
       rows="4"
       [maxLength]="maxChars"
       [value]="text()"

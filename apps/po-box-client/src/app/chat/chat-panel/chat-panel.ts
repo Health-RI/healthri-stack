@@ -3,12 +3,14 @@ import { Banner, Button, TextField } from '@health-ri/ui';
 import { ConversationService, MAX_MESSAGE_CHARS } from '../../core/conversation.service';
 import { describeHoldSubject, describePersonalData } from '../../core/personal-data';
 import type { Product } from '../../core/product.model';
+import type { Answer } from '../../core/clarification.service';
+import { ClarifyingQuestions } from '../clarifying-questions/clarifying-questions';
 import { DataNotice } from '../data-notice/data-notice';
 
 /** The conversation: what was said, a box to say more, and the way to start over. */
 @Component({
   selector: 'pob-chat-panel',
-  imports: [Banner, Button, TextField, DataNotice],
+  imports: [Banner, Button, TextField, ClarifyingQuestions, DataNotice],
   templateUrl: './chat-panel.html',
   styleUrl: './chat-panel.scss',
 })
@@ -56,10 +58,13 @@ export class ChatPanel {
     return held !== null && held.draftIds.length > 0 && !held.inMessage;
   });
 
-  /** What the "go back" button says: the person goes back to the message, or to the draft(s). */
+  /**
+   * What the "go back" button says: the person goes back to the message (or to their answers,
+   * when it was the answers that were held), or to the draft(s).
+   */
   protected readonly heldBackLabel = computed(() => {
     if (!this.heldInDraftsOnly()) {
-      return 'Edit message';
+      return this.conversation.held()?.source === 'answers' ? 'Edit answers' : 'Edit message';
     }
     return (this.conversation.held()?.draftIds.length ?? 0) === 1
       ? 'Edit the draft'
@@ -68,8 +73,8 @@ export class ChatPanel {
 
   /**
    * Goes back to what was flagged. When it is only in drafts the button opens them for editing,
-   * so it is not a dead end; when the message holds some, the person edits the message in the
-   * box, which is where it already is.
+   * so it is not a dead end; when the message holds some, the person edits it where they wrote it:
+   * the message box, or the answers to the questions, which stay filled in.
    */
   protected goBack(): void {
     if (this.heldInDraftsOnly()) {
@@ -79,8 +84,19 @@ export class ChatPanel {
     }
   }
 
+  /** Sends the answers to the assistant's questions; what is in the message box stays there. */
+  protected async sendAnswers(answers: Answer[]): Promise<void> {
+    await this.conversation.answer(answers);
+  }
+
+  /**
+   * Sends the held message anyway. The box is cleared only when the held message was the box's:
+   * held answers came from the questions form, and the box may hold a half-typed message of its
+   * own that was never sent.
+   */
   protected async sendHeld(): Promise<void> {
-    if (await this.conversation.sendHeld()) {
+    const fromBox = this.conversation.held()?.source === 'box';
+    if ((await this.conversation.sendHeld()) && fromBox) {
       this.text.set('');
     }
   }

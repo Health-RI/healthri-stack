@@ -13,6 +13,8 @@ export interface MockIssue {
   reporter_account_id: string;
   labels: string[];
   parent: string | null;
+  /** The description Jira got, in Atlassian Document Format. */
+  description: unknown;
 }
 
 /** The issues the Jira stand-in has been asked to create, oldest first. */

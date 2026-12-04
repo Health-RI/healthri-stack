@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TextField } from '@health-ri/ui';
 import { debounceTime } from 'rxjs';
@@ -45,7 +45,28 @@ export class EpicPicker {
       this.epicService.list(params.productId, { text: params.text, pageSize: MATCHES_SHOWN }),
   });
 
+  /**
+   * Whether the matches on screen are not yet the answer to what is typed: the text is still
+   * settling, or the server has not answered. While they are, "No open epics match." would be a
+   * claim about earlier text, so the picker says it is searching instead.
+   */
+  protected readonly searching = computed(
+    () => this.searchText() !== this.settledText() || this.matches.isLoading(),
+  );
+
   protected onSearchInput(event: Event): void {
     this.searchText.set((event.target as HTMLInputElement).value);
+  }
+
+  /** Enter in the search box chooses the epic when exactly one matches what is typed. */
+  protected onSearchEnter(event: Event): void {
+    event.preventDefault();
+    if (this.searching() || !this.matches.hasValue()) {
+      return;
+    }
+    const { items, total } = this.matches.value();
+    if (total === 1 && items.length === 1) {
+      this.chosen.emit(items[0]);
+    }
   }
 }

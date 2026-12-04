@@ -33,6 +33,57 @@
     margin: 0;
   }
 
+  &__toggle {
+    justify-self: start;
+  }
+
+  &__readiness {
+    display: grid;
+    gap: 0.25rem;
+
+    p,
+    ul {
+      margin: 0;
+    }
+  }
+
+  &__ready {
+    color: var(--color-success-text);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__not-ready {
+    color: var(--color-danger-text);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__problems {
+    color: var(--color-danger-text);
+  }
+
+  // The previous answer, shown while a changed draft is checked again: still readable, but
+  // visibly not the final word.
+  &__readiness--stale &__ready,
+  &__readiness--stale &__not-ready,
+  &__readiness--stale &__problems {
+    color: var(--color-text-muted);
+  }
+
+  &__check-failed {
+    color: var(--color-danger-text);
+  }
+
+  &__checking {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  // Discarding is the card's least wanted action: kept small and to the side, away from the
+  // full-width create step above it, so it is not hit by mistake.
+  &__discard {
+    justify-self: end;
+  }
+
   &__fields {
     display: grid;
     gap: 0.5rem;
