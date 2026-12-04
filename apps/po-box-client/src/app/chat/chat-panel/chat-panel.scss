@@ -54,6 +54,12 @@
     font-weight: var(--font-weight-bold);
   }
 
+  &__hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
   &__actions {
     display: flex;
     flex-wrap: wrap;

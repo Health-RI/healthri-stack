@@ -1,8 +1,10 @@
 //! A draft as an Atlassian Document Format document.
 //!
-//! That is what Jira Cloud's REST API v3 takes as an issue description. Each non-empty field
-//! becomes a heading (its label) followed by its value: paragraphs for text, a bullet list or
-//! numbered list for items.
+//! That is what Jira Cloud's REST API v3 takes as an issue description. Each field becomes a
+//! heading (its label) followed by its value: paragraphs for text, a bullet list or numbered list
+//! for items. An optional field left empty keeps its heading and says it is not needed, as the
+//! draft card in the client does, so a developer can tell a section skipped on purpose from one
+//! that went missing; the team's templates have every section.
 
 use serde_json::{Value, json};
 
@@ -12,6 +14,9 @@ use crate::{
 };
 
 const HEADING_LEVEL: u8 = 3;
+
+/// What an optional field left empty says in Jira (the draft card shows "Not needed" too).
+const NOT_NEEDED: &str = "Not needed.";
 
 fn text_node(text: &str) -> Value {
     json!({"type": "text", "text": text})
@@ -53,7 +58,9 @@ pub fn description(draft: &Draft) -> Value {
         let Some(field) = draft.fields.iter().find(|field| field.key == spec.key) else {
             continue;
         };
-        if field.is_empty() {
+        // A required field is never empty here (creating refuses it); if one were, it is left
+        // out rather than said to be not needed.
+        if field.is_empty() && !spec.optional {
             continue;
         }
         content.push(json!({
@@ -61,12 +68,18 @@ pub fn description(draft: &Draft) -> Value {
             "attrs": {"level": HEADING_LEVEL},
             "content": [text_node(spec.label)],
         }));
-        content.extend(value_nodes(spec, field));
+        if field.is_empty() {
+            content.push(paragraph(NOT_NEEDED));
+        } else {
+            content.extend(value_nodes(spec, field));
+        }
     }
     json!({"type": "doc", "version": 1, "content": content})
 }
 
 #[cfg(test)]
+// A failed expect in a test is the test failing, which is the point.
+#[allow(clippy::expect_used)]
 mod tests {
     use super::*;
     use crate::templates::TicketType;
@@ -119,8 +132,22 @@ mod tests {
     }
 
     #[test]
-    fn leaves_out_an_empty_field_entirely() {
+    fn says_an_empty_optional_field_is_not_needed_under_its_heading() {
+        let doc = description(&draft());
+        let content = doc["content"].as_array().map_or(&[][..], Vec::as_slice);
+        let heading = content
+            .iter()
+            .position(|node| node["content"][0]["text"] == "Possible solution")
+            .expect("the optional field keeps its heading");
+        assert_eq!(content[heading + 1]["content"][0]["text"], NOT_NEEDED);
+    }
+
+    #[test]
+    fn leaves_out_an_empty_required_field() {
+        // Expected behaviour is required for a bug and empty in this draft; Environment is
+        // optional and empty, so only it says it is not needed.
         let text = description(&draft()).to_string();
-        assert!(!text.contains("Possible solution"));
+        assert!(!text.contains("Expected behaviour"));
+        assert!(text.contains("Environment"));
     }
 }

@@ -16,7 +16,8 @@ async function openProduct(page: Page, name: string): Promise<void> {
 
 async function say(page: Page, text: string): Promise<void> {
   await page.getByLabel('Your message').fill(text);
-  await page.getByRole('button', { name: 'Send' }).click();
+  // Exact: the clarifying questions have a "Send answers" button of their own.
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
 test('shows the empty templates, and the data-protection notice, before anything is drafted', async ({
@@ -159,6 +160,30 @@ test('the epic step chooses a single match on Enter, can be cancelled, and offer
   await second.getByRole('button', { name: 'Cancel' }).click();
   await expect(second.getByRole('button', { name: 'Create ticket' })).toBeHidden();
   await expect(second.getByRole('button', { name: 'Create in Jira…' })).toBeVisible();
+});
+
+test('an optional field left empty reaches Jira as "Not needed.", as the card shows it', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'The dataset count is wrong in the catalogue');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Not needed').first()).toBeVisible();
+  // Fill in what the bug still marks as unknown, so it can be created.
+  await say(page, 'The catalogue says 12 and the front-end says 14');
+  await expect(draft.getByText('The catalogue says 12')).toBeVisible();
+
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
+  await draft.getByRole('button', { name: 'Use this epic' }).click();
+  await draft.getByRole('button', { name: 'Create ticket' }).click();
+  const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
+  await expect(link).toBeVisible();
+
+  const key = (await link.textContent()) ?? '';
+  const issue = (await createdIssues()).find((candidate) => candidate.key === key);
+  const description = JSON.stringify(issue?.description);
+  expect(description).toContain('Possible solution');
+  expect(description).toContain('Not needed.');
 });
 
 test('asks to sign in on the way to a product, comes back to it, and says so once', async ({

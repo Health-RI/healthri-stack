@@ -70,9 +70,13 @@
 
   <form class="chat__form" (submit)="$event.preventDefault(); submit()">
     <label class="chat__label" for="pob-message">Your message</label>
+    <p class="chat__hint" id="pob-message-hint">
+      Write in Dutch or English. The tickets are written in English.
+    </p>
     <textarea
       uiTextField
       id="pob-message"
+      aria-describedby="pob-message-hint"
       rows="4"
       [maxLength]="maxChars"
       [value]="text()"

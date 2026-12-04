@@ -118,5 +118,10 @@ describe('DraftEditing', () => {
       expect(editing.hintOf(template.fields[3])).toBe('One item per line.');
       expect(editing.hintOf(template.fields[0])).toBe('Why it matters.');
     });
+
+    it('ends a hint without a full stop before adding how a list is written', () => {
+      const spec = { ...template.fields[2], hint: 'concrete steps, one per item' };
+      expect(editing.hintOf(spec)).toBe('concrete steps, one per item. One item per line.');
+    });
   });
 });

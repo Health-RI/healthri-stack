@@ -64,7 +64,14 @@ export class DraftEditing {
 
   /** What to tell the person about a field: the template's hint, plus how a list is written. */
   hintOf(spec: FieldSpec): string {
-    return isList(spec) ? `${spec.hint} One item per line.`.trim() : spec.hint;
+    if (!isList(spec)) {
+      return spec.hint;
+    }
+    // The templates' hints are phrases without a full stop of their own; without one, the two
+    // would run together ("one per item One item per line.").
+    const hint = spec.hint.trim();
+    const sentence = hint === '' || /[.!?]$/.test(hint) ? hint : `${hint}.`;
+    return `${sentence} One item per line.`.trim();
   }
 
   /** Whether a field is edited on one line rather than in a larger box. */
