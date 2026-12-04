@@ -97,6 +97,10 @@ Two ways, depending on how much you want to change:
 | `_breakpoints.scss`    | Shared layout breakpoint(s) as Sass variables (`$wide`), in `rem`. Emits no CSS and isn't `@forward`ed; a component uses it with `@use 'breakpoints';`.                                                                                                                                             |
 | `health-ri-theme.scss` | Public entry point — `@forward`s the above.                                                                                                                                                                                                                                                         |
 
+The same `stylelint` target also rejects a `var(--…)` that names a token neither `_tokens.scss` nor
+the app's own `_app-tokens.scss` defines, so a misspelt or never-added token fails the lint instead
+of silently rendering as the property's initial value.
+
 ## Design system artifact
 
 This theme is also published as a browsable design system on claude.ai

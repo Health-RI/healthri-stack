@@ -8,5 +8,5 @@
   width: var(--pt-icon-size, 1.5em);
   height: var(--pt-icon-size, 1.5em);
   background-color: currentcolor;
-  mask: var(--pt-icon) center / contain no-repeat;
+  mask: var(--pt-icon, none) center / contain no-repeat;
 }

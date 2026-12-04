@@ -76,7 +76,12 @@
     "stylelint": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["{projectRoot}/**/*.scss", "{workspaceRoot}/stylelint.config.mjs"],
+      "inputs": [
+        "{projectRoot}/**/*.scss",
+        "{workspaceRoot}/stylelint.config.mjs",
+        "{workspaceRoot}/apps/*/src/_app-tokens.scss",
+        "{workspaceRoot}/packages/health-ri-theme/src/_tokens.scss"
+      ],
       "options": {
         "command": "stylelint \"{projectRoot}/**/*.scss\" --allow-empty-input"
       }

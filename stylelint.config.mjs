@@ -26,6 +26,15 @@ const TOKEN_FONT_SIZES = ['/^var\\(--font-size-[a-z]+\\)$/', 'inherit'];
 /** @type {import('stylelint').Config} */
 export default {
   extends: ['stylelint-config-standard-scss'],
+  // Where tokens are defined, for `no-unknown-custom-properties`: the shared theme's, and every
+  // app's own `_app-tokens.scss` (the same glob convention as the override below). Parsed as SCSS,
+  // since stylelint reads reference files with the plain CSS parser otherwise.
+  referenceFiles: [
+    {
+      files: ['packages/health-ri-theme/src/_tokens.scss', 'apps/*/src/_app-tokens.scss'],
+      customSyntax: 'postcss-scss',
+    },
+  ],
   rules: {
     // BEM (`block__element--modifier`, each part kebab-case) is this workspace's class naming
     // convention (`.btn--primary`, `.banner--danger`, `.header__nav-link--active`); the standard config's plain
@@ -53,6 +62,11 @@ export default {
     // Unitless line heights only (a ratio of the element's own font size): a `rem`/`px` line
     // height is inherited as a fixed length, so nested text at another size gets a wrong one.
     'declaration-property-unit-allowed-list': { 'line-height': [] },
+    // Every `var(--x)` reads a token from `referenceFiles` or a property this file declares; a
+    // component property set at runtime (a `[style.--x]` binding) is read with a fallback. An
+    // undefined `var()` otherwise renders as the property's initial value, silently: a misspelt
+    // or never-added token on a border draws it black.
+    'no-unknown-custom-properties': true,
   },
   overrides: [
     {
