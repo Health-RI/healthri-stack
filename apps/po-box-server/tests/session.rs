@@ -40,13 +40,18 @@ async fn nothing_works_without_a_session_and_nothing_is_called() {
         h.get("/jira/connection").await.0,
         h.get("/products/alpha/epics").await.0,
         h.post("/chat", &chat).await.0,
+        h.post("/products/alpha/context/prepare", &json!({}))
+            .await
+            .0,
         h.post("/tickets/preview", &ticket).await.0,
         h.post("/tickets", &ticket).await.0,
         h.logout().await,
     ];
 
-    assert_eq!(statuses, [401; 9]);
+    assert_eq!(statuses, [401; 10]);
     assert!(h.anthropic.requests().is_empty());
+    // Nobody who is not signed in can make the server ask GitHub for anything.
+    assert!(h.github.requests().is_empty());
     assert!(h.jira.issues().is_empty());
 }
 

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ChatService } from '../../core/chat.service';
+import { ContextService } from '../../core/context.service';
 import { ConversationService } from '../../core/conversation.service';
 import { EpicService } from '../../core/epic.service';
 import { JiraConnectionService } from '../../core/jira-connection.service';
@@ -58,6 +59,16 @@ describe('ChatPage', () => {
     expect(text).toContain('Jira project IMPL, board 41');
     expect(text).toContain('Your message');
     expect(TestBed.inject(ConversationService)).toBeTruthy();
+  });
+
+  it('stops waiting for the product text when the person leaves the page', async () => {
+    const fixture = render('alpha');
+    await fixture.whenStable();
+    const stop = jest.spyOn(TestBed.inject(ContextService), 'stop');
+
+    fixture.destroy();
+
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 
   it('says so for a product that does not exist', async () => {

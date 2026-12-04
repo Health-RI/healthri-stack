@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import type { ChatRequest, ChatResponse, Draft } from './chat.model';
 import { ChatService } from './chat.service';
+import { ContextService } from './context.service';
 import { ConversationStorage } from './conversation-storage';
 import { ConversationService, MAX_MESSAGES } from './conversation.service';
 
@@ -18,12 +20,19 @@ describe('ConversationService', () => {
   let answer: () => ReturnType<ChatService['send']>;
   let service: ConversationService;
   let storage: ConversationStorage;
+  let building: ReturnType<typeof signal<boolean>>;
+  let ensureReady: jest.Mock<Promise<void>, [string]>;
+  let stop: jest.Mock<void, []>;
 
   beforeEach(() => {
+    building = signal(false);
+    ensureReady = jest.fn(() => Promise.resolve());
+    stop = jest.fn();
     sent = [];
     answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Move it')], questions: [] });
     TestBed.configureTestingModule({
       providers: [
+        { provide: ContextService, useValue: { building, ensureReady, stop } },
         {
           provide: ChatService,
           useValue: {
@@ -415,6 +424,40 @@ describe('ConversationService', () => {
       expect(service.isEditing()).toBe(false);
     });
   });
+  describe('the product text the server builds from its repository', () => {
+    it('is asked for when a chat is opened, so the server can check the repository', () => {
+      expect(ensureReady).toHaveBeenCalledWith('alpha');
+    });
+
+    it('holds a first message back while the server is building the text, and sends nothing', async () => {
+      building.set(true);
+
+      expect(service.contextBuilding()).toBe(true);
+      expect(await service.send('I need a task')).toBe(false);
+      expect(sent).toEqual([]);
+      expect(service.messages()).toEqual([]);
+
+      building.set(false);
+      expect(await service.send('I need a task')).toBe(true);
+      expect(sent).toHaveLength(1);
+    });
+
+    it('stops being waited for when the person leaves the product', () => {
+      service.close();
+
+      expect(stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('is asked for again when the person starts over, which is a new chat', async () => {
+      await service.send('I need a task');
+      ensureReady.mockClear();
+
+      service.reset();
+
+      expect(ensureReady).toHaveBeenCalledWith('alpha');
+    });
+  });
+
   describe('the assistant’s clarifying questions', () => {
     const asked = [
       { question: 'Which part?', options: ['The CLI', 'The API'], multi_select: false },

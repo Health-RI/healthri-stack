@@ -56,55 +56,95 @@ English well. The prompt tells the assistant to write every ticket in English, t
 the person said and keeping names of systems, organisations and products as they are. It sets no
 language for the reply or the questions.
 
-**Product context comes from the product's GitHub repo.** The three repos are public, so reading
-them needs no token (a token would only raise GitHub's rate limit, and is not used). A product's
-`context` entry in the products file names the repository and the exact paths to fetch, initially
-the README and, where present, the changelog; a path the repository lacks is skipped. The server
-never reads a whole repo, because repos can hold secrets: the listed files are fetched whole, and
-nothing else except the outline described under "The code map" below, for a product that opts in.
-It fetches when it starts and every
-`PRODUCT_CONTEXT_REFRESH_SECS` (a day), from `GITHUB_RAW_BASE_URL`, keeps the text in memory and
-writes it to one file per product in `PRODUCT_CONTEXT_DIR`. The file is a warm start: if GitHub
-cannot be reached after a restart, the last text fetched is still there. The container image sets
-the folder to `/var/lib/po-box/context`, on the container's own disk, which a restart or a new
-revision replaces; mount a volume at that path to make the file last. A failed fetch keeps the earlier
-text, an unwritable folder keeps it in memory only, and neither stops the server. The text is capped
-at about 12,000 tokens per product (48,000 characters, the files and the code map together) and sent
-to Anthropic as untrusted data, as are all texts from users, GitHub and Jira. Initial context is
-thin: `metadata-automation` has no
-repo description and `img2catalog` and `fairdatapoint-client` are one-liners, so each product also
-keeps a short curated description in the config. The text goes at the end of the system prompt, between
-`<product_background>` tags and under a heading that says it is material to read, not instructions, so
-the rules and templates before it stay the same when the text is refreshed and the API keeps caching
-them; the text cannot close its own tags. `tools/github-mock` stands in for GitHub in tests
-and local development.
+**Product context comes from the product's GitHub repo, made on demand and only when it changed.**
+The three repos are public, so reading them needs no token (a token would only raise GitHub's rate
+limit, and is not used). A product's `context` entry in the products file names the repository and
+the exact paths to read, initially the README and, where present, the changelog; a path the
+repository lacks is skipped. The server never reads a whole repo into the prompt, because repos can
+hold secrets: the listed files go in whole, and nothing else except the compressed source outline
+described under "The source digest" below, for a product that opts in with `"source_digest": true`.
 
-**The code map: so the assistant knows what the code is about, not only what the README says.**
+Nothing runs on a timer. A Product Owner opening a chat for a product is what makes the server look
+(`POST /products/{id}/context/prepare`), and it looks once per `PRODUCT_CONTEXT_CHECK_SECS`
+(a day) per product (sooner only after a failure, see below):
+
+1. Ask GitHub which commit the default branch is at: one small request to `GITHUB_API_BASE_URL`
+   (60 an hour are allowed without signing in; a day's check of three products is nowhere near).
+2. If that is the commit the held text was built from, with the same inputs (the listed files, the
+   budget, the Repomix version and settings, recorded beside the text), keep the text. Nothing else is fetched.
+3. If not, download that commit's source as one `.tar.gz` from `GITHUB_ARCHIVE_BASE_URL`
+   (`codeload.github.com`, not rate limited like the API, one response instead of a request per
+   file; asked for by commit id, so it is the commit that was checked even if someone pushes in
+   between), unpack it into a scratch folder, read the listed files, run Repomix over the source,
+   and build the text. The text and the commit it came from are kept in memory and written to
+   `PRODUCT_CONTEXT_DIR` as `<product>.md` and `<product>.build.json`, which the container image points at
+   `/var/lib/po-box/context`. A restart reads them back, so it neither rebuilds what has not changed
+   nor needs GitHub to have text; mount a volume at that path to make them last across container
+   replacements.
+
+**A chat never starts on old text.** While the text is being rebuilt, `prepare` answers `building`
+at once and the client shows an italic "Building context for ..." line, keeps Send disabled and asks
+again every two seconds until it is `ready`. Someone who opens a chat while another person's build
+is running is told the same and starts no second build: one product is built by one task at a time,
+and a message that reaches `POST /chat` meanwhile waits for it on the server, so even a client that
+skips `prepare` is never answered from old text. A check or build that fails keeps the earlier text
+whole (never half old, half new), is logged, and is not tried again for five minutes (as long as
+GitHub asked, up to an hour, when it said its rate limit is used up), however the build ended, a
+panic included; the chat goes on, without the text if there never was one. Failing is never fatal and never blocks a message.
+
+The text is capped at about 12,000 tokens per product (48,000 characters, the files and the source
+digest together) and sent to Anthropic as untrusted data, as are all texts from users, GitHub and
+Jira. Initial context is thin: `metadata-automation` has no repo description and `img2catalog` and
+`fairdatapoint-client` are one-liners, so each product also keeps a short curated description in the
+config. The text goes at the end of the system prompt, between `<product_background>` tags and under
+a heading that says it is material to read, not instructions, so the rules and templates before it
+stay the same when the text is rebuilt and the API keeps caching them; the text cannot close its own
+tags. `tools/github-mock` stands in for GitHub in tests and local development: it serves a commit id
+per repository (every change to a repository is a new one, like a push) and the archive for it.
+
+**The source digest: so the assistant knows what the code is about, not only what the README says.**
 A README says what a product is for and how to use it; it says little about how it is built, and
 that is what a Product Owner's tickets (a spike, a bug in a mapping, a change to a command) turn on.
-A product with `"code_map": true` in its `context` entry also gets a map of its source, built with
-no model (no cost, no hallucination, the same input gives the same text):
+A product with `"source_digest": true` also gets a compressed outline of its source, made with no
+model (no cost, no hallucination, the same input gives the same text) by
+[Repomix](https://github.com/yamadashy/repomix) with its `compress` setting on: its Tree-sitter parser keeps the
+classes, signatures and docstrings of each source file (Python, JavaScript, TypeScript, Vue) and
+drops the function bodies. Tests, dependencies, build output, fixtures, examples, docs and files over
+60 KB are left out.
 
-- **Packages:** the name, description, requirements and commands of the root `pyproject.toml`,
-  `package.json` and `action.yml`.
-- **Folders:** which folders hold source and how many files, three levels deep; a folder of one or
-  two files is only counted in the folders above it.
-- **Files:** for each source file (Python, JavaScript, TypeScript, Vue), its first docstring or
-  leading comment and the names it defines. A file with neither is listed by name only, grouped by
-  folder, which still tells what screens and components exist. Tests, dependencies, build output,
-  fixtures, examples, generated-looking files (over 60 KB) and empty `__init__.py` files are left
-  out; at most 120 files are read, spread over the folders so no folder crowds out the others.
-
-The map takes at most 20,000 of the 48,000 characters, so a long README cannot push it out, and it
-says when files were left out. It comes from GitHub's file list (`GITHUB_API_BASE_URL`, one call per
-product per refresh against 60 an hour allowed without signing in, so even the manual refresh,
-which is limited to once in five minutes, stays inside it) and then the raw files, eight at a time.
-A refresh is one piece: if any part fails, the previous text is kept whole, the README included. It
-is an outline, not the code: it shows what exists, and the prompt says so. Comments are only as good
-as the repository's own, and they are untrusted data like the README. If this proves too thin (the
-assistant still misses how something works), the next step is to have a model write a short briefing
-from the code once per refresh and add that to the map; that costs a model call and a review of its
-text, so it waits until the map is shown to fall short.
+- **Which files fit** is decided by `digest.rs`, not by cutting the text at a length (which would
+  drop whatever files come last in the alphabet): files nearer the top of the repository come first,
+  a file is never cut in the middle, and what was left out is counted and its first names are listed,
+  so the assistant and the reader of its answer know the outline is not complete. The digest takes at
+  most 20,000 of the 48,000 characters, so a long README cannot push it out.
+- **Repomix runs inside the container.** The image carries a pinned Node and a pinned Repomix, installed
+  from `apps/po-box-server/repomix/pnpm-lock.yaml` (its own lockfile, outside the pnpm workspace), and
+  the server runs it as a child process (`NODE_BIN`, `REPOMIX_ENTRY`, both checked at start-up, so a
+  wrong path stops the server with a message instead of every build failing quietly). The repository
+  is untrusted input, so the run is held tight: it reads files as text and never runs them; it gets
+  its own configuration file written outside the repository (otherwise the repository's
+  `repomix.config.json` could switch off its secret scan); its secret scan stays on, and a file it
+  flags is left out; its environment holds only a `HOME` in its scratch folder and Node's heap limit, so it
+  never sees the API keys; it has a time limit (three minutes) and a limit on Node's JavaScript heap
+  (768 MB) and is killed when the time is hit or the request goes away; and nothing it prints is
+  logged (its standard error is read, bounded, only to say whether it ran out of memory or lacked a
+  library, and how much it printed). A test runs the real Repomix over a repository with its own
+  `repomix.config.json` that tries to switch all this off, and checks it does not
+  (`tests/real_repomix.rs`, part of the normal test run). The archive is unpacked by `archive.rs`, which refuses paths that leave
+  the folder, writes only plain files (links are skipped), and caps the download (50 MB), the unpacked
+  size (200 MB) and the entry count, and refuses an archive that goes over a cap rather than
+  unpacking part of it (a regular file with a path that leaves the folder refuses it too; other
+  kinds of entry are skipped).
+- **Locally**, `pnpm nx run po-box-server:install-repomix` installs the same pinned Repomix
+  (`nx serve po-box-server` runs it first). To upgrade Repomix, change the version in
+  `apps/po-box-server/repomix/package.json` and refresh its lockfile: it is not covered by
+  `pnpm outdated` at the root.
+- It is an outline, not the code: it shows what exists, and the prompt says so. Comments are only as
+  good as the repository's own, and they are untrusted data like the README. If this proves too thin
+  (the assistant still misses how something works), the next step is to have a model write a short
+  briefing from the digest once per rebuild; that costs a model call and a review of its text, so it
+  waits until the digest is shown to fall short. Letting the assistant look files up on demand
+  (tools) is the step after that.
 
 ## Signing in to Atlassian: the ticket is the Product Owner's
 
@@ -357,22 +397,22 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 
 ## API
 
-| Endpoint                            | Purpose                                                                                                                                          |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /me`                           | who is signed in (`401` without a session)                                                                                                       |
-| `GET /products`                     | the configured products (bounded, not paged)                                                                                                     |
-| `GET /templates`                    | the ticket type templates                                                                                                                        |
-| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts, questions}`: one turn; the server keeps nothing between turns                               |
-| `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                        |
-| `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                            |
-| `POST /context/refresh`             | fetches every product's repository text again now (`204`); anyone signed in, at most once per five minutes in all (`429`), `502` if GitHub fails |
-| `GET /jira/connection`              | whether the person is signed in to Atlassian, and as whom (never cached)                                                                         |
-| `POST /auth/logout`                 | ends the session and makes the server forget the Atlassian tokens                                                                                |
-| `GET /oauth/atlassian/login`        | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                      |
-| `GET /oauth/atlassian/callback`     | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                            |
-| `POST /drafts/check`                | `{product_id, drafts}` to each draft's `ready` and `problems`, by the rule creating applies; no epic, Jira or model call (at most 10 drafts)     |
-| `POST /tickets/preview`             | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing             |
-| `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                        |
+| Endpoint                              | Purpose                                                                                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me`                             | who is signed in (`401` without a session)                                                                                                                                          |
+| `GET /products`                       | the configured products (bounded, not paged)                                                                                                                                        |
+| `GET /templates`                      | the ticket type templates                                                                                                                                                           |
+| `POST /products/{id}/context/prepare` | when a chat opens: checks the repository (once a day) and, if it changed, builds the text in the background; `{state: "ready" \| "building"}` at once, `404` for an unknown product |
+| `POST /chat`                          | `{product_id, messages, drafts}` to `{reply, drafts, questions}`: one turn; the server keeps nothing between turns                                                                  |
+| `GET /products/{id}/epics`            | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                                                           |
+| `POST /products/{id}/epics/suggest`   | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                                                               |
+| `GET /jira/connection`                | whether the person is signed in to Atlassian, and as whom (never cached)                                                                                                            |
+| `POST /auth/logout`                   | ends the session and makes the server forget the Atlassian tokens                                                                                                                   |
+| `GET /oauth/atlassian/login`          | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                                                         |
+| `GET /oauth/atlassian/callback`       | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                                                               |
+| `POST /drafts/check`                  | `{product_id, drafts}` to each draft's `ready` and `problems`, by the rule creating applies; no epic, Jira or model call (at most 10 drafts)                                        |
+| `POST /tickets/preview`               | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing                                                |
+| `POST /tickets`                       | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                                                           |
 
 DTOs are defined once in Rust (utoipa); the client generates its types from the OpenAPI document.
 The server builds the prompt, so the instructions live in one place. `POST /tickets` takes an
@@ -417,7 +457,7 @@ usage is logged so the real figures show up.
 | Epic suggestion     | `claude-haiku-5-5`, at most 1,000 output tokens                                                                                                                                                   |
 | `max_tokens` (chat) | 8,000. A ceiling, not spend; thinking tokens count toward it                                                                                                                                      |
 | History sent        | the last 12 messages. Drafts are resent in full, so older turns add little                                                                                                                        |
-| Product context     | at most about 12,000 tokens per product: the listed files and the code map                                                                                                                        |
+| Product context     | at most about 12,000 tokens per product: the listed files and the source digest                                                                                                                   |
 | Prompt caching      | on, with the API's one-hour lifetime (it offers five minutes or one hour). Only price and speed depend on it; see below                                                                           |
 | Console             | the spend limit, set at the real budget on a key used only for this app. It is the only limit                                                                                                     |
 
@@ -440,7 +480,7 @@ pattern.
 
 Server tests run against stand-ins, as the other services do: `tools/jira-mock` (the Atlassian OAuth
 endpoints, with rotating refresh tokens, plus create issue and epics; the reporter is the token's
-user), `tools/anthropic-mock` and `tools/github-mock` for the GitHub fetch. Each mock's
+user), `tools/anthropic-mock` and `tools/github-mock` for the commit check and the archive download (the unit and flow tests use a shell script in place of Repomix; `tests/real_repomix.rs`, the e2e run and an opt-in `tests/real_github.rs` smoke test use the real one). Each mock's
 crate doc says what it does not prove. One manual smoke test creates a ticket in a Jira sandbox
 project. The client gets unit tests for its services and a Playwright spec for the flow: pick a
 product, chat, see the draft, confirm the epic, create.
@@ -452,7 +492,6 @@ product, chat, see the draft, confirm the epic, create.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
 - More products' repositories: add the product to `products.json` with a `context` entry.
-- A button for refreshing the product text: the endpoint exists, the client has no screen for it yet.
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
 ## What we left out

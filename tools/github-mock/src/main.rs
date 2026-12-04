@@ -10,6 +10,7 @@
 use std::env;
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use anyhow::Context;
 
@@ -28,7 +29,15 @@ async fn main() -> anyhow::Result<()> {
         env::var("GITHUB_MOCK_FIXTURES").context("GITHUB_MOCK_FIXTURES must be set")?,
     );
 
+    // How long an archive download takes. Zero for tests; a few seconds makes the "Building
+    // context" note in PO Box's chat last long enough to see.
+    let archive_delay_ms: u64 = env::var("GITHUB_MOCK_ARCHIVE_DELAY_MS")
+        .context("GITHUB_MOCK_ARCHIVE_DELAY_MS must be set")?
+        .parse()
+        .context("GITHUB_MOCK_ARCHIVE_DELAY_MS must be a whole number of milliseconds")?;
+
     let (router, mock) = github_mock::app();
+    mock.set_archive_delay(Duration::from_millis(archive_delay_ms));
     mock.load_dir(&fixtures)
         .with_context(|| format!("could not load the fixtures in {}", fixtures.display()))?;
 
