@@ -17,6 +17,7 @@ use crate::{
     pii,
     products::Product,
     prompt::{NEW_DRAFT_ID, chat_schema, system_prompt, turn_message},
+    questions::{self, Question},
     templates::TicketType,
 };
 
@@ -52,6 +53,10 @@ pub struct ChatResponse {
     pub reply: String,
     /// The drafts after this turn, in the order they should be shown.
     pub drafts: Vec<Draft>,
+    /// What the assistant asks before it can draft, or to fill in a `TBC`, with answers to pick
+    /// from. Empty when it has nothing to ask. They belong to this reply only: the person answers
+    /// them in their next message.
+    pub questions: Vec<Question>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -70,6 +75,8 @@ pub struct ModelTurn {
     pub tickets: Vec<ModelTicket>,
     #[serde(default)]
     pub remove: Vec<String>,
+    #[serde(default)]
+    pub questions: Vec<Question>,
 }
 
 fn invalid(message: &str) -> AppError {
@@ -292,13 +299,30 @@ pub async fn chat(
             &chat_schema(product),
         )
         .await?;
-    let turn: ModelTurn = serde_json::from_str(&text)
+    let mut turn: ModelTurn = serde_json::from_str(&text)
         .map_err(|_| AppError::from(crate::anthropic::AnthropicError::Malformed))?;
 
     let reply = turn.reply.trim().to_owned();
+    if reply.is_empty() {
+        // An empty reply would be stored as an empty assistant message, which `validate` then
+        // rejects on every later turn. There is no sensible reply to put in its place, so the turn
+        // fails and the person resends. Only the fact is logged, never the answer.
+        tracing::warn!("the assistant answered with an empty reply");
+        return Err(AppError::AssistantUnavailable);
+    }
+    let asked = !turn.questions.is_empty();
+    let questions = questions::sanitize(std::mem::take(&mut turn.questions));
+    let drafts = apply_turn(product, drafts, turn)?;
+    if asked && questions.is_empty() && drafts.is_empty() {
+        // The reply announces questions, but none survived and there is no draft either: the
+        // person would be left with nothing to answer or read. Fail the turn so they can resend.
+        tracing::warn!("every question the assistant asked was dropped and there is no draft");
+        return Err(AppError::AssistantUnavailable);
+    }
     Ok(Json(ChatResponse {
         reply,
-        drafts: apply_turn(product, drafts, turn)?,
+        drafts,
+        questions,
     }))
 }
 
@@ -378,6 +402,7 @@ mod tests {
             reply: "ok".to_owned(),
             tickets,
             remove: remove.iter().map(|id| (*id).to_owned()).collect(),
+            questions: vec![],
         }
     }
 

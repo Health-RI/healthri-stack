@@ -11,7 +11,9 @@
 //!    refusal or a reply cut off at `max_tokens`; otherwise
 //! 2. for a request whose `output_config.format.schema` has a `tickets` property (a chat turn): a
 //!    canned draft whose type follows a keyword in what the person wrote (`bug`, `spike`,
-//!    `story`, else a task), the text before the server's `---` context marker; or
+//!    `story`, else a task), the text before the server's `---` context marker. Words with
+//!    `unclear` in them get no draft but two clarifying questions with answers to pick from, as the
+//!    assistant asks about a request too vague to draft; or
 //! 3. for a schema with an `epic_key` property (an epic suggestion): the first epic key listed in
 //!    the prompt as `- KEY-1: summary`, or an empty key when none is listed.
 //!
@@ -215,7 +217,12 @@ async fn messages(
     let text = last_user_text(&body);
     if schema_has(&body, "tickets") {
         let own_words = text.split(CONTEXT_MARKER).next().unwrap_or_default();
-        return text_response(model, &canned_chat_reply(own_words).to_string(), "end_turn");
+        let answer = if own_words.to_lowercase().contains("unclear") {
+            canned_clarifying_questions()
+        } else {
+            canned_chat_reply(own_words)
+        };
+        return text_response(model, &answer.to_string(), "end_turn");
     }
     if schema_has(&body, "epic_key") {
         return text_response(
@@ -254,6 +261,27 @@ fn first_listed_epic(prompt: &str) -> String {
 
 fn field(key: &str, text: &str, items: &[&str]) -> Value {
     json!({"key": key, "text": text, "items": items})
+}
+
+/// No draft yet, only questions: what the assistant answers a request too vague to draft.
+fn canned_clarifying_questions() -> Value {
+    json!({
+        "reply": "Before I draft this, I need to know what the work is.",
+        "tickets": [],
+        "remove": [],
+        "questions": [
+            {
+                "question": "Which part of the product does this change?",
+                "options": ["The command-line tool", "The web form", "The mapping rules"],
+                "multi_select": false,
+            },
+            {
+                "question": "Which formats must it support?",
+                "options": ["Turtle", "JSON-LD", "RDF/XML"],
+                "multi_select": true,
+            },
+        ],
+    })
 }
 
 fn canned_chat_reply(own_words: &str) -> Value {
@@ -355,7 +383,7 @@ fn canned_chat_reply(own_words: &str) -> Value {
     json!({
         "reply": reply,
         "tickets": [{"id": "new", "ticket_type": ticket_type, "title": title, "fields": fields}],
-        "remove": [],
+        "remove": [], "questions": [],
     })
 }
 
