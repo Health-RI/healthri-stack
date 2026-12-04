@@ -17,6 +17,27 @@ export const ANSWERS_HEADING = 'My answers to your questions:';
 export const SKIPPED = '(skipped)';
 
 /**
+ * The longest answer the person may write to one question. Four questions of up to 300 characters
+ * with four options of up to 150 each (the server's caps) plus four answers this long stay well
+ * under the 8000 characters a message may have (`MAX_MESSAGE_CHARS`), so the answers can never be
+ * rejected as too long without the person being able to tell which one to shorten.
+ */
+export const MAX_OWN_ANSWER_CHARS = 1000;
+
+/**
+ * `text` as one line: control characters (newlines included) and invisible format characters
+ * (zero-width spaces, bidirectional overrides) become spaces, and each run of whitespace one space.
+ * The server already cleans the questions this way; doing it here too means the message never
+ * depends on that, and a question or option can never add a line the person did not see.
+ */
+function oneLine(text: string): string {
+  return text
+    .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
  * Turning the assistant's clarifying questions and the person's answers into the next message.
  *
  * The answers go back as an ordinary message, not as a separate field: the server keeps nothing
@@ -40,16 +61,19 @@ export class Clarification {
   /**
    * The message that answers `questions`, one numbered entry per question with its answer
    * indented under it. `answers` is matched to `questions` by position; a missing one is skipped.
-   * Only the options the question offered count as picked, so a stale pick cannot slip through.
+   * Only the options the question offered count as picked, so a stale pick cannot slip through,
+   * and a question that takes one answer sends at most one, whatever `answer.picked` holds. Every
+   * piece is put on one line (see `oneLine`), so each question is exactly two lines of the message.
    */
   compose(questions: readonly Question[], answers: readonly Answer[]): string {
     const entries = questions.map((question, index) => {
       const answer = answers.at(index) ?? NO_ANSWER;
-      const picked = question.options.filter((option) => answer.picked.includes(option));
-      const own = answer.own.trim().replace(/\s*\r?\n\s*/g, ' ');
-      const parts = own === '' ? picked : [...picked, own];
+      const offered = question.options.filter((option) => answer.picked.includes(option));
+      const picked = question.multi_select ? offered : offered.slice(0, 1);
+      const own = oneLine(answer.own);
+      const parts = (own === '' ? picked : [...picked, own]).map(oneLine);
       const text = parts.length === 0 ? SKIPPED : parts.join('; ');
-      return `${index + 1}. ${question.question}\n   ${text}`;
+      return `${index + 1}. ${oneLine(question.question)}\n   ${text}`;
     });
     return [ANSWERS_HEADING, ...entries].join('\n');
   }

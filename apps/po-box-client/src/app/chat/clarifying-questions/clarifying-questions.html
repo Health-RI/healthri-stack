@@ -45,6 +45,7 @@
         <input
           uiTextField
           type="text"
+          [maxLength]="maxOwnChars"
           [id]="ownId(index)"
           [value]="answers().at(index)?.own ?? ''"
           (input)="write(index, $event)"

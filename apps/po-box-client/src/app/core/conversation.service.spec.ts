@@ -175,6 +175,7 @@ describe('ConversationService', () => {
         kinds: ['email', 'phone'],
         inMessage: true,
         draftIds: [],
+        source: 'box',
       });
       // Not an error to show as one: the panel asks the person to confirm instead.
       expect(service.error()).toBeNull();
@@ -233,6 +234,7 @@ describe('ConversationService', () => {
         kinds: ['email'],
         inMessage: false,
         draftIds: ['draft-1'],
+        source: 'box',
       });
     });
 
@@ -407,6 +409,36 @@ describe('ConversationService', () => {
       answer = () => of({ reply: 'Drafted.', drafts: [], questions: [] });
       await service.send('It is about the CLI, due Friday');
       expect(service.questions()).toEqual([]);
+    });
+
+    it('holds answers that look like personal data, says they came from the answers, and sends them once confirmed', async () => {
+      answer = () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { error: 'x', kinds: ['email'], in_message: true, draft_ids: [] },
+            }),
+        );
+      expect(await service.answer([{ picked: [], own: 'mail jan@example.org' }])).toBe(false);
+      expect(service.held()?.source).toBe('answers');
+      expect(service.questions()).toEqual(asked);
+
+      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [] });
+      expect(await service.sendHeld()).toBe(true);
+      expect(sent.at(-1)?.acknowledge_personal_data).toBe(true);
+      expect(sent.at(-1)?.messages.at(-1)?.content).toContain('mail jan@example.org');
+    });
+
+    it('explains a rejected answers message and keeps the questions to shorten and resend', async () => {
+      answer = () =>
+        throwError(
+          () => new HttpErrorResponse({ status: 422, error: { error: 'A message is too long' } }),
+        );
+      expect(await service.answer([{ picked: ['The API'], own: 'x' }])).toBe(false);
+      expect(service.error()).not.toBeNull();
+      expect(service.questions()).toEqual(asked);
+      expect(service.messages()).toHaveLength(2);
     });
 
     it('keeps the questions when sending the answers fails, so they can be sent again', async () => {

@@ -24,7 +24,16 @@ export const MAX_MESSAGE_CHARS = 8000;
 export interface HeldMessage extends HoldWhere {
   text: string;
   kinds: PersonalDataKind[];
+  /**
+   * Where the held text came from: the message box, or the answers to the assistant's questions.
+   * The panel clears the box after sending only a message that came from it, so confirming held
+   * answers never wipes what the person had half-typed in the box.
+   */
+  source: MessageSource;
 }
+
+/** What a message was written in: the message box, or the clarifying questions' answers form. */
+export type MessageSource = 'box' | 'answers';
 
 /**
  * The conversation with the assistant about one product, and the drafts it produces.
@@ -89,7 +98,11 @@ export class ConversationService {
    * why, or `held` says the message looks like it holds personal data and needs confirming.
    * `acknowledgePersonalData` is that confirmation: the person has been told and sends it anyway.
    */
-  async send(text: string, acknowledgePersonalData = false): Promise<boolean> {
+  async send(
+    text: string,
+    acknowledgePersonalData = false,
+    source: MessageSource = 'box',
+  ): Promise<boolean> {
     const productId = this.productId();
     const trimmed = text.trim();
     if (productId === null || trimmed === '' || this.sending() || this.full() || this.isEditing()) {
@@ -118,7 +131,7 @@ export class ConversationService {
       if (hold === null) {
         this.error.set(errorMessage(error));
       } else {
-        this.held.set({ text: trimmed, ...hold });
+        this.held.set({ text: trimmed, ...hold, source });
       }
       return false;
     } finally {
@@ -136,13 +149,13 @@ export class ConversationService {
     if (questions.length === 0 || !this.clarification.anyAnswered(answers)) {
       return false;
     }
-    return this.send(this.clarification.compose(questions, answers));
+    return this.send(this.clarification.compose(questions, answers), false, 'answers');
   }
 
   /** Sends the held message after all: the person has seen what it was flagged for. */
   async sendHeld(): Promise<boolean> {
     const held = this.held();
-    return held === null ? false : this.send(held.text, true);
+    return held === null ? false : this.send(held.text, true, held.source);
   }
 
   /** Drops the held message, so the person can edit it. */

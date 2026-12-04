@@ -317,6 +317,62 @@ async fn the_questions_the_model_asks_are_cleaned_up_and_capped_before_the_clien
 }
 
 #[tokio::test]
+async fn a_turn_can_draft_and_ask_at_once_and_one_that_omits_questions_asks_none() {
+    let h = start().await;
+    let ticket = json!({"id": "new", "ticket_type": "task", "title": "Move hosting",
+        "fields": [{"key": "context", "text": "Needed before the release.", "items": []}]});
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "I drafted a task.", "tickets": [ticket], "remove": [],
+            "questions": [{"question": "When is it due?", "options": ["This sprint", "Next sprint"], "multi_select": false}]})
+            .to_string(),
+    ));
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "move the hosting", &json!([])))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"].as_array().map(Vec::len), Some(1));
+    assert_eq!(body["questions"][0]["question"], "When is it due?");
+
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "I drafted a task.", "tickets": [ticket], "remove": []}).to_string(),
+    ));
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "move the hosting", &json!([])))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["questions"], json!([]));
+}
+
+#[tokio::test]
+async fn an_empty_reply_fails_the_turn_instead_of_breaking_every_later_one() {
+    let h = start().await;
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "  ", "tickets": [], "remove": [],
+            "questions": [{"question": "Which part?", "options": ["a", "b"], "multi_select": false}]})
+            .to_string(),
+    ));
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "plan the work", &json!([])))
+        .await;
+    assert_eq!(status, 502, "{body}");
+}
+
+#[tokio::test]
+async fn questions_that_are_all_dropped_with_no_draft_fail_the_turn_instead_of_a_dead_end() {
+    let h = start().await;
+    h.anthropic.queue(anthropic_mock::Reply::Text(
+        json!({"reply": "I have a few questions first.", "tickets": [], "remove": [],
+            "questions": [{"question": " ", "options": [], "multi_select": false},
+                          {"question": "\u{200B}", "options": ["a", "b"], "multi_select": false}]})
+        .to_string(),
+    ));
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "plan the work", &json!([])))
+        .await;
+    assert_eq!(status, 502, "{body}");
+}
+
+#[tokio::test]
 async fn a_new_ticket_with_nothing_in_it_fails_the_turn_instead_of_showing_an_empty_card() {
     let h = start().await;
     h.anthropic.queue(model_answer(
