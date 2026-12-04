@@ -249,7 +249,18 @@ about those.
   name) has no options.
 - **The server does not trust them to fit** (`questions.rs`): it trims them, drops empty and repeated
   questions and options, cuts their length, keeps at most four questions of at most four options,
-  and turns a question with one option into an open one (one option is not a choice).
+  and turns a question with one option into an open one (one option is not a choice). It puts every
+  question and option on one line, turning newlines, other control characters and invisible format
+  characters (zero-width, bidirectional overrides) into spaces: the model reads untrusted
+  repository text, and a newline inside an option would add a line the person never saw to the
+  answers message. What it drops or cuts is logged as counts, never as text. A reply that is empty,
+  or whose questions were all dropped while there is no draft, fails the turn (502) rather than
+  leaving the person with nothing to answer or a conversation the server would then reject.
+- **Answers stay within one message.** Each own-words answer is capped at 1000 characters
+  (`MAX_OWN_ANSWER_CHARS`), so four answers with the longest questions and options still fit the
+  8000 a message may have. The client flattens each piece to one line again before sending, and a
+  question that takes one answer sends one. Answers held back for possible personal data say so
+  ("Edit answers"), and sending them anyway leaves the message box as it was.
 - **The client shows them as a form** under the reply (`chat/clarifying-questions`): radios for one
   answer, checkboxes for several, each answer a whole row to click, and a box per question for the
   person's own words. "Send answers" needs at least one answer. The questions are kept with the
