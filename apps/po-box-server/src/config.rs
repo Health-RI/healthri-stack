@@ -33,11 +33,13 @@ pub struct GitHubConfig {
 #[derive(Debug, Clone)]
 pub struct ContextConfig {
     pub github: GitHubConfig,
-    /// The folder the built text and its commit are written to, two files per product. It has to
+    /// The folder the built text and the record of what it was built from are written to, two files per
+    /// product. It has to
     /// be writable, and a volume if the text is to outlast the container.
     pub dir: PathBuf,
     /// How long a check of a repository counts: a chat that starts sooner than this after the last
-    /// check does not ask GitHub again.
+    /// check does not ask GitHub again. (A failed check or build is left alone for 5 minutes or
+    /// more instead; see `context`.)
     pub check_interval: Duration,
     /// The Node binary that runs Repomix.
     pub node_bin: PathBuf,

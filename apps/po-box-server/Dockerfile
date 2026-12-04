@@ -41,8 +41,8 @@ COPY apps/po-box-server/repomix/package.json apps/po-box-server/repomix/pnpm-loc
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --frozen-lockfile --prod --ignore-workspace --store-dir /pnpm/store
 
-# glibc, libgcc and CA certificates (which the calls to Atlassian and Anthropic need), and nothing
-# else: no shell and no package manager. Runs as the unprivileged user 65532.
+# glibc, libgcc, libstdc++ (which the copied Node binary links against) and CA certificates (which
+# the calls to Atlassian and Anthropic need), and nothing else: no shell and no package manager. Runs as the unprivileged user 65532.
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cc66d222f0a7ec996b78a99fe76a969bc80b539a5016ad866c14d1949bc6d0ab
 
 # Links the image to its repository on GitHub (ghcr.io shows it there, and a workflow pushing with
@@ -56,7 +56,7 @@ COPY --from=repomix /usr/local/bin/node /usr/local/bin/node
 COPY --from=repomix /repomix/node_modules /opt/repomix/node_modules
 ENV NODE_BIN=/usr/local/bin/node \
     REPOMIX_ENTRY=/opt/repomix/node_modules/repomix/bin/repomix.cjs
-# The folder the built product text (and the commit it was built from) is kept in, and the setting
+# The folder the built product text (and the record of what it was built from) is kept in, and the setting
 # that points the server at it. It is owned by the unprivileged user. Inside the container it is
 # part of the container's own disk, which a restart, a new revision or a new image replaces with an
 # empty one: a deployment that wants the text to outlast that mounts a volume at exactly this path;
@@ -67,7 +67,8 @@ ENV PRODUCT_CONTEXT_DIR=/var/lib/po-box/context
 COPY --from=build --chown=65532:65532 /context /var/lib/po-box/context
 # The products and the Jira project, board and issue types each one maps to. It is committed, not
 # a per-environment setting, so it ships in the image; point PRODUCTS_FILE at it, or mount another
-# file over it. The server needs no other file and writes only to the folder below.
+# file over it. The server needs no other file. It writes to the folder above and, while a product's
+# text is built, to scratch space in the container's temporary folder (removed when the build ends).
 COPY --from=build /workspace/apps/po-box-server/products.json /etc/po-box/products.json
 # Where the commit a repository is at is asked for (api.github.com), where its source is downloaded
 # from (codeload.github.com), and how long a check counts: a day. They are the same for every

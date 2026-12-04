@@ -60,18 +60,19 @@ hold secrets: the listed files go in whole, and nothing else except the compress
 described under "The source digest" below, for a product that opts in with `"source_digest": true`.
 
 Nothing runs on a timer. A Product Owner opening a chat for a product is what makes the server look
-(`POST /products/{id}/context/prepare`), and it looks at most once per `PRODUCT_CONTEXT_CHECK_SECS`
-(a day) per product:
+(`POST /products/{id}/context/prepare`), and it looks once per `PRODUCT_CONTEXT_CHECK_SECS`
+(a day) per product (sooner only after a failure, see below):
 
 1. Ask GitHub which commit the default branch is at: one small request to `GITHUB_API_BASE_URL`
    (60 an hour are allowed without signing in; a day's check of three products is nowhere near).
-2. If that is the commit the held text was built from, keep the text. Nothing else is fetched.
+2. If that is the commit the held text was built from, with the same inputs (the listed files, the
+   budget, the Repomix version and settings, recorded beside the text), keep the text. Nothing else is fetched.
 3. If not, download that commit's source as one `.tar.gz` from `GITHUB_ARCHIVE_BASE_URL`
    (`codeload.github.com`, not rate limited like the API, one response instead of a request per
    file; asked for by commit id, so it is the commit that was checked even if someone pushes in
    between), unpack it into a scratch folder, read the listed files, run Repomix over the source,
    and build the text. The text and the commit it came from are kept in memory and written to
-   `PRODUCT_CONTEXT_DIR` as `<product>.md` and `<product>.sha`, which the container image points at
+   `PRODUCT_CONTEXT_DIR` as `<product>.md` and `<product>.build.json`, which the container image points at
    `/var/lib/po-box/context`. A restart reads them back, so it neither rebuilds what has not changed
    nor needs GitHub to have text; mount a volume at that path to make them last across container
    replacements.
@@ -82,8 +83,9 @@ again every two seconds until it is `ready`. Someone who opens a chat while anot
 is running is told the same and starts no second build: one product is built by one task at a time,
 and a message that reaches `POST /chat` meanwhile waits for it on the server, so even a client that
 skips `prepare` is never answered from old text. A check or build that fails keeps the earlier text
-whole (never half old, half new), is logged, and is not tried again for five minutes; the chat goes
-on, without the text if there never was one. Failing is never fatal and never blocks a message.
+whole (never half old, half new), is logged, and is not tried again for five minutes (as long as
+GitHub asked, up to an hour, when it said its rate limit is used up), however the build ended, a
+panic included; the chat goes on, without the text if there never was one. Failing is never fatal and never blocks a message.
 
 The text is capped at about 12,000 tokens per product (48,000 characters, the files and the source
 digest together) and sent to Anthropic as untrusted data, as are all texts from users, GitHub and
@@ -100,7 +102,7 @@ A README says what a product is for and how to use it; it says little about how 
 that is what a Product Owner's tickets (a spike, a bug in a mapping, a change to a command) turn on.
 A product with `"source_digest": true` also gets a compressed outline of its source, made with no
 model (no cost, no hallucination, the same input gives the same text) by
-[Repomix](https://github.com/yamadashy/repomix) with `--compress`: its Tree-sitter parser keeps the
+[Repomix](https://github.com/yamadashy/repomix) with its `compress` setting on: its Tree-sitter parser keeps the
 classes, signatures and docstrings of each source file (Python, JavaScript, TypeScript, Vue) and
 drops the function bodies. Tests, dependencies, build output, fixtures, examples, docs and files over
 60 KB are left out.
@@ -117,11 +119,17 @@ drops the function bodies. Tests, dependencies, build output, fixtures, examples
   is untrusted input, so the run is held tight: it reads files as text and never runs them; it gets
   its own configuration file written outside the repository (otherwise the repository's
   `repomix.config.json` could switch off its secret scan); its secret scan stays on, and a file it
-  flags is left out; its environment is empty, so it never sees the API keys; it has a time limit
-  (three minutes) and a memory limit and is killed when either is hit or the request goes away; and
-  nothing it prints is logged. The archive is unpacked by `archive.rs`, which refuses paths that leave
+  flags is left out; its environment holds only a `HOME` in its scratch folder and Node's heap limit, so it
+  never sees the API keys; it has a time limit (three minutes) and a limit on Node's JavaScript heap
+  (768 MB) and is killed when the time is hit or the request goes away; and nothing it prints is
+  logged (its standard error is read, bounded, only to say whether it ran out of memory or lacked a
+  library, and how much it printed). A test runs the real Repomix over a repository with its own
+  `repomix.config.json` that tries to switch all this off, and checks it does not
+  (`tests/real_repomix.rs`, part of the normal test run). The archive is unpacked by `archive.rs`, which refuses paths that leave
   the folder, writes only plain files (links are skipped), and caps the download (50 MB), the unpacked
-  size (200 MB) and the entry count.
+  size (200 MB) and the entry count, and refuses an archive that goes over a cap rather than
+  unpacking part of it (a regular file with a path that leaves the folder refuses it too; other
+  kinds of entry are skipped).
 - **Locally**, `pnpm nx run po-box-server:install-repomix` installs the same pinned Repomix
   (`nx serve po-box-server` runs it first). To upgrade Repomix, change the version in
   `apps/po-box-server/repomix/package.json` and refresh its lockfile: it is not covered by
@@ -284,21 +292,21 @@ templates require.
 
 ## API
 
-| Endpoint                              | Purpose                                                                                                                                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /me`                             | who is signed in (`401` without a session)                                                                                                                                                  |
-| `GET /products`                       | the configured products (bounded, not paged)                                                                                                                                                |
-| `GET /templates`                      | the ticket type templates                                                                                                                                                                   |
-| `POST /products/{id}/context/prepare` | when a chat opens: checks the repository (at most once a day) and, if it changed, builds the text in the background; `{state: "ready" \| "building"}` at once, `404` for an unknown product |
-| `POST /chat`                          | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                                                                                     |
-| `GET /products/{id}/epics`            | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                                                                   |
-| `POST /products/{id}/epics/suggest`   | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                                                                       |
-| `GET /jira/connection`                | whether the person is signed in to Atlassian, and as whom (never cached)                                                                                                                    |
-| `POST /auth/logout`                   | ends the session and makes the server forget the Atlassian tokens                                                                                                                           |
-| `GET /oauth/atlassian/login`          | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                                                                 |
-| `GET /oauth/atlassian/callback`       | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                                                                       |
-| `POST /tickets/preview`               | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing                                                        |
-| `POST /tickets`                       | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                                                                   |
+| Endpoint                              | Purpose                                                                                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me`                             | who is signed in (`401` without a session)                                                                                                                                          |
+| `GET /products`                       | the configured products (bounded, not paged)                                                                                                                                        |
+| `GET /templates`                      | the ticket type templates                                                                                                                                                           |
+| `POST /products/{id}/context/prepare` | when a chat opens: checks the repository (once a day) and, if it changed, builds the text in the background; `{state: "ready" \| "building"}` at once, `404` for an unknown product |
+| `POST /chat`                          | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                                                                             |
+| `GET /products/{id}/epics`            | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                                                           |
+| `POST /products/{id}/epics/suggest`   | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                                                               |
+| `GET /jira/connection`                | whether the person is signed in to Atlassian, and as whom (never cached)                                                                                                            |
+| `POST /auth/logout`                   | ends the session and makes the server forget the Atlassian tokens                                                                                                                   |
+| `GET /oauth/atlassian/login`          | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                                                         |
+| `GET /oauth/atlassian/callback`       | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                                                               |
+| `POST /tickets/preview`               | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing                                                |
+| `POST /tickets`                       | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                                                           |
 
 DTOs are defined once in Rust (utoipa); the client generates its types from the OpenAPI document.
 The server builds the prompt, so the instructions live in one place. `POST /tickets` takes an
@@ -366,7 +374,7 @@ pattern.
 
 Server tests run against stand-ins, as the other services do: `tools/jira-mock` (the Atlassian OAuth
 endpoints, with rotating refresh tokens, plus create issue and epics; the reporter is the token's
-user), `tools/anthropic-mock` and `tools/github-mock` for the commit check and the archive download (the unit tests use a shell script in place of Repomix; the server's e2e run and an opt-in `tests/real_github.rs` smoke test use the real one). Each mock's
+user), `tools/anthropic-mock` and `tools/github-mock` for the commit check and the archive download (the unit and flow tests use a shell script in place of Repomix; `tests/real_repomix.rs`, the e2e run and an opt-in `tests/real_github.rs` smoke test use the real one). Each mock's
 crate doc says what it does not prove. One manual smoke test creates a ticket in a Jira sandbox
 project. The client gets unit tests for its services and a Playwright spec for the flow: pick a
 product, chat, see the draft, confirm the epic, create.

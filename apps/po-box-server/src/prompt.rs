@@ -77,7 +77,7 @@ const fn ticket_type_name(ticket_type: TicketType) -> &'static str {
 /// The part of the system prompt that carries what was read from the product's repository.
 ///
 /// It comes last, so the instructions and templates before it stay the same when the text is
-/// refreshed and the API can keep caching them. It is text anyone with write access to the
+/// rebuilt and the API can keep caching them. It is text anyone with write access to the
 /// repository can change, so it is marked as material to read and cannot close its own tags.
 ///
 /// Every `<` and `>` is escaped rather than just removing the tags: removing is a single pass,
