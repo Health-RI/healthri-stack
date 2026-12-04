@@ -18,6 +18,7 @@ export type EpicView = Schemas['EpicView'];
 export type EpicPage = Schemas['EpicPage'];
 export type EpicSuggestion = Schemas['EpicSuggestion'];
 export type TicketPreview = Schemas['TicketPreview'];
+export type DraftReadiness = Schemas['DraftReadiness'];
 export type CreatedTicket = Schemas['CreatedTicket'];
 export type Template = Schemas['Template'];
 export type FieldSpec = Schemas['FieldSpec'];

@@ -231,6 +231,23 @@ everything is fine, so `apply_turn` (`chat.rs`) applies two rules:
 What this cannot catch: a reply that claims a change the answer did not make (it says "timebox set
 to 4 hours" and returns no ticket). Only the drafts are checked, never what the reply says.
 
+## Drafts overview
+
+With two or more drafts, the drafts column starts with an **overview**: every draft with its type,
+title and status (ready to create, not ready and the first thing missing, or in Jira with its
+key), the totals, and a button per draft that brings its card into view and moves focus to it. Each
+card also says, before the create step is opened, whether it is ready and lists what is missing.
+
+Readiness is the **server's** answer, never worked out in the client: `POST /drafts/check` applies
+`Draft::problems`, the rule creating a ticket applies, to every draft at once (no epic, no Jira
+call, no model call), and the client asks again whenever a draft changes. While it checks again,
+the previous answer stays on screen, greyed out and marked "Checking again after the change", so a
+card does not blink back to "Checking…" on every edit; a draft it has never answered for says
+"Checking…". If the check fails, the overview and each card say "Couldn't check whether it is
+ready", claim nothing, and offer Retry. The overview's jump scrolls instantly for someone whose
+system asks for reduced motion. A draft already in Jira folds its fields away behind "Show what
+was sent to Jira", so the column stays about the work still to do.
+
 ## Asking before drafting: clarifying questions with answers to pick
 
 A Product Owner often starts with a wish, not a piece of work. A real first message: "As a
@@ -333,6 +350,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | `POST /auth/logout`                 | ends the session and makes the server forget the Atlassian tokens                                                                                |
 | `GET /oauth/atlassian/login`        | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                      |
 | `GET /oauth/atlassian/callback`     | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                            |
+| `POST /drafts/check`                | `{product_id, drafts}` to each draft's `ready` and `problems`, by the rule creating applies; no epic, Jira or model call (at most 10 drafts)     |
 | `POST /tickets/preview`             | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing             |
 | `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                        |
 
