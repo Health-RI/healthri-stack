@@ -142,6 +142,8 @@ pieces of work, draft several tickets.\n\n\
 {templates}\
 {asking}\
 # Rules\n\n\
+- Write every ticket in English, also when the Product Owner writes in Dutch: translate what \
+they say, and keep the names of systems, organisations and products as they are.\n\
 - Write in plain, concrete English that someone who was not in the conversation can act on. \
 No links. A title says what the ticket delivers, in at most 100 characters.\n\
 - Never invent facts, names, numbers or dates. Where something needed is not known, write \
@@ -399,6 +401,18 @@ mod tests {
         let prompt = system_prompt(catalog.get("a").expect("exists"), None);
         // Matches `Draft::keeping_content_of`, which puts the old content back into empty fields.
         assert!(prompt.contains("A field you return empty is left as it was, not cleared"));
+    }
+
+    #[test]
+    fn asks_for_tickets_in_english_when_the_product_owner_writes_dutch() {
+        let catalog = catalog();
+        let prompt = system_prompt(catalog.get("a").expect("exists"), None);
+        assert!(prompt.contains(
+            "Write every ticket in English, also when the Product Owner writes in Dutch"
+        ));
+        assert!(
+            prompt.contains("keep the names of systems, organisations and products as they are")
+        );
     }
 
     #[test]

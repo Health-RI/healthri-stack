@@ -51,6 +51,11 @@ Jira description all read that one definition. The client needs the field labels
 template before the first message, so a tiny read-only `GET /templates` serves the same constant.
 A hand-written TypeScript copy would break the repo's "defined once, in Rust" rule.
 
+**Tickets are in English; the chat is not.** Product Owners mostly write in Dutch, and read
+English well. The prompt tells the assistant to write every ticket in English, translating what
+the person said and keeping names of systems, organisations and products as they are. It sets no
+language for the reply or the questions.
+
 **Product context comes from the product's GitHub repo.** The three repos are public, so reading
 them needs no token (a token would only raise GitHub's rate limit, and is not used). A product's
 `context` entry in the products file names the repository and the exact paths to fetch, initially
