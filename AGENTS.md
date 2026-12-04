@@ -82,8 +82,8 @@ can judge the change without checking the branch out.
 - **On the person's own machine** (a local agent session), run that command yourself once the PR
   exists.
 - **In a cloud session** (Claude Code on the web) it cannot work: the session's GitHub proxy only
-  passes JSON API calls, so the binary upload is blocked (and its GitHub credential is most likely an app
-  token, which the upload endpoint refuses anyway). Put the screenshots and the description file in
+  passes JSON API calls, so the binary upload is blocked (and its GitHub credential is most likely
+  an app token, which the upload endpoint refuses anyway). Put the screenshots and the description file in
   one zip in the scratchpad, send it to the person (`SendUserFile`), and give them the exact
   `gh pr edit ... --attach ...` command to run from the unzipped folder. Say so plainly if a PR is
   still missing its screenshots.
