@@ -152,6 +152,65 @@
         }
       }
     },
+    "/api/drafts/check": {
+      "post": {
+        "summary": "`POST /api/drafts/check`: whether each draft is ready to create, and what is missing.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 422 for more drafts, or longer ones, than\na conversation can hold.",
+        "operationId": "check_drafts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftsCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftsCheck"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jira/connection": {
       "get": {
         "summary": "`GET /api/jira/connection`: whether the person's Atlassian sign-in is still good. A session\noutlives the Atlassian token when the app has no refresh token, so the two can differ.",
@@ -665,7 +724,8 @@
         "type": "object",
         "required": [
           "reply",
-          "drafts"
+          "drafts",
+          "questions"
         ],
         "properties": {
           "drafts": {
@@ -674,6 +734,13 @@
               "$ref": "#/components/schemas/Draft"
             },
             "description": "The drafts after this turn, in the order they should be shown."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "description": "What the assistant asks before it can draft, or to fill in a `TBC`, with answers to pick\nfrom. Empty when it has nothing to ask. They belong to this reply only: the person answers\nthem in their next message."
           },
           "reply": {
             "type": "string"
@@ -766,6 +833,65 @@
             "type": "string"
           },
           "text": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftReadiness": {
+        "type": "object",
+        "required": [
+          "id",
+          "ready",
+          "problems"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The draft's id, as sent."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What still stands in the way, in words for the Product Owner; empty when ready."
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Whether it could be created now, once an epic is chosen."
+          }
+        }
+      },
+      "DraftsCheck": {
+        "type": "object",
+        "required": [
+          "drafts"
+        ],
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftReadiness"
+            },
+            "description": "One entry per draft, in the order sent."
+          }
+        }
+      },
+      "DraftsCheckRequest": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "drafts"
+        ],
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "description": "The conversation's drafts; at most as many as a conversation can hold, so this is a\nbounded list and not paged."
+          },
+          "product_id": {
             "type": "string"
           }
         }
@@ -1012,6 +1138,32 @@
               "$ref": "#/components/schemas/TicketType"
             },
             "description": "The ticket types this product's Jira project can take."
+          }
+        }
+      },
+      "Question": {
+        "type": "object",
+        "description": "One question for the Product Owner, with answers to pick from.",
+        "required": [
+          "question",
+          "options",
+          "multi_select"
+        ],
+        "properties": {
+          "multi_select": {
+            "type": "boolean",
+            "description": "Whether more than one of the options may be picked."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Suggested answers. Empty for a question only the person can answer in their own words."
+          },
+          "question": {
+            "type": "string",
+            "description": "The question, as a whole sentence."
           }
         }
       },

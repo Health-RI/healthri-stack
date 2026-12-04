@@ -51,6 +51,11 @@ Jira description all read that one definition. The client needs the field labels
 template before the first message, so a tiny read-only `GET /templates` serves the same constant.
 A hand-written TypeScript copy would break the repo's "defined once, in Rust" rule.
 
+**Tickets are in English; the chat is not.** Product Owners mostly write in Dutch, and read
+English well. The prompt tells the assistant to write every ticket in English, translating what
+the person said and keeping names of systems, organisations and products as they are. It sets no
+language for the reply or the questions.
+
 **Product context comes from the product's GitHub repo.** The three repos are public, so reading
 them needs no token (a token would only raise GitHub's rate limit, and is not used). A product's
 `context` entry in the products file names the repository and the exact paths to fetch, initially
@@ -179,6 +184,11 @@ confirms it before anything is created.
 - **Suggestion:** at the confirm step the server makes one small model call with the draft's title
   and context plus the open epics' key and summary (capped), and returns the best fit or none. No
   fit means the Product Owner must pick.
+- **Used last:** the epic the person's last ticket for the product went under is offered beside
+  the suggestion, for this visit only (in memory, `RecentEpics`). Like the suggestion it is only
+  offered; the person still chooses. In the search, Enter chooses the epic when exactly one
+  matches, and while a search runs the picker says "Searching…" rather than "No open epics match."
+  about the earlier text. The create step has a Cancel that closes it without creating anything.
 - **Confirm step:** before creating, the screen shows the target project and issue type, the
   matched Jira user (name and avatar), and the epic. The Product Owner confirms or changes the
   epic. Only then does `POST /tickets` run. The server re-checks that the epic is open and belongs
@@ -190,7 +200,7 @@ confirms it before anything is created.
 
 A draft is ready when no field still says `TBC` and every required field is filled in. The
 **server** decides this (`Draft::problems`), not the model: the assistant marks what it does not
-know as `TBC` and asks about it, and "Create in Jira" stays disabled until none is left. The prompt
+know as `TBC` and asks about it (see "Asking before drafting" below), and "Create in Jira" stays disabled until none is left. The prompt
 tells the assistant to say so when a draft is ready and then stop asking: it asks only about what
 is marked `TBC`, and when the Product Owner says something is not needed it writes that in the
 field and does not ask again.
@@ -221,6 +231,93 @@ everything is fine, so `apply_turn` (`chat.rs`) applies two rules:
 What this cannot catch: a reply that claims a change the answer did not make (it says "timebox set
 to 4 hours" and returns no ticket). Only the drafts are checked, never what the reply says.
 
+## How many tickets a request becomes
+
+Product Owners describe work in their own grouping, which is rarely the team's. The prompt's "How
+many tickets" section (`SCOPING` in `prompt.rs`) has the assistant work out the number of tickets
+that captures the intent: **one ticket per piece of work that delivers complete behaviour, end to
+end**, so someone can check it working without waiting for another ticket. Scoped, but not too
+small:
+
+- One feature is one ticket, back end, front end, data, configuration and tests together. It is
+  never split by layer or discipline (a back-end and a front-end ticket for one feature).
+- Separate tickets only for pieces that each deliver something on their own, in any order.
+- No tickets that are steps of one piece of work ("set up", "build", "deploy"); steps go in the
+  ticket's own fields. No unrelated work lumped into one ticket either.
+- A pasted list is a hint: parts of one behaviour become one ticket, and an item holding two pieces
+  of work becomes two. When it merges or splits what was listed, the reply says how and why, so
+  the Product Owner can disagree.
+
+The mock does not follow this (it drafts one ticket per listed line); only a run against the real
+model shows whether it holds.
+
+## Drafts overview
+
+With two or more drafts, the drafts column starts with an **overview**: every draft with its type,
+title and status (ready to create, not ready and the first thing missing, or in Jira with its
+key), the totals, and a button per draft that brings its card into view and moves focus to it. Each
+card also says, before the create step is opened, whether it is ready and lists what is missing.
+
+Readiness is the **server's** answer, never worked out in the client: `POST /drafts/check` applies
+`Draft::problems`, the rule creating a ticket applies, to every draft at once (no epic, no Jira
+call, no model call), and the client asks again whenever a draft changes. While it checks again,
+the previous answer stays on screen, greyed out and marked "Checking again after the change", so a
+card does not blink back to "Checking…" on every edit; a draft it has never answered for says
+"Checking…". If the check fails, the overview and each card say "Couldn't check whether it is
+ready", claim nothing, and offer Retry. The overview's jump scrolls instantly for someone whose
+system asks for reduced motion. A draft already in Jira folds its fields away behind "Show what
+was sent to Jira", so the column stays about the work still to do.
+
+## Asking before drafting: clarifying questions with answers to pick
+
+A Product Owner often starts with a wish, not a piece of work. A real first message: "As a
+dataholder I want to use the metadata-automation tool for generating the right (most actual version
+of HealthDCAT-AP) metadata for my data(sets), so that I can onboard more easily, keep the data up to
+date and update towards a newer version". That is a goal: it does not say which part of the tool,
+what exactly to build or change, or how to tell it is done. Drafted as it stood, it gave a ticket
+the Product Owner was not happy with.
+
+So the prompt checks every request against four points before drafting: what problem it solves and
+for whom, what exactly to deliver or change, which part of the product it touches, and how to tell
+it is done. When more than one is missing, or the request holds several goals with no clear first
+one, the assistant **drafts nothing and asks**; otherwise it drafts, marks the gaps `TBC` and asks
+about those.
+
+- **Questions are structured, not prose.** The answer schema has `questions`: each a one-sentence
+  question, two to four suggested answers (`options`) and `multi_select`. The prompt tells the
+  assistant to make the options specific to the product from its repository text, to ask at most
+  four per turn, never to offer "Other" (the person can always type their own) and never to put a
+  suggested answer in a draft until it is picked. A question only the person can answer (a date, a
+  name) has no options.
+- **The server does not trust them to fit** (`questions.rs`): it trims them, drops empty and repeated
+  questions and options, cuts their length, keeps at most four questions of at most four options,
+  and turns a question with one option into an open one (one option is not a choice). It puts every
+  question and option on one line, turning newlines, other control characters and invisible format
+  characters (zero-width, bidirectional overrides) into spaces: the model reads untrusted
+  repository text, and a newline inside an option would add a line the person never saw to the
+  answers message. What it drops or cuts is logged as counts, never as text. A reply that is empty,
+  or whose questions were all dropped while there is no draft, fails the turn (502) rather than
+  leaving the person with nothing to answer or a conversation the server would then reject.
+- **Answers stay within one message.** Each own-words answer is capped at 1000 characters
+  (`MAX_OWN_ANSWER_CHARS`), so four answers with the longest questions and options still fit the
+  8000 a message may have. The client flattens each piece to one line again before sending, and a
+  question that takes one answer sends one. Answers held back for possible personal data say so
+  ("Edit answers"), and sending them anyway leaves the message box as it was.
+- **The client shows them as a form** under the reply (`chat/clarifying-questions`): radios for one
+  answer, checkboxes for several, each answer a whole row to click, and a box per question for the
+  person's own words. "Send answers" needs at least one answer. The questions are kept with the
+  conversation in the browser and replaced by whatever the next reply asks, whether the person
+  answered them or wrote a message of their own.
+- **Answers go back as an ordinary message** (`Clarification`, `core/clarification.service.ts`),
+  numbered, each question with its answer under it, and `(skipped)` for one left open. The server
+  keeps nothing between turns, so the message itself must say what was asked and what was chosen;
+  saying a question was skipped keeps the assistant from reading silence as agreement with one of its
+  suggestions. Being a normal message, it goes through the same personal-data check as any other.
+
+What this cannot do: make the assistant ask the right questions. That depends on the model and on
+the product's repository text; the mock asks fixed questions, so only a run against the real model
+shows how good they are.
+
 ## Editing a draft by hand
 
 A draft card has an **Edit** button (not on a draft already created in Jira). It swaps the card for
@@ -243,12 +340,20 @@ rules keep it honest:
   "Send anyway" confirms both. When only drafts are flagged, the warning's "Edit the draft" button
   opens those drafts for editing, so the person lands in the field to fix.
 
+## Discarding a draft
+
+"Discard this draft" removes it at once, sits small and to the side of the card, and the drafts
+column then offers **Undo**, which puts it back where it was. Undo lasts until the next message, the
+next discard or Start over, and is kept in memory only. While a draft is open for editing, leaving
+or reloading the page asks the browser to confirm, because an unsaved edit lives only in its form.
+
 ## Description format
 
 Jira Cloud's REST v3 needs the description as ADF (Atlassian Document Format), not markdown. The
 server renders a draft into ADF: a bold label then the text, bullet lists, numbered steps for bug
 reproduction. This is a small module with unit tests. Links are stripped from drafts, as the
-templates require.
+templates require. An optional field left empty keeps its heading and says "Not needed.", as the
+draft card shows it, so a developer can tell a section skipped on purpose from one that went missing.
 
 ## API
 
@@ -257,7 +362,7 @@ templates require.
 | `GET /me`                           | who is signed in (`401` without a session)                                                                                                       |
 | `GET /products`                     | the configured products (bounded, not paged)                                                                                                     |
 | `GET /templates`                    | the ticket type templates                                                                                                                        |
-| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts}`: one turn; the server keeps nothing between turns                                          |
+| `POST /chat`                        | `{product_id, messages, drafts}` to `{reply, drafts, questions}`: one turn; the server keeps nothing between turns                               |
 | `GET /products/{id}/epics`          | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                        |
 | `POST /products/{id}/epics/suggest` | `{draft}` to `{epic}`: the epic the assistant would pick, only ever one from the list                                                            |
 | `POST /context/refresh`             | fetches every product's repository text again now (`204`); anyone signed in, at most once per five minutes in all (`429`), `502` if GitHub fails |
@@ -265,6 +370,7 @@ templates require.
 | `POST /auth/logout`                 | ends the session and makes the server forget the Atlassian tokens                                                                                |
 | `GET /oauth/atlassian/login`        | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                      |
 | `GET /oauth/atlassian/callback`     | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                            |
+| `POST /drafts/check`                | `{product_id, drafts}` to each draft's `ready` and `problems`, by the rule creating applies; no epic, Jira or model call (at most 10 drafts)     |
 | `POST /tickets/preview`             | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing             |
 | `POST /tickets`                     | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                        |
 

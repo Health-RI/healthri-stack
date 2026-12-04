@@ -1,4 +1,21 @@
 <section class="drafts" aria-label="Drafts">
+  <!--
+    The live region is always in the page and only its text changes: a status region inserted
+    together with its text is not announced by every screen reader.
+  -->
+  <p class="visually-hidden" role="status">
+    @if (conversation.discarded(); as discarded) {
+      Discarded “{{ discarded.draft.title }}”. Undo is available.
+    }
+  </p>
+  @if (conversation.discarded(); as discarded) {
+    <div class="drafts__discarded">
+      <span>Discarded “{{ discarded.draft.title }}”.</span>
+      <button uiButton variant="outline" type="button" (click)="conversation.undoDiscard()">
+        Undo
+      </button>
+    </div>
+  }
   @if (templates.error()) {
     <ui-banner>Unable to load the ticket templates.</ui-banner>
   } @else if (conversation.drafts().length === 0) {
@@ -8,14 +25,26 @@
       <p>Loading…</p>
     }
   } @else {
+    @if (conversation.drafts().length > 1) {
+      <pob-drafts-overview
+        [overview]="overview()"
+        (jump)="jumpTo($event)"
+        (retry)="recheckReadiness()"
+      />
+    }
     <h2 class="drafts__heading">Drafts</h2>
     @for (draft of conversation.drafts(); track draft.id) {
       @if (templateOf(draft); as template) {
         <pob-draft-card
+          [attr.id]="cardId(draft)"
+          tabindex="-1"
           [product]="product()"
           [draft]="draft"
           [template]="template"
           [created]="conversation.created()[draft.id]"
+          [readiness]="readinessOf(draft)"
+          [readinessState]="readinessState()"
+          (recheck)="recheckReadiness()"
           [editing]="conversation.editing().has(draft.id)"
           (ticketCreated)="onCreated(draft, $event)"
           (edited)="conversation.updateDraft($event)"

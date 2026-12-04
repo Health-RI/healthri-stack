@@ -16,7 +16,8 @@ async function openProduct(page: Page, name: string): Promise<void> {
 
 async function say(page: Page, text: string): Promise<void> {
   await page.getByLabel('Your message').fill(text);
-  await page.getByRole('button', { name: 'Send' }).click();
+  // Exact: the clarifying questions have a "Send answers" button of their own.
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
 test('shows the empty templates, and the data-protection notice, before anything is drafted', async ({
@@ -42,9 +43,11 @@ test('turns a message into a draft, and says what still blocks creating it', asy
   await expect(draft.getByText('Reproduction steps')).toBeVisible();
 
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-  await draft.getByRole('button', { name: 'Use this epic' }).click();
+  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
   // The assistant left a TBC, so creating is blocked and the field is named.
-  await expect(draft.getByText('Actual behaviour still has a TBC')).toBeVisible();
+  await expect(
+    draft.getByRole('list', { name: 'Still to fix' }).getByText('Actual behaviour still has a TBC'),
+  ).toBeVisible();
   await expect(draft.getByRole('button', { name: 'Create ticket' })).toBeDisabled();
 });
 
@@ -64,7 +67,7 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
     expect.objectContaining({ summary: 'Move the catalogue to the new hosting' }),
   );
 
-  await draft.getByRole('button', { name: 'Use this epic' }).click();
+  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
   await expect(draft.getByText('reported by Test User')).toBeVisible();
   await draft.getByRole('button', { name: 'Create ticket' }).click();
 
@@ -99,7 +102,7 @@ test('creates several tickets from one conversation, each as its own ticket', as
   for (const name of [/^Task:/, /^User story:/]) {
     const draft = page.getByRole('article', { name });
     await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-    await draft.getByRole('button', { name: 'Use this epic' }).click();
+    await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
     await draft.getByRole('button', { name: 'Create ticket' }).click();
     const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
     await expect(link).toBeVisible();
@@ -111,6 +114,135 @@ test('creates several tickets from one conversation, each as its own ticket', as
   const issues = await createdIssues();
   expect(issues.find((issue) => issue.key === created[0])).toMatchObject({ issue_type: 'Task' });
   expect(issues.find((issue) => issue.key === created[1])).toMatchObject({ issue_type: 'Story' });
+});
+
+test('a discarded draft can be put back with Undo, where it was', async ({ page }) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, '1. Move the catalogue\n2. Story: as a steward I want my drafts');
+  await expect(page.getByRole('article')).toHaveCount(2);
+
+  await page
+    .getByRole('article', { name: /^Task:/ })
+    .getByRole('button', { name: 'Discard this draft' })
+    .click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByText('Discarded “Move the catalogue”.', { exact: true })).toBeVisible();
+  // Screen readers hear it through a live region that was already in the page.
+  await expect(page.getByRole('status').filter({ hasText: 'Undo is available' })).toContainText(
+    'Discarded “Move the catalogue”.',
+  );
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('article').first()).toHaveAccessibleName(/^Task:/);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: 'Undo is available' })).toHaveCount(0);
+});
+
+test('the epic step chooses a single match on Enter, can be cancelled, and offers the epic used last', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, '1. Move the catalogue\n2. Tidy the README');
+  const first = page.getByRole('article', { name: /Move the catalogue/ });
+  const second = page.getByRole('article', { name: /Tidy the README/ });
+
+  // Not the suggestion (IMPL-1): searched for and chosen with Enter, as there is only one match.
+  await first.getByRole('button', { name: 'Create in Jira…' }).click();
+  const search = first.getByLabel("Search the product's open epics");
+  await search.fill('XNAT');
+  await expect(first.getByText('Press Enter to choose IMPL-2.')).toBeVisible();
+  await search.press('Enter');
+  await expect(first.getByText('under IMPL-2')).toBeVisible();
+  await first.getByRole('button', { name: 'Create ticket' }).click();
+  await expect(first.getByRole('link', { name: /^IMPL-\d+$/ })).toBeVisible();
+
+  await second.getByRole('button', { name: 'Create in Jira…' }).click();
+  await expect(second.getByText('Used last: IMPL-2')).toBeVisible();
+  await second.getByRole('button', { name: 'Cancel' }).click();
+  await expect(second.getByRole('button', { name: 'Create ticket' })).toBeHidden();
+  await expect(second.getByRole('button', { name: 'Create in Jira…' })).toBeVisible();
+});
+
+test('an optional field left empty reaches Jira as "Not needed.", as the card shows it', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'The dataset count is wrong in the catalogue');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Not needed').first()).toBeVisible();
+  // Fill in what the bug still marks as unknown, so it can be created.
+  await say(page, 'The catalogue says 12 and the front-end says 14');
+  await expect(draft.getByText('The catalogue says 12')).toBeVisible();
+
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
+  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
+  await draft.getByRole('button', { name: 'Create ticket' }).click();
+  const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
+  await expect(link).toBeVisible();
+
+  const key = (await link.textContent()) ?? '';
+  const issue = (await createdIssues()).find((candidate) => candidate.key === key);
+  const description = JSON.stringify(issue?.description);
+  expect(description).toContain('Possible solution');
+  expect(description).toContain('Not needed.');
+});
+
+test('the overview says which drafts are ready and why not, jumps to one, and folds what is in Jira', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, '1. Move the catalogue\n2. The count is wrong in the catalogue');
+  const overview = page.getByRole('navigation', { name: 'Overview' });
+  await expect(overview.getByText('1 ready to create · 1 not ready yet · 0 in Jira')).toBeVisible();
+  await expect(overview.getByText('Not ready: Actual behaviour still has a TBC')).toBeVisible();
+
+  // The card says the same before the person opens the create step.
+  const bug = page.getByRole('article', { name: /^Bug:/ });
+  await expect(bug.getByText('Not ready yet:')).toBeVisible();
+  await overview.getByRole('button', { name: /The count is wrong/ }).click();
+  await expect(page.locator('pob-draft-card').nth(1)).toBeFocused();
+
+  const task = page.getByRole('article', { name: /^Task:/ });
+  await expect(task.getByText('Ready to create')).toBeVisible();
+  await task.getByRole('button', { name: 'Create in Jira…' }).click();
+  await task.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
+  await task.getByRole('button', { name: 'Create ticket' }).click();
+  const link = task.getByRole('link', { name: /^IMPL-\d+$/ });
+  await expect(link).toBeVisible();
+  const key = (await link.textContent()) ?? '';
+
+  await expect(overview.getByText(`In Jira as ${key}`)).toBeVisible();
+  await expect(overview.getByText('0 ready to create · 1 not ready yet · 1 in Jira')).toBeVisible();
+  // What was sent is folded away, and can be shown again.
+  await expect(task.getByText('Agree the approach')).toBeHidden();
+  const show = task.getByRole('button', { name: 'Show what was sent to Jira' });
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await show.click();
+  await expect(task.getByText('Agree the approach')).toBeVisible();
+  await expect(task.getByRole('button', { name: 'Hide what was sent' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+});
+
+test('says when readiness could not be checked, and checks again on Retry', async ({ page }) => {
+  // The first readiness check fails; the retry reaches the real server.
+  await page.route('**/api/drafts/check', (route) => route.fulfill({ status: 502 }), {
+    times: 1,
+  });
+  await openProduct(page, 'img2catalog');
+  await say(page, '1. Move the catalogue\n2. The count is wrong in the catalogue');
+  const overview = page.getByRole('navigation', { name: 'Overview' });
+  const task = page.getByRole('article', { name: /^Task:/ });
+
+  await expect(overview.getByText("Couldn't check whether the drafts are ready.")).toBeVisible();
+  await expect(task.getByText("Couldn't check whether it is ready.")).toBeVisible();
+  await expect(task.getByText('Ready to create')).toBeHidden();
+
+  await task.getByRole('button', { name: 'Retry' }).click();
+  await expect(overview.getByText('1 ready to create · 1 not ready yet · 0 in Jira')).toBeVisible();
+  await expect(task.getByText('Ready to create')).toBeVisible();
 });
 
 test('asks to sign in on the way to a product, comes back to it, and says so once', async ({
@@ -314,4 +446,72 @@ test('the personal-data warning takes the person to the draft that holds the dat
   await say(page, 'Go on');
   await expect(page.getByText('may contain')).toBeHidden();
   expect(await assistantRequestCount()).toBe(before + 1);
+});
+
+test('asks about a request too vague to draft, with answers to pick, then drafts from the answers', async ({
+  page,
+}) => {
+  await openProduct(page, 'metadata-automation');
+  await say(page, 'Something unclear about generating metadata');
+
+  // No draft yet: the assistant asks first, with suggested answers.
+  await expect(
+    page.getByText('Before I draft this, I need to know what the work is.'),
+  ).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(0);
+  const questions = page.getByRole('region', { name: 'The assistant asks' });
+  const part = questions.getByRole('group', {
+    name: 'Which part of the product does this change?',
+  });
+  const formats = questions.getByRole('group', { name: 'Which formats must it support?' });
+  await expect(questions.getByRole('button', { name: 'Send answers' })).toBeDisabled();
+
+  await part.getByRole('radio', { name: 'The command-line tool' }).check();
+  await formats.getByRole('checkbox', { name: 'Turtle' }).check();
+  await formats.getByRole('checkbox', { name: 'JSON-LD' }).check();
+  await formats.getByLabel('Or in your own words').fill('N-Triples later');
+  await questions.getByRole('button', { name: 'Send answers' }).click();
+
+  // The answers are sent as a message that says what was asked and what was chosen.
+  const answers = page.getByRole('listitem').filter({ hasText: 'My answers to your questions:' });
+  await expect(answers).toContainText('The command-line tool');
+  await expect(answers).toContainText('Turtle; JSON-LD; N-Triples later');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(questions).toBeHidden();
+});
+
+test('keeps unanswered questions across a reload, and keeps the answers when sending fails', async ({
+  page,
+}) => {
+  await openProduct(page, 'metadata-automation');
+  await say(page, 'Something unclear about generating metadata');
+  const questions = page.getByRole('region', { name: 'The assistant asks' });
+  await expect(questions).toBeVisible();
+
+  // The questions are part of the remembered conversation.
+  await page.reload();
+  await expect(questions).toBeVisible();
+  const part = questions.getByRole('group', {
+    name: 'Which part of the product does this change?',
+  });
+  await part.getByRole('radio', { name: 'The command-line tool' }).check();
+
+  // The assistant fails once: the person is told, and nothing they picked is lost.
+  await page.route(
+    '**/api/chat',
+    (route) =>
+      route.fulfill({
+        status: 502,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'The assistant is not available right now. Try again.' }),
+      }),
+    { times: 1 },
+  );
+  await questions.getByRole('button', { name: 'Send answers' }).click();
+  await expect(page.getByText('The assistant is not available right now.')).toBeVisible();
+  await expect(part.getByRole('radio', { name: 'The command-line tool' })).toBeChecked();
+
+  await questions.getByRole('button', { name: 'Send answers' }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(questions).toBeHidden();
 });

@@ -1,22 +1,37 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Banner } from '@health-ri/ui';
-import type { CreatedTicket, Draft, Template } from '../../core/chat.model';
+import { Banner, Button } from '@health-ri/ui';
+import type { CreatedTicket, Draft, DraftReadiness, Template } from '../../core/chat.model';
 import { ConversationService } from '../../core/conversation.service';
+import { DraftReadinessService } from '../../core/draft-readiness.service';
+import {
+  DraftsOverviewService,
+  type Readiness,
+  type ReadinessState,
+} from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
 import { TemplateService } from '../../core/template.service';
 import { DraftCard } from '../draft-card/draft-card';
+import { DraftsOverview } from '../drafts-overview/drafts-overview';
 import { TemplatePreview } from '../template-preview/template-preview';
 
-/** The right-hand side: the empty templates until there are drafts, then the drafts. */
+/** The media query of a person who asked their system for less motion. */
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+/**
+ * The right-hand side: the empty templates until there are drafts, then an overview of where each
+ * draft stands and the drafts themselves.
+ */
 @Component({
   selector: 'pob-drafts-panel',
-  imports: [Banner, DraftCard, TemplatePreview],
+  imports: [Banner, Button, DraftCard, DraftsOverview, TemplatePreview],
   templateUrl: './drafts-panel.html',
   styleUrl: './drafts-panel.scss',
 })
 export class DraftsPanel {
   private readonly templateService = inject(TemplateService);
+  private readonly readinessService = inject(DraftReadinessService);
+  private readonly overviewService = inject(DraftsOverviewService);
   protected readonly conversation = inject(ConversationService);
 
   readonly product = input.required<Product>();
@@ -29,6 +44,74 @@ export class DraftsPanel {
       this.product().ticket_types.includes(template.ticket_type),
     ),
   );
+
+  /** Asked again whenever a draft changes: by the assistant, by hand, or by being discarded. */
+  protected readonly readiness = rxResource({
+    params: () => ({ productId: this.product().id, drafts: this.conversation.drafts() }),
+    stream: ({ params }) => this.readinessService.check(params.productId, params.drafts),
+  });
+
+  /**
+   * The server's last answer. Kept while a changed draft is checked again, so a card does not
+   * blink back to "Checking" on every edit; `readinessState` marks it as the previous answer.
+   */
+  private readonly lastAnswer = linkedSignal<
+    readonly DraftReadiness[] | undefined,
+    readonly DraftReadiness[]
+  >({
+    source: () =>
+      this.readiness.hasValue() && !this.readiness.isLoading() ? this.readiness.value() : undefined,
+    computation: (answer, previous) => answer ?? previous?.value ?? [],
+  });
+
+  protected readonly readinessState = computed<ReadinessState>(() => {
+    if (this.readiness.error() !== undefined) {
+      return 'failed';
+    }
+    return this.readiness.isLoading() ? 'rechecking' : 'current';
+  });
+
+  private readonly currentReadiness = computed<Readiness>(() => ({
+    checks: this.lastAnswer(),
+    state: this.readinessState(),
+  }));
+
+  protected readonly overview = computed(() =>
+    this.overviewService.build(
+      this.conversation.drafts(),
+      this.conversation.created(),
+      this.currentReadiness(),
+      this.available(),
+    ),
+  );
+
+  /** The server's last readiness answer for one draft; see `readinessState` for how current. */
+  protected readinessOf(draft: Draft): DraftReadiness | undefined {
+    return this.lastAnswer().find((check) => check.id === draft.id);
+  }
+
+  protected recheckReadiness(): void {
+    this.readiness.reload();
+  }
+
+  /** The element id of a draft's card, which the overview jumps to. */
+  protected cardId(draft: Pick<Draft, 'id'>): string {
+    return `pob-draft-${draft.id}`;
+  }
+
+  /**
+   * Brings a draft's card into view and moves focus to it, so the keyboard lands there too. The
+   * scroll is instant for someone who asked their system for less motion.
+   */
+  protected jumpTo(draftId: string): void {
+    const card = document.getElementById(this.cardId({ id: draftId }));
+    if (card === null) {
+      return;
+    }
+    const reduceMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+    card.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    card.focus({ preventScroll: true });
+  }
 
   protected templateOf(draft: Draft): Template | undefined {
     return this.available().find((template) => template.ticket_type === draft.ticket_type);

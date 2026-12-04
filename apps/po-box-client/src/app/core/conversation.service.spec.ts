@@ -21,7 +21,7 @@ describe('ConversationService', () => {
 
   beforeEach(() => {
     sent = [];
-    answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Move it')] });
+    answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Move it')], questions: [] });
     TestBed.configureTestingModule({
       providers: [
         {
@@ -57,7 +57,8 @@ describe('ConversationService', () => {
     ]);
     expect(service.drafts().map((d) => d.title)).toEqual(['Move it']);
 
-    answer = () => of({ reply: 'Changed.', drafts: [draft('draft-1', 'Move it, faster')] });
+    answer = () =>
+      of({ reply: 'Changed.', drafts: [draft('draft-1', 'Move it, faster')], questions: [] });
     await service.send('make it faster');
     expect(sent[1].messages).toHaveLength(3);
     expect(sent[1].drafts.map((d) => d.title)).toEqual(['Move it']);
@@ -77,7 +78,7 @@ describe('ConversationService', () => {
     expect(service.error()).toBe('The assistant is unavailable');
     expect(service.sending()).toBe(false);
 
-    answer = () => of({ reply: 'ok', drafts: [] });
+    answer = () => of({ reply: 'ok', drafts: [], questions: [] });
     expect(await service.send('hello')).toBe(true);
     expect(service.error()).toBeNull();
   });
@@ -90,14 +91,14 @@ describe('ConversationService', () => {
     answer = () => reply;
     const first = service.send('one');
     expect(await service.send('two')).toBe(false);
-    reply.next({ reply: 'r', drafts: [] });
+    reply.next({ reply: 'r', drafts: [], questions: [] });
     await first;
     expect(sent).toHaveLength(1);
   });
 
   it('stops before the conversation goes past what the server accepts', async () => {
     for (let n = 0; n < MAX_MESSAGES / 2; n++) {
-      answer = () => of({ reply: 'r', drafts: [] });
+      answer = () => of({ reply: 'r', drafts: [], questions: [] });
       await service.send(`message ${String(n)}`);
     }
     expect(service.full()).toBe(true);
@@ -140,6 +141,55 @@ describe('ConversationService', () => {
     expect(storage.load('alpha')?.drafts).toEqual([]);
   });
 
+  describe('undoing a discard', () => {
+    const twoDrafts = (): ReturnType<ChatService['send']> =>
+      of({
+        reply: 'Drafted.',
+        drafts: [draft('draft-1', 'Move it'), draft('draft-2', 'Test it')],
+        questions: [],
+      });
+
+    it('puts the discarded draft back where it was, here and in the browser', async () => {
+      answer = twoDrafts;
+      await service.send('Two things');
+      service.removeDraft('draft-1');
+      expect(service.discarded()?.draft.title).toBe('Move it');
+
+      service.undoDiscard();
+
+      expect(service.drafts().map((d) => d.id)).toEqual(['draft-1', 'draft-2']);
+      expect(storage.load('alpha')?.drafts.map((d) => d.id)).toEqual(['draft-1', 'draft-2']);
+      expect(service.discarded()).toBeNull();
+    });
+
+    it('puts back the record that the draft became a Jira ticket', async () => {
+      await service.send('I need a task');
+      service.markCreated('draft-1', { key: 'IMPL-100', url: 'u' });
+      service.removeDraft('draft-1');
+
+      service.undoDiscard();
+
+      expect(service.created()).toEqual({ 'draft-1': { key: 'IMPL-100', url: 'u' } });
+    });
+
+    it('can no longer be undone once the next message is sent', async () => {
+      answer = twoDrafts;
+      await service.send('Two things');
+      service.removeDraft('draft-1');
+      await service.send('Go on');
+
+      expect(service.discarded()).toBeNull();
+      service.undoDiscard();
+      expect(service.drafts().map((d) => d.id)).toEqual(['draft-1', 'draft-2']);
+      expect(sent[1].drafts.map((d) => d.id)).toEqual(['draft-2']);
+    });
+
+    it('ignores a draft id it does not hold, and has nothing to undo', () => {
+      service.removeDraft('nope');
+      expect(service.discarded()).toBeNull();
+    });
+  });
+
   it('works without remembering when browser storage is unavailable', async () => {
     const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
@@ -174,6 +224,7 @@ describe('ConversationService', () => {
         kinds: ['email', 'phone'],
         inMessage: true,
         draftIds: [],
+        source: 'box',
       });
       // Not an error to show as one: the panel asks the person to confirm instead.
       expect(service.error()).toBeNull();
@@ -184,7 +235,7 @@ describe('ConversationService', () => {
     it('sends the held message once the person confirms, saying they were told', async () => {
       answer = conflict;
       await service.send('mail jan@example.org');
-      answer = () => of({ reply: 'ok', drafts: [] });
+      answer = () => of({ reply: 'ok', drafts: [], questions: [] });
 
       expect(await service.sendHeld()).toBe(true);
 
@@ -232,6 +283,7 @@ describe('ConversationService', () => {
         kinds: ['email'],
         inMessage: false,
         draftIds: ['draft-1'],
+        source: 'box',
       });
     });
 
@@ -305,7 +357,7 @@ describe('ConversationService', () => {
     });
 
     it('replaces only that draft and remembers the edit across a reload', () => {
-      answer = () => of({ reply: 'unused', drafts: [] });
+      answer = () => of({ reply: 'unused', drafts: [], questions: [] });
       service.drafts.update((drafts) => [...drafts, draft('draft-2', 'Other')]);
 
       service.updateDraft(draft('draft-1', 'Move it to the new host'));
@@ -316,7 +368,7 @@ describe('ConversationService', () => {
 
     it('sends the edited draft with the next message, so the assistant continues from it', async () => {
       service.updateDraft(draft('draft-1', 'Move it to the new host'));
-      answer = () => of({ reply: 'Noted.', drafts: [] });
+      answer = () => of({ reply: 'Noted.', drafts: [], questions: [] });
 
       await service.send('and add a note');
 
@@ -361,6 +413,94 @@ describe('ConversationService', () => {
       service.setEditing('draft-9', true);
       service.reset();
       expect(service.isEditing()).toBe(false);
+    });
+  });
+  describe('the assistant’s clarifying questions', () => {
+    const asked = [
+      { question: 'Which part?', options: ['The CLI', 'The API'], multi_select: false },
+      { question: 'When is it due?', options: [], multi_select: false },
+    ];
+
+    beforeEach(async () => {
+      answer = () => of({ reply: 'A few questions first.', drafts: [], questions: asked });
+      await service.send('Make metadata easier');
+    });
+
+    it('keeps the questions of the latest reply, and remembers them across a reload', () => {
+      expect(service.questions()).toEqual(asked);
+      service.open('alpha');
+      expect(service.questions()).toEqual(asked);
+    });
+
+    it('sends the answers as one message that repeats each question', async () => {
+      answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'CLI')], questions: [] });
+      expect(
+        await service.answer([
+          { picked: ['The CLI'], own: '' },
+          { picked: [], own: '' },
+        ]),
+      ).toBe(true);
+
+      const last = sent[1].messages.at(-1);
+      expect(last?.role).toBe('user');
+      expect(last?.content).toContain('1. Which part?\n   The CLI');
+      expect(last?.content).toContain('2. When is it due?\n   (skipped)');
+      // The next reply's questions (none) replace the answered ones.
+      expect(service.questions()).toEqual([]);
+    });
+
+    it('sends nothing when no question has an answer', async () => {
+      expect(await service.answer([{ picked: [], own: ' ' }])).toBe(false);
+      expect(sent).toHaveLength(1);
+    });
+
+    it('drops the questions when the person writes their own message instead', async () => {
+      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [] });
+      await service.send('It is about the CLI, due Friday');
+      expect(service.questions()).toEqual([]);
+    });
+
+    it('holds answers that look like personal data, says they came from the answers, and sends them once confirmed', async () => {
+      answer = () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { error: 'x', kinds: ['email'], in_message: true, draft_ids: [] },
+            }),
+        );
+      expect(await service.answer([{ picked: [], own: 'mail jan@example.org' }])).toBe(false);
+      expect(service.held()?.source).toBe('answers');
+      expect(service.questions()).toEqual(asked);
+
+      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [] });
+      expect(await service.sendHeld()).toBe(true);
+      expect(sent.at(-1)?.acknowledge_personal_data).toBe(true);
+      expect(sent.at(-1)?.messages.at(-1)?.content).toContain('mail jan@example.org');
+    });
+
+    it('explains a rejected answers message and keeps the questions to shorten and resend', async () => {
+      answer = () =>
+        throwError(
+          () => new HttpErrorResponse({ status: 422, error: { error: 'A message is too long' } }),
+        );
+      expect(await service.answer([{ picked: ['The API'], own: 'x' }])).toBe(false);
+      expect(service.error()).not.toBeNull();
+      expect(service.questions()).toEqual(asked);
+      expect(service.messages()).toHaveLength(2);
+    });
+
+    it('keeps the questions when sending the answers fails, so they can be sent again', async () => {
+      answer = () => throwError(() => new HttpErrorResponse({ status: 502 }));
+      expect(await service.answer([{ picked: ['The API'], own: '' }])).toBe(false);
+      expect(service.questions()).toEqual(asked);
+    });
+
+    it('forgets the questions when the conversation is cleared', () => {
+      service.reset();
+      expect(service.questions()).toEqual([]);
+      service.open('alpha');
+      expect(service.questions()).toEqual([]);
     });
   });
 });

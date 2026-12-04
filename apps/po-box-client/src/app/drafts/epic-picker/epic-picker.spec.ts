@@ -17,8 +17,8 @@ const page: EpicPage = {
 describe('EpicPicker', () => {
   let list: jest.Mock;
 
-  function render() {
-    list = jest.fn(() => of(page));
+  function render(answer: (text: string) => EpicPage = () => page) {
+    list = jest.fn((_productId: string, query: { text: string }) => of(answer(query.text)));
     TestBed.configureTestingModule({ providers: [{ provide: EpicService, useValue: { list } }] });
     const fixture = TestBed.createComponent(EpicPicker);
     fixture.componentRef.setInput('productId', 'alpha');
@@ -49,5 +49,84 @@ describe('EpicPicker', () => {
     second.click();
 
     expect(chosen).toEqual([{ key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' }]);
+  });
+
+  describe('typing a search', () => {
+    const one: EpicPage = { items: [page.items[1]], total: 1, page: 1, page_size: 10 };
+    const none: EpicPage = { items: [], total: 0, page: 1, page_size: 10 };
+    const byText = (text: string): EpicPage => {
+      if (text === '') {
+        return page;
+      }
+      return text === 'xnat' ? one : none;
+    };
+
+    function type(fixture: ReturnType<typeof render>, text: string): HTMLInputElement {
+      const input = (fixture.nativeElement as HTMLElement).querySelector('input');
+      if (input === null) {
+        throw new Error('no search box');
+      }
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return input;
+    }
+
+    function settle(fixture: ReturnType<typeof render>): void {
+      jest.advanceTimersByTime(1000);
+      fixture.detectChanges();
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('says it is searching, not that nothing matches, until the answer for the new text is in', () => {
+      const fixture = render(byText);
+      settle(fixture);
+      type(fixture, 'zzz');
+      settle(fixture);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('No open epics match');
+
+      type(fixture, 'xnat');
+
+      const text = (fixture.nativeElement as HTMLElement).textContent;
+      expect(text).toContain('Searching…');
+      expect(text).not.toContain('No open epics match');
+      settle(fixture);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+        'XNAT to FAIR Data Point',
+      );
+    });
+
+    it('chooses the epic on Enter when exactly one matches', () => {
+      const fixture = render(byText);
+      const chosen: EpicView[] = [];
+      fixture.componentInstance.chosen.subscribe((epic) => chosen.push(epic));
+      const input = type(fixture, 'xnat');
+      settle(fixture);
+
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(chosen).toEqual([page.items[1]]);
+    });
+
+    it('chooses nothing on Enter when several match, or while still searching', () => {
+      const fixture = render(byText);
+      const chosen: EpicView[] = [];
+      fixture.componentInstance.chosen.subscribe((epic) => chosen.push(epic));
+      settle(fixture);
+      const input = type(fixture, '');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      type(fixture, 'xnat');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(chosen).toEqual([]);
+    });
   });
 });
