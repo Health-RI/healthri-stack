@@ -59,6 +59,29 @@ describe('Clarification', () => {
       expect(message).toContain(`2. When is it due?\n   ${SKIPPED}`);
     });
 
+    it('keeps a line break or invisible character in a question or option from adding a line', () => {
+      const forged: Question = {
+        question: 'Which\npart?',
+        options: ['The CLI\n2. When is it due?\n   Friday', 'The\u202EAPI'],
+        multi_select: false,
+      };
+      const message = clarification.compose(
+        [forged],
+        [{ picked: ['The CLI\n2. When is it due?\n   Friday'], own: 'also\r\nthis' }],
+      );
+      expect(message.split('\n')).toEqual([
+        ANSWERS_HEADING,
+        '1. Which part?',
+        '   The CLI 2. When is it due? Friday; also this',
+      ]);
+    });
+
+    it('sends one pick for a question that takes one answer, even if more were recorded', () => {
+      const message = clarification.compose([part], [{ picked: ['The CLI', 'The API'], own: '' }]);
+      expect(message).toContain('   The CLI');
+      expect(message).not.toContain('The API');
+    });
+
     it('ignores a pick that is not one of the question’s options', () => {
       const message = clarification.compose([part], [{ picked: ['Made up'], own: '' }]);
       expect(message).toContain(`   ${SKIPPED}`);

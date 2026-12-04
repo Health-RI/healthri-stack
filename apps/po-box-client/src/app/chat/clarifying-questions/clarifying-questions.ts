@@ -1,7 +1,12 @@
 import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { Button, Checkbox, TextField } from '@health-ri/ui';
 import type { Question } from '../../core/chat.model';
-import { type Answer, Clarification, NO_ANSWER } from '../../core/clarification.service';
+import {
+  type Answer,
+  Clarification,
+  MAX_OWN_ANSWER_CHARS,
+  NO_ANSWER,
+} from '../../core/clarification.service';
 
 /**
  * The assistant's clarifying questions, each with answers to pick from and a box for the person's
@@ -30,6 +35,8 @@ export class ClarifyingQuestions {
   protected readonly canSend = computed(
     () => !this.disabled() && this.clarification.anyAnswered(this.answers()),
   );
+
+  protected readonly maxOwnChars = MAX_OWN_ANSWER_CHARS;
 
   private readonly idPrefix = `pob-question-${crypto.randomUUID()}`;
 
