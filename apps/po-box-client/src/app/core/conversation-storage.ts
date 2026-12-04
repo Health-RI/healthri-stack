@@ -16,6 +16,24 @@ export interface StoredConversation {
 
 const KEY_PREFIX = 'pob.conversation.';
 
+/** Whether `value` is a question the questions form can show: a stored one may be from anywhere. */
+function isQuestion(value: unknown): value is Question {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Partial<Question>;
+  return (
+    typeof candidate.question === 'string' &&
+    Array.isArray(candidate.options) &&
+    candidate.options.every((option) => typeof option === 'string') &&
+    typeof candidate.multi_select === 'boolean'
+  );
+}
+
+/**
+ * Whether `value` is a stored conversation. A record that fails is ignored as a whole rather than
+ * half-loaded: a malformed question would otherwise break the chat panel on every reload.
+ */
 function isStored(value: unknown): value is StoredConversation {
   if (typeof value !== 'object' || value === null) {
     return false;
@@ -24,7 +42,8 @@ function isStored(value: unknown): value is StoredConversation {
   return (
     Array.isArray(candidate.messages) &&
     Array.isArray(candidate.drafts) &&
-    (candidate.questions === undefined || Array.isArray(candidate.questions)) &&
+    (candidate.questions === undefined ||
+      (Array.isArray(candidate.questions) && candidate.questions.every(isQuestion))) &&
     typeof candidate.created === 'object' &&
     candidate.created !== null
   );

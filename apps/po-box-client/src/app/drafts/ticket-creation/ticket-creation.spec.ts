@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import type { Draft, TicketPreview } from '../../core/chat.model';
 import { EpicService } from '../../core/epic.service';
 import { JiraConnectionService } from '../../core/jira-connection.service';
@@ -112,7 +112,7 @@ describe('TicketCreation', () => {
   it('shows exactly what will be created and by whom once the suggestion is accepted', async () => {
     const fixture = render();
     await open(fixture);
-    button(fixture, 'Use this epic')?.click();
+    button(fixture, 'Use IMPL-2')?.click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -132,7 +132,7 @@ describe('TicketCreation', () => {
     const created: unknown[] = [];
     fixture.componentInstance.created.subscribe((ticket) => created.push(ticket));
     await open(fixture);
-    button(fixture, 'Use this epic')?.click();
+    button(fixture, 'Use IMPL-2')?.click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -147,7 +147,7 @@ describe('TicketCreation', () => {
   it('shows why creating failed and retries with the same attempt key', async () => {
     const fixture = render();
     await open(fixture);
-    button(fixture, 'Use this epic')?.click();
+    button(fixture, 'Use IMPL-2')?.click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -172,7 +172,7 @@ describe('TicketCreation', () => {
   it('lets the person change the epic', async () => {
     const fixture = render();
     await open(fixture);
-    button(fixture, 'Use this epic')?.click();
+    button(fixture, 'Use IMPL-2')?.click();
     fixture.detectChanges();
     button(fixture, 'Change epic')?.click();
     fixture.detectChanges();
@@ -196,7 +196,7 @@ describe('TicketCreation', () => {
   it('asks again whether they are signed in when creating says they are not', async () => {
     const fixture = render();
     await open(fixture);
-    button(fixture, 'Use this epic')?.click();
+    button(fixture, 'Use IMPL-2')?.click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -216,7 +216,7 @@ describe('TicketCreation', () => {
   it('closes without creating anything on Cancel, and starts afresh when opened again', async () => {
     const fixture = render();
     await open(fixture);
-    button(fixture, 'Use this epic')?.click();
+    button(fixture, 'Use IMPL-2')?.click();
     fixture.detectChanges();
 
     button(fixture, 'Cancel')?.click();
@@ -241,6 +241,43 @@ describe('TicketCreation', () => {
     expect(host(fixture).textContent).toContain('Choose the epic');
   });
 
+  it('names the epic on each button, so the suggested and last-used epics are told apart', async () => {
+    const fixture = render();
+    TestBed.inject(RecentEpics).remember('alpha', {
+      key: 'IMPL-1',
+      summary: 'Metadata automation',
+    });
+    await open(fixture);
+
+    expect(button(fixture, 'Use IMPL-2')).toBeDefined();
+    expect(button(fixture, 'Use IMPL-1')).toBeDefined();
+    expect(button(fixture, 'Use this epic')).toBeUndefined();
+  });
+
+  it('does not offer the last epic until the suggestion has loaded', async () => {
+    const fixture = render();
+    TestBed.inject(RecentEpics).remember('alpha', {
+      key: 'IMPL-1',
+      summary: 'Metadata automation',
+    });
+    const pending = new Subject<{ epic: typeof epic }>();
+    suggest.mockReturnValue(pending);
+    // Not open(): waiting for stability would wait for the suggestion this test holds back.
+    button(fixture, 'Create in Jira')?.click();
+    fixture.detectChanges();
+
+    expect(host(fixture).textContent).toContain('Finding the epic that fits best');
+    expect(host(fixture).textContent).not.toContain('Used last');
+
+    pending.next({ epic });
+    pending.complete();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host(fixture).textContent).toContain('Suggested: IMPL-2');
+    expect(host(fixture).textContent).toContain('Used last: IMPL-1');
+  });
+
   it('does not offer the last epic twice when it is also the suggestion', async () => {
     const fixture = render();
     TestBed.inject(RecentEpics).remember('alpha', epic);
@@ -253,7 +290,7 @@ describe('TicketCreation', () => {
   it('remembers the epic a created ticket went under', async () => {
     const fixture = render();
     await open(fixture);
-    button(fixture, 'Use this epic')?.click();
+    button(fixture, 'Use IMPL-2')?.click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();

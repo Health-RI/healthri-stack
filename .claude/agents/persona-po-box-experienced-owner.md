@@ -50,9 +50,9 @@ took and how long it would have taken you directly in Jira.
    keeps your meaning in English and has the right type, and every question asked about something
    already in your message.
 
-2. **Say "niet nodig".** _(Real model only.)_ For whatever the assistant still marks as unknown that
-   you consider irrelevant, tell it plainly it is not needed. Does it stop asking, and what does the
-   field say afterwards?
+2. **Say "niet nodig".** For whatever the assistant still marks as unknown that you consider
+   irrelevant, tell it plainly it is not needed. What does the field say afterwards? _(Real model
+   only:)_ does it stop asking?
 3. **Edit by hand.** Rewrite a draft's title in your own words (in English) and tighten one line,
    using the draft's Edit form. How quick was it? Then send one more message. _(Real model only:)_
    ask for a small change to a different draft, and check whether the assistant kept your edits word
@@ -66,7 +66,9 @@ took and how long it would have taken you directly in Jira.
 6. **Do not create twice.** Click the create button for another draft quickly twice, or press Enter
    twice. Then check how many tickets Jira got.
 7. **A long session.** Keep adding small follow-ups in the same chat (in mock mode about ten, with
-   the real model until you have used about 20 messages in all). How does the screen cope with many
+   the real model until you have used about 20 messages in all). In mock mode a follow-up only makes
+   a new draft when it names a type (`taak`, `story`, `bug`, ...), so name one in each follow-up that
+   should add a draft. How does the screen cope with many
    drafts and a long conversation: can you still find each draft and your place? _(Real model
    only:)_ does the assistant lose track of an earlier draft or of your edits?
 8. **Verdict on speed.** Compare the total time against doing these tickets directly in Jira.

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { Question } from '../../core/chat.model';
 import type { Answer } from '../../core/clarification.service';
+import { MAX_OWN_ANSWER_CHARS } from '../../core/clarification.service';
 import { ClarifyingQuestions } from './clarifying-questions';
 
 const QUESTIONS: Question[] = [
@@ -52,6 +53,13 @@ describe('ClarifyingQuestions', () => {
     expect(root.querySelector(`label[for="${boxes[2].id}"]`)?.textContent?.trim()).toBe(
       'Your answer',
     );
+  });
+
+  it('caps each own-words answer, so the answers together always fit in one message', () => {
+    const { root } = render();
+    for (const box of Array.from(root.querySelectorAll<HTMLInputElement>('input[type=text]'))) {
+      expect(box.maxLength).toBe(MAX_OWN_ANSWER_CHARS);
+    }
   });
 
   it('cannot send before anything is answered', () => {

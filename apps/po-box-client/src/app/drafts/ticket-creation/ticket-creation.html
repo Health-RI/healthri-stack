@@ -27,7 +27,9 @@
       } @else if (suggestion.value()?.epic; as suggested) {
         <p class="creation__suggestion">
           Suggested: <strong>{{ suggested.key }}</strong> {{ suggested.summary }}
-          <button uiButton type="button" (click)="chooseEpic(suggested)">Use this epic</button>
+          <button uiButton type="button" (click)="chooseEpic(suggested)">
+            Use {{ suggested.key }}
+          </button>
         </p>
       } @else if (!suggestion.error()) {
         <p class="creation__note">No epic is an obvious fit. Choose one below.</p>
@@ -36,7 +38,7 @@
         <p class="creation__suggestion">
           Used last: <strong>{{ last.key }}</strong> {{ last.summary }}
           <button uiButton variant="outline" type="button" (click)="chooseEpic(last)">
-            Use this epic
+            Use {{ last.key }}
           </button>
         </p>
       }

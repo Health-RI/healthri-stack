@@ -333,6 +333,64 @@ describe('ChatPanel', () => {
       expect(box.value).toBe('half-written note');
     });
 
+    it('keeps the half-written message when held answers are sent anyway', async () => {
+      const fixture = await asked();
+      const root = fixture.nativeElement as HTMLElement;
+      const box = type(fixture, 'half-written note');
+      sendResult = () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { error: 'x', kinds: ['email'], in_message: true, draft_ids: [] },
+            }),
+        );
+      const own = root.querySelector(
+        'pob-clarifying-questions input[type=text]',
+      ) as HTMLInputElement;
+      own.value = 'mail jan@example.org';
+      own.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      button(fixture, 'Send answers')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(button(fixture, 'Edit answers')).toBeDefined();
+
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+      button(fixture, 'Send anyway')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(sent.at(-1)?.acknowledge_personal_data).toBe(true);
+      expect(box.value).toBe('half-written note');
+    });
+
+    it('cannot be answered while a draft is open for editing or a message is held', async () => {
+      const fixture = await asked();
+      const root = fixture.nativeElement as HTMLElement;
+      const conversation = TestBed.inject(ConversationService);
+      const fieldset = () =>
+        root.querySelector('pob-clarifying-questions fieldset') as HTMLFieldSetElement;
+      expect(fieldset().disabled).toBe(false);
+
+      conversation.setEditing('draft-1', true);
+      fixture.detectChanges();
+      expect(fieldset().disabled).toBe(true);
+      conversation.setEditing('draft-1', false);
+      fixture.detectChanges();
+      expect(fieldset().disabled).toBe(false);
+
+      conversation.held.set({
+        text: 'x',
+        kinds: ['email'],
+        inMessage: true,
+        draftIds: [],
+        source: 'box',
+      });
+      fixture.detectChanges();
+      expect(fieldset().disabled).toBe(true);
+    });
+
     it('shows no questions when the reply asks none', async () => {
       const fixture = render();
       type(fixture, 'Move the catalogue').dispatchEvent(

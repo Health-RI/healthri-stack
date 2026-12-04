@@ -43,7 +43,7 @@ test('turns a message into a draft, and says what still blocks creating it', asy
   await expect(draft.getByText('Reproduction steps')).toBeVisible();
 
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-  await draft.getByRole('button', { name: 'Use this epic' }).click();
+  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
   // The assistant left a TBC, so creating is blocked and the field is named.
   await expect(
     draft.getByRole('list', { name: 'Still to fix' }).getByText('Actual behaviour still has a TBC'),
@@ -67,7 +67,7 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
     expect.objectContaining({ summary: 'Move the catalogue to the new hosting' }),
   );
 
-  await draft.getByRole('button', { name: 'Use this epic' }).click();
+  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
   await expect(draft.getByText('reported by Test User')).toBeVisible();
   await draft.getByRole('button', { name: 'Create ticket' }).click();
 
@@ -102,7 +102,7 @@ test('creates several tickets from one conversation, each as its own ticket', as
   for (const name of [/^Task:/, /^User story:/]) {
     const draft = page.getByRole('article', { name });
     await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-    await draft.getByRole('button', { name: 'Use this epic' }).click();
+    await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
     await draft.getByRole('button', { name: 'Create ticket' }).click();
     const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
     await expect(link).toBeVisible();
@@ -126,12 +126,17 @@ test('a discarded draft can be put back with Undo, where it was', async ({ page 
     .getByRole('button', { name: 'Discard this draft' })
     .click();
   await expect(page.getByRole('article')).toHaveCount(1);
-  await expect(page.getByText('Discarded “Move the catalogue”.')).toBeVisible();
+  await expect(page.getByText('Discarded “Move the catalogue”.', { exact: true })).toBeVisible();
+  // Screen readers hear it through a live region that was already in the page.
+  await expect(page.getByRole('status').filter({ hasText: 'Undo is available' })).toContainText(
+    'Discarded “Move the catalogue”.',
+  );
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('article')).toHaveCount(2);
   await expect(page.getByRole('article').first()).toHaveAccessibleName(/^Task:/);
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: 'Undo is available' })).toHaveCount(0);
 });
 
 test('the epic step chooses a single match on Enter, can be cancelled, and offers the epic used last', async ({
@@ -146,7 +151,7 @@ test('the epic step chooses a single match on Enter, can be cancelled, and offer
   await first.getByRole('button', { name: 'Create in Jira…' }).click();
   const search = first.getByLabel("Search the product's open epics");
   await search.fill('XNAT');
-  await expect(first.getByText('Press Enter to choose it.')).toBeVisible();
+  await expect(first.getByText('Press Enter to choose IMPL-2.')).toBeVisible();
   await search.press('Enter');
   await expect(first.getByText('under IMPL-2')).toBeVisible();
   await first.getByRole('button', { name: 'Create ticket' }).click();
@@ -446,6 +451,42 @@ test('asks about a request too vague to draft, with answers to pick, then drafts
   const answers = page.getByRole('listitem').filter({ hasText: 'My answers to your questions:' });
   await expect(answers).toContainText('The command-line tool');
   await expect(answers).toContainText('Turtle; JSON-LD; N-Triples later');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(questions).toBeHidden();
+});
+
+test('keeps unanswered questions across a reload, and keeps the answers when sending fails', async ({
+  page,
+}) => {
+  await openProduct(page, 'metadata-automation');
+  await say(page, 'Something unclear about generating metadata');
+  const questions = page.getByRole('region', { name: 'The assistant asks' });
+  await expect(questions).toBeVisible();
+
+  // The questions are part of the remembered conversation.
+  await page.reload();
+  await expect(questions).toBeVisible();
+  const part = questions.getByRole('group', {
+    name: 'Which part of the product does this change?',
+  });
+  await part.getByRole('radio', { name: 'The command-line tool' }).check();
+
+  // The assistant fails once: the person is told, and nothing they picked is lost.
+  await page.route(
+    '**/api/chat',
+    (route) =>
+      route.fulfill({
+        status: 502,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'The assistant is not available right now. Try again.' }),
+      }),
+    { times: 1 },
+  );
+  await questions.getByRole('button', { name: 'Send answers' }).click();
+  await expect(page.getByText('The assistant is not available right now.')).toBeVisible();
+  await expect(part.getByRole('radio', { name: 'The command-line tool' })).toBeChecked();
+
+  await questions.getByRole('button', { name: 'Send answers' }).click();
   await expect(page.getByRole('article')).toHaveCount(1);
   await expect(questions).toBeHidden();
 });
