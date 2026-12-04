@@ -46,18 +46,34 @@ export const githubMockUrl = 'http://localhost:8097';
  */
 const productContextDir = join(workspaceRoot, 'apps/po-box-server/.product-context-e2e');
 
+/** What a built text was made from, as the server records it beside the text (`<id>.build.json`). */
+export interface BuildRecord {
+  commit: string;
+  inputs: string;
+}
+
 /**
- * What the server has built and kept for a product: its text and the commit it was built from, or
- * `null` for either that is not there yet.
+ * What the server has built and kept for a product: its text and what it was built from, or `null`
+ * for either that is not there yet.
  */
 export async function builtProductContext(
   productId: string,
-): Promise<{ text: string | null; sha: string | null }> {
+): Promise<{ text: string | null; record: BuildRecord | null }> {
   // The path is a fixed folder plus an id the test itself passes in, not input from anyone else.
   const read = (extension: string) =>
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- test code, see above
     readFile(join(productContextDir, `${productId}.${extension}`), 'utf8').catch(() => null);
-  return { text: await read('md'), sha: await read('sha') };
+  const record = await read('build.json');
+  return {
+    text: await read('md'),
+    record: record === null ? null : (JSON.parse(record) as BuildRecord),
+  };
+}
+
+/** Every request the GitHub stand-in has had, oldest first (`head:owner/repo`, `archive:owner/repo@sha`). */
+export async function githubRequests(): Promise<string[]> {
+  const response = await fetch(`${githubMockUrl}/__mock/requests`);
+  return (await response.json()) as string[];
 }
 
 /** The commit the GitHub stand-in says a repository is at, as the server's check reads it. */

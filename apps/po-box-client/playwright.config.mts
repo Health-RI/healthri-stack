@@ -60,8 +60,14 @@ export default defineConfig({
       },
     },
     {
-      // The server runs the real, pinned Repomix over the archive the GitHub mock serves.
-      command: 'pnpm nx run po-box-server:install-repomix && cargo run -p po-box-server',
+      // The server runs the real, pinned Repomix over the archive the GitHub mock serves. The folder
+      // it keeps its texts in is emptied first, so a text a test finds was built by this run and not
+      // read back from an earlier one. (A server that is already running is reused as it is, and
+      // then keeps what it has; stop it to start from nothing.)
+      command:
+        'pnpm nx run po-box-server:install-repomix && ' +
+        `node -e "require('node:fs').rmSync('apps/po-box-server/.product-context-e2e', { recursive: true, force: true })" && ` +
+        'cargo run -p po-box-server',
       url: 'http://localhost:8094/health',
       reuseExistingServer: true,
       cwd: workspaceRoot,

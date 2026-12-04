@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import {
   assistantRequestCount,
   builtProductContext,
+  githubRequests,
   createdIssues,
   repositoryHead,
   revokeAtlassianAccess,
@@ -375,6 +376,12 @@ test('builds what the assistant knows of a product from its repository, with the
   expect(built.text).toContain('## README.md');
   expect(built.text).toContain('img2catalog (fixture)');
   expect(built.text).toContain('src/img2catalog/catalog.py');
+  // Tests and docs are not the product's source: Repomix's skip rules left them out.
+  expect(built.text).not.toContain('test_catalog.py');
+  expect(built.text).not.toContain('docs/usage.py');
   // The commit it was built from is the one the repository is at, so the next chat finds it current.
-  expect(built.sha?.trim()).toBe(await repositoryHead('Health-RI/img2catalog'));
+  const head = await repositoryHead('Health-RI/img2catalog');
+  expect(built.record?.commit).toBe(head);
+  // It was built by this run's server, from a download, and not left over from an earlier run.
+  expect(await githubRequests()).toContain(`archive:Health-RI/img2catalog@${head}`);
 });
