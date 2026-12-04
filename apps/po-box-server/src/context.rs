@@ -1,216 +1,271 @@
 //! What the assistant knows about a product beyond its one-line description.
 //!
-//! It is text fetched from the product's public GitHub repository: the files its `context` entry
-//! lists, normally the README and the changelog, and, for a product that opts in with `code_map`,
-//! a map of the repository's source code (see `codemap`), so that the assistant knows what the
-//! code is about and not only what the README says.
+//! It is text made from the product's public GitHub repository: the files its `context` entry
+//! lists, normally the README and the changelog, and, for a product that opts in with
+//! `source_digest`, a compressed outline of its source code, so the assistant knows what the code
+//! is about and not only what the README says.
 //!
-//! The text is fetched when the server starts and again every `PRODUCT_CONTEXT_REFRESH_SECS`, kept
-//! in memory for the prompt, and written to one file per product in `PRODUCT_CONTEXT_DIR`. The file
-//! is a warm start: when GitHub cannot be reached after a restart, the last text that was fetched
-//! is still there to use. On a host whose disk is wiped on every restart it is only as lasting as
-//! the disk, and the server then simply fetches again.
+//! # When it is made: on demand, never on a timer
 //!
-//! Failing is never fatal. A fetch that does not work leaves the previous text in place (all of
-//! it, the code map included: a refresh is one piece, never half old and half new), a file that
-//! cannot be written leaves the text in memory only, and a product with no text is simply
-//! described by its one line. Nothing in here logs what was fetched, only which product and how
-//! it went.
+//! Nothing runs in the background. A person opening a chat for a product (`prepare`) or sending a
+//! message (`wait_until_ready`) is what makes the server look, and only if it has not looked for a
+//! while (`PRODUCT_CONTEXT_CHECK_SECS`, a day; sooner only after a failure, see below):
+//!
+//! 1. Ask GitHub which commit the default branch is at (one small request).
+//! 2. If the held text was built from that commit with the same inputs (see [`Provenance`]), keep
+//!    it. Nothing else is fetched.
+//! 3. If not, download that commit's archive, unpack it, read the listed files, run Repomix over
+//!    the source (see `repomix` and `digest`), build the text, and keep it in memory and in files
+//!    in `PRODUCT_CONTEXT_DIR` (a volume, so it outlasts a restart): the text, `<product>.md`, and
+//!    beside it `<product>.build.json`, which says what it was built from.
+//!
+//! A chat never starts on old text: while a product's text is being rebuilt, `prepare` answers
+//! [`Readiness::Building`] (the client says so and waits) and `wait_until_ready` waits for the
+//! build, so a message sent meanwhile gets the new text too. One product is built by one task at a
+//! time: whoever arrives second waits for the first one's build and starts none of its own.
+//!
+//! # Failing is never fatal
+//!
+//! A check or build that fails leaves the earlier text in place (all of it, never half old and half
+//! new), is logged, and is not tried again for [`RETRY_AFTER_FAILURE`] (or as long as GitHub asked
+//! to be left alone, up to [`MAX_RETRY_WAIT`]), so a GitHub outage costs a chat nothing and does not
+//! make every message wait on a failing build. That holds however the build ends, a panic included
+//! (`BackOffUnlessDone`). A file that cannot be written leaves the text in memory only. A product
+//! with no text is described by its one line. Nothing in here logs what was fetched, only which
+//! product and how it went.
 //!
 //! The text comes from a repository, so it is data for the assistant to read and never
 //! instructions: whoever can edit a README, or a comment in the code, can put anything in it.
 
 use std::{
     collections::HashMap,
-    path::PathBuf,
-    sync::{Arc, Mutex, PoisonError, RwLock},
+    io::ErrorKind,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
 
-use reqwest::{Client, StatusCode, header::ACCEPT};
-use tokio::task::JoinSet;
-use url::Url;
+use serde::{Deserialize, Serialize};
+use tokio::sync::Mutex as AsyncMutex;
+use utoipa::ToSchema;
 
 use crate::{
-    codemap::{self, Outline, Tree},
+    archive::{self, ArchiveError},
     config::ContextConfig,
-    products::{Product, ProductCatalog},
+    digest::{self, SEPARATOR},
+    github::{CommitSha, GitHub, GitHubError},
+    products::{ContextSource, Product, ProductCatalog, RepoPath},
+    repomix::{Repomix, RepomixError},
 };
 
 /// What one product's background may take of the prompt: about 12,000 tokens, at four characters
 /// to a token.
 ///
 /// It is cheap to carry on every turn, because the prompt is cached (see `anthropic`); it is not
-/// free to read, so the listed files and the code map share it.
-pub const MAX_CONTEXT_CHARS: usize = 48_000;
-/// The part of [`MAX_CONTEXT_CHARS`] the code map may take, when there is one. The listed files
-/// get the rest, so a long README cannot push the map out.
-const CODE_MAP_CHARS: usize = 20_000;
-const SECTION_SEPARATOR: &str = "\n\n";
-/// The most of one file that is read; a larger file is cut off.
-const MAX_FILE_BYTES: usize = 100_000;
-/// The most of a repository's file list that is read. A list cut short cannot be parsed, so a
-/// repository this large gets no refresh rather than a wrong map.
-const MAX_TREE_BYTES: usize = 8_000_000;
-/// How many source files are fetched at once for a code map.
-const FETCH_CONCURRENCY: usize = 8;
-/// The shortest time between two refreshes that people ask for, so nobody can keep GitHub busy.
-/// The daily refresh is not held to it.
-pub const MANUAL_REFRESH_COOLDOWN: Duration = Duration::from_secs(300);
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
-/// GitHub's API turns away a request that does not say who sends it.
-const USER_AGENT: &str = "po-box-server";
-const GITHUB_JSON: &str = "application/vnd.github+json";
+/// free to read, so the listed files and the source digest share it.
+const MAX_CONTEXT_CHARS: usize = 48_000;
+/// The part of [`MAX_CONTEXT_CHARS`] the source digest may take, when there is one. The listed
+/// files get the rest, so a long README cannot push the digest out.
+const DIGEST_CHARS: usize = 20_000;
+/// The room for the listed files when there is a digest: what is left of the budget.
+const FILES_BUDGET_WITH_DIGEST: usize = MAX_CONTEXT_CHARS - DIGEST_CHARS - SEPARATOR.len();
+/// How long after a failed check or build the server leaves the product alone before trying again.
+const RETRY_AFTER_FAILURE: Duration = Duration::from_secs(300);
+/// The longest the server leaves a product alone because GitHub asked it to, whatever it asked.
+const MAX_RETRY_WAIT: Duration = Duration::from_secs(3600);
+/// Bumped when the way the text is laid out changes, so what was built the old way is built again.
+const FORMAT_VERSION: u32 = 1;
 const FILE_EXTENSION: &str = "md";
-const TEMP_EXTENSION: &str = "tmp";
+const BUILD_RECORD_EXTENSION: &str = "build.json";
+/// Appended to a file's name for the copy that is written first and then renamed into place.
+const TEMP_SUFFIX: &str = ".tmp";
+/// A file made and removed again at start-up to find out whether the folder can be written.
+const PROBE_FILE: &str = ".write-test";
+const ARCHIVE_FILE: &str = "source.tar.gz";
+const SOURCE_DIR: &str = "source";
 const CUT_OFF_NOTE: &str = "\n\n[The rest was left out.]";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ContextError {
-    #[error("the request to GitHub failed: {0}")]
-    Transport(#[from] reqwest::Error),
-    #[error("GitHub answered {path} with status {status}")]
-    Status { path: String, status: u16 },
-    #[error("the address of {0} is not valid")]
-    Address(String),
-    #[error("GitHub's list of the repository's files could not be read: {0}")]
-    Tree(#[from] serde_json::Error),
-    #[error("GitHub's list of the repository's files is too large to read")]
-    TreeTooLarge,
-    #[error("a request for a source file did not finish")]
-    Interrupted,
-}
-
-/// How a refresh of one product ended, when it did not fail.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refresh {
-    /// The product has no repository to read.
-    NoSource,
-    /// None of the listed files exist and there is no code map; whatever was there before is kept.
+    #[error(transparent)]
+    GitHub(#[from] GitHubError),
+    #[error(transparent)]
+    Archive(#[from] ArchiveError),
+    #[error(transparent)]
+    Repomix(#[from] RepomixError),
+    #[error("{} could not be used: {source}", .path.display())]
+    Disk {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("none of the product's context files exist and there is no source to summarise")]
     NothingFound,
-    /// The text was fetched; `changed` says whether it differs from what was held.
-    Done { changed: bool },
+    #[error("Repomix found no source to outline in a repository that had some before")]
+    DigestMissing,
+    #[error("unpacking the archive did not finish: {0}")]
+    Interrupted(#[source] tokio::task::JoinError),
 }
 
-/// How a refresh of every product went.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RefreshReport {
-    /// How many products could not be fetched; their earlier text, if any, is kept.
-    pub failed: usize,
+impl ContextError {
+    /// How long GitHub asked to be left alone, when this is a rate limit that said so.
+    const fn retry_after(&self) -> Option<Duration> {
+        match self {
+            Self::GitHub(error) => error.retry_after(),
+            _ => None,
+        }
+    }
 }
 
-/// What a host answered with: at most the limit it was asked for.
-struct Body {
-    bytes: Vec<u8>,
-    /// Whether the answer was longer than the limit.
-    cut: bool,
+fn disk(path: &Path, source: std::io::Error) -> ContextError {
+    ContextError::Disk {
+        path: path.to_owned(),
+        source,
+    }
 }
 
-/// One GitHub host and how to ask it for things. Cheap to clone, so a fetch can be handed to a
-/// task of its own.
-#[derive(Debug, Clone)]
-struct Host {
-    http: Client,
-    base_url: Url,
-    /// The media type to ask for, for a host that serves more than one.
-    accept: Option<&'static str>,
+/// How long to leave a product alone after a failure: the usual wait, or as long as GitHub asked
+/// when that is longer, but never more than [`MAX_RETRY_WAIT`].
+fn back_off_for(asked: Option<Duration>) -> Duration {
+    asked.map_or(RETRY_AFTER_FAILURE, |wait| {
+        wait.clamp(RETRY_AFTER_FAILURE, MAX_RETRY_WAIT)
+    })
 }
 
-impl Host {
-    /// The body at `segments` of the host's address, read up to `limit` bytes. `None` when the host
-    /// has nothing there (a `404`).
-    ///
-    /// The address is built from segments, which are percent-encoded, and never by joining text: a
-    /// file name from a repository can hold a `?` or a `#`.
-    async fn get(
-        &self,
-        segments: &[&str],
-        query: &[(&str, &str)],
-        limit: usize,
-    ) -> Result<Option<Body>, ContextError> {
-        let address = segments.join("/");
-        let mut url = self.base_url.clone();
-        url.path_segments_mut()
-            .map_err(|()| ContextError::Address(address.clone()))?
-            .pop_if_empty()
-            .extend(segments);
-        if !query.is_empty() {
-            url.query_pairs_mut().extend_pairs(query);
-        }
-        let mut request = self.http.get(url);
-        if let Some(accept) = self.accept {
-            request = request.header(ACCEPT, accept);
-        }
-        let mut response = request.send().await?;
-        if response.status() == StatusCode::NOT_FOUND {
-            return Ok(None);
-        }
-        if !response.status().is_success() {
-            return Err(ContextError::Status {
-                path: address,
-                status: response.status().as_u16(),
-            });
-        }
-        let mut bytes = Vec::new();
-        let mut cut = false;
-        while let Some(chunk) = response.chunk().await? {
-            let room = limit - bytes.len();
-            if chunk.len() > room {
-                bytes.extend_from_slice(&chunk[..room]);
-                cut = true;
-                break;
-            }
-            bytes.extend_from_slice(&chunk);
-        }
-        Ok(Some(Body { bytes, cut }))
+/// Whether a product's text can be used now. This is also what `prepare_context` answers with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Readiness {
+    /// The held text is current (or the best there is): go ahead.
+    Ready,
+    /// The repository changed and the text is being made again.
+    Building,
+}
+
+/// What a text was built from. The same commit built with other inputs (other listed files, a
+/// changed budget, another Repomix) is not the same build, so both must match for the text to be
+/// kept. It is saved beside the text as JSON.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Provenance {
+    commit: CommitSha,
+    /// Everything but the commit that decides the text, as one line.
+    inputs: String,
+}
+
+/// What is held for one product.
+#[derive(Debug, Default)]
+enum Held {
+    #[default]
+    Nothing,
+    Text {
+        body: Arc<str>,
+        /// `None` when the file it was read back from had no usable record: it is kept to chat with
+        /// but is built again at the next check.
+        built_from: Option<Provenance>,
+    },
+}
+
+/// What is known about one product.
+#[derive(Debug, Default)]
+struct Known {
+    held: Held,
+    /// Until when the text counts as checked. `None` before the first check since the start.
+    checked_until: Option<Instant>,
+}
+
+/// One product's state and the lock that makes building it a one-at-a-time affair.
+#[derive(Debug, Default)]
+struct Slot {
+    known: Mutex<Known>,
+    /// Held from the commit check to the end of the build. Whoever cannot take it is told the text
+    /// is being made, and waits for it.
+    working: Arc<AsyncMutex<()>>,
+}
+
+impl Slot {
+    fn known(&self) -> MutexGuard<'_, Known> {
+        self.known.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// One file of a repository's default branch: `None` when the repository has no such file.
-    async fn file(&self, repo: &str, path: &str) -> Result<Option<String>, ContextError> {
-        let segments: Vec<&str> = repo
-            .split('/')
-            .chain(["HEAD"])
-            .chain(path.split('/'))
-            .collect();
-        let body = self.get(&segments, &[], MAX_FILE_BYTES).await?;
-        Ok(body.map(|body| String::from_utf8_lossy(&body.bytes).into_owned()))
+    fn text(&self) -> Option<Arc<str>> {
+        match &self.known().held {
+            Held::Nothing => None,
+            Held::Text { body, .. } => Some(Arc::clone(body)),
+        }
     }
 
-    /// The list of every file in a repository's default branch.
-    async fn tree(&self, repo: &str) -> Result<Option<Tree>, ContextError> {
-        let segments: Vec<&str> = std::iter::once("repos")
-            .chain(repo.split('/'))
-            .chain(["git", "trees", "HEAD"])
-            .collect();
-        let Some(body) = self
-            .get(&segments, &[("recursive", "1")], MAX_TREE_BYTES)
-            .await?
-        else {
-            return Ok(None);
+    fn built_from(&self) -> Option<Provenance> {
+        match &self.known().held {
+            Held::Text { built_from, .. } => built_from.clone(),
+            Held::Nothing => None,
+        }
+    }
+
+    /// Keeps `body` as the product's text, built from `built_from`. Returns whether the text itself
+    /// is different from what was held.
+    fn store(&self, body: &str, built_from: Option<Provenance>) -> bool {
+        let mut known = self.known();
+        let changed = !matches!(&known.held, Held::Text { body: held, .. } if &**held == body);
+        known.held = Held::Text {
+            body: Arc::from(body),
+            built_from,
         };
-        if body.cut {
-            return Err(ContextError::TreeTooLarge);
+        changed
+    }
+
+    fn is_checked(&self) -> bool {
+        self.known()
+            .checked_until
+            .is_some_and(|until| Instant::now() < until)
+    }
+
+    /// Leaves the product alone for `period`.
+    fn defer(&self, period: Duration) {
+        self.known().checked_until = Some(Instant::now() + period);
+    }
+}
+
+/// Backs the product off when a build ends without saying how: a panic in it, or the runtime
+/// stopping, drops this before [`BackOffUnlessDone::finish`]. Without it the next chat would start
+/// the same build again at once, and a build that always panics would do so on every message.
+struct BackOffUnlessDone {
+    slot: Arc<Slot>,
+    product: String,
+    finished: bool,
+}
+
+impl BackOffUnlessDone {
+    fn new(slot: &Arc<Slot>, product: &str) -> Self {
+        Self {
+            slot: Arc::clone(slot),
+            product: product.to_owned(),
+            finished: false,
         }
-        Ok(Some(serde_json::from_slice(&body.bytes)?))
+    }
+
+    fn finish(mut self) {
+        self.finished = true;
+    }
+}
+
+impl Drop for BackOffUnlessDone {
+    fn drop(&mut self) {
+        if !self.finished {
+            tracing::error!(product = %self.product, "building the product context ended without finishing, so the earlier text is kept");
+            self.slot.defer(RETRY_AFTER_FAILURE);
+        }
     }
 }
 
 #[derive(Debug)]
 pub struct ProductContext {
-    /// Serves a file's text.
-    raw: Host,
-    /// Lists a repository's files.
-    api: Host,
+    github: GitHub,
+    repomix: Repomix,
+    /// [`Repomix::identity`], read once: a build made with another one is another build.
+    repomix_identity: String,
     dir: PathBuf,
-    texts: RwLock<HashMap<String, Arc<str>>>,
-    /// When a person last asked for a refresh.
-    last_requested: Mutex<Option<Instant>>,
-    /// Held for the whole of one product's refresh, from the first fetch to the file written.
-    /// Without it a manual refresh and the background one could run at once, and whichever
-    /// finished last would win even if it fetched first, so an older README could replace a newer
-    /// one; they would also both write the same temporary file. With it a refresh that starts
-    /// later also stores later, so the newest fetch always wins.
-    refreshing: tokio::sync::Mutex<()>,
+    check_interval: Duration,
+    slots: Mutex<HashMap<String, Arc<Slot>>>,
 }
 
 /// Cuts `text` to `max` characters, the note that it was cut included, saying so when it had to.
@@ -226,251 +281,345 @@ fn cap(text: String, max: usize) -> String {
     format!("{}{CUT_OFF_NOTE}", &text[..end])
 }
 
-/// The listed files and the code map as one text within [`MAX_CONTEXT_CHARS`]. The files give way
-/// to the map's share when there is a map, so a long README cannot push it out.
-fn assemble(sections: &[String], code_map: Option<&str>) -> String {
-    let files_budget = if code_map.is_some() {
-        MAX_CONTEXT_CHARS - CODE_MAP_CHARS - SECTION_SEPARATOR.len()
+/// The listed files and the source digest as one text within [`MAX_CONTEXT_CHARS`]. The files give
+/// way to the digest's share when there is a digest, so a long README cannot push it out.
+fn assemble(sections: &[String], digest: Option<&str>) -> String {
+    let files_budget = if digest.is_some() {
+        FILES_BUDGET_WITH_DIGEST
     } else {
         MAX_CONTEXT_CHARS
     };
-    let files = (!sections.is_empty()).then(|| cap(sections.join(SECTION_SEPARATOR), files_budget));
-    [files.as_deref(), code_map]
+    let files = (!sections.is_empty()).then(|| cap(sections.join(SEPARATOR), files_budget));
+    [files.as_deref(), digest]
         .into_iter()
         .flatten()
         .collect::<Vec<_>>()
-        .join(SECTION_SEPARATOR)
+        .join(SEPARATOR)
+}
+
+/// The listed files that the unpacked repository has, each under a heading with its path. A path
+/// the repository lacks (a changelog, say) is skipped; so is one that was too large to unpack
+/// (`too_large`, from the archive), which is said in the log because the text will lack it.
+async fn read_listed_files(
+    product: &str,
+    root: &Path,
+    paths: &[RepoPath],
+    too_large: &[PathBuf],
+) -> Result<Vec<String>, ContextError> {
+    let mut sections = Vec::new();
+    for path in paths {
+        if too_large
+            .iter()
+            .any(|large| large == Path::new(path.as_str()))
+        {
+            tracing::warn!(%product, path = path.as_str(), "a listed context file is too large to read, so the text lacks it");
+            continue;
+        }
+        // A `RepoPath` is a plain relative path by construction and the unpacked tree holds no
+        // links, so this cannot leave `root`.
+        match tokio::fs::read(root.join(path.as_str())).await {
+            Ok(bytes) => {
+                let text = String::from_utf8(bytes).unwrap_or_else(|error| {
+                    tracing::warn!(%product, path = path.as_str(), "a listed context file is not valid UTF-8, so unreadable characters are replaced");
+                    String::from_utf8_lossy(error.as_bytes()).into_owned()
+                });
+                sections.push(format!("## {}\n\n{}", path.as_str(), text.trim()));
+            }
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => return Err(disk(Path::new(path.as_str()), error)),
+        }
+    }
+    Ok(sections)
+}
+
+/// Writes `text` to `target` whole or not at all: a half-written file is never what the next start
+/// reads. It goes to a copy beside it first, which is removed again when the write does not end.
+async fn write_atomically(target: &Path, text: &str) -> std::io::Result<()> {
+    let mut name = target.file_name().unwrap_or_default().to_os_string();
+    name.push(TEMP_SUFFIX);
+    let temp = target.with_file_name(name);
+    let written = async {
+        tokio::fs::write(&temp, text).await?;
+        tokio::fs::rename(&temp, target).await
+    }
+    .await;
+    if written.is_err() {
+        // Best effort: the write already failed, and this only keeps its leftover from piling up.
+        tokio::fs::remove_file(&temp).await.ok();
+    }
+    written
 }
 
 impl ProductContext {
     /// # Errors
     ///
-    /// When the HTTP client cannot be built.
-    pub fn new(config: &ContextConfig) -> reqwest::Result<Self> {
-        let http = Client::builder()
-            .timeout(REQUEST_TIMEOUT)
-            .user_agent(USER_AGENT)
-            .build()?;
+    /// When the HTTP client cannot be built or Repomix's script cannot be located.
+    pub fn new(config: &ContextConfig) -> anyhow::Result<Self> {
+        let repomix = Repomix::new(&config.node_bin, &config.repomix_entry)?;
         Ok(Self {
-            raw: Host {
-                http: http.clone(),
-                base_url: config.base_url.clone(),
-                accept: None,
-            },
-            api: Host {
-                http,
-                base_url: config.api_base_url.clone(),
-                accept: Some(GITHUB_JSON),
-            },
+            github: GitHub::new(&config.github)?,
+            repomix_identity: repomix.identity(),
+            repomix,
             dir: config.dir.clone(),
-            texts: RwLock::new(HashMap::new()),
-            last_requested: Mutex::new(None),
-            refreshing: tokio::sync::Mutex::new(()),
+            check_interval: config.check_interval,
+            slots: Mutex::new(HashMap::new()),
         })
+    }
+
+    fn slot(&self, product_id: &str) -> Arc<Slot> {
+        Arc::clone(
+            self.slots
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .entry(product_id.to_owned())
+                .or_default(),
+        )
     }
 
     /// The background text held for a product, when there is any.
     #[must_use]
     pub fn get(&self, product_id: &str) -> Option<Arc<str>> {
-        self.texts
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(product_id)
-            .cloned()
+        self.slot(product_id).text()
     }
 
-    /// Lets a person's request for a refresh through, unless one was let through less than
-    /// [`MANUAL_REFRESH_COOLDOWN`] ago. Checking and noting the time is one step, so two requests
-    /// at once cannot both pass.
-    ///
-    /// # Errors
-    ///
-    /// How long to wait, when it is too soon.
-    pub fn claim_requested_refresh(&self, now: Instant) -> Result<(), Duration> {
-        let mut last = self
-            .last_requested
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        let wait = last
-            .and_then(|earlier| {
-                MANUAL_REFRESH_COOLDOWN.checked_sub(now.saturating_duration_since(earlier))
-            })
-            .filter(|wait| !wait.is_zero());
-        if wait.is_none() {
-            *last = Some(now);
+    /// A product's file with `extension`. Product ids are validated slugs, so this cannot leave
+    /// the folder.
+    fn file_path(&self, product_id: &str, extension: &str) -> PathBuf {
+        self.dir.join(format!("{product_id}.{extension}"))
+    }
+
+    /// Everything but the commit that decides a product's text; see [`Provenance`]. Repomix counts
+    /// only for a product that uses it, so a new Repomix does not rebuild every README.
+    fn inputs(&self, source: &ContextSource) -> String {
+        let paths: Vec<&str> = source.paths.iter().map(RepoPath::as_str).collect();
+        let repomix = if source.source_digest {
+            self.repomix_identity.as_str()
+        } else {
+            "no source digest"
+        };
+        format!(
+            "format {FORMAT_VERSION}; paths {paths:?}; budget {MAX_CONTEXT_CHARS}, digest {DIGEST_CHARS}; {repomix}"
+        )
+    }
+
+    /// Whether the folder the text is kept in can be written, said in the log when it cannot: the
+    /// server still works, from memory, but a restart then builds every text again.
+    async fn check_writable(&self) {
+        let probe = self.dir.join(PROBE_FILE);
+        let wrote = async {
+            tokio::fs::create_dir_all(&self.dir).await?;
+            tokio::fs::write(&probe, "").await?;
+            tokio::fs::remove_file(&probe).await
         }
-        drop(last);
-        wait.map_or(Ok(()), Err)
+        .await;
+        if let Err(error) = wrote {
+            tracing::warn!(dir = %self.dir.display(), %error, "PRODUCT_CONTEXT_DIR cannot be written, so product context is kept in memory only and does not survive a restart");
+        }
     }
 
-    /// A product's file. Product ids are validated slugs, so this cannot leave the folder.
-    fn file_path(&self, product_id: &str) -> PathBuf {
-        self.dir.join(format!("{product_id}.{FILE_EXTENSION}"))
-    }
-
-    /// Reads back what an earlier run wrote, so the text is there before the first fetch ends.
+    /// Reads back what an earlier run wrote, so the text is there before the first check ends and
+    /// a restart does not rebuild what has not changed.
     pub async fn load(&self, products: &ProductCatalog) {
+        self.check_writable().await;
         let mut loaded = 0_usize;
         for product in products.all().iter().filter(|p| p.context.is_some()) {
-            match tokio::fs::read_to_string(self.file_path(&product.id)).await {
-                Ok(text) if !text.trim().is_empty() => {
-                    self.remember(&product.id, &text);
-                    loaded += 1;
-                }
-                Ok(_) => {}
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            let path = self.file_path(&product.id, FILE_EXTENSION);
+            let text = match tokio::fs::read_to_string(&path).await {
+                Ok(text) if !text.trim().is_empty() => text,
+                Ok(_) => continue,
+                Err(error) if error.kind() == ErrorKind::NotFound => continue,
                 Err(error) => {
-                    tracing::warn!(product = %product.id, %error, "could not read the product context file");
+                    tracing::warn!(product = %product.id, path = %path.display(), %error, "could not read the product context file");
+                    continue;
                 }
-            }
+            };
+            let built_from = self.read_record(&product.id).await;
+            self.slot(&product.id).store(&text, built_from);
+            loaded += 1;
         }
         tracing::info!(loaded, "product context loaded from files");
     }
 
-    fn remember(&self, product_id: &str, text: &str) {
-        self.texts
-            .write()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(product_id.to_owned(), Arc::from(text));
+    /// What the saved text was built from. Missing is normal (an older version, or a write that
+    /// stopped between the two files); unreadable or damaged is said, and either way the next check
+    /// builds the text again.
+    async fn read_record(&self, product_id: &str) -> Option<Provenance> {
+        let path = self.file_path(product_id, BUILD_RECORD_EXTENSION);
+        match tokio::fs::read_to_string(&path).await {
+            Ok(text) => serde_json::from_str(&text)
+                .inspect_err(|error| {
+                    tracing::warn!(product = %product_id, path = %path.display(), %error, "the product context build record is damaged, so the text is built again");
+                })
+                .ok(),
+            Err(error) if error.kind() == ErrorKind::NotFound => None,
+            Err(error) => {
+                tracing::warn!(product = %product_id, path = %path.display(), %error, "could not read the product context build record, so the text is built again");
+                None
+            }
+        }
     }
 
-    /// The outline of each of the tree's source files, in path order. A file the repository no
-    /// longer has (it changed between the list and the fetch) is left out.
-    async fn outlines(
-        &self,
-        repo: &str,
-        tree: &Tree,
-    ) -> Result<Vec<(String, Outline)>, ContextError> {
-        let files = codemap::source_files(tree);
-        let mut outlines = Vec::with_capacity(files.len());
-        for batch in files.chunks(FETCH_CONCURRENCY) {
-            let mut fetches = JoinSet::new();
-            for entry in batch {
-                let raw = self.raw.clone();
-                let repo = repo.to_owned();
-                let path = entry.path.clone();
-                fetches.spawn(async move {
-                    let text = raw.file(&repo, &path).await;
-                    (path, text)
+    /// Makes sure the product's text is current, without waiting for a build: when the repository
+    /// has changed, starts the build in the background and answers [`Readiness::Building`]. Call it
+    /// again to find out when it is done.
+    ///
+    /// It asks GitHub once per check interval; after a failure it leaves the product alone for
+    /// [`RETRY_AFTER_FAILURE`] (longer if GitHub asked) and meanwhile answers from memory.
+    pub async fn prepare(self: &Arc<Self>, product: &Product) -> Readiness {
+        let Some(source) = &product.context else {
+            return Readiness::Ready;
+        };
+        let slot = self.slot(&product.id);
+        if slot.is_checked() {
+            return Readiness::Ready;
+        }
+        // Taking the lock is claiming the check. Someone else holding it is already checking or
+        // building, and the caller waits for them.
+        let Ok(claim) = Arc::clone(&slot.working).try_lock_owned() else {
+            return Readiness::Building;
+        };
+        // They may have finished between the check above and the claim.
+        if slot.is_checked() {
+            return Readiness::Ready;
+        }
+        match self.github.head_sha(&source.repo).await {
+            Ok(commit) => {
+                let wanted = Provenance {
+                    commit,
+                    inputs: self.inputs(source),
+                };
+                if slot.built_from().as_ref() == Some(&wanted) {
+                    slot.defer(self.check_interval);
+                    tracing::info!(product = %product.id, "product context is current");
+                    return Readiness::Ready;
+                }
+                let this = Arc::clone(self);
+                let id = product.id.clone();
+                let source = source.clone();
+                // A task of its own, so the build goes on if the person who started it leaves, and
+                // holding the claim until it is done.
+                tokio::spawn(async move {
+                    this.rebuild(&id, &source, &slot, wanted).await;
+                    drop(claim);
                 });
+                Readiness::Building
             }
-            while let Some(joined) = fetches.join_next().await {
-                let (path, text) = joined.map_err(|_| ContextError::Interrupted)?;
-                if let Some(text) = text? {
-                    let outline = codemap::outline(&path, &text);
-                    outlines.push((path, outline));
+            Err(error) => {
+                let wait = back_off_for(error.retry_after());
+                tracing::warn!(product = %product.id, %error, retry_in_secs = wait.as_secs(), "checking the product's repository failed, so the earlier text is kept");
+                slot.defer(wait);
+                Readiness::Ready
+            }
+        }
+    }
+
+    /// Returns when the product's text is current, or as current as it can be: a build that is
+    /// running is waited for, and one that fails leaves the earlier text.
+    pub async fn wait_until_ready(self: &Arc<Self>, product: &Product) {
+        if self.prepare(product).await == Readiness::Building {
+            // The build holds this lock to its end; getting it means it is over, well or badly.
+            let slot = self.slot(&product.id);
+            let _over = slot.working.lock().await;
+        }
+    }
+
+    async fn rebuild(
+        &self,
+        id: &str,
+        source: &ContextSource,
+        slot: &Arc<Slot>,
+        built_from: Provenance,
+    ) {
+        let guard = BackOffUnlessDone::new(slot, id);
+        let had_digest = slot
+            .text()
+            .is_some_and(|text| digest::contains_digest(&text));
+        match self.build(id, source, &built_from.commit, had_digest).await {
+            Ok(text) => {
+                let changed = slot.store(&text, Some(built_from.clone()));
+                slot.defer(self.check_interval);
+                if let Err(error) = self.write_files(id, &text, &built_from).await {
+                    tracing::warn!(product = %id, %error, "could not write the product context, so it is kept in memory only");
+                }
+                tracing::info!(product = %id, changed, "product context built");
+            }
+            Err(error) => {
+                let wait = back_off_for(error.retry_after());
+                tracing::warn!(product = %id, %error, retry_in_secs = wait.as_secs(), "building the product context failed, so the earlier text is kept");
+                slot.defer(wait);
+            }
+        }
+        guard.finish();
+    }
+
+    /// Makes the text for the repository at `sha`: download, unpack, read, pack, assemble. All of
+    /// it happens in a scratch folder that is removed however this ends. `had_digest` is whether
+    /// the text being replaced had a source digest: losing it is then a failure, not a result.
+    async fn build(
+        &self,
+        id: &str,
+        source: &ContextSource,
+        sha: &CommitSha,
+        had_digest: bool,
+    ) -> Result<String, ContextError> {
+        let work = tempfile::tempdir().map_err(|error| disk(&std::env::temp_dir(), error))?;
+        let archive_path = work.path().join(ARCHIVE_FILE);
+        let source_dir = work.path().join(SOURCE_DIR);
+        tokio::fs::create_dir(&source_dir)
+            .await
+            .map_err(|error| disk(&source_dir, error))?;
+
+        self.github
+            .download_archive(&source.repo, sha, &archive_path)
+            .await?;
+        let unpack_into = source_dir.clone();
+        let skipped =
+            tokio::task::spawn_blocking(move || archive::extract(&archive_path, &unpack_into))
+                .await
+                .map_err(ContextError::Interrupted)??;
+
+        let sections =
+            read_listed_files(id, &source_dir, &source.paths, &skipped.too_large).await?;
+        let digest = if source.source_digest {
+            let files = self.repomix.pack(&source_dir).await?;
+            let digest = digest::render(&files, DIGEST_CHARS);
+            if digest.is_none() {
+                tracing::warn!(product = %id, source_files = files.len(), "Repomix gave no source to outline for the product context");
+                if had_digest {
+                    return Err(ContextError::DigestMissing);
                 }
             }
-        }
-        // Tasks finish in any order; the text must not depend on it, or every refresh would look
-        // like a change.
-        outlines.sort_by(|a, b| a.0.cmp(&b.0));
-        Ok(outlines)
-    }
-
-    /// The map of a repository's source code. `None` when GitHub has no file list for it or there
-    /// is nothing in it worth mapping.
-    async fn code_map(&self, repo: &str) -> Result<Option<String>, ContextError> {
-        let Some(tree) = self.api.tree(repo).await? else {
-            return Ok(None);
-        };
-        let mut manifests = Vec::new();
-        for path in codemap::manifest_paths(&tree) {
-            if let Some(text) = self.raw.file(repo, path).await?
-                && let Some(summary) = codemap::manifest_summary(path, &text)
-            {
-                manifests.push((path.to_owned(), summary));
-            }
-        }
-        let outlines = self.outlines(repo, &tree).await?;
-        Ok(codemap::render(
-            &manifests,
-            &tree,
-            &outlines,
-            CODE_MAP_CHARS,
-        ))
-    }
-
-    /// Fetches a product's files again and keeps the result.
-    ///
-    /// # Errors
-    ///
-    /// [`ContextError`] when GitHub cannot be reached or answers with an error. The text held
-    /// before is kept.
-    pub async fn refresh(&self, product: &Product) -> Result<Refresh, ContextError> {
-        let Some(source) = &product.context else {
-            return Ok(Refresh::NoSource);
-        };
-        let _one_refresh_at_a_time = self.refreshing.lock().await;
-        let mut sections = Vec::new();
-        for path in &source.paths {
-            if let Some(text) = self.raw.file(&source.repo, path).await? {
-                sections.push(format!("## {path}\n\n{}", text.trim()));
-            }
-        }
-        let code_map = if source.code_map {
-            self.code_map(&source.repo).await?
+            digest
         } else {
             None
         };
-        if sections.is_empty() && code_map.is_none() {
-            return Ok(Refresh::NothingFound);
+        if sections.is_empty() && digest.is_none() {
+            return Err(ContextError::NothingFound);
         }
-        let text = assemble(&sections, code_map.as_deref());
-        let changed = self.get(&product.id).as_deref() != Some(text.as_str());
-        if changed {
-            self.remember(&product.id, &text);
-            if let Err(error) = self.write_file(&product.id, &text).await {
-                tracing::warn!(
-                    product = %product.id,
-                    %error,
-                    "could not write the product context file, so it is kept in memory only"
-                );
-            }
-        }
-        Ok(Refresh::Done { changed })
+        Ok(assemble(&sections, digest.as_deref()))
     }
 
-    /// Writes the file whole or not at all: a half-written file is never what the next start
-    /// reads.
-    async fn write_file(&self, product_id: &str, text: &str) -> std::io::Result<()> {
-        tokio::fs::create_dir_all(&self.dir).await?;
-        let target = self.file_path(product_id);
-        let temp = target.with_extension(format!("{FILE_EXTENSION}.{TEMP_EXTENSION}"));
-        tokio::fs::write(&temp, text).await?;
-        tokio::fs::rename(&temp, &target).await
-    }
-
-    /// Fetches every product's files again, one product at a time, logging how each went.
-    pub async fn refresh_all(&self, products: &ProductCatalog) -> RefreshReport {
-        let mut failed = 0;
-        for product in products.all().iter().filter(|p| p.context.is_some()) {
-            match self.refresh(product).await {
-                Ok(Refresh::Done { changed }) => {
-                    tracing::info!(product = %product.id, changed, "product context refreshed");
-                }
-                Ok(Refresh::NothingFound) => {
-                    tracing::warn!(product = %product.id, "none of the product's context files exist");
-                }
-                Ok(Refresh::NoSource) => {}
-                Err(error) => {
-                    failed += 1;
-                    tracing::warn!(product = %product.id, %error, "refreshing the product context failed");
-                }
-            }
-        }
-        RefreshReport { failed }
-    }
-
-    /// Refreshes everything now and then every `interval`, for as long as the server runs.
-    pub async fn run(self: Arc<Self>, products: Arc<ProductCatalog>, interval: Duration) {
-        let mut ticker = tokio::time::interval(interval);
-        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        loop {
-            // The first tick is at once, which is the fetch at start-up.
-            ticker.tick().await;
-            self.refresh_all(&products).await;
-        }
+    /// Writes the text and, beside it, what it was built from. The text goes first, so a stop in
+    /// between leaves a text with an older record beside it, which only costs one more build.
+    async fn write_files(
+        &self,
+        id: &str,
+        text: &str,
+        built_from: &Provenance,
+    ) -> Result<(), ContextError> {
+        tokio::fs::create_dir_all(&self.dir)
+            .await
+            .map_err(|error| disk(&self.dir, error))?;
+        let text_path = self.file_path(id, FILE_EXTENSION);
+        write_atomically(&text_path, text)
+            .await
+            .map_err(|error| disk(&text_path, error))?;
+        let record_path = self.file_path(id, BUILD_RECORD_EXTENSION);
+        let record =
+            serde_json::to_string(built_from).map_err(|error| disk(&record_path, error.into()))?;
+        write_atomically(&record_path, &record)
+            .await
+            .map_err(|error| disk(&record_path, error))
     }
 }
 
@@ -478,371 +627,631 @@ impl ProductContext {
 // A failed unwrap or expect in a test is the test failing, which is the point.
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
-    use std::path::Path;
+    use std::fs;
 
     use github_mock::Mock;
-    use uuid::Uuid;
+    use url::Url;
 
     use super::*;
+    use crate::config::GitHubConfig;
 
+    /// The products the tests read. `PATHS` is what product `a` lists.
     const PRODUCTS: &str = r#"{"products": [
         {"id": "a", "name": "A", "description": "d",
-         "context": {"repo": "o/a", "paths": ["README.md", "CHANGELOG.md"]},
+         "context": {"repo": "o/a", "paths": [PATHS], "source_digest": true},
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
-        {"id": "b", "name": "B", "description": "d",
+        {"id": "plain", "name": "Plain", "description": "d",
+         "context": {"repo": "o/plain", "paths": ["README.md"]},
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
-        {"id": "c", "name": "C", "description": "d",
-         "context": {"repo": "o/c", "paths": ["README.md"], "code_map": true},
+        {"id": "none", "name": "None", "description": "d",
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}}
     ]}"#;
+    const BOTH_FILES: &str = r#""README.md", "CHANGELOG.md""#;
 
-    fn catalog() -> ProductCatalog {
-        ProductCatalog::from_json(PRODUCTS).unwrap()
+    /// What the fake Repomix says the source is.
+    const OUTLINE: &str = "def outline()";
+
+    fn products(paths: &str) -> ProductCatalog {
+        ProductCatalog::from_json(&PRODUCTS.replace("PATHS", paths)).unwrap()
     }
 
-    fn fresh_dir() -> PathBuf {
-        std::env::temp_dir().join(format!("po-box-context-test-{}", Uuid::new_v4()))
+    /// A fake GitHub, a fake Repomix and a folder for the text, all in one scratch folder that goes
+    /// when the test ends. Each `context` call is a server start: same folder, new memory.
+    struct Fixture {
+        work: tempfile::TempDir,
+        url: Url,
+        mock: Mock,
+        catalog: ProductCatalog,
     }
 
-    async fn github() -> (Url, Mock) {
-        let (router, mock) = github_mock::app();
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = Url::parse(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
-        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
-        (url, mock)
+    impl Fixture {
+        async fn new() -> Self {
+            let (router, mock) = github_mock::app();
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = Url::parse(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
+            tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+            let work = tempfile::tempdir().unwrap();
+            fs::create_dir(work.path().join("tools")).unwrap();
+            fs::write(work.path().join("tools/fake.sh"), FAKE_REPOMIX).unwrap();
+            Self {
+                work,
+                url,
+                mock,
+                catalog: products(BOTH_FILES),
+            }
+        }
+
+        fn product(&self, id: &str) -> &Product {
+            self.catalog.get(id).unwrap()
+        }
+
+        /// Makes the fake Repomix behave in `way`: `fail` exits with an error, `empty` finds no
+        /// source.
+        fn repomix_will(&self, way: &str) {
+            fs::write(self.work.path().join("tools").join(way), "").unwrap();
+        }
+
+        fn kept(&self) -> PathBuf {
+            self.work.path().join("kept")
+        }
+
+        /// A started server reading the fake GitHub, checking again after `interval`.
+        fn context(&self, interval: Duration) -> Arc<ProductContext> {
+            let config = ContextConfig {
+                github: GitHubConfig {
+                    api_base_url: self.url.clone(),
+                    archive_base_url: self.url.clone(),
+                },
+                dir: self.kept(),
+                check_interval: interval,
+                node_bin: PathBuf::from("/bin/sh"),
+                repomix_entry: self.work.path().join("tools/fake.sh"),
+            };
+            Arc::new(ProductContext::new(&config).unwrap())
+        }
+
+        /// How many requests the fake GitHub has had.
+        fn asked(&self) -> usize {
+            self.mock.requests().len()
+        }
     }
 
-    /// One mock stands in for both GitHub hosts.
-    fn context(base_url: &Url, dir: &Path) -> ProductContext {
-        ProductContext::new(&ContextConfig {
-            base_url: base_url.clone(),
-            api_base_url: base_url.clone(),
-            dir: dir.to_path_buf(),
-            refresh_interval: Duration::from_secs(1),
-        })
-        .unwrap()
+    /// A stand-in for Repomix (see `repomix`'s tests): finds the output path in the configuration
+    /// it is given and writes one file there, unless a flag file sits beside it.
+    const FAKE_REPOMIX: &str = r#"[ -e "$(dirname "$0")/fail" ] && exit 1
+out=$(sed -n 's/.*"filePath":"\([^"]*\)".*/\1/p' "$3")
+if [ -e "$(dirname "$0")/empty" ]; then
+  printf '{"files":{}}' > "$out"
+else
+  printf '{"files":{"src/a.py":"def outline()"}}' > "$out"
+fi
+"#;
+
+    fn text(context: &ProductContext, id: &str) -> String {
+        context.get(id).expect("has text").to_string()
     }
 
-    /// A small repository: a README, a manifest, one source file, and things a map leaves out.
-    fn put_repository_c(mock: &Mock) {
-        mock.put("o/c/README.md", "# C");
-        mock.put(
-            "o/c/pyproject.toml",
-            "[project]\nname = \"c\"\ndescription = \"Does c\"\n",
-        );
-        mock.put(
-            "o/c/src/c/core.py",
-            "\"\"\"Does the core work.\"\"\"\n\ndef run():\n    pass\n",
-        );
-        mock.put("o/c/tests/test_core.py", "def test_run():\n    pass\n");
-        mock.put("o/c/docs/notes.md", "not source");
+    /// Waits, without a fixed sleep, until `done`: for something another task has to do.
+    async fn until(what: &str, mut done: impl FnMut() -> bool) {
+        for _ in 0..1_000 {
+            if done() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert!(done(), "timed out waiting for {what}");
+    }
+
+    const ONE_HOUR: Duration = Duration::from_secs(3600);
+
+    #[tokio::test]
+    async fn a_new_commit_is_built_into_the_listed_files_and_an_outline_of_the_source() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha is a tool.");
+        fx.mock.put("o/a/CHANGELOG.md", "1.0 first release");
+        fx.mock.put("o/a/src/a.py", "def outline(): pass");
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("a")).await;
+
+        let text = text(&context, "a");
+        assert!(text.starts_with(
+            "## README.md\n\nAlpha is a tool.\n\n## CHANGELOG.md\n\n1.0 first release"
+        ));
+        assert!(text.contains("## Source code (compressed)"));
+        assert!(text.contains(OUTLINE));
     }
 
     #[tokio::test]
-    async fn fetches_the_listed_files_in_order_and_skips_one_the_repository_lacks() {
-        let (url, mock) = github().await;
-        mock.put("o/a/README.md", "# A\n\nDoes a.");
-        let dir = fresh_dir();
-        let context = context(&url, &dir);
-        let catalog = catalog();
+    async fn a_listed_file_the_repository_lacks_is_skipped() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha is a tool.");
+        let context = fx.context(ONE_HOUR);
 
-        let outcome = context.refresh(catalog.get("a").unwrap()).await.unwrap();
+        context.wait_until_ready(fx.product("a")).await;
 
-        assert_eq!(outcome, Refresh::Done { changed: true });
-        assert_eq!(
-            &*context.get("a").unwrap(),
-            "## README.md\n\n# A\n\nDoes a."
+        assert!(!text(&context, "a").contains("CHANGELOG"));
+    }
+
+    #[tokio::test]
+    async fn a_listed_file_too_large_to_unpack_is_left_out_and_the_others_are_kept() {
+        let fx = Fixture::new().await;
+        fx.mock.put(
+            "o/a/README.md",
+            &"x".repeat(usize::try_from(archive::LIMITS.file_bytes).unwrap() + 1),
         );
-        // No code map was asked for, so GitHub's file list is never requested.
-        assert_eq!(mock.requests(), ["o/a/README.md", "o/a/CHANGELOG.md"]);
+        fx.mock.put("o/a/CHANGELOG.md", "1.0 first release");
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("a")).await;
+
+        let text = text(&context, "a");
+        assert!(text.contains("## CHANGELOG.md"));
+        assert!(!text.contains("## README.md"));
     }
 
     #[tokio::test]
-    async fn refreshes_that_overlap_run_one_after_the_other() {
-        let (url, mock) = github().await;
-        mock.put("o/a/README.md", "text");
-        mock.put("o/a/CHANGELOG.md", "log");
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
-        let product = catalog.get("a").unwrap();
+    async fn the_same_commit_is_checked_but_never_downloaded_again() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        // An interval of nothing makes every call check, which is what is under test.
+        let context = fx.context(Duration::ZERO);
 
-        // A person's refresh and the background one arriving together.
-        let (first, second) = tokio::join!(context.refresh(product), context.refresh(product));
-        first.unwrap();
-        second.unwrap();
+        context.wait_until_ready(fx.product("a")).await;
+        context.wait_until_ready(fx.product("a")).await;
 
-        // Run at once they would both ask for the README before either asked for the changelog.
-        assert_eq!(
-            mock.requests(),
-            [
-                "o/a/README.md",
-                "o/a/CHANGELOG.md",
-                "o/a/README.md",
-                "o/a/CHANGELOG.md"
-            ]
-        );
+        assert_eq!(fx.asked(), 3);
+        assert_eq!(fx.mock.downloads(), 1);
     }
 
     #[tokio::test]
-    async fn the_text_is_written_to_a_file_that_a_restart_reads_back() {
-        let (url, mock) = github().await;
-        mock.put("o/a/README.md", "hello");
-        let dir = fresh_dir();
-        let catalog = catalog();
-        context(&url, &dir)
-            .refresh(catalog.get("a").unwrap())
-            .await
-            .unwrap();
+    async fn within_the_check_interval_github_is_not_asked_at_all() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        let context = fx.context(ONE_HOUR);
+        context.wait_until_ready(fx.product("a")).await;
+        let asked = fx.asked();
 
-        // A new server, and GitHub nowhere to be reached.
-        let unreachable = Url::parse("http://127.0.0.1:9").unwrap();
-        let restarted = context(&unreachable, &dir);
-        restarted.load(&catalog).await;
+        // A push happens, but the repository was looked at a moment ago.
+        fx.mock.put("o/a/README.md", "Alpha, changed");
+        assert_eq!(context.prepare(fx.product("a")).await, Readiness::Ready);
+        context.wait_until_ready(fx.product("a")).await;
 
-        assert_eq!(&*restarted.get("a").unwrap(), "## README.md\n\nhello");
-        assert!(restarted.get("b").is_none());
+        assert_eq!(fx.asked(), asked);
+        assert!(!text(&context, "a").contains("changed"));
     }
 
     #[tokio::test]
-    async fn a_second_refresh_of_the_same_text_changes_nothing() {
-        let (url, mock) = github().await;
-        mock.put("o/a/README.md", "same");
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
-        let product = catalog.get("a").unwrap();
+    async fn a_new_commit_replaces_the_text() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        let context = fx.context(Duration::ZERO);
+        context.wait_until_ready(fx.product("a")).await;
 
-        context.refresh(product).await.unwrap();
-        assert_eq!(
-            context.refresh(product).await.unwrap(),
-            Refresh::Done { changed: false }
-        );
-        mock.put("o/a/README.md", "different");
-        assert_eq!(
-            context.refresh(product).await.unwrap(),
-            Refresh::Done { changed: true }
-        );
+        fx.mock.put("o/a/README.md", "Alpha, rewritten");
+        context.wait_until_ready(fx.product("a")).await;
+
+        assert!(text(&context, "a").contains("Alpha, rewritten"));
+        assert_eq!(fx.mock.downloads(), 2);
     }
 
     #[tokio::test]
-    async fn a_failed_refresh_keeps_the_text_held_before() {
-        let (url, mock) = github().await;
-        mock.put("o/a/README.md", "old");
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
-        let product = catalog.get("a").unwrap();
-        context.refresh(product).await.unwrap();
+    async fn a_failed_check_keeps_the_earlier_text_and_is_not_repeated_at_once() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        let context = fx.context(Duration::ZERO);
+        context.wait_until_ready(fx.product("a")).await;
+        fx.mock.put("o/a/README.md", "Alpha, rewritten");
+        fx.mock.fail_next_head(503);
 
-        mock.put("o/a/README.md", "new");
-        mock.fail_next(503);
-        let error = context.refresh(product).await.unwrap_err();
+        assert_eq!(context.prepare(fx.product("a")).await, Readiness::Ready);
+        let asked = fx.asked();
+        // The next chat does not ask again straight away, though the interval is nothing.
+        assert_eq!(context.prepare(fx.product("a")).await, Readiness::Ready);
 
-        assert!(matches!(error, ContextError::Status { status: 503, .. }));
-        assert_eq!(&*context.get("a").unwrap(), "## README.md\n\nold");
+        assert_eq!(fx.asked(), asked);
+        assert!(!text(&context, "a").contains("rewritten"));
     }
 
     #[tokio::test]
-    async fn a_repository_with_none_of_the_files_leaves_the_product_without_text() {
-        let (url, _mock) = github().await;
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
+    async fn a_failed_download_keeps_the_earlier_text_whole() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        let context = fx.context(Duration::ZERO);
+        context.wait_until_ready(fx.product("a")).await;
+        let before = text(&context, "a");
+        fx.mock.put("o/a/README.md", "Alpha, rewritten");
+        fx.mock.fail_next_archive(500);
 
-        assert_eq!(
-            context.refresh(catalog.get("a").unwrap()).await.unwrap(),
-            Refresh::NothingFound
-        );
-        assert!(context.get("a").is_none());
-        assert_eq!(
-            context.refresh(catalog.get("b").unwrap()).await.unwrap(),
-            Refresh::NoSource
-        );
+        context.wait_until_ready(fx.product("a")).await;
+
+        assert_eq!(text(&context, "a"), before);
     }
 
     #[tokio::test]
-    async fn a_long_text_is_cut_to_what_the_prompt_may_hold_and_says_so() {
-        let (url, mock) = github().await;
-        mock.put("o/a/README.md", &"x".repeat(MAX_CONTEXT_CHARS * 2));
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
+    async fn a_failed_repomix_run_keeps_the_earlier_text_whole() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        let context = fx.context(Duration::ZERO);
+        context.wait_until_ready(fx.product("a")).await;
+        let before = text(&context, "a");
+        fx.mock.put("o/a/README.md", "Alpha, rewritten");
+        // The README alone would build, but a rebuild is one piece: all new or all old.
+        fx.repomix_will("fail");
 
-        context.refresh(catalog.get("a").unwrap()).await.unwrap();
+        context.wait_until_ready(fx.product("a")).await;
 
-        let text = context.get("a").unwrap();
-        assert_eq!(text.chars().count(), MAX_CONTEXT_CHARS);
-        assert!(text.ends_with(CUT_OFF_NOTE));
+        assert_eq!(text(&context, "a"), before);
+    }
+
+    /// Runs a build that fails and checks that the product is then left alone, though the check
+    /// interval is nothing: no second commit check, no second download.
+    async fn assert_a_failed_build_is_not_started_again_at_once(fx: &Fixture, product: &str) {
+        let context = fx.context(Duration::ZERO);
+
+        context.wait_until_ready(fx.product(product)).await;
+        let asked = fx.asked();
+        context.wait_until_ready(fx.product(product)).await;
+
+        assert_eq!(fx.mock.downloads(), 1, "the build ran once");
+        assert_eq!(fx.asked(), asked, "nothing more was asked of GitHub");
+        assert!(context.get(product).is_none());
     }
 
     #[tokio::test]
-    async fn a_folder_that_cannot_be_written_still_leaves_the_text_in_memory() {
-        let (url, mock) = github().await;
-        mock.put("o/a/README.md", "kept");
-        // The "folder" is under a regular file, so it can never be created.
-        let file = fresh_dir();
-        std::fs::write(&file, "not a folder").unwrap();
-        let context = context(&url, &file.join("inside"));
-        let catalog = catalog();
+    async fn a_failed_download_is_not_tried_again_at_once() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.mock.fail_next_archive(500);
 
-        let outcome = context.refresh(catalog.get("a").unwrap()).await.unwrap();
+        assert_a_failed_build_is_not_started_again_at_once(&fx, "a").await;
+    }
 
-        assert_eq!(outcome, Refresh::Done { changed: true });
-        assert_eq!(&*context.get("a").unwrap(), "## README.md\n\nkept");
+    #[tokio::test]
+    async fn a_failed_repomix_run_is_not_tried_again_at_once() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.repomix_will("fail");
+
+        assert_a_failed_build_is_not_started_again_at_once(&fx, "a").await;
+    }
+
+    #[tokio::test]
+    async fn a_repository_with_nothing_to_read_is_not_tried_again_at_once() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/plain/other.txt", "not listed");
+
+        assert_a_failed_build_is_not_started_again_at_once(&fx, "plain").await;
     }
 
     #[test]
-    fn a_requested_refresh_is_let_through_once_per_cooldown() {
-        let context = context(&Url::parse("http://127.0.0.1:9").unwrap(), &fresh_dir());
-        let start = Instant::now();
+    fn a_build_that_ends_without_finishing_backs_the_product_off() {
+        let slot = Arc::new(Slot::default());
 
-        assert_eq!(context.claim_requested_refresh(start), Ok(()));
-        let wait = context
-            .claim_requested_refresh(start + Duration::from_secs(60))
-            .unwrap_err();
-        assert_eq!(
-            wait,
-            MANUAL_REFRESH_COOLDOWN
-                .checked_sub(Duration::from_secs(60))
-                .unwrap()
+        drop(BackOffUnlessDone::new(&slot, "a"));
+
+        assert!(slot.is_checked());
+    }
+
+    #[test]
+    fn a_build_that_finishes_leaves_the_decision_to_its_result() {
+        let slot = Arc::new(Slot::default());
+
+        BackOffUnlessDone::new(&slot, "a").finish();
+
+        assert!(!slot.is_checked());
+    }
+
+    #[test]
+    #[allow(clippy::panic, reason = "a panic is what this test makes happen")]
+    fn a_build_that_panics_backs_the_product_off() {
+        let slot = Arc::new(Slot::default());
+
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _guard = BackOffUnlessDone::new(&slot, "a");
+            panic!("the build went wrong");
+        }));
+
+        assert!(outcome.is_err());
+        assert!(slot.is_checked());
+    }
+
+    #[test]
+    fn a_failure_waits_the_usual_time_or_what_github_asked_within_bounds() {
+        let secs = Duration::from_secs;
+
+        assert_eq!(back_off_for(None), RETRY_AFTER_FAILURE);
+        // Asked for less than the usual: the usual.
+        assert_eq!(back_off_for(Some(secs(10))), RETRY_AFTER_FAILURE);
+        assert_eq!(back_off_for(Some(secs(600))), secs(600));
+        // Asked for a day: an hour, so a bad header cannot silence a product for long.
+        assert_eq!(back_off_for(Some(secs(86_400))), MAX_RETRY_WAIT);
+    }
+
+    #[tokio::test]
+    async fn a_caller_that_gives_up_during_a_build_does_not_stop_it() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.mock.hold_archive();
+        let context = fx.context(ONE_HOUR);
+
+        // The person's request is dropped while the download is still held.
+        let waited = tokio::time::timeout(
+            Duration::from_millis(50),
+            context.wait_until_ready(fx.product("a")),
+        )
+        .await;
+        assert!(waited.is_err(), "the build was still running");
+        until("the download to start", || fx.mock.downloads() == 1).await;
+        fx.mock.release_archive();
+
+        until("the text", || context.get("a").is_some()).await;
+        assert_eq!(fx.mock.downloads(), 1);
+    }
+
+    #[tokio::test]
+    async fn people_who_arrive_together_share_one_build() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.mock.hold_archive();
+        let context = fx.context(ONE_HOUR);
+        let product = fx.product("a");
+
+        tokio::join!(
+            context.wait_until_ready(product),
+            context.wait_until_ready(product),
+            context.wait_until_ready(product),
+            async {
+                until("the download to start", || fx.mock.downloads() >= 1).await;
+                fx.mock.release_archive();
+            },
         );
+
+        assert_eq!(fx.mock.downloads(), 1);
+        // All three ended with the text in place, not just the one that started the build.
+        assert!(text(&context, "a").contains("Alpha"));
+    }
+
+    #[tokio::test]
+    async fn preparing_says_building_while_the_text_is_made_and_ready_after() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.mock.hold_archive();
+        let context = fx.context(ONE_HOUR);
+        let product = fx.product("a");
+
+        let first = context.prepare(product).await;
+        let second = context.prepare(product).await;
+        fx.mock.release_archive();
+        context.wait_until_ready(product).await;
+        let after = context.prepare(product).await;
+
         assert_eq!(
-            context.claim_requested_refresh(start + MANUAL_REFRESH_COOLDOWN),
-            Ok(())
+            (first, second, after),
+            (Readiness::Building, Readiness::Building, Readiness::Ready)
         );
+    }
+
+    #[tokio::test]
+    async fn a_restart_reads_the_text_and_record_back_and_does_not_build_what_has_not_changed() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        let first = fx.context(ONE_HOUR);
+        first.wait_until_ready(fx.product("a")).await;
+
+        let restarted = fx.context(ONE_HOUR);
+        restarted.load(&fx.catalog).await;
+        // The text is there before anything is asked of GitHub.
+        assert_eq!(text(&restarted, "a"), text(&first, "a"));
+        restarted.wait_until_ready(fx.product("a")).await;
+
+        assert_eq!(fx.mock.downloads(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_restart_when_github_is_down_still_has_the_text() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.context(ONE_HOUR).wait_until_ready(fx.product("a")).await;
+
+        let restarted = fx.context(ONE_HOUR);
+        restarted.load(&fx.catalog).await;
+        fx.mock.fail_next_head(503);
+        restarted.wait_until_ready(fx.product("a")).await;
+
+        assert!(text(&restarted, "a").contains("Alpha"));
+    }
+
+    #[tokio::test]
+    async fn the_same_commit_is_built_again_when_what_it_is_built_from_changed() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.mock.put("o/a/CHANGELOG.md", "1.0 first release");
+        fx.context(ONE_HOUR).wait_until_ready(fx.product("a")).await;
+
+        // Restarted with the changelog no longer listed: same commit, other inputs.
+        let narrower = products(r#""README.md""#);
+        let restarted = fx.context(ONE_HOUR);
+        restarted.load(&narrower).await;
+        restarted.wait_until_ready(narrower.get("a").unwrap()).await;
+
+        assert_eq!(fx.mock.downloads(), 2);
+        assert!(!text(&restarted, "a").contains("CHANGELOG"));
+    }
+
+    /// Writes a text, damages what it was built from, restarts, and checks that the next check
+    /// builds again instead of trusting the text.
+    async fn assert_a_restart_rebuilds_after(damage: impl FnOnce(&Path)) {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.context(ONE_HOUR).wait_until_ready(fx.product("a")).await;
+        damage(&fx.kept().join("a.build.json"));
+
+        let restarted = fx.context(ONE_HOUR);
+        restarted.load(&fx.catalog).await;
+        // The text is still there to chat with while the check runs.
+        assert!(text(&restarted, "a").contains("Alpha"));
+        restarted.wait_until_ready(fx.product("a")).await;
+
+        assert_eq!(fx.mock.downloads(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_damaged_build_record_means_the_text_is_built_again() {
+        assert_a_restart_rebuilds_after(|record| fs::write(record, "{ not json").unwrap()).await;
+    }
+
+    #[tokio::test]
+    async fn a_missing_build_record_means_the_text_is_built_again() {
+        assert_a_restart_rebuilds_after(|record| fs::remove_file(record).unwrap()).await;
+    }
+
+    #[tokio::test]
+    async fn a_record_with_a_commit_that_is_not_one_is_damaged() {
+        assert_a_restart_rebuilds_after(|record| {
+            fs::write(record, r#"{"commit": "../../etc", "inputs": ""}"#).unwrap();
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn a_folder_that_cannot_be_written_still_gives_the_text_from_memory() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        // A file where the folder should be: nothing can be written under it.
+        fs::write(fx.kept(), "").unwrap();
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("a")).await;
+
+        assert!(text(&context, "a").contains("Alpha"));
+    }
+
+    #[tokio::test]
+    async fn a_write_that_fails_leaves_no_temporary_file_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        // A folder where the file should go, so the rename at the end fails.
+        let target = dir.path().join("a.md");
+        fs::create_dir(&target).unwrap();
+
+        let result = write_atomically(&target, "text").await;
+
+        assert!(result.is_err());
+        assert!(!dir.path().join("a.md.tmp").exists());
+    }
+
+    #[tokio::test]
+    async fn a_write_replaces_the_file_whole_and_leaves_no_temporary_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("a.build.json");
+        fs::write(&target, "old").unwrap();
+
+        write_atomically(&target, "new").await.unwrap();
+
+        assert_eq!(fs::read_to_string(&target).unwrap(), "new");
+        assert!(!dir.path().join("a.build.json.tmp").exists());
+    }
+
+    #[tokio::test]
+    async fn losing_the_source_digest_keeps_the_earlier_text_and_backs_off() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        let context = fx.context(Duration::ZERO);
+        context.wait_until_ready(fx.product("a")).await;
+        let before = text(&context, "a");
+        assert!(before.contains(OUTLINE));
+        // The repository changes, and Repomix then finds no source at all.
+        fx.mock.put("o/a/README.md", "Alpha, rewritten");
+        fx.repomix_will("empty");
+
+        context.wait_until_ready(fx.product("a")).await;
+        let asked = fx.asked();
+        context.wait_until_ready(fx.product("a")).await;
+
+        assert_eq!(text(&context, "a"), before);
+        assert_eq!(fx.asked(), asked, "it backed off");
+    }
+
+    #[tokio::test]
+    async fn a_first_build_without_source_to_outline_is_the_listed_files_alone() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.repomix_will("empty");
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("a")).await;
+
+        assert_eq!(text(&context, "a"), "## README.md\n\nAlpha");
+    }
+
+    #[tokio::test]
+    async fn a_product_without_a_source_digest_never_runs_repomix() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/plain/README.md", "Plain");
+        // Were Repomix run it would fail, and nothing would be built.
+        fx.repomix_will("fail");
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("plain")).await;
+
+        assert_eq!(text(&context, "plain"), "## README.md\n\nPlain");
+    }
+
+    #[tokio::test]
+    async fn a_repository_with_none_of_the_listed_files_and_no_digest_builds_nothing() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/plain/other.txt", "not listed");
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("plain")).await;
+
+        assert!(context.get("plain").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_product_with_no_repository_is_always_ready_and_asks_nothing() {
+        let fx = Fixture::new().await;
+        let context = fx.context(Duration::ZERO);
+
+        assert_eq!(context.prepare(fx.product("none")).await, Readiness::Ready);
+        assert_eq!(fx.asked(), 0);
+    }
+
+    #[test]
+    fn storing_a_text_says_whether_it_is_different_from_the_one_held() {
+        let slot = Slot::default();
+
+        assert!(slot.store("one", None));
+        assert!(!slot.store("one", None));
+        assert!(slot.store("two", None));
+        assert_eq!(&*slot.text().unwrap(), "two");
     }
 
     #[test]
     fn cutting_never_splits_a_character() {
         let text = "é".repeat(MAX_CONTEXT_CHARS + 10);
+
         let cut = cap(text, MAX_CONTEXT_CHARS);
-        assert_eq!(cut.chars().count(), MAX_CONTEXT_CHARS);
-        assert!(cut.starts_with(&"é".repeat(100)));
+
+        assert!(cut.chars().count() <= MAX_CONTEXT_CHARS);
         assert!(cut.ends_with(CUT_OFF_NOTE));
     }
 
     #[test]
-    fn text_within_the_limit_is_left_alone() {
-        assert_eq!(cap("short".to_owned(), 5), "short");
-    }
+    fn a_long_readme_cannot_push_the_source_digest_out_and_the_total_stays_in_bounds() {
+        let readme = vec!["x".repeat(MAX_CONTEXT_CHARS * 2)];
+        let digest = "d".repeat(DIGEST_CHARS);
 
-    #[tokio::test]
-    async fn a_product_with_a_code_map_gets_it_after_the_files_and_without_tests_or_docs() {
-        let (url, mock) = github().await;
-        put_repository_c(&mock);
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
+        let text = assemble(&readme, Some(&digest));
 
-        let outcome = context.refresh(catalog.get("c").unwrap()).await.unwrap();
-
-        assert_eq!(outcome, Refresh::Done { changed: true });
-        let text = context.get("c").unwrap();
-        assert!(
-            text.starts_with("## README.md\n\n# C\n\n## Code map"),
-            "{text}"
-        );
-        assert!(text.contains("- pyproject.toml: name: c; description: Does c"));
-        assert!(text.contains("- src/c/core.py: Does the core work. Defines run."));
-        assert!(!text.contains("test_core"));
-        assert!(!text.contains("notes"));
-        // The file list once, then only the manifest and the source file: the test and the
-        // document are never fetched.
-        assert_eq!(
-            mock.requests(),
-            [
-                "o/c/README.md",
-                "tree:o/c",
-                "o/c/pyproject.toml",
-                "o/c/src/c/core.py"
-            ]
-        );
-    }
-
-    #[tokio::test]
-    async fn refreshing_a_code_map_twice_is_not_a_change() {
-        let (url, mock) = github().await;
-        put_repository_c(&mock);
-        for n in 0..30 {
-            mock.put(
-                &format!("o/c/src/p{n}/mod.py"),
-                &format!("\"\"\"Part {n}.\"\"\"\n"),
-            );
-        }
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
-        let product = catalog.get("c").unwrap();
-
-        context.refresh(product).await.unwrap();
-
-        // Source files are fetched in parallel and finish in any order; the text must not show it.
-        for _ in 0..5 {
-            assert_eq!(
-                context.refresh(product).await.unwrap(),
-                Refresh::Done { changed: false }
-            );
-        }
-    }
-
-    #[tokio::test]
-    async fn a_failed_file_list_keeps_all_the_text_held_before_not_half_of_it() {
-        let (url, mock) = github().await;
-        put_repository_c(&mock);
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
-        let product = catalog.get("c").unwrap();
-        context.refresh(product).await.unwrap();
-        let before = context.get("c").unwrap();
-
-        // The README changes, but GitHub turns the file list away (its rate limit, say).
-        mock.put("o/c/README.md", "# A different README");
-        mock.fail_next_tree(403);
-        let error = context.refresh(product).await.unwrap_err();
-
-        assert!(matches!(error, ContextError::Status { status: 403, .. }));
-        assert_eq!(context.get("c").unwrap(), before);
-    }
-
-    #[tokio::test]
-    async fn the_code_map_keeps_its_share_when_the_readme_is_huge_and_the_total_stays_in_bounds() {
-        let (url, mock) = github().await;
-        put_repository_c(&mock);
-        mock.put("o/c/README.md", &"x".repeat(MAX_CONTEXT_CHARS * 2));
-        for n in 0..200 {
-            mock.put(
-                &format!("o/c/src/pkg{n:03}/mod.py"),
-                &format!("\"\"\"{}\"\"\"\n", "y".repeat(300)),
-            );
-        }
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
-
-        context.refresh(catalog.get("c").unwrap()).await.unwrap();
-
-        let text = context.get("c").unwrap();
         assert!(text.chars().count() <= MAX_CONTEXT_CHARS);
-        assert!(text.contains(CUT_OFF_NOTE), "the README was cut");
-        assert!(text.contains("## Code map"), "the map still has room");
-        let sources_fetched = mock
-            .requests()
-            .iter()
-            .filter(|request| request.contains("/src/"))
-            .count();
-        assert!(
-            sources_fetched <= codemap::MAX_SOURCE_FILES,
-            "{sources_fetched} source files were fetched"
-        );
+        assert!(text.ends_with(&digest));
     }
 
-    #[tokio::test]
-    async fn a_repository_whose_file_list_cannot_be_read_fails_without_touching_the_text() {
-        let (url, mock) = github().await;
-        put_repository_c(&mock);
-        let context = context(&url, &fresh_dir());
-        let catalog = catalog();
+    #[test]
+    fn without_a_digest_the_listed_files_get_the_whole_budget() {
+        let readme = vec!["x".repeat(MAX_CONTEXT_CHARS - 10)];
 
-        mock.fail_next_tree(500);
-        let error = context
-            .refresh(catalog.get("c").unwrap())
-            .await
-            .unwrap_err();
-
-        assert!(matches!(error, ContextError::Status { status: 500, .. }));
-        assert!(context.get("c").is_none());
+        assert_eq!(assemble(&readme, None), readme[0]);
     }
 }

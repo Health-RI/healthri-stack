@@ -23,19 +23,28 @@ pnpm nx docker-build po-box-client
 - **Products:** `products.json` is committed and ships in the image at
   `/etc/po-box/products.json`. Set `PRODUCTS_FILE=/etc/po-box/products.json`, or mount another file
   and point at that.
-- **Product context:** the server fetches each product's README and changelog, and a map of its
-  source code where the product asks for one, from GitHub at start and then daily
-  (`GITHUB_RAW_BASE_URL` for file text, `GITHUB_API_BASE_URL` for the list of files,
-  `PRODUCT_CONTEXT_REFRESH_SECS`; the server requires both addresses, and the image already sets
-  them to `https://raw.githubusercontent.com` and `https://api.github.com`, so a deployment sets
-  neither) and writes them to
-  `PRODUCT_CONTEXT_DIR`, one file per product. The image sets that to `/var/lib/po-box/context`,
-  owned by the unprivileged user, so there is nothing to configure. It is not `/tmp`, and the text
-  is not lost for living in memory: the server reads the files back at start. But the folder is on
-  the container's own disk, which a restart, a new revision or a new image replaces with an empty
-  one, so **mount a volume at that path** if the text should survive one. Without it the server
-  fetches again at start, and a GitHub outage or rate limit at that moment means no product text
-  until the next fetch succeeds.
+- **Product context:** the server asks GitHub which commit a product's repository is at when someone
+  opens a chat for it, once a day per product (`PRODUCT_CONTEXT_CHECK_SECS`; again after a failure or a GitHub rate
+  limit, but no sooner than five minutes, or than GitHub asked), and only when that is not the commit
+  its text was built from, with the same inputs, does it download the source
+  (`GITHUB_API_BASE_URL` for the commit check, `GITHUB_ARCHIVE_BASE_URL` for the `.tar.gz`; the
+  server requires both, and the image already sets them to `https://api.github.com` and
+  `https://codeload.github.com`, with the check interval at 86,400 seconds, so a deployment sets
+  none) and build the text. Nothing is fetched at start or on a timer. The text, for the README and
+  changelog and for the outline of the source where the product asks for one, is built in the
+  container with the Node and the pinned Repomix the image carries (`NODE_BIN=/usr/local/bin/node`,
+  `REPOMIX_ENTRY=/opt/repomix/node_modules/repomix/bin/repomix.cjs`, set by the image; the Repomix
+  install comes from `apps/po-box-server/repomix/pnpm-lock.yaml`). The result goes to
+  `PRODUCT_CONTEXT_DIR`, two files per product (`<product>.md` and `<product>.build.json`, which records the commit
+  and the other inputs it was built from). The image sets that to `/var/lib/po-box/context`, owned by the unprivileged user,
+  so there is nothing to configure. The server reads the files back at start. But the folder is on the
+  container's own disk, which a restart, a new revision or a new image replaces with an empty one, so
+  **mount a volume at that path** if the text should survive one: without it the first chat after
+  a restart builds the text again (a few seconds, during which the client says "Building context"),
+  and a GitHub outage at that moment means no product text until a later chat succeeds. Building
+  needs scratch space (the archive and its unpacked source, removed when the build ends) in the
+  container's temporary folder, and about 1 GB of memory headroom for Node (its JavaScript heap is limited to 768 MB; the limit is not on
+  the process's total memory, so the headroom matters).
 - **State:** the sessions and tokens are not on disk. The server keeps its sessions and each person's Atlassian tokens **in
   memory**, so it must run as **exactly one instance** (minimum and maximum replicas both 1). A restart or a new revision signs everyone out; they sign in again with one
   click and their drafts, which live in the browser, are untouched. More than one instance would
@@ -50,7 +59,10 @@ docker run --rm -p 8094:8094 --env-file apps/po-box-server/.env \
 
 Inside a container `localhost` is the container itself, so the Atlassian and Anthropic base URLs
 in `.env` (the mocks on `localhost`) only work when they point at an address the container can
-reach.
+reach. The `.env.example` values for `NODE_BIN`, `REPOMIX_ENTRY`, `PRODUCT_CONTEXT_DIR` and the two
+GitHub addresses are for local development and would override the ones the image sets (a node on
+`PATH` and a path in the workspace do not exist in the image, so the server would refuse to start):
+leave those out of a file used with `--env-file`.
 
 ## po-box-client
 

@@ -1,6 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 
-import { assistantRequestCount, createdIssues, revokeAtlassianAccess } from './support/mocks';
+import {
+  assistantRequestCount,
+  builtProductContext,
+  githubRequests,
+  createdIssues,
+  repositoryHead,
+  revokeAtlassianAccess,
+} from './support/mocks';
 import { signIn } from './support/sign-in';
 
 // The tests share one signed-in person, and the server keeps that person's Atlassian sign-in in
@@ -446,6 +453,69 @@ test('the personal-data warning takes the person to the draft that holds the dat
   await say(page, 'Go on');
   await expect(page.getByText('may contain')).toBeHidden();
   expect(await assistantRequestCount()).toBe(before + 1);
+});
+
+test('says it is building context and holds the first message until the product text is ready', async ({
+  page,
+}) => {
+  // The server answers "building" once, as it does when the repository changed and the text is
+  // being made, and "ready" after. The real server's answer is exercised by every other test here
+  // (they cannot send before it says ready); this one pins what the person sees in between.
+  let asked = 0;
+  await page.route('**/api/products/*/context/prepare', async (route) => {
+    asked += 1;
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ state: asked === 1 ? 'building' : 'ready' }),
+    });
+  });
+  const chatRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/chat')) {
+      chatRequests.push(request.url());
+    }
+  });
+
+  await openProduct(page, 'img2catalog');
+
+  const note = page.getByText('Building context for img2catalog…');
+  await expect(note).toBeVisible();
+  // Typing is fine; sending is not, so no message is answered from the old text.
+  await page.getByLabel('Your message').fill('There is a bug in the dataset count');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+  expect(chatRequests).toEqual([]);
+
+  // The client asks again after a short wait, is told it is ready, and lets the message through.
+  await expect(note).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('I drafted a bug.')).toBeVisible();
+  expect(asked).toBe(2);
+});
+
+test('builds what the assistant knows of a product from its repository, with the real Repomix', async ({
+  page,
+}) => {
+  // Opening a chat is what makes the server check the repository and build the text; a build that
+  // fails is only logged (the chat goes on without it), so this looks at what the build left.
+  await openProduct(page, 'img2catalog');
+
+  await expect
+    .poll(async () => (await builtProductContext('img2catalog')).text, { timeout: 60_000 })
+    .toContain('## Source code (compressed)');
+  const built = await builtProductContext('img2catalog');
+  // The listed files, whole, and the outline of the source Repomix made from the unpacked archive.
+  expect(built.text).toContain('## README.md');
+  expect(built.text).toContain('img2catalog (fixture)');
+  expect(built.text).toContain('src/img2catalog/catalog.py');
+  // Tests and docs are not the product's source: Repomix's skip rules left them out.
+  expect(built.text).not.toContain('test_catalog.py');
+  expect(built.text).not.toContain('docs/usage.py');
+  // The commit it was built from is the one the repository is at, so the next chat finds it current.
+  const head = await repositoryHead('Health-RI/img2catalog');
+  expect(built.record?.commit).toBe(head);
+  // It was built by this run's server, from a download, and not left over from an earlier run.
+  expect(await githubRequests()).toContain(`archive:Health-RI/img2catalog@${head}`);
 });
 
 test('asks about a request too vague to draft, with answers to pick, then drafts from the answers', async ({

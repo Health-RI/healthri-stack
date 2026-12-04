@@ -1,0 +1,12 @@
+{
+  "name": "po-box-repomix",
+  "private": true,
+  "description": "The pinned Repomix that po-box-server runs over a product's source (see src/repomix.rs). Not part of the pnpm workspace: it has its own lockfile, so the container image can install exactly this and nothing else.",
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "repomix": "1.19.0"
+  }
+}

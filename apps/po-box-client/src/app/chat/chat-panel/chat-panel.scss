@@ -15,6 +15,13 @@
     color: var(--color-text-muted);
   }
 
+  /* A short note about the chat itself, not a message in it (the product's text is being built). */
+  &__status {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-xs);
+  }
+
   &__message {
     display: grid;
     gap: 0.2rem;

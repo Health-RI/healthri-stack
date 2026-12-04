@@ -40,12 +40,8 @@ pub enum ProductsError {
     NoIssueTypes(String),
     #[error("product {0:?} names an empty Jira issue type")]
     EmptyIssueType(String),
-    #[error("product {0:?} has a context repository that is not `owner/name`")]
-    BadContextRepo(String),
-    #[error(
-        "product {0:?} lists no context paths, or one that is not a plain path in the repository"
-    )]
-    BadContextPath(String),
+    #[error("product {0:?} lists no context paths")]
+    NoContextPaths(String),
 }
 
 #[derive(Debug, Deserialize)]
@@ -68,23 +64,81 @@ pub struct Product {
     pub jira: JiraTarget,
 }
 
+/// The `owner/name` of a public GitHub repository.
+///
+/// It is checked when it is read, so any `RepoName` is safe to put in an address: no query, no
+/// fragment, no extra segment.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "String")]
+pub struct RepoName(String);
+
+impl TryFrom<String> for RepoName {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, String> {
+        if is_repo(&value) {
+            Ok(Self(value))
+        } else {
+            Err(format!(
+                "{value:?} is not a GitHub repository written `owner/name`"
+            ))
+        }
+    }
+}
+
+impl RepoName {
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// A path inside a repository.
+///
+/// It is checked when it is read: plain segments, never empty, never `.` or `..`, so joining it
+/// onto a folder cannot leave that folder and putting it in an address cannot change what is
+/// asked for.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "String")]
+pub struct RepoPath(String);
+
+impl TryFrom<String> for RepoPath {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, String> {
+        if is_repo_path(&value) {
+            Ok(Self(value))
+        } else {
+            Err(format!("{value:?} is not a plain path inside a repository"))
+        }
+    }
+}
+
+impl RepoPath {
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// The public GitHub repository a product's background is read from, and which of its files.
 ///
 /// The listed files are shown to the assistant whole. Beyond them, a repository is only read for
-/// its code map when it opts in (`code_map`), and then only as an outline of its source files (see
-/// `codemap`), never whole: a repository can hold things that must not reach the assistant.
+/// its source digest when it opts in (`source_digest`), and then only as a compressed outline of
+/// its source files (see `repomix` and `digest`), never whole: a repository can hold things that
+/// must not reach the assistant.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContextSource {
-    /// `owner/name`.
-    pub repo: String,
+    pub repo: RepoName,
     /// Paths inside the repository, in the order they are shown to the assistant. A path the
     /// repository does not have (a changelog, say) is skipped.
-    pub paths: Vec<String>,
-    /// Whether to add a map of the repository's source code: what each package is, which folders
-    /// hold what, and an outline of the source files. Off unless asked for.
+    pub paths: Vec<RepoPath>,
+    /// Whether to add a compressed outline of the repository's source code: the classes,
+    /// signatures and docstrings of its source files, without the function bodies. Off unless
+    /// asked for.
     #[serde(default)]
-    pub code_map: bool,
+    pub source_digest: bool,
 }
 
 /// Where a product's tickets go in Jira.
@@ -219,16 +273,12 @@ fn is_repo_path(path: &str) -> bool {
 }
 
 fn validate_context(product: &Product) -> Result<(), ProductsError> {
-    let Some(source) = &product.context else {
-        return Ok(());
-    };
-    if !is_repo(&source.repo) {
-        return Err(ProductsError::BadContextRepo(product.id.clone()));
+    match &product.context {
+        Some(source) if source.paths.is_empty() => {
+            Err(ProductsError::NoContextPaths(product.id.clone()))
+        }
+        _ => Ok(()),
     }
-    if source.paths.is_empty() || !source.paths.iter().all(|path| is_repo_path(path)) {
-        return Err(ProductsError::BadContextPath(product.id.clone()));
-    }
-    Ok(())
 }
 
 fn validate(products: &[Product]) -> Result<(), ProductsError> {
@@ -381,8 +431,9 @@ mod tests {
     fn a_product_may_name_the_repository_files_it_is_described_by() {
         let catalog = with_context(CONTEXT).expect("valid");
         let source = catalog.all()[0].context.as_ref().expect("has context");
-        assert_eq!(source.repo, "Health-RI/img2catalog");
-        assert_eq!(source.paths, ["README.md", "docs/CHANGELOG.md"]);
+        assert_eq!(source.repo.as_str(), "Health-RI/img2catalog");
+        let paths: Vec<&str> = source.paths.iter().map(RepoPath::as_str).collect();
+        assert_eq!(paths, ["README.md", "docs/CHANGELOG.md"]);
         assert!(
             ProductCatalog::from_json(VALID).expect("valid").all()[0]
                 .context
@@ -402,11 +453,9 @@ mod tests {
             "a/b?x=1",
         ] {
             let context = format!(r#""context": {{"repo": "{repo}", "paths": ["README.md"]}},"#);
+            // Refused while the file is read, so no `RepoName` that is not one can exist.
             assert!(
-                matches!(
-                    with_context(&context),
-                    Err(ProductsError::BadContextRepo(_))
-                ),
+                matches!(with_context(&context), Err(ProductsError::Parse(_))),
                 "{repo}"
             );
         }
@@ -427,16 +476,13 @@ mod tests {
         ] {
             let context = format!(r#""context": {{"repo": "o/r", "paths": ["{path}"]}},"#);
             assert!(
-                matches!(
-                    with_context(&context),
-                    Err(ProductsError::BadContextPath(_))
-                ),
+                matches!(with_context(&context), Err(ProductsError::Parse(_))),
                 "{path:?}"
             );
         }
         assert!(matches!(
             with_context(r#""context": {"repo": "o/r", "paths": []},"#),
-            Err(ProductsError::BadContextPath(_))
+            Err(ProductsError::NoContextPaths(_))
         ));
     }
 

@@ -108,7 +108,18 @@ jobs:
       - name: Generated API files are up to date
         run: |
           scripts/ci-nx.sh "generate-types" --skip-nx-cache
-          git diff --exit-code -- 'apps/*/openapi.json' 'apps/*/src/app/core/api-types.ts'
+          generated='apps/*/openapi.json apps/*/src/app/core/api-types.ts'
+          # shellcheck disable=SC2086 # the globs must expand
+          if ! git diff --quiet -- $generated; then
+            # A summary and an annotation rather than the whole diff: a formatting-only drift
+            # (these files are in .prettierignore, so Prettier must never touch them) is thousands of
+            # lines that bury the one line saying what to do.
+            echo "::error title=Generated API files are out of date::Run 'pnpm nx run-many -t generate-types' and commit the changed files. Never format them with Prettier: they are compared byte for byte with the generator's output."
+            echo "Files that differ from what the generators produce:"
+            # shellcheck disable=SC2086
+            git diff --stat -- $generated
+            exit 1
+          fi
 
       - uses: actions/cache/save@v4
         if: always() && github.ref == 'refs/heads/main'

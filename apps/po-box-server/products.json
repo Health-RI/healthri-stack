@@ -7,7 +7,7 @@
       "context": {
         "repo": "Health-RI/img2catalog",
         "paths": ["README.md", "CHANGELOG.md"],
-        "code_map": true
+        "source_digest": true
       },
       "jira": {
         "project_key": "IMPL",
@@ -27,7 +27,7 @@
       "context": {
         "repo": "Health-RI/metadata-automation",
         "paths": ["README.md"],
-        "code_map": true
+        "source_digest": true
       },
       "jira": {
         "project_key": "IMPL",
@@ -47,7 +47,7 @@
       "context": {
         "repo": "Health-RI/fairdatapoint-client",
         "paths": ["README.md", "CHANGELOG.md"],
-        "code_map": true
+        "source_digest": true
       },
       "jira": {
         "project_key": "FDP",

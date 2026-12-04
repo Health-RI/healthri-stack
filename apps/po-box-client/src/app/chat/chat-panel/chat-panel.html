@@ -14,6 +14,11 @@
         ask for what is missing, or ask first when too much is unclear.
       </li>
     }
+    @if (conversation.contextBuilding()) {
+      <li class="chat__status">
+        <em>Building context for {{ product().name }}…</em>
+      </li>
+    }
     @if (conversation.sending()) {
       <li class="chat__message chat__message--pending">
         <span class="chat__who">Assistant</span>
@@ -93,6 +98,7 @@
           conversation.sending() ||
           conversation.full() ||
           conversation.isEditing() ||
+          conversation.contextBuilding() ||
           text().trim() === ''
         "
       >

@@ -4,6 +4,7 @@ import { errorMessage, personalDataHold } from './api-error';
 import type { ChatMessage, CreatedTicket, Draft, PersonalDataKind, Question } from './chat.model';
 import { ChatService } from './chat.service';
 import { type Answer, Clarification } from './clarification.service';
+import { ContextService } from './context.service';
 import { ConversationStorage } from './conversation-storage';
 import type { HoldWhere } from './personal-data';
 
@@ -54,6 +55,7 @@ export type MessageSource = 'box' | 'answers';
 export class ConversationService {
   private readonly chat = inject(ChatService);
   private readonly storage = inject(ConversationStorage);
+  private readonly context = inject(ContextService);
   private readonly clarification = inject(Clarification);
 
   private readonly productId = signal<string | null>(null);
@@ -89,10 +91,19 @@ export class ConversationService {
    */
   readonly discarded = signal<DiscardedDraft | null>(null);
 
+  /**
+   * Whether the server is making the product's text from its repository. A first message waits
+   * until it is done, so the assistant never answers from the old text.
+   */
+  readonly contextBuilding = this.context.building.asReadonly();
+
   /** Whether one more message would go past what the server accepts. */
   readonly full = computed(() => this.messages().length + 1 > MAX_MESSAGES);
 
-  /** Switches to a product's conversation, restoring what this browser remembers of it. */
+  /**
+   * Switches to a product's conversation, restoring what this browser remembers of it, and has the
+   * server get the product's text ready (a chat opening is what makes it check the repository).
+   */
   open(productId: string): void {
     this.productId.set(productId);
     const stored = this.storage.load(productId);
@@ -105,6 +116,12 @@ export class ConversationService {
     this.held.set(null);
     this.editing.set(new Set());
     this.discarded.set(null);
+    void this.context.ensureReady(productId);
+  }
+
+  /** The person left the product's page: stops waiting for its text. */
+  close(): void {
+    this.context.stop();
   }
 
   /**
@@ -120,7 +137,14 @@ export class ConversationService {
   ): Promise<boolean> {
     const productId = this.productId();
     const trimmed = text.trim();
-    if (productId === null || trimmed === '' || this.sending() || this.full() || this.isEditing()) {
+    if (
+      productId === null ||
+      trimmed === '' ||
+      this.sending() ||
+      this.full() ||
+      this.isEditing() ||
+      this.contextBuilding()
+    ) {
       return false;
     }
     this.sending.set(true);
@@ -276,6 +300,8 @@ export class ConversationService {
     this.discarded.set(null);
     if (productId !== null) {
       this.storage.clear(productId);
+      // Starting over is a new chat: it checks the repository again if a day has passed.
+      void this.context.ensureReady(productId);
     }
   }
 
