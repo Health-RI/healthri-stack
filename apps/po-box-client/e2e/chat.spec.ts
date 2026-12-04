@@ -365,3 +365,39 @@ test('asks about a request too vague to draft, with answers to pick, then drafts
   await expect(page.getByRole('article')).toHaveCount(1);
   await expect(questions).toBeHidden();
 });
+
+test('keeps unanswered questions across a reload, and keeps the answers when sending fails', async ({
+  page,
+}) => {
+  await openProduct(page, 'metadata-automation');
+  await say(page, 'Something unclear about generating metadata');
+  const questions = page.getByRole('region', { name: 'The assistant asks' });
+  await expect(questions).toBeVisible();
+
+  // The questions are part of the remembered conversation.
+  await page.reload();
+  await expect(questions).toBeVisible();
+  const part = questions.getByRole('group', {
+    name: 'Which part of the product does this change?',
+  });
+  await part.getByRole('radio', { name: 'The command-line tool' }).check();
+
+  // The assistant fails once: the person is told, and nothing they picked is lost.
+  await page.route(
+    '**/api/chat',
+    (route) =>
+      route.fulfill({
+        status: 502,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'The assistant is not available right now. Try again.' }),
+      }),
+    { times: 1 },
+  );
+  await questions.getByRole('button', { name: 'Send answers' }).click();
+  await expect(page.getByText('The assistant is not available right now.')).toBeVisible();
+  await expect(part.getByRole('radio', { name: 'The command-line tool' })).toBeChecked();
+
+  await questions.getByRole('button', { name: 'Send answers' }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(questions).toBeHidden();
+});
