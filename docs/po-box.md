@@ -293,6 +293,13 @@ rules keep it honest:
   "Send anyway" confirms both. When only drafts are flagged, the warning's "Edit the draft" button
   opens those drafts for editing, so the person lands in the field to fix.
 
+## Discarding a draft
+
+"Discard this draft" removes it at once, sits small and to the side of the card, and the drafts
+column then offers **Undo**, which puts it back where it was. Undo lasts until the next message, the
+next discard or Start over, and is kept in memory only. While a draft is open for editing, leaving
+or reloading the page asks the browser to confirm, because an unsaved edit lives only in its form.
+
 ## Description format
 
 Jira Cloud's REST v3 needs the description as ADF (Atlassian Document Format), not markdown. The

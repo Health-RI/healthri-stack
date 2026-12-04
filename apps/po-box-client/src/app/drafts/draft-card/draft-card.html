@@ -68,7 +68,13 @@
         [draft]="draft()"
         (created)="ticketCreated.emit($event)"
       />
-      <button uiButton variant="outline" type="button" (click)="removed.emit()">
+      <button
+        uiButton
+        variant="outline"
+        type="button"
+        class="draft__discard"
+        (click)="removed.emit()"
+      >
         Discard this draft
       </button>
     }

@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Banner } from '@health-ri/ui';
+import { Banner, Button } from '@health-ri/ui';
 import type { CreatedTicket, Draft, Template } from '../../core/chat.model';
 import { ConversationService } from '../../core/conversation.service';
 import type { Product } from '../../core/product.model';
@@ -11,7 +11,7 @@ import { TemplatePreview } from '../template-preview/template-preview';
 /** The right-hand side: the empty templates until there are drafts, then the drafts. */
 @Component({
   selector: 'pob-drafts-panel',
-  imports: [Banner, DraftCard, TemplatePreview],
+  imports: [Banner, Button, DraftCard, TemplatePreview],
   templateUrl: './drafts-panel.html',
   styleUrl: './drafts-panel.scss',
 })
