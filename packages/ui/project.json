@@ -5,6 +5,7 @@
   "prefix": "ui",
   "projectType": "library",
   "tags": [],
+  "implicitDependencies": ["health-ri-theme"],
   "targets": {
     "test": {
       "executor": "@nx/jest:jest",

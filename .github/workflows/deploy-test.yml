@@ -9,8 +9,9 @@ name: Deploy to test
 # publishes ghcr.io/health-ri/<project>:<sha>; adding it to the `DEPLOYMENTS` variable of the
 # `test` environment is all it takes to deploy it (see docs/deployment.md).
 #
-# Only affected apps are redeployed. images.yml builds exactly the projects a push affects, so
-# "has an image for this commit" is "is affected", and the plan job keeps only those.
+# Only changed apps are redeployed. On a push, images.yml tags the commit only for the projects
+# whose image differs from the last one published from main, so "has an image for this commit" is
+# "changed", and the plan job keeps only those.
 #
 # Runs after the Images workflow succeeds on main (so it only deploys images that exist), or by
 # hand for a given commit.
@@ -69,7 +70,7 @@ jobs:
             if docker buildx imagetools inspect "$REGISTRY/$project:$SHA" > /dev/null 2>&1; then
               matrix=$(jq -c --argjson e "$entry" '. + [$e]' <<< "$matrix")
             else
-              echo "::notice::$project is not affected by $SHA (no image); not redeployed."
+              echo "::notice::$project is unchanged in $SHA (no image); not redeployed."
             fi
           done < <(jq -c '.[]' <<< "$DEPLOYMENTS")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"

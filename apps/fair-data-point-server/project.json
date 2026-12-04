@@ -93,6 +93,14 @@
         "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/fair-data-point-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "image-key": {
+      "inputs": [
+        "{workspaceRoot}/Cargo.toml",
+        {
+          "externalDependencies": []
+        }
+      ]
     }
   }
 }

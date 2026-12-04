@@ -89,6 +89,14 @@
     "build-storybook": {
       "cache": true,
       "inputs": ["default", "^production", "{projectRoot}/.storybook/**/*"]
+    },
+    "image-key": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "scripts/image-key.sh {projectName} {projectRoot}",
+        "cwd": "{workspaceRoot}"
+      }
     }
   },
   "generators": {

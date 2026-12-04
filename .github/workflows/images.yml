@@ -1,16 +1,29 @@
 name: Images
 
-# Builds and pushes the container image of every project with an Nx `docker-push` target that the
-# push affects. Kept out of ci.yml, which only checks: this one publishes.
+# Publishes the container image of every project with an Nx `docker-push` target, building only the
+# images whose inputs changed. Kept out of ci.yml, which only checks: this one publishes. The logic
+# is in scripts/publish-images.sh; its header comment is the full description.
 #
-# Run by hand (`workflow_dispatch`) it builds every such project instead, for the chosen ref: how
-# to publish images for a commit the push trigger never saw (nothing was affected, the images were
-# added before this workflow ran on main), or to rebuild everything.
+# An image's key (scripts/image-key.sh, each project's `image-key` Nx target) hashes exactly what
+# the image is built from: for a Rust server, its own crate, the workspace crates it uses and the
+# slice of Cargo.lock it resolves to, not the whole lock file. An image is built once per key and
+# kept in ghcr.io as <project>:key-<key>, so a commit that doesn't change an image's inputs (another
+# crate's new dependency, a docs change, a test) never rebuilds it.
 #
-# Idempotent: an image is tagged with the commit SHA, and a project whose
-# ghcr.io/health-ri/<project>:<sha> already exists is skipped, never rebuilt or overwritten. So a
-# re-run, a retry after a partial failure, or a manual run on an already-published commit pushes
-# nothing twice and leaves what an environment pinned by digest untouched.
+# On a push to main, an image whose key matches <project>:main (the image last published from main)
+# gets no tag for the commit at all, and deploy-test.yml, which redeploys exactly the projects with
+# a <project>:<sha> image, leaves that app alone. Every other image is tagged with the commit SHA,
+# by reusing the image for its key if one exists or building it, and becomes <project>:main.
+#
+# Run by hand (`workflow_dispatch`) every project gets a <project>:<sha> image for the chosen ref,
+# changed or not, reusing images where it can: how to publish images for a commit the push trigger
+# never tagged, to deploy it with deploy-test.yml.
+#
+# Idempotent: a project whose ghcr.io/health-ri/<project>:<sha> already exists is skipped, never
+# rebuilt or overwritten. So a re-run, or a manual run on an already-published commit, pushes
+# nothing twice and leaves what an environment pinned by digest untouched. A failed run needs no
+# special handling either: the next run finds no image for the inputs it failed to publish.
+
 on:
   push:
     branches:
@@ -18,8 +31,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  # nrwl/nx-set-shas looks up this workflow's last successful run on main.
-  actions: read
   contents: read
   packages: write
 
@@ -31,13 +42,11 @@ concurrency:
 
 jobs:
   push:
-    name: Build and push affected images
+    name: Build and push changed images
     runs-on: ubuntu-latest
     steps:
+      # No history needed: nothing compares commits, an image's key comes from the files themselves.
       - uses: actions/checkout@v5
-        with:
-          filter: tree:0
-          fetch-depth: 0
 
       # Reads the pnpm version from package.json's `packageManager` field.
       - uses: pnpm/action-setup@v4
@@ -49,19 +58,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Sets NX_BASE to the commit of this workflow's last successful run on main (and NX_HEAD
-      # to this one), so a failed run's changes are published by the next one rather than skipped.
-      - if: github.event_name == 'push' && github.ref_name == 'main'
-        uses: nrwl/nx-set-shas@v4
-        with:
-          main-branch-name: main
-
-      # Any other branch: everything that changed since the branch left main counts, so its images
-      # are pushed on every push.
-      - if: github.event_name == 'push' && github.ref_name != 'main'
-        run: |
-          echo "NX_BASE=$(git merge-base origin/main HEAD)" >> "$GITHUB_ENV"
-          echo "NX_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      # scripts/image-key.sh runs `cargo tree` for each Rust image, which needs the toolchain
+      # rust-toolchain.toml pins (rustup is preinstalled). No build cache: nothing is compiled here,
+      # only the dependency tree resolved.
+      - run: rustup toolchain install
 
       - uses: docker/login-action@v3
         with:
@@ -70,25 +70,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Images are tagged with the full commit SHA, as every Health-RI image on ghcr.io is, so
-      # an environment pins exactly what it runs. A push publishes the affected projects, a manual
-      # run all of them; either way a project that already has this SHA's image is skipped.
-      - name: Build and push the images that do not exist yet
+      # an environment pins exactly what it runs. <project>:main only moves on main.
+      - name: Build and push the images whose inputs changed
         env:
           IMAGE_REGISTRY: ghcr.io/health-ri
           IMAGE_TAG: ${{ github.sha }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = "workflow_dispatch" ]; then
-            projects=$(pnpm -s nx show projects -t docker-push --json)
-          else
-            projects=$(pnpm -s nx show projects --affected -t docker-push --json)
-          fi
-          echo "Candidates: $projects"
-          for project in $(jq -r '.[]' <<< "$projects"); do
-            image="$IMAGE_REGISTRY/$project:$IMAGE_TAG"
-            if docker buildx imagetools inspect "$image" > /dev/null 2>&1; then
-              echo "::notice::$image already exists; skipped."
-            else
-              pnpm nx run "$project:docker-push"
-            fi
-          done
+          LATEST_TAG: ${{ github.ref_name == 'main' && 'main' || '' }}
+          CHANGED_ONLY: ${{ github.event_name == 'push' && '--changed-only' || '' }}
+        # $CHANGED_ONLY is deliberately unquoted: when empty it must pass no argument at all.
+        run: scripts/publish-images.sh $CHANGED_ONLY
