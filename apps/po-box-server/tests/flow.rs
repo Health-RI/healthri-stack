@@ -972,3 +972,77 @@ async fn removing_the_app_in_atlassian_signs_the_person_out_and_they_can_sign_in
     let (status, _) = h.get("/products/alpha/epics").await;
     assert_eq!(status, 200);
 }
+
+// The scripted mock's paths, driven through the real server: these break if the server's turn
+// context and the mock's reading of it (`CONTEXT_MARKER`, `DRAFTS_LABEL`) drift apart.
+
+async fn bug_draft(h: &Harness) -> Value {
+    let (status, body) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "De teller klopt niet", &json!([])),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"][0]["ticket_type"], "bug");
+    body["drafts"].clone()
+}
+
+fn field_text<'a>(draft: &'a Value, key: &str) -> &'a str {
+    draft["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|field| field["key"] == key)
+        .map_or("", |field| field["text"].as_str().unwrap_or(""))
+}
+
+#[tokio::test]
+async fn the_mock_fills_in_the_unknowns_of_the_draft_the_server_sends_it() {
+    let h = start().await;
+    let drafts = bug_draft(&h).await;
+    let (status, body) = h
+        .post("/chat", &chat_body("alpha", "niet nodig", &drafts))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"].as_array().map(Vec::len), Some(1));
+    assert_eq!(field_text(&body["drafts"][0], "actual"), "Not needed.");
+}
+
+#[tokio::test]
+async fn an_answer_to_the_environment_question_lands_in_the_environment_field_only() {
+    let h = start().await;
+    let drafts = bug_draft(&h).await;
+    let answers =
+        "My answers to your questions:\n1. In which environment do you see it?\n   Production";
+    let (status, body) = h.post("/chat", &chat_body("alpha", answers, &drafts)).await;
+    assert_eq!(status, 200, "{body}");
+    let bug = &body["drafts"][0];
+    assert_eq!(field_text(bug, "environment"), "Production");
+    assert!(field_text(bug, "actual").starts_with("TBC"));
+}
+
+#[tokio::test]
+async fn a_pasted_list_becomes_one_draft_per_item_and_a_removal_removes_one() {
+    let h = start().await;
+    let list = "1. Bug: de teller klopt niet\n2. Task: Node bijwerken";
+    let (status, body) = h.post("/chat", &chat_body("alpha", list, &json!([]))).await;
+    assert_eq!(status, 200, "{body}");
+    let types: Vec<&str> = body["drafts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|draft| draft["ticket_type"].as_str().unwrap())
+        .collect();
+    assert_eq!(types, ["bug", "task"]);
+
+    let (status, body) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "verwijder de bug", &body["drafts"]),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"].as_array().map(Vec::len), Some(1));
+    assert_eq!(body["drafts"][0]["ticket_type"], "task");
+}
