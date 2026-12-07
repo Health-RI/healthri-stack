@@ -222,11 +222,13 @@ only in the page.
 - A message sent with "Send anyway" is stored without that confirmation, so after a sign-in a
   message that looks like personal data is held for confirmation again.
 
-**Not decided: whether sessions should survive a restart.** The options are an encrypted cookie that
-carries the session, a shared store such as Redis, or keeping them in memory as now. Raising
-`SESSION_TTL` does not help (a restart clears memory whatever the TTL), and a keep-alive request to
-hold the replica up was ruled out. Until this is decided every restart costs each person one sign-in,
-and the steps above make it cost no message.
+**Decided: sessions stay in memory.** The alternatives were an encrypted cookie that carries the
+session and a shared store such as Redis. A cookie alone would not help much, because the Atlassian
+tokens are in memory too: after a restart the person would still be sent to sign in again (`412`).
+Raising `SESSION_TTL` does not help (a restart clears memory whatever the TTL), and a keep-alive
+request to hold the replica up was ruled out. So every restart costs each person one sign-in, and the
+steps above make it cost no message. Revisit it together with storing the Atlassian tokens (see
+"What we left out").
 
 ### Registering the app (once, by someone with an Atlassian account)
 
