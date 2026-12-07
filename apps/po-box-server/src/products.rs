@@ -57,8 +57,8 @@ pub enum ProductsError {
     TooManyRepositories { project: String },
     #[error("project {project:?} lists the repository {repo:?} more than once")]
     DuplicateRepository { project: String, repo: String },
-    #[error("product {0:?} limits the source outline to paths but does not ask for one")]
-    SourcePathsWithoutDigest(String),
+    #[error("repository {0:?} is not read, so it can list no paths and no source digest")]
+    UnreadRepositoryWithContent(String),
 }
 
 /// The most repositories one project may hold.
@@ -147,6 +147,11 @@ pub struct Repository {
 }
 
 impl Product {
+    /// The repositories that are read, which are the ones the assistant gets text from.
+    pub fn read_repositories(&self) -> impl Iterator<Item = &Repository> {
+        self.repositories.iter().filter(|repo| repo.source.read)
+    }
+
     /// Whether `name` is one of this product's repositories, ignoring case as GitHub does.
     #[must_use]
     pub fn has_repository(&self, name: &str) -> bool {
@@ -224,18 +229,24 @@ impl RepoPath {
 pub struct ContextSource {
     pub repo: RepoName,
     /// Paths inside the repository, in the order they are shown to the assistant. A path the
-    /// repository does not have (a changelog, say) is skipped.
+    /// repository does not have (a changelog, say) is skipped. None when it is not read.
+    #[serde(default)]
     pub paths: Vec<RepoPath>,
     /// Whether to add a compressed outline of the repository's source code: the classes,
     /// signatures and docstrings of its source files, without the function bodies. Off unless
     /// asked for.
     #[serde(default)]
     pub source_digest: bool,
-    /// Folders the source outline is limited to; none means the whole repository. A monorepo
-    /// holding several products lists the folders of the one this is for, so the outline is about
-    /// that and not about everything beside it. Only with `source_digest`.
-    #[serde(default)]
-    pub source_paths: Vec<RepoPath>,
+    /// Whether the repository is read at all. `false` only names it: the repository then counts
+    /// as one of the product's (a story may list it as affected) but nothing is fetched from it,
+    /// so none of its content reaches the assistant, and it needs no `paths` or `source_digest`.
+    /// For a repository that is private, or whose code must not leave the organisation.
+    #[serde(default = "reads_by_default")]
+    pub read: bool,
+}
+
+const fn reads_by_default() -> bool {
+    true
 }
 
 /// Where a product's tickets go in Jira.
@@ -444,11 +455,12 @@ fn validate_repositories(product: &Product) -> Result<(), ProductsError> {
         if repo.name.trim().is_empty() {
             return Err(ProductsError::EmptyName(repo.key.clone()));
         }
-        if repo.source.paths.is_empty() {
+        let source = &repo.source;
+        if source.read && source.paths.is_empty() {
             return Err(ProductsError::NoContextPaths(repo.key.clone()));
         }
-        if !repo.source.source_paths.is_empty() && !repo.source.source_digest {
-            return Err(ProductsError::SourcePathsWithoutDigest(repo.key.clone()));
+        if !source.read && (!source.paths.is_empty() || source.source_digest) {
+            return Err(ProductsError::UnreadRepositoryWithContent(repo.key.clone()));
         }
         // GitHub names do not differ by case, so neither may two entries here.
         if !seen.insert(repo.source.repo.as_str().to_ascii_lowercase()) {
@@ -827,25 +839,36 @@ mod tests {
     }
 
     #[test]
-    fn a_source_outline_may_be_limited_to_folders_but_only_when_one_is_asked_for() {
-        let scoped = r#""context": {"repo": "o/r", "paths": ["README.md"], "source_digest": true,
-            "source_paths": ["apps/server", "apps/client"]},"#;
-        let catalog = with_context(scoped).expect("valid");
-        let source = &catalog.all()[0].repositories[0].source;
-        let scope: Vec<&str> = source.source_paths.iter().map(RepoPath::as_str).collect();
-        assert_eq!(scope, ["apps/server", "apps/client"]);
+    fn a_repository_that_is_not_read_is_named_but_gives_the_assistant_nothing() {
+        let named = r#""context": {"repo": "o/private", "read": false},"#;
+        let catalog = with_context(named).expect("valid");
+        let product = &catalog.all()[0];
 
-        let without_digest = r#""context": {"repo": "o/r", "paths": ["README.md"],
-            "source_paths": ["apps/server"]},"#;
+        assert!(product.has_repository("o/private"));
+        assert_eq!(product.read_repositories().count(), 0);
+    }
+
+    #[test]
+    fn a_repository_that_is_not_read_cannot_also_list_files_or_a_source_digest() {
+        let with_paths = r#""context": {"repo": "o/r", "read": false, "paths": ["README.md"]},"#;
+        let with_digest = r#""context": {"repo": "o/r", "read": false, "source_digest": true},"#;
+
+        for context in [with_paths, with_digest] {
+            assert!(
+                matches!(
+                    with_context(context),
+                    Err(ProductsError::UnreadRepositoryWithContent(_))
+                ),
+                "{context}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_repository_that_is_read_still_needs_its_paths() {
         assert!(matches!(
-            with_context(without_digest),
-            Err(ProductsError::SourcePathsWithoutDigest(_))
-        ));
-        let climbing = r#""context": {"repo": "o/r", "paths": ["README.md"], "source_digest": true,
-            "source_paths": ["../other"]},"#;
-        assert!(matches!(
-            with_context(climbing),
-            Err(ProductsError::Parse(_))
+            with_context(r#""context": {"repo": "o/r"},"#),
+            Err(ProductsError::NoContextPaths(_))
         ));
     }
 

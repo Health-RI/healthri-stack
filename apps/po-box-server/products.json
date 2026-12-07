@@ -1,9 +1,71 @@
 {
   "projects": [
     {
+      "id": "catalogue",
+      "name": "Catalogue",
+      "description": "The Health-RI data catalogue (the GDI User Portal): a CKAN catalogue with Health-RI's extensions, a service that searches its datasets, and the Docker setup that deploys it.",
+      "jira": {
+        "project_key": "CAT",
+        "board_id": 110,
+        "issue_types": {
+          "spike": "Spike",
+          "task": "Task",
+          "story": "Story",
+          "bug": "Bug"
+        }
+      },
+      "products": [
+        {
+          "id": "dataset-discovery-service",
+          "name": "Dataset discovery service",
+          "description": "The Java service of the GDI User Portal that finds and serves datasets for the portal.",
+          "context": {
+            "repo": "GenomicDataInfrastructure/gdi-userportal-dataset-discovery-service",
+            "paths": ["README.md"]
+          }
+        },
+        {
+          "id": "ckanext-gdi-userportal",
+          "name": "CKAN extension: GDI User Portal",
+          "description": "The CKAN extension with the GDI User Portal's own customisations of CKAN (Python).",
+          "context": {
+            "repo": "GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal",
+            "paths": ["README.md"]
+          }
+        },
+        {
+          "id": "ckan-docker",
+          "name": "CKAN Docker setup",
+          "description": "Scripts and images that run the portal's customised CKAN with Docker Compose, for deployment and for development.",
+          "context": {
+            "repo": "GenomicDataInfrastructure/gdi-userportal-ckan-docker",
+            "paths": ["README.md"]
+          }
+        },
+        {
+          "id": "ckanext-fairdatapoint",
+          "name": "CKAN extension: FAIR Data Point harvester",
+          "description": "A CKAN harvester for FAIR Data Points (Python): it gathers, fetches and imports their records into CKAN.",
+          "context": {
+            "repo": "GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint",
+            "paths": ["README.md"]
+          }
+        },
+        {
+          "id": "ckanext-dcat",
+          "name": "CKAN extension: DCAT",
+          "description": "The CKAN extension for exposing and consuming metadata as DCAT RDF documents (Python); the upstream ckanext-dcat.",
+          "context": {
+            "repo": "GenomicDataInfrastructure/gdi-userportal-ckanext-dcat",
+            "paths": ["README.md"]
+          }
+        }
+      ]
+    },
+    {
       "id": "po-box",
       "name": "PO Box",
-      "description": "PO Box itself: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira. It is an Angular client and a Rust server in one monorepo.",
+      "description": "PO Box itself: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira. It is an Angular client (apps/po-box-client) and a Rust server (apps/po-box-server) in one monorepo.",
       "jira": {
         "project_key": "IMPL",
         "board_id": 41,
@@ -18,12 +80,10 @@
         {
           "id": "healthri-stack",
           "name": "healthri-stack (PO Box)",
-          "description": "The monorepo that holds PO Box: apps/po-box-client (Angular) and apps/po-box-server (Rust). Other applications in it are not part of PO Box.",
+          "description": "The private monorepo that holds PO Box: apps/po-box-client (Angular) and apps/po-box-server (Rust). Other applications in it are not part of PO Box. Not read: its code never reaches the assistant.",
           "context": {
             "repo": "Health-RI/healthri-stack",
-            "paths": ["docs/po-box.md"],
-            "source_digest": true,
-            "source_paths": ["apps/po-box-server", "apps/po-box-client"]
+            "read": false
           }
         }
       ]
@@ -97,7 +157,7 @@
       "context": {
         "repo": "Health-RI/SeMPyRO",
         "paths": ["README.md", "CHANGELOG.md"],
-        "source_digest": true
+        "source_digest": false
       },
       "jira": {
         "project_key": "IMPL",

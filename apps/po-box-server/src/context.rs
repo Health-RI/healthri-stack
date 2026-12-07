@@ -412,8 +412,7 @@ impl ProductContext {
     #[must_use]
     pub fn background(&self, product: &Product) -> Option<Arc<str>> {
         let held: Vec<(&Repository, Arc<str>)> = product
-            .repositories
-            .iter()
+            .read_repositories()
             .filter_map(|repo| self.get(&repo.key).map(|text| (repo, text)))
             .collect();
         match held.as_slice() {
@@ -447,9 +446,8 @@ impl ProductContext {
     /// counts only for one that uses it, so a new Repomix does not rebuild every README.
     fn inputs(&self, source: &ContextSource, budget: Budget) -> String {
         let paths: Vec<&str> = source.paths.iter().map(RepoPath::as_str).collect();
-        let source_paths: Vec<&str> = source.source_paths.iter().map(RepoPath::as_str).collect();
         let repomix = if source.source_digest {
-            format!("{}; outline of {source_paths:?}", self.repomix_identity)
+            self.repomix_identity.clone()
         } else {
             "no source digest".to_owned()
         };
@@ -479,7 +477,7 @@ impl ProductContext {
     pub async fn load(&self, products: &ProductCatalog) {
         self.check_writable().await;
         let mut loaded = 0_usize;
-        for product in products.all().iter().flat_map(|p| &p.repositories) {
+        for product in products.all().iter().flat_map(Product::read_repositories) {
             let path = self.file_path(&product.key, FILE_EXTENSION);
             let text = match tokio::fs::read_to_string(&path).await {
                 Ok(text) if !text.trim().is_empty() => text,
@@ -524,9 +522,9 @@ impl ProductContext {
     /// once per check interval; after a failure it leaves a repository alone for
     /// [`RETRY_AFTER_FAILURE`] (longer if GitHub asked) and meanwhile answers from memory.
     pub async fn prepare(self: &Arc<Self>, product: &Product) -> Readiness {
-        let budget = Budget::shared_by(product.repositories.len());
+        let budget = Budget::shared_by(product.read_repositories().count());
         let mut readiness = Readiness::Ready;
-        for repo in &product.repositories {
+        for repo in product.read_repositories() {
             if self.prepare_repository(repo, budget).await == Readiness::Building {
                 readiness = Readiness::Building;
             }
@@ -537,8 +535,8 @@ impl ProductContext {
     /// Returns when the product's text is current, or as current as it can be: a build that is
     /// running is waited for, and one that fails leaves the earlier text.
     pub async fn wait_until_ready(self: &Arc<Self>, product: &Product) {
-        let budget = Budget::shared_by(product.repositories.len());
-        for repo in &product.repositories {
+        let budget = Budget::shared_by(product.read_repositories().count());
+        for repo in product.read_repositories() {
             if self.prepare_repository(repo, budget).await == Readiness::Building {
                 // The build holds this lock to its end; getting it means it is over, well or badly.
                 let slot = self.slot(&repo.key);
@@ -656,8 +654,7 @@ impl ProductContext {
         let sections =
             read_listed_files(id, &source_dir, &source.paths, &skipped.too_large).await?;
         let digest = if source.source_digest {
-            let scope: Vec<&str> = source.source_paths.iter().map(RepoPath::as_str).collect();
-            let files = self.repomix.pack(&source_dir, &scope).await?;
+            let files = self.repomix.pack(&source_dir).await?;
             let digest = digest::render(&files, budget.digest);
             if digest.is_none() {
                 tracing::warn!(product = %id, source_files = files.len(), "Repomix gave no source to outline for the product context");
@@ -719,7 +716,14 @@ mod tests {
             {"id": "one", "name": "One", "description": "The first part.",
              "context": {"repo": "o/one", "paths": ["README.md"]}},
             {"id": "two", "name": "Two", "description": "The second part.",
-             "context": {"repo": "o/two", "paths": ["README.md"]}}]}
+             "context": {"repo": "o/two", "paths": ["README.md"]}}]},
+        {"id": "mixed", "name": "Mixed", "description": "One repository read, one only named.",
+         "jira": {"project_key": "CAT", "board_id": 2, "issue_types": {"task": "Task"}},
+         "products": [
+            {"id": "one", "name": "One", "description": "The first part.",
+             "context": {"repo": "o/one", "paths": ["README.md"]}},
+            {"id": "private", "name": "Private", "description": "Never read.",
+             "context": {"repo": "o/private", "read": false}}]}
     ], "products": [
         {"id": "a", "name": "A", "description": "d",
          "context": {"repo": "o/a", "paths": [PATHS], "source_digest": true},
@@ -1457,31 +1461,42 @@ fi
     }
 
     #[tokio::test]
-    async fn what_a_text_was_built_from_includes_the_budget_share_and_the_source_folders() {
+    async fn what_a_text_was_built_from_includes_the_budget_share() {
         let fx = Fixture::new().await;
         let context = fx.context(ONE_HOUR);
-        let whole = r#"{"products": [{"id": "r", "name": "R", "description": "d",
-            "context": {"repo": "o/r", "paths": ["README.md"], "source_digest": true SCOPE},
-            "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}}]}"#;
-        let source = |scope: &str| {
-            ProductCatalog::from_json(&whole.replace("SCOPE", scope))
-                .unwrap()
-                .all()[0]
-                .repositories[0]
-                .source
-                .clone()
-        };
-        let everything = source("");
-        let server_only = source(r#", "source_paths": ["apps/server"]"#);
+        let source = fx.product("a").repositories[0].source.clone();
 
-        // Another folder, or another share of the budget, is another build for the same commit.
+        // Another share of the budget is another build for the same commit.
         assert_ne!(
-            context.inputs(&everything, Budget::shared_by(1)),
-            context.inputs(&server_only, Budget::shared_by(1))
+            context.inputs(&source, Budget::shared_by(1)),
+            context.inputs(&source, Budget::shared_by(2))
         );
-        assert_ne!(
-            context.inputs(&everything, Budget::shared_by(1)),
-            context.inputs(&everything, Budget::shared_by(2))
+    }
+
+    #[tokio::test]
+    async fn a_repository_that_is_not_read_is_never_asked_about_and_takes_no_share_of_the_budget() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/one/README.md", "The first part's readme.");
+        let context = fx.context(ONE_HOUR);
+        let project = fx.product("mixed");
+
+        context.wait_until_ready(project).await;
+
+        assert_eq!(
+            fx.mock
+                .requests()
+                .iter()
+                .filter(|r| r.contains("private"))
+                .count(),
+            0
+        );
+        // The one repository that is read has the whole budget, and no heading names a private one.
+        let background = context.background(project).expect("has text");
+        assert!(background.contains("# Repository o/one: One"));
+        assert!(!background.contains("o/private"));
+        assert_eq!(
+            Budget::shared_by(project.read_repositories().count()),
+            Budget::shared_by(1)
         );
     }
 }

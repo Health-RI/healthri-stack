@@ -905,6 +905,41 @@ async fn a_projects_chat_names_its_repositories_and_reads_each_repository() {
 }
 
 #[tokio::test]
+async fn a_repository_that_is_not_read_is_never_fetched_but_a_story_may_still_name_it() {
+    let h = start_connected().await;
+    h.github
+        .put("acme/gamma-web/README.md", "Gamma web readme.");
+    h.github
+        .put("acme/gamma-api/README.md", "Gamma api readme.");
+    h.github
+        .put("acme/gamma-private/README.md", "SECRET private readme.");
+
+    h.post("/chat", &chat_body("gamma", "a task please", &json!([])))
+        .await;
+    let (status, _) = create_in(
+        &h,
+        "gamma",
+        &story(&["acme/gamma-private"]),
+        Some("IMPL-1"),
+        "k-private",
+    )
+    .await;
+
+    // GitHub was never asked about it, so nothing of it can be in the prompt; the prompt does say
+    // it exists, because a story may be about it.
+    assert!(
+        h.github
+            .requests()
+            .iter()
+            .all(|r| !r.contains("gamma-private"))
+    );
+    let system = system_prompt(&h);
+    assert!(system.contains("- acme/gamma-private: The gamma private repository."));
+    assert!(!system.contains("SECRET"));
+    assert_eq!(status, 200);
+}
+
+#[tokio::test]
 async fn preparing_or_chatting_for_a_repository_of_a_project_is_a_404_because_only_the_project_is_a_product()
  {
     let h = start().await;

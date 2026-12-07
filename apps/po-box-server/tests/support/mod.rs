@@ -42,7 +42,9 @@ pub const PRODUCTS: &str = r#"{"projects": [
         {"id": "web", "name": "Gamma web", "description": "The gamma web interface.",
          "context": {"repo": "acme/gamma-web", "paths": ["README.md"]}},
         {"id": "api", "name": "Gamma API", "description": "The gamma search API.",
-         "context": {"repo": "acme/gamma-api", "paths": ["README.md"]}}]}
+         "context": {"repo": "acme/gamma-api", "paths": ["README.md"]}},
+        {"id": "private", "name": "Gamma private", "description": "The gamma private repository.",
+         "context": {"repo": "acme/gamma-private", "read": false}}]}
 ], "products": [
     {"id": "alpha", "name": "Alpha", "description": "The alpha product.",
      "context": {"repo": "acme/alpha", "paths": ["README.md", "CHANGELOG.md"], "source_digest": true},

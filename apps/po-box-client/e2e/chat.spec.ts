@@ -589,24 +589,18 @@ test('builds what the assistant knows of a product from its repository, with the
   expect(await githubRequests()).toContain(`archive:Health-RI/img2catalog@${head}`);
 });
 
-test('reads a project only inside the folders it is limited to, with the real Repomix', async ({
+test('never reads a repository that is only named, so none of its code reaches the assistant', async ({
   page,
 }) => {
   await openProduct(page, 'PO Box', /^PO Box Jira project/);
+  await say(page, 'Move the catalogue to the new hosting');
+  await expect(page.getByRole('article')).toHaveCount(1);
 
-  // The project's one repository is stored under `<project>--<repository>`.
-  const key = 'po-box--healthri-stack';
-  await expect
-    .poll(async () => (await builtProductContext(key)).text, { timeout: 60_000 })
-    .toContain('## Source code (compressed)');
-  const built = await builtProductContext(key);
-  // The listed file, whole.
-  expect(built.text).toContain('## docs/po-box.md');
-  // The Rust server and the Angular client of PO Box are outlined...
-  expect(built.text).toContain('apps/po-box-server/src/lib.rs');
-  expect(built.text).toContain('apps/po-box-client/src/app/chat-panel.ts');
-  // ...and another application in the same repository is not.
-  expect(built.text).not.toContain('UnrelatedThing');
+  // PO Box's repository is private and set to `read: false`: the server never asks GitHub about it.
+  expect((await githubRequests()).filter((request) => request.includes('healthri-stack'))).toEqual(
+    [],
+  );
+  expect((await builtProductContext('po-box--healthri-stack')).text).toBeNull();
 });
 
 test('says a story is not ready when it names a repository the project does not have', async ({

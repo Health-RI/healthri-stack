@@ -68,8 +68,8 @@ language for the reply or the questions.
 **What a ticket is written for: a product (one repository) or a project (several).** The menu has
 two sections, _Projects_ and _Products_. A **product** is one GitHub repository with its own Jira
 project and board (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
-one or more repositories that share one Jira project and board (the catalogue is several; PO Box is
-one repository of which only two folders are PO Box). Tickets are written for the project, never for
+one or more repositories that share one Jira project and board (the catalogue is five; PO Box is
+one, in a monorepo shared with other applications). Tickets are written for the project, never for
 one of its repositories. In the config (`products.json`, `PRODUCTS_FILE`) a project has a `jira`
 target and its repositories as nested `products`, each with an `id`, `name`, `description` and a
 `context`; a product has its `context` and `jira` directly. Ids are one namespace, and a project's
@@ -90,17 +90,19 @@ none. Its text is stored under the product's id for a product and `<project>--<r
 project's repository (a slug cannot hold two hyphens in a row, so no two keys are equal), so what
 was built for a product before projects existed is still found.
 
-_A repository can be outlined in part._ `source_paths` on a `context` limits the source digest to
-those folders. PO Box lists `apps/po-box-server` and `apps/po-box-client`, so the outline is about
-PO Box and not about the other applications in the same monorepo. It only applies with
-`source_digest`, and what the digest was limited to is part of what a text was built from, so
-changing it builds the text again.
+_A repository can be named without being read._ A `context` with `"read": false` only names the
+repository: it counts as one of the product's (the prompt lists it, and a story may name it as
+affected) but the server never fetches anything from it, so none of its content, not its README and
+not an outline of its source, reaches the assistant or Anthropic. It takes no part of the budget and
+may list no `paths` or `source_digest`. PO Box's own repository (`Health-RI/healthri-stack`) is set
+this way: it is private, and its code is not to leave the organisation, now that it may be opened up
+later. Making it readable would mean a GitHub token on the server, which was not chosen.
 
-_PO Box's repository is private._ The server reads repositories without a token, so a private one
-cannot be read: its text is never built and the chat goes on with the description alone (logged,
-tried again every five minutes). The Affected Repositories check still works, since it uses the
-configured names. Making `Health-RI/healthri-stack` public, or letting the server hold a GitHub token
-(and so send private source to Anthropic), is a decision that has not been taken.
+_What reaches Anthropic from a repository that is read._ The listed files whole, and, for
+`"source_digest": true`, Repomix's outline of the source (class and function signatures and
+docstrings, without function bodies). Repomix runs on the server, but its output is part of the
+prompt on every turn. The Catalogue's repositories and SeMPyRO list their README only; the three
+older products (img2catalog, metadata-automation, fairdatapoint-client) also send the outline.
 
 _Epics._ There is no default epic per project. Every ticket goes under an epic chosen at the create
 step, and the assistant already suggests one from the open epics of the Jira project by their
@@ -159,7 +161,7 @@ that is what a Product Owner's tickets (a spike, a bug in a mapping, a change to
 A product with `"source_digest": true` also gets a compressed outline of its source, made with no
 model (no cost, no hallucination, the same input gives the same text) by
 [Repomix](https://github.com/yamadashy/repomix) with its `compress` setting on: its Tree-sitter parser keeps the
-classes, signatures and docstrings of each source file (Python, JavaScript, TypeScript, Vue, Rust) and
+classes, signatures and docstrings of each source file (Python, JavaScript, TypeScript, Vue) and
 drops the function bodies. Tests, dependencies, build output, fixtures, examples, docs and files over
 60 KB are left out.
 
@@ -578,8 +580,7 @@ product, chat, see the draft, confirm the epic, create.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
 - More products and projects: add them to `products.json` (a product with a `context` entry, a project with its repositories nested).
-- The Catalogue project (Jira CAT, board 110): its repositories are not configured yet.
-- Whether PO Box's private repository is made public or the server gets a GitHub token.
+- Whether the three older products should keep sending the source outline to Anthropic (see "What reaches Anthropic").
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
 ## What we left out
