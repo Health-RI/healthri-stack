@@ -163,7 +163,8 @@ model (no cost, no hallucination, the same input gives the same text) by
 [Repomix](https://github.com/yamadashy/repomix) with its `compress` setting on: its Tree-sitter parser keeps the
 classes, signatures and docstrings of each source file (Python, JavaScript, TypeScript, Vue) and
 drops the function bodies. Tests, dependencies, build output, fixtures, examples, docs and files over
-60 KB are left out.
+60 KB are left out. The folders `inputs` and `outputs` are left out only at the top of the repository,
+where they hold data; deeper down (img2catalog's `src/<package>/inputs`) they are code and stay in.
 
 - **Which files fit** is decided by `digest.rs`, not by cutting the text at a length (which would
   drop whatever files come last in the alphabet): files nearer the top of the repository come first,

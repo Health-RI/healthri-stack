@@ -99,7 +99,7 @@ const RETRY_AFTER_FAILURE: Duration = Duration::from_secs(300);
 /// The longest the server leaves a product alone because GitHub asked it to, whatever it asked.
 const MAX_RETRY_WAIT: Duration = Duration::from_secs(3600);
 /// Bumped when the way the text is laid out changes, so what was built the old way is built again.
-const FORMAT_VERSION: u32 = 1;
+const FORMAT_VERSION: u32 = 2;
 const FILE_EXTENSION: &str = "md";
 const BUILD_RECORD_EXTENSION: &str = "build.json";
 /// Appended to a file's name for the copy that is written first and then renamed into place.
