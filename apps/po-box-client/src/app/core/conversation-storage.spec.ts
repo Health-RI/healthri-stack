@@ -49,4 +49,48 @@ describe('ConversationStorage', () => {
     localStorage.setItem(KEY, '{not json');
     expect(storage.load('alpha')).toBeNull();
   });
+
+  describe('the message on its way', () => {
+    const outbox = { id: 'm-1', text: 'Plan it', source: 'box' as const };
+
+    it('loads an outbox it saved', () => {
+      storage.save('alpha', { ...base, outbox });
+      expect(storage.load('alpha')?.outbox).toEqual(outbox);
+    });
+
+    it('ignores a record whose outbox is malformed, rather than resending something odd', () => {
+      expect(stored({ ...base, outbox: 'Plan it' })).toBeNull();
+      expect(stored({ ...base, outbox: { ...outbox, id: 1 } })).toBeNull();
+      expect(stored({ ...base, outbox: { ...outbox, text: null } })).toBeNull();
+      expect(stored({ ...base, outbox: { ...outbox, source: 'elsewhere' } })).toBeNull();
+    });
+  });
+
+  describe('the message box', () => {
+    it('remembers its text per product', () => {
+      storage.saveComposer('alpha', 'half a thought');
+      expect(storage.loadComposer('alpha')).toBe('half a thought');
+      expect(storage.loadComposer('beta')).toBe('');
+    });
+
+    it('does not keep an empty box', () => {
+      storage.saveComposer('alpha', 'text');
+      storage.saveComposer('alpha', '');
+      expect(localStorage.getItem('pob.composer.alpha')).toBeNull();
+    });
+
+    it('is forgotten with the conversation', () => {
+      storage.saveComposer('alpha', 'text');
+      storage.clear('alpha');
+      expect(storage.loadComposer('alpha')).toBe('');
+    });
+
+    it('is empty, not a crash, when storage is blocked', () => {
+      jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      expect(storage.loadComposer('alpha')).toBe('');
+      jest.restoreAllMocks();
+    });
+  });
 });

@@ -288,6 +288,68 @@ test('asks to sign in again when the Atlassian sign-in ends, and comes back to t
   await expect(page.getByRole('article').getByText('Agree the approach')).toBeVisible();
 });
 
+/**
+ * What the server does after the hosting stopped it while idle: it forgot every session, so the
+ * browser's cookie names a session nobody holds and the next call is a 401.
+ */
+async function endSession(page: Page): Promise<void> {
+  await page.context().clearCookies({ name: 'pob_session' });
+}
+
+test('keeps a message when the session has ended, and sends it after signing in again', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  const message = 'Move the catalogue to the new hosting';
+  await page.getByLabel('Your message').fill(message);
+  await endSession(page);
+  const requestsBefore = await assistantRequestCount();
+
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Your session has ended' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Your message was kept')).toBeVisible();
+  // Nothing reached the assistant and nothing was lost.
+  expect(await assistantRequestCount()).toBe(requestsBefore);
+
+  await dialog.getByRole('button', { name: 'Sign in with Atlassian' }).click();
+
+  // Back on the product, the kept message was sent without typing it again, once.
+  await expect(page.getByText('I drafted a task.')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  // One message and its reply: sending it again did not add a second copy of the message.
+  await expect(page.getByRole('list', { name: 'Messages' }).getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByLabel('Your message')).toHaveValue('');
+  expect(await assistantRequestCount()).toBe(requestsBefore + 1);
+});
+
+test('keeps what is in the box when the person closes the sign-in dialog and signs in later', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await page.getByLabel('Your message').fill('Move the catalogue to the new hosting');
+  await endSession(page);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Your session has ended' });
+  await dialog.getByRole('button', { name: 'Not now' }).click();
+  await expect(dialog).toBeHidden();
+  // The page still says what happened, and the words are still in the box.
+  await expect(page.getByText('Your message is kept')).toBeVisible();
+  await expect(page.getByLabel('Your message')).toHaveValue(
+    'Move the catalogue to the new hosting',
+  );
+
+  // The person writes something else meanwhile, then reloads: the guard sends them to sign in.
+  await page.getByLabel('Your message').fill('Something else, not sent yet');
+  await page.reload();
+
+  // The message that was sent is sent for them; what they were typing is still in the box.
+  await expect(page.getByText('I drafted a task.')).toBeVisible();
+  await expect(page.getByLabel('Your message')).toHaveValue('Something else, not sent yet');
+});
+
 test('remembers the conversation in this browser until it is cleared', async ({ page }) => {
   await openProduct(page, 'img2catalog');
   await say(page, 'Move the catalogue to the new hosting');

@@ -195,6 +195,39 @@ client has no counterpart package: what it holds (the sign-in address, who is si
 outcome in `?jira=`) is a few lines bound to PO Box's own API, and a package should wait for a
 second app that needs it.
 
+### When the session ends under a message
+
+The sessions are in memory and the hosting stops the server when it is idle (Azure, minimum
+replicas 0), so a page left open for a while finds the server restarted with every session gone,
+and the next send is a `401`. A Product Owner had typed a message, pressed Send, been asked to sign
+in again and found the message gone. The banner ("Your session has ended") did appear; what lost the
+words was signing in, a full-page trip to Atlassian and back, because the message box's text lived
+only in the page.
+
+- **The message box is kept as it is typed**, per product, in the browser (`pob.composer.<product>`,
+  owned by `ConversationService.composer`, not the panel). It is emptied once the server has answered
+  the message that was in it, and only if the box still holds what was sent: whatever was typed
+  meanwhile is the next message.
+- **A message being sent is stored first** (`outbox`, in the same record as the conversation) and
+  dropped only once the server answered. One write adds the answered message and the reply to the
+  conversation and removes it from the outbox, so a message is never in both, and a resend cannot
+  add it twice. Each outgoing message has an id made by the client; the resend is always that same
+  message. The server is not involved: a chat turn creates nothing on the server, so there is
+  nothing there to deduplicate.
+- **On a `401` the message stays** and a modal says the session has ended and the message was kept
+  (`session-ended-dialog`). Signing in sends the person back to the product, which sends the stored
+  message by itself. "Not now" closes the modal; the chat still says the message is kept and the
+  app's banner still offers to sign in. Any other failure drops the message from the outbox, as
+  before: the words are in the box or the personal-data warning, and the person decides.
+- A message sent with "Send anyway" is stored without that confirmation, so after a sign-in a
+  message that looks like personal data is held for confirmation again.
+
+**Not decided: whether sessions should survive a restart.** The options are an encrypted cookie that
+carries the session, a shared store such as Redis, or keeping them in memory as now. Raising
+`SESSION_TTL` does not help (a restart clears memory whatever the TTL), and a keep-alive request to
+hold the replica up was ruled out. Until this is decided every restart costs each person one sign-in,
+and the steps above make it cost no message.
+
 ### Registering the app (once, by someone with an Atlassian account)
 
 1. developer.atlassian.com, then Create, then OAuth 2.0 integration; name it PO Box.

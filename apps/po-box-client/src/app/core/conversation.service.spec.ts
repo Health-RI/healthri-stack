@@ -6,7 +6,7 @@ import type { ChatRequest, ChatResponse, Draft } from './chat.model';
 import { ChatService } from './chat.service';
 import { ContextService } from './context.service';
 import { ConversationStorage } from './conversation-storage';
-import { ConversationService, MAX_MESSAGES } from './conversation.service';
+import { ConversationService, MAX_MESSAGES, SESSION_ENDED_MESSAGE } from './conversation.service';
 
 const draft = (id: string, title: string): Draft => ({
   id,
@@ -544,6 +544,162 @@ describe('ConversationService', () => {
       expect(service.questions()).toEqual([]);
       service.open('alpha');
       expect(service.questions()).toEqual([]);
+    });
+  });
+
+  describe('when the session ends under a message', () => {
+    const sessionEnded = () =>
+      throwError(() => new HttpErrorResponse({ status: 401, error: { error: 'Sign in' } }));
+    const flush = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+    /** A fresh page load: nothing in memory, only what the browser stored. */
+    function reload(): ConversationService {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: ContextService, useValue: { building, ensureReady, stop } },
+          {
+            provide: ChatService,
+            useValue: {
+              send: (request: ChatRequest) => {
+                sent.push(JSON.parse(JSON.stringify(request)) as ChatRequest);
+                return answer();
+              },
+            },
+          },
+        ],
+      });
+      const reloaded = TestBed.inject(ConversationService);
+      reloaded.open('alpha');
+      return reloaded;
+    }
+
+    it('keeps the words in the box and asks to sign in, adding nothing to the conversation', async () => {
+      answer = sessionEnded;
+      service.setComposer('Plan the migration');
+
+      expect(await service.send(service.composer())).toBe(false);
+
+      expect(service.composer()).toBe('Plan the migration');
+      expect(service.messages()).toEqual([]);
+      expect(service.signInNeeded()).toBe(true);
+      expect(service.error()).toBe(SESSION_ENDED_MESSAGE);
+      expect(service.held()).toBeNull();
+    });
+
+    it('stores the message before it is sent, so it is already safe if the page is left mid-send', async () => {
+      const reply = new Subject<ChatResponse>();
+      answer = () => reply;
+      const sending = service.send('Plan the migration');
+
+      expect(storage.load('alpha')?.outbox).toEqual({
+        id: expect.any(String),
+        text: 'Plan the migration',
+        source: 'box',
+      });
+      reply.next({ reply: 'r', drafts: [], questions: [] });
+      await sending;
+    });
+
+    it('drops the stored message once the server answers, in the same write that adds it', async () => {
+      await service.send('Plan the migration');
+
+      const stored = storage.load('alpha');
+      expect(stored?.outbox).toBeUndefined();
+      expect(stored?.messages.map((message) => message.content)).toEqual([
+        'Plan the migration',
+        'Drafted.',
+      ]);
+    });
+
+    it('sends the kept message again after sign-in, once, with the same id', async () => {
+      answer = sessionEnded;
+      service.setComposer('Plan the migration');
+      await service.send(service.composer());
+      const keptId = storage.load('alpha')?.outbox?.id;
+
+      answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Plan')], questions: [] });
+      const afterSignIn = reload();
+      await flush();
+
+      expect(sent).toHaveLength(2);
+      expect(sent[1].messages).toEqual([{ role: 'user', content: 'Plan the migration' }]);
+      expect(afterSignIn.messages().map((message) => message.role)).toEqual(['user', 'assistant']);
+      expect(afterSignIn.composer()).toBe('');
+      expect(storage.load('alpha')?.outbox).toBeUndefined();
+      expect(keptId).toEqual(expect.any(String));
+
+      // A further load finds nothing to send: the message is not added a second time.
+      reload();
+      await flush();
+      expect(sent).toHaveLength(2);
+    });
+
+    it('asks to sign in again when the resend finds the session still gone, and keeps the message', async () => {
+      answer = sessionEnded;
+      await service.send('Plan the migration');
+
+      const stillSignedOut = reload();
+      await flush();
+
+      expect(stillSignedOut.signInNeeded()).toBe(true);
+      expect(stillSignedOut.messages()).toEqual([]);
+      expect(storage.load('alpha')?.outbox?.text).toBe('Plan the migration');
+    });
+
+    it('keeps what was typed while the message was on its way', async () => {
+      const reply = new Subject<ChatResponse>();
+      answer = () => reply;
+      service.setComposer('first');
+      const sending = service.send('first');
+      service.setComposer('first, and then a second thought');
+      reply.next({ reply: 'r', drafts: [], questions: [] });
+      await sending;
+
+      expect(service.composer()).toBe('first, and then a second thought');
+    });
+
+    it('does not resend a message after the person started over', async () => {
+      answer = sessionEnded;
+      await service.send('Plan the migration');
+      service.reset();
+
+      const afterReset = reload();
+      await flush();
+
+      expect(sent).toHaveLength(1);
+      expect(afterReset.composer()).toBe('');
+      expect(storage.load('alpha')).toBeNull();
+    });
+
+    it('does not keep a message for a resend when the server refused it for another reason', async () => {
+      answer = () => throwError(() => new HttpErrorResponse({ status: 502 }));
+      await service.send('Plan the migration');
+
+      expect(service.signInNeeded()).toBe(false);
+      expect(storage.load('alpha')?.outbox).toBeUndefined();
+    });
+
+    it('sends answers to the assistant questions again too, not only typed messages', async () => {
+      answer = () =>
+        of({
+          reply: 'Which part?',
+          drafts: [],
+          questions: [
+            { question: 'Which part?', options: ['The API', 'The UI'], multi_select: false },
+          ],
+        });
+      await service.send('A wish');
+      answer = sessionEnded;
+      await service.answer([{ picked: ['The API'], own: '' }]);
+      expect(storage.load('alpha')?.outbox?.source).toBe('answers');
+
+      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [] });
+      const afterSignIn = reload();
+      await flush();
+
+      expect(afterSignIn.messages().at(-2)?.content).toContain('The API');
+      expect(afterSignIn.questions()).toEqual([]);
     });
   });
 });

@@ -26,3 +26,6 @@ export type TicketType = Schemas['TicketType'];
 export type JiraConnection = Schemas['JiraConnection'];
 export type ContextStatus = Schemas['ContextStatus'];
 export type Question = Schemas['Question'];
+
+/** What a message was written in: the message box, or the clarifying questions' answers form. */
+export type MessageSource = 'box' | 'answers';

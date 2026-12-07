@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { errorMessage, isJiraNotConnected, personalDataHold } from './api-error';
+import { errorMessage, isJiraNotConnected, isSessionEnded, personalDataHold } from './api-error';
 
 describe('errorMessage', () => {
   it("shows the server's own explanation as it is", () => {
@@ -67,5 +67,14 @@ describe('isJiraNotConnected', () => {
     expect(isJiraNotConnected(new HttpErrorResponse({ status: 409 }))).toBe(false);
     expect(isJiraNotConnected(new Error('412'))).toBe(false);
     expect(isJiraNotConnected(undefined)).toBe(false);
+  });
+});
+
+describe('isSessionEnded', () => {
+  it('is true only for the server saying there is no session', () => {
+    expect(isSessionEnded(new HttpErrorResponse({ status: 401 }))).toBe(true);
+    expect(isSessionEnded(new HttpErrorResponse({ status: 412 }))).toBe(false);
+    expect(isSessionEnded(new HttpErrorResponse({ status: 0 }))).toBe(false);
+    expect(isSessionEnded(new Error('401'))).toBe(false);
   });
 });

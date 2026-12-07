@@ -19,7 +19,7 @@ describe('ChatPanel', () => {
   let sent: ChatRequest[];
   let sendResult: () => ReturnType<ChatService['send']>;
 
-  function render() {
+  function render({ clearStorage = true } = {}) {
     sent = [];
     sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
     TestBed.configureTestingModule({
@@ -35,7 +35,9 @@ describe('ChatPanel', () => {
         },
       ],
     });
-    localStorage.clear();
+    if (clearStorage) {
+      localStorage.clear();
+    }
     TestBed.inject(ConversationService).open('alpha');
     const fixture = TestBed.createComponent(ChatPanel);
     fixture.componentRef.setInput('product', product);
@@ -82,6 +84,33 @@ describe('ChatPanel', () => {
     expect(text).toContain('There is a bug');
     expect(text).toContain('Drafted a task.');
     expect(box.value).toBe('');
+  });
+
+  it('keeps what was typed through a reload, so leaving the page to sign in loses nothing', () => {
+    type(render(), 'Plan the migration');
+    TestBed.resetTestingModule();
+
+    const reloaded = render({ clearStorage: false });
+
+    expect((reloaded.nativeElement as HTMLElement).querySelector('textarea')?.value).toBe(
+      'Plan the migration',
+    );
+  });
+
+  it('keeps the message in the box when the session has ended, and says it was kept', async () => {
+    const fixture = render();
+    sendResult = () => throwError(() => new HttpErrorResponse({ status: 401 }));
+    const box = type(fixture, 'Plan the migration');
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(box.value).toBe('Plan the migration');
+    expect(host.textContent).toContain('Your message is kept');
+    expect(host.querySelector('pob-session-ended-dialog')?.textContent).toContain(
+      'Your message was kept',
+    );
   });
 
   it('keeps Shift+Enter for a new line', () => {
