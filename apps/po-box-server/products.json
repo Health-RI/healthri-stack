@@ -1,4 +1,34 @@
 {
+  "projects": [
+    {
+      "id": "po-box",
+      "name": "PO Box",
+      "description": "PO Box itself: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira. It is an Angular client and a Rust server in one monorepo.",
+      "jira": {
+        "project_key": "IMPL",
+        "board_id": 41,
+        "issue_types": {
+          "spike": "Spike",
+          "task": "Task",
+          "story": "Story",
+          "bug": "Bug"
+        }
+      },
+      "products": [
+        {
+          "id": "healthri-stack",
+          "name": "healthri-stack (PO Box)",
+          "description": "The monorepo that holds PO Box: apps/po-box-client (Angular) and apps/po-box-server (Rust). Other applications in it are not part of PO Box.",
+          "context": {
+            "repo": "Health-RI/healthri-stack",
+            "paths": ["docs/po-box.md"],
+            "source_digest": true,
+            "source_paths": ["apps/po-box-server", "apps/po-box-client"]
+          }
+        }
+      ]
+    }
+  ],
   "products": [
     {
       "id": "img2catalog",
@@ -10,8 +40,8 @@
         "source_digest": true
       },
       "jira": {
-        "project_key": "IMPL",
-        "board_id": 41,
+        "project_key": "IMG",
+        "board_id": 209,
         "issue_types": {
           "spike": "Spike",
           "task": "Task",
@@ -52,6 +82,26 @@
       "jira": {
         "project_key": "FDP",
         "board_id": 176,
+        "issue_types": {
+          "spike": "Spike",
+          "task": "Task",
+          "story": "Story",
+          "bug": "Bug"
+        }
+      }
+    },
+    {
+      "id": "sempyro",
+      "name": "SeMPyRO",
+      "description": "Pydantic data models for DCAT-AP v3 and the Health-RI metadata model, as a Python package.",
+      "context": {
+        "repo": "Health-RI/SeMPyRO",
+        "paths": ["README.md", "CHANGELOG.md"],
+        "source_digest": true
+      },
+      "jira": {
+        "project_key": "IMPL",
+        "board_id": 41,
         "issue_types": {
           "spike": "Spike",
           "task": "Task",

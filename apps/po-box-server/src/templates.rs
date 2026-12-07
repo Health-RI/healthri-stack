@@ -78,6 +78,9 @@ const fn field(
     }
 }
 
+/// The key of a story's Affected Repositories field. Draft validation reads it to check each item
+/// against the product's repositories, so the template and the check name it once.
+pub const AFFECTED_REPOSITORIES: &str = "affected_repositories";
 const NO_DEPENDENCIES_HINT: &str = "what must be available first, \"N/A\" if none";
 
 pub static TEMPLATES: [Template; 4] = [
@@ -185,11 +188,11 @@ pub static TEMPLATES: [Template; 4] = [
                 "background, scope decisions, where designs or earlier decisions live (in words, no links)",
             ),
             field(
-                "affected_repositories",
+                AFFECTED_REPOSITORIES,
                 "Affected Repositories",
                 FieldKind::List,
                 false,
-                "every repository this story changes, as owner/name, one per item; for a product that is one repository, that repository",
+                "every repository this story changes, as owner/name, one per item, chosen from the repositories named at the top of the instructions; a product is one repository, so that one",
             ),
             field(
                 "acceptance_criteria",

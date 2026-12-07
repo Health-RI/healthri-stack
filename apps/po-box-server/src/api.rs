@@ -12,16 +12,18 @@ use crate::{
     AppState,
     context::Readiness,
     error::{ApiErrorBody, AppError},
-    products::Product,
+    products::{Product, ProductKind},
     templates::{TEMPLATES, Template, TicketType},
 };
 
-/// A product as the client sees it. The product's description is background for the assistant
+/// A product or project as the client sees it. Its description is background for the assistant
 /// and stays on the server.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ProductView {
     pub id: String,
     pub name: String,
+    /// Whether this is one repository or a project of several; the client lists the two apart.
+    pub kind: ProductKind,
     pub project_key: String,
     pub board_id: u64,
     /// The ticket types this product's Jira project can take.
@@ -33,6 +35,7 @@ impl From<&Product> for ProductView {
         Self {
             id: product.id.clone(),
             name: product.name.clone(),
+            kind: product.kind,
             project_key: product.jira.project_key.clone(),
             board_id: product.jira.board_id,
             ticket_types: product.jira.issue_types.supported(),
@@ -177,6 +180,7 @@ mod tests {
         assert_eq!(products.len(), 1);
         assert_eq!(products[0].project_key, "IMPL");
         assert_eq!(products[0].board_id, 41);
+        assert_eq!(products[0].kind, ProductKind::Product);
         assert_eq!(
             products[0].ticket_types,
             vec![TicketType::Task, TicketType::Bug]

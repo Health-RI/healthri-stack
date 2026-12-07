@@ -1,9 +1,17 @@
-//! The products a Product Owner can write tickets for, read once at startup from a committed
-//! config file (`PRODUCTS_FILE`).
+//! The products and projects a Product Owner can write tickets for, read once at startup from a
+//! committed config file (`PRODUCTS_FILE`).
 //!
-//! A product names the Jira project its tickets go to, the board that project is shown on, and
-//! which Jira issue type each ticket type maps to. A ticket type a project has no issue type for
-//! (several projects have no Spike) is simply absent, and a draft of that type is refused.
+//! Two kinds are configured, and everywhere else they are one thing, a [`Product`]: what a ticket
+//! is written for. A *product* is one GitHub repository with its own Jira project and board. A
+//! *project* is one or more repositories that share one Jira project and board (the catalogue is
+//! five): it holds its repositories as nested `products`, each with its own description and
+//! context, and tickets go to the project, never to one of them. A story then says which of the
+//! repositories it affects (`Affected Repositories`), and only those can be named.
+//!
+//! Either names the Jira project its tickets go to, the board that project is shown on, and which
+//! Jira issue type each ticket type maps to. A ticket type a project has no issue type for
+//! (several projects have no Spike) is simply absent, and a draft of that type is refused. A
+//! project with no board is refused when the file is read, not when the first ticket is made.
 //!
 //! The file is a reviewed, committed part of the repository rather than an endpoint or Rust
 //! constants: the Jira project and board differ between a sandbox and production, so they are
@@ -11,7 +19,8 @@
 
 use std::{collections::HashSet, fs, path::Path};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
 use crate::templates::TicketType;
 
@@ -24,7 +33,7 @@ pub enum ProductsError {
     },
     #[error("the products file is not valid: {0}")]
     Parse(#[from] serde_json::Error),
-    #[error("the products file lists no products")]
+    #[error("the products file lists no products or projects")]
     Empty,
     #[error("product id {0:?} is not a lowercase slug (letters, digits and single hyphens)")]
     BadId(String),
@@ -42,26 +51,109 @@ pub enum ProductsError {
     EmptyIssueType(String),
     #[error("product {0:?} lists no context paths")]
     NoContextPaths(String),
+    #[error("project {0:?} lists no repositories")]
+    NoRepositories(String),
+    #[error("project {project:?} lists more than {MAX_PROJECT_REPOSITORIES} repositories")]
+    TooManyRepositories { project: String },
+    #[error("project {project:?} lists the repository {repo:?} more than once")]
+    DuplicateRepository { project: String, repo: String },
+    #[error("product {0:?} limits the source outline to paths but does not ask for one")]
+    SourcePathsWithoutDigest(String),
 }
+
+/// The most repositories one project may hold.
+///
+/// Its prompt background is one budget shared by all of them, so each repository's share shrinks
+/// with every one added; past this a share is too small to say anything about a repository.
+pub const MAX_PROJECT_REPOSITORIES: usize = 8;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProductsFile {
-    products: Vec<Product>,
+    #[serde(default)]
+    projects: Vec<ProjectConfig>,
+    #[serde(default)]
+    products: Vec<ProductConfig>,
 }
 
-/// One product, as configured.
-#[derive(Debug, Clone, Deserialize)]
+/// A product as written in the file: one repository (when it has one) and a Jira target.
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ProductConfig {
+    id: String,
+    name: String,
+    description: String,
+    #[serde(default)]
+    context: Option<ContextSource>,
+    jira: JiraTarget,
+}
+
+/// A project as written in the file: a Jira target and the repositories it covers.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectConfig {
+    id: String,
+    name: String,
+    description: String,
+    jira: JiraTarget,
+    products: Vec<RepositoryConfig>,
+}
+
+/// One repository of a project, as written in the file.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RepositoryConfig {
+    id: String,
+    name: String,
+    description: String,
+    context: ContextSource,
+}
+
+/// Whether tickets are written for one repository or for several that share a Jira project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ProductKind {
+    /// One repository, its own Jira project and board.
+    Product,
+    /// One or more repositories under one Jira project and board.
+    Project,
+}
+
+/// What a ticket is written for: a product or a project. Built from the file, never read directly.
+#[derive(Debug, Clone)]
 pub struct Product {
     pub id: String,
     pub name: String,
     /// A sentence or two the assistant reads as background for every draft.
     pub description: String,
-    /// Where the assistant reads more about the product, when there is a repository for it.
-    #[serde(default)]
-    pub context: Option<ContextSource>,
+    pub kind: ProductKind,
+    /// The repositories the assistant reads about, and the only ones a story can name as affected.
+    /// A product with no `context` has none.
+    pub repositories: Vec<Repository>,
     pub jira: JiraTarget,
+}
+
+/// One repository a product or project is made of.
+#[derive(Debug, Clone)]
+pub struct Repository {
+    /// Its id within the project (the product's own id for a product), a slug.
+    pub id: String,
+    /// What its text is stored under: the product's id for a product, `<project>--<repository>`
+    /// for a project's repository. A slug has no double hyphen, so no two keys can be equal.
+    pub key: String,
+    pub name: String,
+    pub description: String,
+    pub source: ContextSource,
+}
+
+impl Product {
+    /// Whether `name` is one of this product's repositories, ignoring case as GitHub does.
+    #[must_use]
+    pub fn has_repository(&self, name: &str) -> bool {
+        self.repositories
+            .iter()
+            .any(|repo| repo.source.repo.as_str().eq_ignore_ascii_case(name))
+    }
 }
 
 /// The `owner/name` of a public GitHub repository.
@@ -139,6 +231,11 @@ pub struct ContextSource {
     /// asked for.
     #[serde(default)]
     pub source_digest: bool,
+    /// Folders the source outline is limited to; none means the whole repository. A monorepo
+    /// holding several products lists the folders of the one this is for, so the outline is about
+    /// that and not about everything beside it. Only with `source_digest`.
+    #[serde(default)]
+    pub source_paths: Vec<RepoPath>,
 }
 
 /// Where a product's tickets go in Jira.
@@ -211,12 +308,17 @@ impl ProductCatalog {
     /// See [`ProductCatalog::load`].
     pub fn from_json(text: &str) -> Result<Self, ProductsError> {
         let file: ProductsFile = serde_json::from_str(text)?;
-        validate(&file.products)?;
-        Ok(Self {
-            products: file.products,
-        })
+        let products = file
+            .projects
+            .into_iter()
+            .map(Product::from)
+            .chain(file.products.into_iter().map(Product::from))
+            .collect::<Vec<_>>();
+        validate(&products)?;
+        Ok(Self { products })
     }
 
+    /// Every project, then every product, each in the order of the file.
     #[must_use]
     pub fn all(&self) -> &[Product] {
         &self.products
@@ -225,6 +327,54 @@ impl ProductCatalog {
     #[must_use]
     pub fn get(&self, id: &str) -> Option<&Product> {
         self.products.iter().find(|product| product.id == id)
+    }
+}
+
+impl From<ProductConfig> for Product {
+    fn from(config: ProductConfig) -> Self {
+        let repositories = config
+            .context
+            .into_iter()
+            .map(|source| Repository {
+                id: config.id.clone(),
+                key: config.id.clone(),
+                name: config.name.clone(),
+                description: config.description.clone(),
+                source,
+            })
+            .collect();
+        Self {
+            id: config.id,
+            name: config.name,
+            description: config.description,
+            kind: ProductKind::Product,
+            repositories,
+            jira: config.jira,
+        }
+    }
+}
+
+impl From<ProjectConfig> for Product {
+    fn from(config: ProjectConfig) -> Self {
+        let repositories = config
+            .products
+            .into_iter()
+            .map(|repo| Repository {
+                key: format!("{}--{}", config.id, repo.id),
+                id: repo.id,
+                name: repo.name,
+                description: repo.description,
+                source: repo.context,
+            })
+            .collect();
+        Self {
+            id: config.id,
+            name: config.name,
+            description: config.description,
+            kind: ProductKind::Project,
+            repositories,
+            jira: config.jira,
+        }
     }
 }
 
@@ -272,13 +422,43 @@ fn is_repo_path(path: &str) -> bool {
     })
 }
 
-fn validate_context(product: &Product) -> Result<(), ProductsError> {
-    match &product.context {
-        Some(source) if source.paths.is_empty() => {
-            Err(ProductsError::NoContextPaths(product.id.clone()))
-        }
-        _ => Ok(()),
+fn validate_repositories(product: &Product) -> Result<(), ProductsError> {
+    if product.kind == ProductKind::Project && product.repositories.is_empty() {
+        return Err(ProductsError::NoRepositories(product.id.clone()));
     }
+    if product.repositories.len() > MAX_PROJECT_REPOSITORIES {
+        return Err(ProductsError::TooManyRepositories {
+            project: product.id.clone(),
+        });
+    }
+    let mut seen = HashSet::new();
+    let mut ids = HashSet::new();
+    for repo in &product.repositories {
+        if !is_slug(&repo.id) {
+            return Err(ProductsError::BadId(repo.key.clone()));
+        }
+        // One id is one storage key: two repositories sharing it would overwrite each other's text.
+        if !ids.insert(repo.key.as_str()) {
+            return Err(ProductsError::DuplicateId(repo.key.clone()));
+        }
+        if repo.name.trim().is_empty() {
+            return Err(ProductsError::EmptyName(repo.key.clone()));
+        }
+        if repo.source.paths.is_empty() {
+            return Err(ProductsError::NoContextPaths(repo.key.clone()));
+        }
+        if !repo.source.source_paths.is_empty() && !repo.source.source_digest {
+            return Err(ProductsError::SourcePathsWithoutDigest(repo.key.clone()));
+        }
+        // GitHub names do not differ by case, so neither may two entries here.
+        if !seen.insert(repo.source.repo.as_str().to_ascii_lowercase()) {
+            return Err(ProductsError::DuplicateRepository {
+                project: product.id.clone(),
+                repo: repo.source.repo.as_str().to_owned(),
+            });
+        }
+    }
+    Ok(())
 }
 
 fn validate(products: &[Product]) -> Result<(), ProductsError> {
@@ -313,7 +493,7 @@ fn validate(products: &[Product]) -> Result<(), ProductsError> {
         {
             return Err(ProductsError::EmptyIssueType(product.id.clone()));
         }
-        validate_context(product)?;
+        validate_repositories(product)?;
     }
     Ok(())
 }
@@ -430,14 +610,16 @@ mod tests {
     #[test]
     fn a_product_may_name_the_repository_files_it_is_described_by() {
         let catalog = with_context(CONTEXT).expect("valid");
-        let source = catalog.all()[0].context.as_ref().expect("has context");
+        let repositories = &catalog.all()[0].repositories;
+        assert_eq!(repositories.len(), 1);
+        let source = &repositories[0].source;
         assert_eq!(source.repo.as_str(), "Health-RI/img2catalog");
         let paths: Vec<&str> = source.paths.iter().map(RepoPath::as_str).collect();
         assert_eq!(paths, ["README.md", "docs/CHANGELOG.md"]);
         assert!(
             ProductCatalog::from_json(VALID).expect("valid").all()[0]
-                .context
-                .is_none()
+                .repositories
+                .is_empty()
         );
     }
 
@@ -483,6 +665,187 @@ mod tests {
         assert!(matches!(
             with_context(r#""context": {"repo": "o/r", "paths": []},"#),
             Err(ProductsError::NoContextPaths(_))
+        ));
+    }
+
+    const PROJECTS: &str = r#"{"projects": [{
+        "id": "catalogue", "name": "Catalogue", "description": "The data catalogue.",
+        "jira": {"project_key": "CAT", "board_id": 110,
+                 "issue_types": {"task": "Task", "story": "Story"}},
+        "products": [
+            {"id": "frontend", "name": "Frontend", "description": "The web interface.",
+             "context": {"repo": "Org/catalogue-frontend", "paths": ["README.md"]}},
+            {"id": "backend", "name": "Backend", "description": "The API.",
+             "context": {"repo": "Org/catalogue-backend", "paths": ["README.md"]}}
+        ]
+    }], "products": [{
+        "id": "tool", "name": "Tool", "description": "A tool.",
+        "context": {"repo": "Org/tool", "paths": ["README.md"]},
+        "jira": {"project_key": "IMG", "board_id": 209, "issue_types": {"task": "Task"}}
+    }]}"#;
+
+    fn with_projects(edit: impl Fn(&str) -> String) -> Result<ProductCatalog, ProductsError> {
+        ProductCatalog::from_json(&edit(PROJECTS))
+    }
+
+    #[test]
+    fn a_project_holds_several_repositories_under_one_jira_board_and_is_listed_before_products() {
+        let catalog = ProductCatalog::from_json(PROJECTS).expect("valid");
+
+        let ids: Vec<&str> = catalog.all().iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["catalogue", "tool"]);
+        let project = catalog.get("catalogue").expect("found");
+        assert_eq!(project.kind, ProductKind::Project);
+        assert_eq!(project.jira.project_key, "CAT");
+        assert_eq!(project.jira.board_id, 110);
+        let names: Vec<&str> = project
+            .repositories
+            .iter()
+            .map(|repo| repo.source.repo.as_str())
+            .collect();
+        assert_eq!(names, ["Org/catalogue-frontend", "Org/catalogue-backend"]);
+        let tool = catalog.get("tool").expect("found");
+        assert_eq!(tool.kind, ProductKind::Product);
+        assert_eq!(tool.repositories.len(), 1);
+    }
+
+    #[test]
+    fn each_repository_is_stored_under_a_key_no_other_can_have() {
+        let catalog = ProductCatalog::from_json(PROJECTS).expect("valid");
+
+        let keys: Vec<&str> = catalog
+            .all()
+            .iter()
+            .flat_map(|p| &p.repositories)
+            .map(|repo| repo.key.as_str())
+            .collect();
+        // A product keeps its own id, so what was built for it before is still found.
+        assert_eq!(keys, ["catalogue--frontend", "catalogue--backend", "tool"]);
+    }
+
+    #[test]
+    fn only_a_repository_of_the_project_counts_as_one_and_case_does_not_matter() {
+        let catalog = ProductCatalog::from_json(PROJECTS).expect("valid");
+        let project = catalog.get("catalogue").expect("found");
+
+        assert!(project.has_repository("Org/catalogue-frontend"));
+        assert!(project.has_repository("org/CATALOGUE-backend"));
+        assert!(!project.has_repository("Org/tool"));
+        assert!(!project.has_repository("catalogue-frontend"));
+    }
+
+    #[test]
+    fn a_project_and_a_product_cannot_share_an_id() {
+        let result = with_projects(|v| v.replace(r#""id": "tool""#, r#""id": "catalogue""#));
+
+        assert!(matches!(result, Err(ProductsError::DuplicateId(_))));
+    }
+
+    #[test]
+    fn refuses_a_project_with_no_jira_board() {
+        // Without a board the project's tickets have nowhere to be shown; it is refused when the
+        // file is read, not when the first ticket is made.
+        let no_board = with_projects(|v| v.replace(r#""board_id": 110,"#, ""));
+        let zero = with_projects(|v| v.replace(r#""board_id": 110"#, r#""board_id": 0"#));
+        let no_jira = r#"{"projects": [{"id": "p", "name": "P", "description": "d",
+            "products": [{"id": "r", "name": "R", "description": "d",
+                          "context": {"repo": "o/r", "paths": ["README.md"]}}]}]}"#;
+
+        assert!(matches!(no_board, Err(ProductsError::Parse(_))));
+        assert!(matches!(zero, Err(ProductsError::BadBoardId(_))));
+        assert!(matches!(
+            ProductCatalog::from_json(no_jira),
+            Err(ProductsError::Parse(_))
+        ));
+    }
+
+    #[test]
+    fn refuses_a_project_with_no_repositories() {
+        let result = with_projects(|v| {
+            let start = v
+                .find(
+                    r#""products": [
+            {"id": "frontend""#,
+                )
+                .expect("project's products");
+            let end = v.find("]\n    }], ").expect("end of project");
+            format!("{}\"products\": []{}", &v[..start], &v[end + 1..])
+        });
+
+        assert!(matches!(result, Err(ProductsError::NoRepositories(_))));
+    }
+
+    #[test]
+    fn refuses_a_repository_of_a_project_that_is_not_owner_slash_name() {
+        let result = with_projects(|v| v.replace("Org/catalogue-frontend", "catalogue-frontend"));
+
+        assert!(matches!(result, Err(ProductsError::Parse(_))));
+    }
+
+    #[test]
+    fn refuses_a_project_that_lists_the_same_repository_twice_whatever_its_case() {
+        let result =
+            with_projects(|v| v.replace("Org/catalogue-backend", "org/Catalogue-Frontend"));
+
+        assert!(matches!(
+            result,
+            Err(ProductsError::DuplicateRepository { .. })
+        ));
+    }
+
+    #[test]
+    fn refuses_a_repository_id_that_is_not_a_slug_or_repeats_in_the_project() {
+        let bad = with_projects(|v| v.replace(r#""id": "frontend""#, r#""id": "Front end""#));
+        let again = with_projects(|v| v.replace(r#""id": "backend""#, r#""id": "frontend""#));
+
+        assert!(matches!(bad, Err(ProductsError::BadId(_))));
+        // Two repositories with one id would be stored in one place and overwrite each other.
+        assert!(matches!(again, Err(ProductsError::DuplicateId(_))));
+    }
+
+    #[test]
+    fn refuses_a_project_with_more_repositories_than_one_budget_can_describe() {
+        let repositories: Vec<String> = (0..=MAX_PROJECT_REPOSITORIES)
+            .map(|n| {
+                format!(
+                    r#"{{"id": "r{n}", "name": "R{n}", "description": "d",
+                        "context": {{"repo": "o/r{n}", "paths": ["README.md"]}}}}"#
+                )
+            })
+            .collect();
+        let file = format!(
+            r#"{{"projects": [{{"id": "p", "name": "P", "description": "d",
+                "jira": {{"project_key": "CAT", "board_id": 1, "issue_types": {{"task": "Task"}}}},
+                "products": [{}]}}]}}"#,
+            repositories.join(",")
+        );
+
+        assert!(matches!(
+            ProductCatalog::from_json(&file),
+            Err(ProductsError::TooManyRepositories { .. })
+        ));
+    }
+
+    #[test]
+    fn a_source_outline_may_be_limited_to_folders_but_only_when_one_is_asked_for() {
+        let scoped = r#""context": {"repo": "o/r", "paths": ["README.md"], "source_digest": true,
+            "source_paths": ["apps/server", "apps/client"]},"#;
+        let catalog = with_context(scoped).expect("valid");
+        let source = &catalog.all()[0].repositories[0].source;
+        let scope: Vec<&str> = source.source_paths.iter().map(RepoPath::as_str).collect();
+        assert_eq!(scope, ["apps/server", "apps/client"]);
+
+        let without_digest = r#""context": {"repo": "o/r", "paths": ["README.md"],
+            "source_paths": ["apps/server"]},"#;
+        assert!(matches!(
+            with_context(without_digest),
+            Err(ProductsError::SourcePathsWithoutDigest(_))
+        ));
+        let climbing = r#""context": {"repo": "o/r", "paths": ["README.md"], "source_digest": true,
+            "source_paths": ["../other"]},"#;
+        assert!(matches!(
+            with_context(climbing),
+            Err(ProductsError::Parse(_))
         ));
     }
 

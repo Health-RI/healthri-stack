@@ -467,11 +467,7 @@ fn canned_draft(words: &str) -> (Value, &'static str) {
                     &[],
                 ),
                 field("context", "Stewards lose track of unfinished records.", &[]),
-                field(
-                    "affected_repositories",
-                    "",
-                    &["Health-RI/fairdatapoint-client"],
-                ),
+                field("affected_repositories", "", &["Health-RI/img2catalog"]),
                 field(
                     "acceptance_criteria",
                     "",

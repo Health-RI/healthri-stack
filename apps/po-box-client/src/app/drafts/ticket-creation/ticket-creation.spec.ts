@@ -13,6 +13,7 @@ import { TicketCreation } from './ticket-creation';
 const product: Product = {
   id: 'alpha',
   name: 'Alpha',
+  kind: 'product',
   project_key: 'IMPL',
   board_id: 41,
   ticket_types: ['task'],

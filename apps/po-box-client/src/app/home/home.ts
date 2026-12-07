@@ -1,14 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Banner, Button } from '@health-ri/ui';
 import { ProductService } from '../core/product.service';
 import { SessionService } from '../core/session.service';
+import { ProductLink } from './product-link/product-link';
 
 @Component({
   selector: 'pob-home',
-  imports: [Banner, Button, RouterLink],
+  imports: [Banner, Button, ProductLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -21,6 +20,11 @@ export class Home {
     params: () => (this.session.signedIn() ? {} : undefined),
     stream: () => this.productService.list(),
   });
+
+  /** The list split into the projects and the products, each under its own heading. */
+  protected readonly groups = computed(() =>
+    this.productService.group(this.products.hasValue() ? this.products.value() : []),
+  );
 
   protected login(): void {
     this.session.login('/');

@@ -52,8 +52,11 @@ Jira description all read that one definition. A user story names its **Affected
 several repositories; the other types do not have it. The assistant fills it in itself, which is the
 one place it may write something the Product Owner did not say: the prompt names the product's
 repository, so for a product that is one repository the answer is that repository, and where it is
-not clear it asks like for any other gap. Nothing checks the names against a list yet; that waits for
-projects that hold several repositories. The client needs the field labels to show the empty
+not clear it asks like for any other gap. For a project that holds several repositories the prompt
+lists them with what each is for, and the assistant works out which ones the story touches. The names
+are checked: an item that is not `owner/name` of one of the chosen product's or project's own
+repositories (case does not matter) is a problem in `Draft::problems`, so the draft is not ready and
+the message names the repositories it may use. The client needs the field labels to show the empty
 template before the first message, so a tiny read-only `GET /templates` serves the same constant.
 A hand-written TypeScript copy would break the repo's "defined once, in Rust" rule.
 
@@ -62,8 +65,50 @@ English well. The prompt tells the assistant to write every ticket in English, t
 the person said and keeping names of systems, organisations and products as they are. It sets no
 language for the reply or the questions.
 
+**What a ticket is written for: a product (one repository) or a project (several).** The menu has
+two sections, _Projects_ and _Products_. A **product** is one GitHub repository with its own Jira
+project and board (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
+one or more repositories that share one Jira project and board (the catalogue is several; PO Box is
+one repository of which only two folders are PO Box). Tickets are written for the project, never for
+one of its repositories. In the config (`products.json`, `PRODUCTS_FILE`) a project has a `jira`
+target and its repositories as nested `products`, each with an `id`, `name`, `description` and a
+`context`; a product has its `context` and `jira` directly. Ids are one namespace, and a project's
+repositories are not listed on their own (`/products/<repository id>` is a 404). A project with no
+Jira board, no repositories, a repository that is not `owner/name`, the same repository twice, or
+more than eight repositories is refused when the file is read.
+
+_Why one word in the API._ Both kinds are `product` in the routes, the `product_id` field, the
+browser's stored conversations (`pob.conversation.<id>`) and `PRODUCTS_FILE`; the response says which
+it is (`kind`). Renaming it would orphan every conversation saved in a browser and change a deployed
+setting, for no change in what the server does. The Rust type is `Product` for both.
+
+_One budget, shared._ A project's repositories are each read and built on their own (so one that
+cannot be read costs the project nothing else) and split the 48,000 characters evenly, listed files
+and source digest alike: five repositories cost a turn about what one does, and each is described
+more shortly. Each repository's text is shown under a heading naming it, and a product's text with
+none. Its text is stored under the product's id for a product and `<project>--<repository>` for a
+project's repository (a slug cannot hold two hyphens in a row, so no two keys are equal), so what
+was built for a product before projects existed is still found.
+
+_A repository can be outlined in part._ `source_paths` on a `context` limits the source digest to
+those folders. PO Box lists `apps/po-box-server` and `apps/po-box-client`, so the outline is about
+PO Box and not about the other applications in the same monorepo. It only applies with
+`source_digest`, and what the digest was limited to is part of what a text was built from, so
+changing it builds the text again.
+
+_PO Box's repository is private._ The server reads repositories without a token, so a private one
+cannot be read: its text is never built and the chat goes on with the description alone (logged,
+tried again every five minutes). The Affected Repositories check still works, since it uses the
+configured names. Making `Health-RI/healthri-stack` public, or letting the server hold a GitHub token
+(and so send private source to Anthropic), is a decision that has not been taken.
+
+_Epics._ There is no default epic per project. Every ticket goes under an epic chosen at the create
+step, and the assistant already suggests one from the open epics of the Jira project by their
+names, so PO Box's epic (IMPL-357, "PO Box - Feedback and improvements") is suggested for PO Box work
+without being configured.
+
 **Product context comes from the product's GitHub repo, made on demand and only when it changed.**
-The three repos are public, so reading them needs no token (a token would only raise GitHub's rate
+The repos of the first products are public, so reading them needs no token (a token would only raise GitHub's rate
 limit, and is not used). A product's `context` entry in the products file names the repository and
 the exact paths to read, initially the README and, where present, the changelog; a path the
 repository lacks is skipped. The server never reads a whole repo into the prompt, because repos can
@@ -99,7 +144,7 @@ GitHub asked, up to an hour, when it said its rate limit is used up), however th
 panic included; the chat goes on, without the text if there never was one. Failing is never fatal and never blocks a message.
 
 The text is capped at about 12,000 tokens per product (48,000 characters, the files and the source
-digest together) and sent to Anthropic as untrusted data, as are all texts from users, GitHub and
+digest together; a project's repositories share it, see above) and sent to Anthropic as untrusted data, as are all texts from users, GitHub and
 Jira. Initial context is thin: `metadata-automation` has no repo description and `img2catalog` and
 `fairdatapoint-client` are one-liners, so each product also keeps a short curated description in the
 config. The text goes at the end of the system prompt, between `<product_background>` tags and under
@@ -114,7 +159,7 @@ that is what a Product Owner's tickets (a spike, a bug in a mapping, a change to
 A product with `"source_digest": true` also gets a compressed outline of its source, made with no
 model (no cost, no hallucination, the same input gives the same text) by
 [Repomix](https://github.com/yamadashy/repomix) with its `compress` setting on: its Tree-sitter parser keeps the
-classes, signatures and docstrings of each source file (Python, JavaScript, TypeScript, Vue) and
+classes, signatures and docstrings of each source file (Python, JavaScript, TypeScript, Vue, Rust) and
 drops the function bodies. Tests, dependencies, build output, fixtures, examples, docs and files over
 60 KB are left out.
 
@@ -532,7 +577,9 @@ product, chat, see the draft, confirm the epic, create.
   needs are in `docs/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
-- More products' repositories: add the product to `products.json` with a `context` entry.
+- More products and projects: add them to `products.json` (a product with a `context` entry, a project with its repositories nested).
+- The Catalogue project (Jira CAT, board 110): its repositories are not configured yet.
+- Whether PO Box's private repository is made public or the server gets a GitHub token.
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
 ## What we left out

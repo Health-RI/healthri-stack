@@ -1,0 +1,6 @@
+<a class="product-link" [routerLink]="['/products', product().id]">
+  <strong class="product-link__name">{{ product().name }}</strong>
+  <span class="product-link__target">
+    Jira project {{ product().project_key }}, board {{ product().board_id }}
+  </span>
+</a>

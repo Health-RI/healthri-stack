@@ -18,6 +18,10 @@
       "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"]
     },
     {
+      "key": "IMG",
+      "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"]
+    },
+    {
       "key": "FDP",
       "issue_types": ["Task", "Sub-task", "Story", "Bug", "Epic", "Spike"]
     }
@@ -43,6 +47,22 @@
       "key": "FDP-1",
       "project": "FDP",
       "summary": "FAIR Data Point client"
+    },
+    {
+      "key": "IMG-1",
+      "project": "IMG",
+      "summary": "Metadata automation"
+    },
+    {
+      "key": "IMG-2",
+      "project": "IMG",
+      "summary": "XNAT to FAIR Data Point"
+    },
+    {
+      "key": "IMG-3",
+      "project": "IMG",
+      "summary": "Retired epic",
+      "done": true
     }
   ]
 }

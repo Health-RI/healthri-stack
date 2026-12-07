@@ -69,7 +69,7 @@ const CONFIG_FILE: &str = "repomix.config.json";
 const OUTPUT_STYLE: &str = "json";
 /// What the files are called that hold the product's own source, by extension.
 const SOURCE_GLOBS: &[&str] = &[
-    "**/*.py", "**/*.js", "**/*.mjs", "**/*.jsx", "**/*.ts", "**/*.tsx", "**/*.vue",
+    "**/*.py", "**/*.js", "**/*.mjs", "**/*.jsx", "**/*.ts", "**/*.tsx", "**/*.vue", "**/*.rs",
 ];
 /// Folders that do not hold the product's own source: dependencies, build output, tests, data,
 /// samples and tooling. Matched at any depth.
@@ -189,7 +189,7 @@ struct Packed {
 struct Config<'a> {
     output: OutputConfig<'a>,
     input: InputConfig,
-    include: &'static [&'static str],
+    include: Vec<String>,
     ignore: IgnoreConfig,
     security: SecurityConfig,
 }
@@ -238,7 +238,20 @@ struct SecurityConfig {
     enable_security_check: bool,
 }
 
-fn config(output: &Path) -> Config<'_> {
+/// Which files Repomix reads: the source globs everywhere, or only inside `scope`'s folders when a
+/// repository is outlined for one part of it. The folders are plain paths (see `RepoPath`), so
+/// they can only narrow the globs, never widen them or leave the repository.
+fn include_globs(scope: &[&str]) -> Vec<String> {
+    if scope.is_empty() {
+        return SOURCE_GLOBS.iter().map(|glob| (*glob).to_owned()).collect();
+    }
+    scope
+        .iter()
+        .flat_map(|dir| SOURCE_GLOBS.iter().map(move |glob| format!("{dir}/{glob}")))
+        .collect()
+}
+
+fn config<'a>(output: &'a Path, scope: &[&str]) -> Config<'a> {
     Config {
         output: OutputConfig {
             file_path: output,
@@ -255,7 +268,7 @@ fn config(output: &Path) -> Config<'_> {
         input: InputConfig {
             max_file_size: MAX_SOURCE_BYTES,
         },
-        include: SOURCE_GLOBS,
+        include: include_globs(scope),
         ignore: IgnoreConfig {
             use_gitignore: true,
             use_default_patterns: true,
@@ -381,7 +394,7 @@ impl Repomix {
     /// build, so the text is made again even for the same commit.
     #[must_use]
     pub fn identity(&self) -> String {
-        let settings = serde_json::to_string(&config(Path::new("")))
+        let settings = serde_json::to_string(&config(Path::new(""), &[]))
             .unwrap_or_else(|error| format!("unserializable: {error}"));
         format!(
             "repomix {} {settings}",
@@ -396,20 +409,25 @@ impl Repomix {
     ///
     /// [`RepomixError`] when Repomix cannot be started, fails, takes too long or answers with
     /// something that is not the JSON asked for.
-    pub async fn pack(&self, source: &Path) -> Result<BTreeMap<String, String>, RepomixError> {
-        self.pack_within(source, &LIMITS).await
+    pub async fn pack(
+        &self,
+        source: &Path,
+        scope: &[&str],
+    ) -> Result<BTreeMap<String, String>, RepomixError> {
+        self.pack_within(source, scope, &LIMITS).await
     }
 
     async fn pack_within(
         &self,
         source: &Path,
+        scope: &[&str],
         limits: &Limits,
     ) -> Result<BTreeMap<String, String>, RepomixError> {
         // Outside the repository's folder, so nothing in the repository can stand in for either.
         let work = tempfile::tempdir().map_err(RepomixError::Scratch)?;
         let output = work.path().join(OUTPUT_FILE);
         let config_path = work.path().join(CONFIG_FILE);
-        let settings = serde_json::to_vec(&config(&output))
+        let settings = serde_json::to_vec(&config(&output, scope))
             .map_err(|error| RepomixError::Scratch(error.into()))?;
         tokio::fs::write(&config_path, settings)
             .await
@@ -505,7 +523,7 @@ mod tests {
             r#"printf '{"files":{"src/a.py":"def a()","b.py":"def b()"}}' > "$out""#,
         );
 
-        let files = repomix.pack(work.path()).await.unwrap();
+        let files = repomix.pack(work.path(), &[]).await.unwrap();
 
         assert_eq!(files["src/a.py"], "def a()");
         assert_eq!(files.len(), 2);
@@ -520,7 +538,7 @@ mod tests {
             r#"printf '{"files":{"leaked":"%s"}}' "$CARGO_MANIFEST_DIR" > "$out""#,
         );
 
-        let files = repomix.pack(work.path()).await.unwrap();
+        let files = repomix.pack(work.path(), &[]).await.unwrap();
 
         assert_eq!(files["leaked"], "");
     }
@@ -531,7 +549,7 @@ mod tests {
         let repomix = fake(work.path(), "exit 3");
 
         assert!(matches!(
-            repomix.pack(work.path()).await,
+            repomix.pack(work.path(), &[]).await,
             Err(RepomixError::Failed {
                 diagnosis: Diagnosis::Unknown,
                 ..
@@ -545,7 +563,7 @@ mod tests {
         let repomix = fake(work.path(), r#"printf '<xml/>' > "$out""#);
 
         assert!(matches!(
-            repomix.pack(work.path()).await,
+            repomix.pack(work.path(), &[]).await,
             Err(RepomixError::Format(_))
         ));
     }
@@ -558,6 +576,7 @@ mod tests {
         let result = repomix
             .pack_within(
                 work.path(),
+                &[],
                 &Limits {
                     time: Duration::from_millis(200),
                     ..LIMITS
@@ -569,8 +588,31 @@ mod tests {
     }
 
     #[test]
+    fn without_a_scope_the_source_globs_apply_everywhere() {
+        let globs = include_globs(&[]);
+
+        assert!(globs.contains(&"**/*.py".to_owned()));
+        assert!(globs.contains(&"**/*.rs".to_owned()));
+    }
+
+    #[test]
+    fn a_scope_limits_every_glob_to_its_folders() {
+        let globs = include_globs(&["apps/po-box-server", "apps/po-box-client"]);
+
+        assert!(globs.contains(&"apps/po-box-server/**/*.rs".to_owned()));
+        assert!(globs.contains(&"apps/po-box-client/**/*.ts".to_owned()));
+        assert!(
+            globs
+                .iter()
+                .all(|glob| glob.starts_with("apps/po-box-server/")
+                    || glob.starts_with("apps/po-box-client/")),
+            "{globs:?}"
+        );
+    }
+
+    #[test]
     fn the_configuration_uses_the_key_names_repomix_reads() {
-        let config = serde_json::to_value(config(Path::new("/scratch/out.json"))).unwrap();
+        let config = serde_json::to_value(config(Path::new("/scratch/out.json"), &[])).unwrap();
 
         // Repomix ignores a key it does not know, so a wrong spelling would not fail anywhere.
         assert_eq!(config["output"]["fileSummary"], false);
@@ -621,7 +663,7 @@ mod tests {
 
     #[test]
     fn the_configuration_keeps_the_secret_scan_on_and_asks_for_compressed_json() {
-        let config = serde_json::to_value(config(Path::new("/scratch/out.json"))).unwrap();
+        let config = serde_json::to_value(config(Path::new("/scratch/out.json"), &[])).unwrap();
 
         assert_eq!(config["security"]["enableSecurityCheck"], true);
         assert_eq!(config["output"]["compress"], true);
@@ -644,7 +686,7 @@ mod tests {
             ),
         );
 
-        repomix.pack(source.path()).await.unwrap();
+        repomix.pack(source.path(), &[]).await.unwrap();
 
         let logged = fs::read_to_string(log).unwrap();
         let mut lines = logged.lines();
@@ -667,6 +709,7 @@ mod tests {
         let result = repomix
             .pack_within(
                 work.path(),
+                &[],
                 &Limits {
                     output_bytes: 10,
                     ..LIMITS
@@ -683,7 +726,7 @@ mod tests {
         let repomix = fake(work.path(), "exit 0");
 
         assert!(matches!(
-            repomix.pack(work.path()).await,
+            repomix.pack(work.path(), &[]).await,
             Err(RepomixError::NoOutput)
         ));
     }
@@ -697,7 +740,7 @@ mod tests {
             "echo 'FATAL ERROR: JavaScript heap out of memory while reading customer-records.py' >&2\nexit 134",
         );
 
-        let error = repomix.pack(work.path()).await.unwrap_err();
+        let error = repomix.pack(work.path(), &[]).await.unwrap_err();
 
         assert!(matches!(
             error,
@@ -737,7 +780,7 @@ mod tests {
 exit 2",
         );
 
-        let result = tokio::time::timeout(Duration::from_secs(20), repomix.pack(work.path()))
+        let result = tokio::time::timeout(Duration::from_secs(20), repomix.pack(work.path(), &[]))
             .await
             .unwrap();
 
@@ -763,7 +806,7 @@ exit 2",
         fs::write(&script, "").unwrap();
         let repomix = Repomix::new(&not_runnable, &script).unwrap();
 
-        let error = repomix.pack(work.path()).await.unwrap_err();
+        let error = repomix.pack(work.path(), &[]).await.unwrap_err();
 
         assert!(matches!(error, RepomixError::Start { .. }));
         assert!(error.to_string().contains("/node"), "{error}");

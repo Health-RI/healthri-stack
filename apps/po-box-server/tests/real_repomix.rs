@@ -75,7 +75,7 @@ async fn a_hostile_repository_cannot_widen_what_the_real_repomix_returns() {
             "ignore": {"useDefaultPatterns": false, "customPatterns": []}}"#,
     );
 
-    let files = real_repomix().pack(repo.path()).await.unwrap();
+    let files = real_repomix().pack(repo.path(), &[]).await.unwrap();
 
     let names: Vec<&str> = files.keys().map(String::as_str).collect();
     assert_eq!(

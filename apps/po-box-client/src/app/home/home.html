@@ -11,24 +11,31 @@
   </p>
   <button uiButton type="button" (click)="login()">Sign in with Atlassian</button>
 } @else {
-  <p>Drafting tickets for the Implementation Team starts here. The products you can write for:</p>
+  <p>
+    Drafting tickets for the Implementation Team starts here. Choose what the tickets are for: a
+    project is made of several repositories that share one Jira board, a product is one repository.
+  </p>
 
   @if (products.error()) {
     <ui-banner>Unable to load the products.</ui-banner>
   } @else if (products.isLoading()) {
     <p>Loading…</p>
   } @else {
-    <ul class="home__products">
-      @for (product of products.value() ?? []; track product.id) {
-        <li>
-          <a class="home__product" [routerLink]="['/products', product.id]">
-            <strong class="home__product-name">{{ product.name }}</strong>
-            <span class="home__product-target">
-              Jira project {{ product.project_key }}, board {{ product.board_id }}
-            </span>
-          </a>
-        </li>
-      }
-    </ul>
+    @if (groups().projects.length > 0) {
+      <h2 class="home__heading">Projects</h2>
+      <ul class="home__products">
+        @for (project of groups().projects; track project.id) {
+          <li><pob-product-link [product]="project" /></li>
+        }
+      </ul>
+    }
+    @if (groups().products.length > 0) {
+      <h2 class="home__heading">Products</h2>
+      <ul class="home__products">
+        @for (product of groups().products; track product.id) {
+          <li><pob-product-link [product]="product" /></li>
+        }
+      </ul>
+    }
   }
 }

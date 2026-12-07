@@ -1,6 +1,7 @@
 //! What the assistant knows about a product beyond its one-line description.
 //!
-//! It is text made from the product's public GitHub repository: the files its `context` entry
+//! It is text made from the product's public GitHub repository (a project has several, each
+//! read on its own and shown under its own heading, see [`Budget`]): the files its `context` entry
 //! lists, normally the README and the changelog, and, for a product that opts in with
 //! `source_digest`, a compressed outline of its source code, so the assistant knows what the code
 //! is about and not only what the README says.
@@ -54,12 +55,12 @@ use crate::{
     config::ContextConfig,
     digest::{self, SEPARATOR},
     github::{CommitSha, GitHub, GitHubError},
-    products::{ContextSource, Product, ProductCatalog, RepoPath},
+    products::{ContextSource, Product, ProductCatalog, ProductKind, RepoPath, Repository},
     repomix::{Repomix, RepomixError},
 };
 
 /// What one product's background may take of the prompt: about 12,000 tokens, at four characters
-/// to a token.
+/// to a token. A project's repositories share it, see [`Budget`].
 ///
 /// It is cheap to carry on every turn, because the prompt is cached (see `anthropic`); it is not
 /// free to read, so the listed files and the source digest share it.
@@ -67,8 +68,32 @@ const MAX_CONTEXT_CHARS: usize = 48_000;
 /// The part of [`MAX_CONTEXT_CHARS`] the source digest may take, when there is one. The listed
 /// files get the rest, so a long README cannot push the digest out.
 const DIGEST_CHARS: usize = 20_000;
-/// The room for the listed files when there is a digest: what is left of the budget.
-const FILES_BUDGET_WITH_DIGEST: usize = MAX_CONTEXT_CHARS - DIGEST_CHARS - SEPARATOR.len();
+
+/// What one repository's text may take: its share of the product's budget.
+///
+/// A product has one repository and gets all of [`MAX_CONTEXT_CHARS`]. A project's repositories
+/// split it evenly, so five repositories cost a turn about what one does and not five times as
+/// much; the price is that each is described more shortly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Budget {
+    total: usize,
+    digest: usize,
+}
+
+impl Budget {
+    fn shared_by(repositories: usize) -> Self {
+        let parts = repositories.max(1);
+        Self {
+            total: MAX_CONTEXT_CHARS / parts,
+            digest: DIGEST_CHARS / parts,
+        }
+    }
+
+    /// The room for the listed files when there is a digest: what is left of the budget.
+    const fn files_beside_digest(self) -> usize {
+        self.total.saturating_sub(self.digest + SEPARATOR.len())
+    }
+}
 /// How long after a failed check or build the server leaves the product alone before trying again.
 const RETRY_AFTER_FAILURE: Duration = Duration::from_secs(300);
 /// The longest the server leaves a product alone because GitHub asked it to, whatever it asked.
@@ -281,13 +306,13 @@ fn cap(text: String, max: usize) -> String {
     format!("{}{CUT_OFF_NOTE}", &text[..end])
 }
 
-/// The listed files and the source digest as one text within [`MAX_CONTEXT_CHARS`]. The files give
-/// way to the digest's share when there is a digest, so a long README cannot push it out.
-fn assemble(sections: &[String], digest: Option<&str>) -> String {
+/// The listed files and the source digest as one text within `budget`. The files give way to the
+/// digest's share when there is a digest, so a long README cannot push it out.
+fn assemble(sections: &[String], digest: Option<&str>, budget: Budget) -> String {
     let files_budget = if digest.is_some() {
-        FILES_BUDGET_WITH_DIGEST
+        budget.files_beside_digest()
     } else {
-        MAX_CONTEXT_CHARS
+        budget.total
     };
     let files = (!sections.is_empty()).then(|| cap(sections.join(SEPARATOR), files_budget));
     [files.as_deref(), digest]
@@ -382,23 +407,55 @@ impl ProductContext {
         self.slot(product_id).text()
     }
 
+    /// What the assistant is told about `product`: the text of its repository, or, for a project,
+    /// each repository's text under a heading that names it. `None` when nothing is held yet.
+    #[must_use]
+    pub fn background(&self, product: &Product) -> Option<Arc<str>> {
+        let held: Vec<(&Repository, Arc<str>)> = product
+            .repositories
+            .iter()
+            .filter_map(|repo| self.get(&repo.key).map(|text| (repo, text)))
+            .collect();
+        match held.as_slice() {
+            [] => None,
+            // A product is one repository: its text as it is, with no heading to say which.
+            [(_, text)] if product.kind == ProductKind::Product => Some(Arc::clone(text)),
+            _ => Some(Arc::from(
+                held.iter()
+                    .map(|(repo, text)| {
+                        format!(
+                            "# Repository {}: {}\n\n{}\n\n{text}",
+                            repo.source.repo.as_str(),
+                            repo.name,
+                            repo.description
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(SEPARATOR)
+                    .as_str(),
+            )),
+        }
+    }
+
     /// A product's file with `extension`. Product ids are validated slugs, so this cannot leave
     /// the folder.
     fn file_path(&self, product_id: &str, extension: &str) -> PathBuf {
         self.dir.join(format!("{product_id}.{extension}"))
     }
 
-    /// Everything but the commit that decides a product's text; see [`Provenance`]. Repomix counts
-    /// only for a product that uses it, so a new Repomix does not rebuild every README.
-    fn inputs(&self, source: &ContextSource) -> String {
+    /// Everything but the commit that decides a repository's text; see [`Provenance`]. Repomix
+    /// counts only for one that uses it, so a new Repomix does not rebuild every README.
+    fn inputs(&self, source: &ContextSource, budget: Budget) -> String {
         let paths: Vec<&str> = source.paths.iter().map(RepoPath::as_str).collect();
+        let source_paths: Vec<&str> = source.source_paths.iter().map(RepoPath::as_str).collect();
         let repomix = if source.source_digest {
-            self.repomix_identity.as_str()
+            format!("{}; outline of {source_paths:?}", self.repomix_identity)
         } else {
-            "no source digest"
+            "no source digest".to_owned()
         };
+        let Budget { total, digest } = budget;
         format!(
-            "format {FORMAT_VERSION}; paths {paths:?}; budget {MAX_CONTEXT_CHARS}, digest {DIGEST_CHARS}; {repomix}"
+            "format {FORMAT_VERSION}; paths {paths:?}; budget {total}, digest {digest}; {repomix}"
         )
     }
 
@@ -422,19 +479,19 @@ impl ProductContext {
     pub async fn load(&self, products: &ProductCatalog) {
         self.check_writable().await;
         let mut loaded = 0_usize;
-        for product in products.all().iter().filter(|p| p.context.is_some()) {
-            let path = self.file_path(&product.id, FILE_EXTENSION);
+        for product in products.all().iter().flat_map(|p| &p.repositories) {
+            let path = self.file_path(&product.key, FILE_EXTENSION);
             let text = match tokio::fs::read_to_string(&path).await {
                 Ok(text) if !text.trim().is_empty() => text,
                 Ok(_) => continue,
                 Err(error) if error.kind() == ErrorKind::NotFound => continue,
                 Err(error) => {
-                    tracing::warn!(product = %product.id, path = %path.display(), %error, "could not read the product context file");
+                    tracing::warn!(product = %product.key, path = %path.display(), %error, "could not read the product context file");
                     continue;
                 }
             };
-            let built_from = self.read_record(&product.id).await;
-            self.slot(&product.id).store(&text, built_from);
+            let built_from = self.read_record(&product.key).await;
+            self.slot(&product.key).store(&text, built_from);
             loaded += 1;
         }
         tracing::info!(loaded, "product context loaded from files");
@@ -459,17 +516,40 @@ impl ProductContext {
         }
     }
 
-    /// Makes sure the product's text is current, without waiting for a build: when the repository
+    /// Makes sure the product's text is current, without waiting for a build: when a repository
     /// has changed, starts the build in the background and answers [`Readiness::Building`]. Call it
     /// again to find out when it is done.
     ///
-    /// It asks GitHub once per check interval; after a failure it leaves the product alone for
+    /// Each repository of a project is checked and built on its own, all at once. It asks GitHub
+    /// once per check interval; after a failure it leaves a repository alone for
     /// [`RETRY_AFTER_FAILURE`] (longer if GitHub asked) and meanwhile answers from memory.
     pub async fn prepare(self: &Arc<Self>, product: &Product) -> Readiness {
-        let Some(source) = &product.context else {
-            return Readiness::Ready;
-        };
-        let slot = self.slot(&product.id);
+        let budget = Budget::shared_by(product.repositories.len());
+        let mut readiness = Readiness::Ready;
+        for repo in &product.repositories {
+            if self.prepare_repository(repo, budget).await == Readiness::Building {
+                readiness = Readiness::Building;
+            }
+        }
+        readiness
+    }
+
+    /// Returns when the product's text is current, or as current as it can be: a build that is
+    /// running is waited for, and one that fails leaves the earlier text.
+    pub async fn wait_until_ready(self: &Arc<Self>, product: &Product) {
+        let budget = Budget::shared_by(product.repositories.len());
+        for repo in &product.repositories {
+            if self.prepare_repository(repo, budget).await == Readiness::Building {
+                // The build holds this lock to its end; getting it means it is over, well or badly.
+                let slot = self.slot(&repo.key);
+                let _over = slot.working.lock().await;
+            }
+        }
+    }
+
+    async fn prepare_repository(self: &Arc<Self>, repo: &Repository, budget: Budget) -> Readiness {
+        let source = &repo.source;
+        let slot = self.slot(&repo.key);
         if slot.is_checked() {
             return Readiness::Ready;
         }
@@ -486,40 +566,30 @@ impl ProductContext {
             Ok(commit) => {
                 let wanted = Provenance {
                     commit,
-                    inputs: self.inputs(source),
+                    inputs: self.inputs(source, budget),
                 };
                 if slot.built_from().as_ref() == Some(&wanted) {
                     slot.defer(self.check_interval);
-                    tracing::info!(product = %product.id, "product context is current");
+                    tracing::info!(product = %repo.key, "product context is current");
                     return Readiness::Ready;
                 }
                 let this = Arc::clone(self);
-                let id = product.id.clone();
+                let key = repo.key.clone();
                 let source = source.clone();
                 // A task of its own, so the build goes on if the person who started it leaves, and
                 // holding the claim until it is done.
                 tokio::spawn(async move {
-                    this.rebuild(&id, &source, &slot, wanted).await;
+                    this.rebuild(&key, &source, budget, &slot, wanted).await;
                     drop(claim);
                 });
                 Readiness::Building
             }
             Err(error) => {
                 let wait = back_off_for(error.retry_after());
-                tracing::warn!(product = %product.id, %error, retry_in_secs = wait.as_secs(), "checking the product's repository failed, so the earlier text is kept");
+                tracing::warn!(product = %repo.key, %error, retry_in_secs = wait.as_secs(), "checking the product's repository failed, so the earlier text is kept");
                 slot.defer(wait);
                 Readiness::Ready
             }
-        }
-    }
-
-    /// Returns when the product's text is current, or as current as it can be: a build that is
-    /// running is waited for, and one that fails leaves the earlier text.
-    pub async fn wait_until_ready(self: &Arc<Self>, product: &Product) {
-        if self.prepare(product).await == Readiness::Building {
-            // The build holds this lock to its end; getting it means it is over, well or badly.
-            let slot = self.slot(&product.id);
-            let _over = slot.working.lock().await;
         }
     }
 
@@ -527,6 +597,7 @@ impl ProductContext {
         &self,
         id: &str,
         source: &ContextSource,
+        budget: Budget,
         slot: &Arc<Slot>,
         built_from: Provenance,
     ) {
@@ -534,7 +605,10 @@ impl ProductContext {
         let had_digest = slot
             .text()
             .is_some_and(|text| digest::contains_digest(&text));
-        match self.build(id, source, &built_from.commit, had_digest).await {
+        match self
+            .build(id, source, budget, &built_from.commit, had_digest)
+            .await
+        {
             Ok(text) => {
                 let changed = slot.store(&text, Some(built_from.clone()));
                 slot.defer(self.check_interval);
@@ -559,6 +633,7 @@ impl ProductContext {
         &self,
         id: &str,
         source: &ContextSource,
+        budget: Budget,
         sha: &CommitSha,
         had_digest: bool,
     ) -> Result<String, ContextError> {
@@ -581,8 +656,9 @@ impl ProductContext {
         let sections =
             read_listed_files(id, &source_dir, &source.paths, &skipped.too_large).await?;
         let digest = if source.source_digest {
-            let files = self.repomix.pack(&source_dir).await?;
-            let digest = digest::render(&files, DIGEST_CHARS);
+            let scope: Vec<&str> = source.source_paths.iter().map(RepoPath::as_str).collect();
+            let files = self.repomix.pack(&source_dir, &scope).await?;
+            let digest = digest::render(&files, budget.digest);
             if digest.is_none() {
                 tracing::warn!(product = %id, source_files = files.len(), "Repomix gave no source to outline for the product context");
                 if had_digest {
@@ -596,7 +672,7 @@ impl ProductContext {
         if sections.is_empty() && digest.is_none() {
             return Err(ContextError::NothingFound);
         }
-        Ok(assemble(&sections, digest.as_deref()))
+        Ok(assemble(&sections, digest.as_deref(), budget))
     }
 
     /// Writes the text and, beside it, what it was built from. The text goes first, so a stop in
@@ -636,7 +712,15 @@ mod tests {
     use crate::config::GitHubConfig;
 
     /// The products the tests read. `PATHS` is what product `a` lists.
-    const PRODUCTS: &str = r#"{"products": [
+    const PRODUCTS: &str = r#"{"projects": [
+        {"id": "proj", "name": "Proj", "description": "A project of two repositories.",
+         "jira": {"project_key": "CAT", "board_id": 2, "issue_types": {"task": "Task"}},
+         "products": [
+            {"id": "one", "name": "One", "description": "The first part.",
+             "context": {"repo": "o/one", "paths": ["README.md"]}},
+            {"id": "two", "name": "Two", "description": "The second part.",
+             "context": {"repo": "o/two", "paths": ["README.md"]}}]}
+    ], "products": [
         {"id": "a", "name": "A", "description": "d",
          "context": {"repo": "o/a", "paths": [PATHS], "source_digest": true},
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
@@ -1242,16 +1326,162 @@ fi
         let readme = vec!["x".repeat(MAX_CONTEXT_CHARS * 2)];
         let digest = "d".repeat(DIGEST_CHARS);
 
-        let text = assemble(&readme, Some(&digest));
+        let text = assemble(&readme, Some(&digest), Budget::shared_by(1));
 
         assert!(text.chars().count() <= MAX_CONTEXT_CHARS);
         assert!(text.ends_with(&digest));
     }
 
     #[test]
+    fn a_projects_repositories_split_one_budget_between_them() {
+        let whole = Budget::shared_by(1);
+        let fifth = Budget::shared_by(5);
+
+        assert_eq!(whole.total, MAX_CONTEXT_CHARS);
+        assert_eq!(fifth.total * 5, MAX_CONTEXT_CHARS);
+        assert_eq!(fifth.digest * 5, DIGEST_CHARS);
+        // Five repositories together cost a turn what one does, not five times as much.
+        let readme = vec!["x".repeat(MAX_CONTEXT_CHARS)];
+        let digest = "d".repeat(fifth.digest);
+        let text = assemble(&readme, Some(&digest), fifth);
+        assert!(
+            text.chars().count() <= fifth.total,
+            "{}",
+            text.chars().count()
+        );
+        assert!(text.ends_with(&digest));
+    }
+
+    #[test]
+    fn no_number_of_repositories_leaves_a_negative_room_for_files() {
+        for repositories in [0, 1, 8, 1000] {
+            let budget = Budget::shared_by(repositories);
+            assert!(budget.total >= budget.files_beside_digest());
+        }
+    }
+
+    #[test]
     fn without_a_digest_the_listed_files_get_the_whole_budget() {
         let readme = vec!["x".repeat(MAX_CONTEXT_CHARS - 10)];
 
-        assert_eq!(assemble(&readme, None), readme[0]);
+        assert_eq!(assemble(&readme, None, Budget::shared_by(1)), readme[0]);
+    }
+
+    #[tokio::test]
+    async fn a_project_reads_each_of_its_repositories_and_names_each_in_its_background() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/one/README.md", "The first part's readme.");
+        fx.mock.put("o/two/README.md", "The second part's readme.");
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("proj")).await;
+
+        let background = context.background(fx.product("proj")).expect("has text");
+        let one = background
+            .find("# Repository o/one: One")
+            .expect("first heading");
+        let two = background
+            .find("# Repository o/two: Two")
+            .expect("second heading");
+        assert!(one < two, "in the order of the file");
+        assert!(background.contains("The first part.\n\n## README.md\n\nThe first part's readme."));
+        assert!(background.contains("The second part's readme."));
+    }
+
+    #[tokio::test]
+    async fn a_products_background_is_its_text_with_no_heading() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/plain/README.md", "Plain readme.");
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("plain")).await;
+
+        let background = context.background(fx.product("plain")).expect("has text");
+        assert_eq!(&*background, "## README.md\n\nPlain readme.");
+        assert!(context.background(fx.product("none")).is_none());
+    }
+
+    #[tokio::test]
+    async fn a_projects_repositories_share_the_budget_so_a_long_readme_is_cut_to_its_share() {
+        let fx = Fixture::new().await;
+        fx.mock
+            .put("o/one/README.md", &"x".repeat(MAX_CONTEXT_CHARS));
+        fx.mock.put("o/two/README.md", "Short.");
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("proj")).await;
+
+        let share = Budget::shared_by(2).total;
+        let first = text(&context, "proj--one");
+        assert!(first.chars().count() <= share, "{}", first.chars().count());
+        assert!(first.ends_with(CUT_OFF_NOTE));
+        assert_eq!(text(&context, "proj--two"), "## README.md\n\nShort.");
+    }
+
+    #[tokio::test]
+    async fn one_repository_that_cannot_be_read_does_not_cost_the_project_the_others() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/one/README.md", "The first part's readme.");
+        // `o/two` is not on the fake GitHub at all.
+        let context = fx.context(ONE_HOUR);
+
+        context.wait_until_ready(fx.product("proj")).await;
+
+        let background = context.background(fx.product("proj")).expect("has text");
+        assert!(background.contains("# Repository o/one: One"));
+        assert!(background.contains("The first part's readme."));
+        assert!(!background.contains("o/two"));
+    }
+
+    #[tokio::test]
+    async fn a_project_is_ready_only_when_every_repository_is_and_a_text_is_kept_per_repository() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/one/README.md", "One.");
+        fx.mock.put("o/two/README.md", "Two.");
+        let context = fx.context(ONE_HOUR);
+
+        assert_eq!(
+            context.prepare(fx.product("proj")).await,
+            Readiness::Building
+        );
+        context.wait_until_ready(fx.product("proj")).await;
+        assert_eq!(context.prepare(fx.product("proj")).await, Readiness::Ready);
+
+        // A restart reads back what each repository's build wrote, with no new build.
+        let asked = fx.asked();
+        let restarted = fx.context(ONE_HOUR);
+        restarted.load(&fx.catalog).await;
+        assert_eq!(text(&restarted, "proj--one"), "## README.md\n\nOne.");
+        assert_eq!(text(&restarted, "proj--two"), "## README.md\n\nTwo.");
+        assert_eq!(fx.asked(), asked);
+    }
+
+    #[tokio::test]
+    async fn what_a_text_was_built_from_includes_the_budget_share_and_the_source_folders() {
+        let fx = Fixture::new().await;
+        let context = fx.context(ONE_HOUR);
+        let whole = r#"{"products": [{"id": "r", "name": "R", "description": "d",
+            "context": {"repo": "o/r", "paths": ["README.md"], "source_digest": true SCOPE},
+            "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}}]}"#;
+        let source = |scope: &str| {
+            ProductCatalog::from_json(&whole.replace("SCOPE", scope))
+                .unwrap()
+                .all()[0]
+                .repositories[0]
+                .source
+                .clone()
+        };
+        let everything = source("");
+        let server_only = source(r#", "source_paths": ["apps/server"]"#);
+
+        // Another folder, or another share of the budget, is another build for the same commit.
+        assert_ne!(
+            context.inputs(&everything, Budget::shared_by(1)),
+            context.inputs(&server_only, Budget::shared_by(1))
+        );
+        assert_ne!(
+            context.inputs(&everything, Budget::shared_by(1)),
+            context.inputs(&everything, Budget::shared_by(2))
+        );
     }
 }

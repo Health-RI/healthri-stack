@@ -34,7 +34,16 @@ use reqwest::{Method, RequestBuilder, Response, redirect::Policy};
 use serde_json::Value;
 use url::Url;
 
-pub const PRODUCTS: &str = r#"{"products": [
+pub const PRODUCTS: &str = r#"{"projects": [
+    {"id": "gamma", "name": "Gamma", "description": "The gamma project, two repositories.",
+     "jira": {"project_key": "IMPL", "board_id": 41,
+              "issue_types": {"task": "Task", "story": "Story", "bug": "Bug"}},
+     "products": [
+        {"id": "web", "name": "Gamma web", "description": "The gamma web interface.",
+         "context": {"repo": "acme/gamma-web", "paths": ["README.md"]}},
+        {"id": "api", "name": "Gamma API", "description": "The gamma search API.",
+         "context": {"repo": "acme/gamma-api", "paths": ["README.md"]}}]}
+], "products": [
     {"id": "alpha", "name": "Alpha", "description": "The alpha product.",
      "context": {"repo": "acme/alpha", "paths": ["README.md", "CHANGELOG.md"], "source_digest": true},
      "jira": {"project_key": "IMPL", "board_id": 41,

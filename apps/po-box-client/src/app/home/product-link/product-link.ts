@@ -1,0 +1,14 @@
+import { Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { Product } from '../../core/product.model';
+
+/** One product or project in the menu: a link to its chat, with where its tickets go in Jira. */
+@Component({
+  selector: 'pob-product-link',
+  imports: [RouterLink],
+  templateUrl: './product-link.html',
+  styleUrl: './product-link.scss',
+})
+export class ProductLink {
+  readonly product = input.required<Product>();
+}

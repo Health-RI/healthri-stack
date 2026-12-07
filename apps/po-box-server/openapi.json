@@ -1128,12 +1128,21 @@
           }
         }
       },
+      "ProductKind": {
+        "type": "string",
+        "description": "Whether tickets are written for one repository or for several that share a Jira project.",
+        "enum": [
+          "product",
+          "project"
+        ]
+      },
       "ProductView": {
         "type": "object",
-        "description": "A product as the client sees it. The product's description is background for the assistant\nand stays on the server.",
+        "description": "A product or project as the client sees it. Its description is background for the assistant\nand stays on the server.",
         "required": [
           "id",
           "name",
+          "kind",
           "project_key",
           "board_id",
           "ticket_types"
@@ -1146,6 +1155,10 @@
           },
           "id": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProductKind",
+            "description": "Whether this is one repository or a project of several; the client lists the two apart."
           },
           "name": {
             "type": "string"

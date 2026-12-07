@@ -8,7 +8,22 @@ import type { Product } from '../core/product.model';
 import { Home } from './home';
 
 const products: Product[] = [
-  { id: 'a', name: 'img2catalog', project_key: 'IMPL', board_id: 41, ticket_types: ['task'] },
+  {
+    id: 'cat',
+    name: 'Catalogue',
+    kind: 'project',
+    project_key: 'CAT',
+    board_id: 110,
+    ticket_types: ['task'],
+  },
+  {
+    id: 'a',
+    name: 'img2catalog',
+    kind: 'product',
+    project_key: 'IMG',
+    board_id: 209,
+    ticket_types: ['task'],
+  },
 ];
 
 describe('Home', () => {
@@ -52,7 +67,42 @@ describe('Home', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('img2catalog');
-    expect(text(fixture)).toContain('Jira project IMPL, board 41');
+    expect(text(fixture)).toContain('Jira project IMG, board 209');
+  });
+
+  it('lists the projects under their own heading, above the products under theirs', async () => {
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner' });
+    await Promise.resolve();
+    fixture.detectChanges();
+    http.expectOne(`${api}/api/products`).flush(products);
+    await settle(fixture);
+
+    const root = fixture.nativeElement as HTMLElement;
+    const sections = [...root.querySelectorAll('h2')].map((heading) => ({
+      heading: heading.textContent,
+      names: [...(heading.nextElementSibling?.querySelectorAll('strong') ?? [])].map(
+        (name) => name.textContent,
+      ),
+    }));
+    expect(sections).toEqual([
+      { heading: 'Projects', names: ['Catalogue'] },
+      { heading: 'Products', names: ['img2catalog'] },
+    ]);
+  });
+
+  it('shows no heading for a kind the server lists none of', async () => {
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner' });
+    await Promise.resolve();
+    fixture.detectChanges();
+    http.expectOne(`${api}/api/products`).flush(products.filter((p) => p.kind === 'product'));
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('Products');
+    expect(text(fixture)).not.toContain('Projects');
   });
 
   it('offers to sign in with Atlassian when nobody is, and never asks for the products', async () => {
