@@ -741,6 +741,74 @@ async fn the_preview_lists_what_is_missing_without_creating_anything() {
     assert_eq!(ready["epic"]["summary"], "Metadata automation");
 }
 
+/// A complete user story, with the given affected repositories.
+fn story(repositories: &[&str]) -> Value {
+    json!({
+        "id": "draft-2", "ticket_type": "story", "title": "See my draft records",
+        "fields": [
+            {"key": "story", "text": "As a steward, I want to see my drafts, so that I know what to finish.", "items": []},
+            {"key": "context", "text": "Stewards lose track of unfinished records.", "items": []},
+            {"key": "affected_repositories", "text": "", "items": repositories},
+            {"key": "acceptance_criteria", "text": "", "items": ["Given a draft, when I open the list, then it is shown"]},
+            {"key": "dependencies", "text": "", "items": ["N/A"]},
+            {"key": "out_of_scope", "text": "", "items": ["Nothing else"]},
+        ],
+    })
+}
+
+#[tokio::test]
+async fn a_story_cannot_be_created_without_its_affected_repositories() {
+    let h = start_connected().await;
+
+    let (status, body) = create(&h, &story(&[]), Some("IMPL-1"), "k-story").await;
+
+    assert_eq!(status, 422);
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("Affected Repositories is empty")
+    );
+    assert!(h.jira.issues().is_empty());
+}
+
+#[tokio::test]
+async fn a_story_with_affected_repositories_reaches_jira_with_them_listed_under_their_label() {
+    let h = start_connected().await;
+
+    let (status, _) = create(
+        &h,
+        &story(&["Health-RI/img2catalog", "Health-RI/SeMPyRO"]),
+        Some("IMPL-1"),
+        "k-story",
+    )
+    .await;
+
+    assert_eq!(status, 200);
+    let description = h.jira.issues()[0].description.to_string();
+    assert!(description.contains("Affected Repositories"));
+    assert!(description.contains("Health-RI/SeMPyRO"));
+}
+
+#[tokio::test]
+async fn the_story_template_is_served_with_the_affected_repositories_field() {
+    let h = start_connected().await;
+    let (status, templates) = h.get("/templates").await;
+
+    assert_eq!(status, 200);
+    let story = templates
+        .as_array()
+        .and_then(|all| all.iter().find(|t| t["ticket_type"] == "story"))
+        .expect("a story template");
+    let field = story["fields"]
+        .as_array()
+        .and_then(|fields| fields.iter().find(|f| f["key"] == "affected_repositories"))
+        .expect("the field");
+    assert_eq!(field["label"], "Affected Repositories");
+    assert_eq!(field["kind"], "list");
+    assert_eq!(field["optional"], false);
+}
+
 #[tokio::test]
 async fn jira_being_down_is_a_502_and_a_failed_attempt_can_be_retried_with_the_same_key() {
     let h = start_connected().await;

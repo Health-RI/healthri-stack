@@ -47,7 +47,13 @@ lacks is **blocked**, with a message that suggests a Task. It is never silently 
 
 **Templates are hardcoded in Rust**, one constant per ticket type: fields, kinds (text, line,
 list, numbered steps), which are optional, and a hint. The prompt, the draft validation and the
-Jira description all read that one definition. The client needs the field labels to show the empty
+Jira description all read that one definition. A user story names its **Affected Repositories**
+(a required list, right after Context, as `owner/name` one per item) because one story can change
+several repositories; the other types do not have it. The assistant fills it in itself, which is the
+one place it may write something the Product Owner did not say: the prompt names the product's
+repository, so for a product that is one repository the answer is that repository, and where it is
+not clear it asks like for any other gap. Nothing checks the names against a list yet; that waits for
+projects that hold several repositories. The client needs the field labels to show the empty
 template before the first message, so a tiny read-only `GET /templates` serves the same constant.
 A hand-written TypeScript copy would break the repo's "defined once, in Rust" rule.
 

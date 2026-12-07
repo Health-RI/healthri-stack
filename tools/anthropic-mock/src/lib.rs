@@ -468,6 +468,11 @@ fn canned_draft(words: &str) -> (Value, &'static str) {
                 ),
                 field("context", "Stewards lose track of unfinished records.", &[]),
                 field(
+                    "affected_repositories",
+                    "",
+                    &["Health-RI/fairdatapoint-client"],
+                ),
+                field(
                     "acceptance_criteria",
                     "",
                     &[
@@ -889,6 +894,16 @@ mod tests {
         );
         assert_eq!(answer["tickets"][0]["id"], "new");
         assert_eq!(answer["tickets"][0]["ticket_type"], "story");
+    }
+
+    #[test]
+    fn a_canned_story_names_the_repositories_it_affects_so_it_is_complete() {
+        let (story, _) = canned_draft("As a data steward I want to see my drafts");
+        let items = story["fields"]
+            .as_array()
+            .and_then(|fields| fields.iter().find(|f| f["key"] == "affected_repositories"))
+            .and_then(|field| field["items"].as_array());
+        assert!(items.is_some_and(|items| !items.is_empty()), "{story}");
     }
 
     #[test]

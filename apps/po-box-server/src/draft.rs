@@ -213,6 +213,73 @@ mod tests {
         ])
     }
 
+    fn story(repositories: &[&str]) -> Draft {
+        Draft {
+            id: "draft-2".to_owned(),
+            ticket_type: TicketType::Story,
+            title: "See my draft records".to_owned(),
+            fields: vec![
+                field(
+                    "story",
+                    "As a steward, I want to see my drafts, so that I know what to finish.",
+                    &[],
+                ),
+                field("context", "Stewards lose track of unfinished records.", &[]),
+                field("affected_repositories", "", repositories),
+                field(
+                    "acceptance_criteria",
+                    "",
+                    &["Given a draft, when I open the list, then it is shown"],
+                ),
+                field("dependencies", "", &["N/A"]),
+                field("out_of_scope", "", &["Nothing else"]),
+            ],
+        }
+        .normalized()
+    }
+
+    #[test]
+    fn a_story_with_its_affected_repositories_has_no_problems() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let draft = story(&["Health-RI/img2catalog", "Health-RI/fairdatapoint-client"]);
+        assert!(draft.problems(product).is_empty());
+    }
+
+    #[test]
+    fn a_story_without_affected_repositories_is_not_ready() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        assert_eq!(
+            story(&[]).problems(product),
+            ["Affected Repositories is empty"]
+        );
+        // Blank items are not content: the list is empty once they are dropped.
+        assert_eq!(
+            story(&["  ", ""]).problems(product),
+            ["Affected Repositories is empty"]
+        );
+    }
+
+    #[test]
+    fn a_story_whose_affected_repositories_still_say_tbc_is_not_ready() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let problems = story(&["TBC: which repositories?"]).problems(product);
+        assert_eq!(
+            problems,
+            ["Affected Repositories still has a TBC: fill in what is missing"]
+        );
+    }
+
+    #[test]
+    fn an_update_never_erases_the_affected_repositories() {
+        let before = story(&["Health-RI/img2catalog"]);
+        let update = story(&[]);
+        let merged = update.keeping_content_of(&before);
+        assert_eq!(merged.fields[2].items, ["Health-RI/img2catalog"]);
+    }
+
     #[test]
     fn an_update_keeps_what_the_draft_held_in_every_field_it_leaves_empty() {
         let before = complete_task();

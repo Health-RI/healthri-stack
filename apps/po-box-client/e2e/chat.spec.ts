@@ -38,6 +38,11 @@ test('shows the empty templates, and the data-protection notice, before anything
   await expect(page.getByText('Acceptance criteria', { exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'User story' }).click();
   await expect(page.getByText('Acceptance criteria', { exact: true })).toBeVisible();
+  // A story can touch several repositories, so the template asks for them, after the context.
+  const labels = (await page.getByRole('term').allTextContents()).map((label) => label.trim());
+  const context = labels.indexOf('Context');
+  expect(labels[context + 1]).toBe('Affected Repositories');
+  expect(labels[context + 2]).toBe('Acceptance criteria');
 });
 
 test('turns a message into a draft, and says what still blocks creating it', async ({ page }) => {
