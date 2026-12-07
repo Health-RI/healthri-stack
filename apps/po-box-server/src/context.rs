@@ -423,10 +423,9 @@ impl ProductContext {
                 held.iter()
                     .map(|(repo, text)| {
                         format!(
-                            "# Repository {}: {}\n\n{}\n\n{text}",
+                            "# Repository {}: {}\n\n{text}",
                             repo.source.repo.as_str(),
-                            repo.name,
-                            repo.description
+                            repo.name
                         )
                     })
                     .collect::<Vec<_>>()
@@ -1388,7 +1387,12 @@ fi
             .find("# Repository o/two: Two")
             .expect("second heading");
         assert!(one < two, "in the order of the file");
-        assert!(background.contains("The first part.\n\n## README.md\n\nThe first part's readme."));
+        // The description is in the prompt's list of repositories already, so it is not repeated here.
+        assert!(
+            background
+                .contains("# Repository o/one: One\n\n## README.md\n\nThe first part's readme.")
+        );
+        assert!(!background.contains("The first part.\n"));
         assert!(background.contains("The second part's readme."));
     }
 

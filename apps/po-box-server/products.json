@@ -18,16 +18,16 @@
         {
           "id": "dataset-discovery-service",
           "name": "Dataset discovery service",
-          "description": "The Java service of the GDI User Portal that finds and serves datasets for the portal.",
+          "description": "Quarkus (Java) REST service the portal calls to search datasets, fetch one dataset, list filters and their values, and search genomic variants through Beacon.",
           "context": {
             "repo": "GenomicDataInfrastructure/gdi-userportal-dataset-discovery-service",
-            "paths": ["README.md"]
+            "paths": ["README.md", "infra/README.md"]
           }
         },
         {
           "id": "ckanext-gdi-userportal",
           "name": "CKAN extension: GDI User Portal",
-          "description": "The CKAN extension with the GDI User Portal's own customisations of CKAN (Python).",
+          "description": "CKAN extension (Python) with the portal's own behaviour: enhanced dataset search and show (translated labels, temporal coverage), help texts, multilingual schemas, term-translation migrations, an S3 RDF harvester.",
           "context": {
             "repo": "GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal",
             "paths": ["README.md"]
@@ -36,16 +36,16 @@
         {
           "id": "ckan-docker",
           "name": "CKAN Docker setup",
-          "description": "Scripts and images that run the portal's customised CKAN with Docker Compose, for deployment and for development.",
+          "description": "Docker Compose setup that runs the portal's customised CKAN with PostgreSQL, Solr, Redis and NGINX, for deployment and development; lists the harvest sources.",
           "context": {
             "repo": "GenomicDataInfrastructure/gdi-userportal-ckan-docker",
-            "paths": ["README.md"]
+            "paths": ["README.md", "harvest_sources.md", "docker-compose.yml"]
           }
         },
         {
           "id": "ckanext-fairdatapoint",
           "name": "CKAN extension: FAIR Data Point harvester",
-          "description": "A CKAN harvester for FAIR Data Points (Python): it gathers, fetches and imports their records into CKAN.",
+          "description": "CKAN harvester (Python) for FAIR Data Points: gathers catalogs and datasets, fetches records and maps their RDF to CKAN datasets through application profiles.",
           "context": {
             "repo": "GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint",
             "paths": ["README.md"]
@@ -54,10 +54,10 @@
         {
           "id": "ckanext-dcat",
           "name": "CKAN extension: DCAT",
-          "description": "The CKAN extension for exposing and consuming metadata as DCAT RDF documents (Python); the upstream ckanext-dcat.",
+          "description": "The portal's fork of ckanext-dcat (Python): DCAT-AP schemas, RDF endpoints, an RDF harvester, and parsing and serialising by profile, including DCAT-AP-NL and HealthDCAT-AP.",
           "context": {
             "repo": "GenomicDataInfrastructure/gdi-userportal-ckanext-dcat",
-            "paths": ["README.md"]
+            "paths": ["README.md", "docs/application-profiles.md"]
           }
         }
       ]
@@ -65,7 +65,7 @@
     {
       "id": "po-box",
       "name": "PO Box",
-      "description": "PO Box itself: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira. It is an Angular client (apps/po-box-client) and a Rust server (apps/po-box-server) in one monorepo.",
+      "description": "PO Box: a chat in which a Product Owner describes work and gets Jira ticket drafts (spike, task, story, bug) in the Implementation Team's templates, checked against the Jira project, then creates them in Jira as themselves. The assistant asks about gaps and suggests an epic. Drafts stay in the browser; there is no database.",
       "jira": {
         "project_key": "IMPL",
         "board_id": 41,
@@ -80,7 +80,7 @@
         {
           "id": "healthri-stack",
           "name": "healthri-stack (PO Box)",
-          "description": "The private monorepo that holds PO Box: apps/po-box-client (Angular) and apps/po-box-server (Rust). Other applications in it are not part of PO Box. Not read: its code never reaches the assistant.",
+          "description": "The private monorepo that holds PO Box: apps/po-box-client (Angular, the chat and drafts screens) and apps/po-box-server (Rust: the assistant, templates, product context and Jira). Other applications in it are not part of PO Box. Not read: its code never reaches the assistant.",
           "context": {
             "repo": "Health-RI/healthri-stack",
             "read": false
@@ -93,7 +93,7 @@
     {
       "id": "img2catalog",
       "name": "img2catalog",
-      "description": "A tool that helps make XNAT into a FAIR Data Point.",
+      "description": "Python command line tool (also a Docker image that can run on a schedule) that extracts metadata from imaging repositories (XNAT, EGA, XDS CSV), maps it to the Health-RI Core v2 model with SeMPyRO, and writes RDF or pushes it to a FAIR Data Point.",
       "context": {
         "repo": "Health-RI/img2catalog",
         "paths": ["README.md", "CHANGELOG.md"],
@@ -113,7 +113,7 @@
     {
       "id": "metadata-automation",
       "name": "metadata-automation",
-      "description": "Health-RI's metadata automation: a Python package that is also published as a GitHub Action.",
+      "description": "Python package and GitHub Action that generates SHACL shapes, SeMPyRO classes and FAIR Data Point properties from one Excel source of truth (the Health-RI v2 model). The code is in metadata_automation/; the root inputs/ and outputs/ hold the Excel inputs and the generated artifacts.",
       "context": {
         "repo": "Health-RI/metadata-automation",
         "paths": ["README.md"],
@@ -133,10 +133,10 @@
     {
       "id": "fairdatapoint-client",
       "name": "fairdatapoint-client",
-      "description": "The FAIR Data Point client application (Vue) for browsing the metadata and for administration.",
+      "description": "Vue and TypeScript web client of a FAIR Data Point server: browsing its metadata and administering it (users, schemas, resource definitions, settings), with forms driven by SHACL shapes. Ships as an nginx Docker image that proxies to the FDP server.",
       "context": {
         "repo": "Health-RI/fairdatapoint-client",
-        "paths": ["README.md", "CHANGELOG.md"],
+        "paths": ["README.md", "CHANGELOG.md", "package.json"],
         "source_digest": true
       },
       "jira": {
@@ -153,10 +153,10 @@
     {
       "id": "sempyro",
       "name": "SeMPyRO",
-      "description": "Pydantic data models for DCAT-AP v3 and the Health-RI metadata model, as a Python package.",
+      "description": "Python package (sempyro/) of Pydantic models for DCAT-AP v3, Health-DCAT-AP and the Health-RI core model. A model validates data, converts it to RDF and generates JSON/YAML schemas. docs/Models.md lists the classes.",
       "context": {
         "repo": "Health-RI/SeMPyRO",
-        "paths": ["README.md", "CHANGELOG.md"],
+        "paths": ["README.md", "CHANGELOG.md", "docs/Models.md"],
         "source_digest": false
       },
       "jira": {
