@@ -366,6 +366,10 @@ by id. No list is an exception any more; a new one that is not paged is a bug.
 - Every environment-specific value is read through an injectable `ConfigService`, never by
   importing `environment` directly from application code — `app.config.ts` is the one other
   exception, since it wires providers before the injector exists and so can't use DI at all.
+- Browser storage is reached through an injectable service, never the `localStorage` global:
+  `po-box-client`'s `core/local-storage.service.ts` holds the guard for storage that is missing, full
+  or blocked, and a feature's own storage class (`ConversationStorage`) names its keys and checks
+  what it reads on top of it.
 - Injectable services use the `@Service()` decorator (`@angular/core`, added in this
   workspace's pinned Angular 22), not `@Injectable({ providedIn: 'root' })` — bare `@Service()`
   is the direct, modern equivalent (tree-shakable, root-provided by default).
