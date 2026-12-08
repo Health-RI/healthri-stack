@@ -1,10 +1,13 @@
+import type { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import type { ChatRequest } from '../../core/chat.model';
 import { ChatService } from '../../core/chat.service';
 import { ConversationService } from '../../core/conversation.service';
+import { PageScroll } from '../../core/page-scroll';
 import type { Product } from '../../core/product.model';
+import { TabTitleNotifier } from '../../core/tab-title-notifier';
 import { ChatPanel } from './chat-panel';
 
 const product: Product = {
@@ -21,7 +24,10 @@ describe('ChatPanel', () => {
   let sent: ChatRequest[];
   let sendResult: () => ReturnType<ChatService['send']>;
 
-  function render({ clearStorage = true } = {}) {
+  function render({
+    clearStorage = true,
+    extraProviders = [],
+  }: { clearStorage?: boolean; extraProviders?: Provider[] } = {}) {
     sent = [];
     sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
     TestBed.configureTestingModule({
@@ -35,6 +41,7 @@ describe('ChatPanel', () => {
             },
           },
         },
+        ...extraProviders,
       ],
     });
     if (clearStorage) {
@@ -432,6 +439,149 @@ describe('ChatPanel', () => {
       expect(
         (fixture.nativeElement as HTMLElement).querySelector('pob-clarifying-questions'),
       ).toBeNull();
+    });
+  });
+
+  describe('when a reply arrives', () => {
+    let scroll: {
+      mark: jest.Mock;
+      movedSinceMark: jest.Mock<boolean, []>;
+      isFullyInView: jest.Mock<boolean, [Element]>;
+      whereIs: jest.Mock<'above' | 'in-view' | 'below', [Element]>;
+      reveal: jest.Mock;
+      revealById: jest.Mock;
+    };
+    let notify: jest.Mock;
+
+    function renderWithPage(page: Partial<typeof scroll> = {}) {
+      scroll = {
+        mark: jest.fn(),
+        movedSinceMark: jest.fn(() => false),
+        isFullyInView: jest.fn(() => false),
+        whereIs: jest.fn(() => 'below' as const),
+        reveal: jest.fn(),
+        revealById: jest.fn(),
+        ...page,
+      };
+      notify = jest.fn();
+      return render({
+        extraProviders: [
+          { provide: PageScroll, useValue: scroll },
+          { provide: TabTitleNotifier, useValue: { notify } },
+        ],
+      });
+    }
+
+    async function sendMessage(fixture: ReturnType<typeof render>, text: string): Promise<void> {
+      type(fixture, text).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    const buttonNamed = (fixture: ReturnType<typeof render>, name: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
+        b.textContent.includes(name),
+      );
+
+    it('shows that it is drafting while the reply is on its way', () => {
+      const fixture = renderWithPage();
+      TestBed.inject(ConversationService).sending.set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('pob-reply-pending')).not.toBeNull();
+    });
+
+    it('notes where the page was when the message went out', async () => {
+      const fixture = renderWithPage();
+      await sendMessage(fixture, 'A task');
+      expect(scroll.mark).toHaveBeenCalled();
+    });
+
+    it('scrolls to the reply when the person stayed where they were', async () => {
+      const fixture = renderWithPage();
+      await sendMessage(fixture, 'A task');
+      const messages = fixture.nativeElement.querySelectorAll('.chat__message');
+      expect(scroll.reveal).toHaveBeenCalledWith(messages[messages.length - 1]);
+      expect(buttonNamed(fixture, 'New reply')).toBeUndefined();
+    });
+
+    it('does not move a page that already shows the whole reply', async () => {
+      const fixture = renderWithPage({ isFullyInView: jest.fn(() => true) });
+      await sendMessage(fixture, 'A task');
+      expect(scroll.reveal).not.toHaveBeenCalled();
+    });
+
+    it('offers a button instead of scrolling when the person scrolled away', async () => {
+      const fixture = renderWithPage({ movedSinceMark: jest.fn(() => true) });
+      await sendMessage(fixture, 'A task');
+      expect(scroll.reveal).not.toHaveBeenCalled();
+
+      const jump = buttonNamed(fixture, 'New reply');
+      expect(jump?.textContent).toContain('↓');
+      jump?.click();
+      fixture.detectChanges();
+      expect(scroll.reveal).toHaveBeenCalledWith(expect.any(HTMLElement), { focus: true });
+      expect(buttonNamed(fixture, 'New reply')).toBeUndefined();
+    });
+
+    it('drops the button once the person scrolls the reply into view by themselves', async () => {
+      const fixture = renderWithPage({ movedSinceMark: jest.fn(() => true) });
+      await sendMessage(fixture, 'A task');
+      expect(buttonNamed(fixture, 'New reply')).toBeDefined();
+
+      scroll.whereIs.mockReturnValue('in-view');
+      window.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+      expect(buttonNamed(fixture, 'New reply')).toBeUndefined();
+    });
+
+    it('asks for a note in the tab title, once per reply', async () => {
+      const fixture = renderWithPage();
+      await sendMessage(fixture, 'A task');
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledWith('New reply');
+      // A later change to the same reply (the person edits a draft) is not a new reply.
+      TestBed.inject(ConversationService).removeDraft('nothing');
+      fixture.detectChanges();
+      expect(notify).toHaveBeenCalledTimes(1);
+    });
+
+    it('fades in only the messages of the latest exchange', async () => {
+      const fixture = renderWithPage();
+      await sendMessage(fixture, 'First');
+      await sendMessage(fixture, 'Second');
+      const isNew = [...fixture.nativeElement.querySelectorAll('.chat__message')].map((li) =>
+        (li as HTMLElement).classList.contains('chat__message--new'),
+      );
+      expect(isNew).toEqual([false, false, true, true]);
+    });
+
+    it('links the drafts the reply added or changed, and jumps to one', async () => {
+      const fixture = renderWithPage();
+      const task = (title: string) => ({
+        id: 'draft-1',
+        ticket_type: 'task' as const,
+        title,
+        fields: [],
+      });
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [task('Move it')], questions: [] });
+      await sendMessage(fixture, 'A task');
+      const changes = () =>
+        fixture.nativeElement.querySelector(
+          '[aria-label="Drafts this reply changed"]',
+        ) as HTMLElement | null;
+      expect(changes()?.textContent).toContain('New draft');
+      expect(changes()?.textContent).toContain('Move it');
+
+      sendResult = () => of({ reply: 'Renamed it.', drafts: [task('Move it now')], questions: [] });
+      await sendMessage(fixture, 'Rename it');
+      expect(changes()?.textContent).toContain('Updated');
+      buttonNamed(fixture, 'Move it now')?.click();
+      expect(scroll.revealById).toHaveBeenCalledWith('pob-draft-draft-1');
+
+      sendResult = () =>
+        of({ reply: 'Nothing to change.', drafts: [task('Move it now')], questions: [] });
+      await sendMessage(fixture, 'Thanks');
+      expect(changes()).toBeNull();
     });
   });
 });

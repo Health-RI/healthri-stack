@@ -41,6 +41,8 @@
           [product]="product()"
           [draft]="draft"
           [template]="template"
+          [change]="changeOf(draft)"
+          [changeSeq]="conversation.lastReply()?.seq ?? 0"
           [created]="conversation.created()[draft.id]"
           [readiness]="readinessOf(draft)"
           [readinessState]="readinessState()"

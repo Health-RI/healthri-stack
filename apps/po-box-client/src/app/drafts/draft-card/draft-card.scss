@@ -1,4 +1,5 @@
 .draft {
+  position: relative;
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
@@ -16,6 +17,43 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+  }
+
+  &__labels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  /* "New" or "Updated": what the assistant's latest reply did to this draft. */
+  &__change {
+    padding: 0.1rem 0.6rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-highlight);
+    color: var(--color-text-on-highlight);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-xs);
+    font-weight: var(--font-weight-bold);
+  }
+
+  /*
+   * A ring around the card that fades out once, when a reply has just added or changed it, so the
+   * eye finds it in a long column. Not shown to someone who asked for less motion: the badge
+   * still says what changed.
+   */
+  &__flash {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 3px var(--color-highlight);
+    pointer-events: none;
+    opacity: 0;
+    animation: draft-flash 1.6s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      display: none;
+    }
   }
 
   &__type {
@@ -124,5 +162,15 @@
   &__empty {
     color: var(--color-text-muted);
     font-style: italic;
+  }
+}
+
+@keyframes draft-flash {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
   }
 }

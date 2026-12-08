@@ -274,4 +274,42 @@ describe('DraftCard', () => {
     );
     expect(hide?.getAttribute('aria-expanded')).toBe('true');
   });
+
+  describe('what the latest reply did to it', () => {
+    it('shows no mark on a draft the reply did not touch', () => {
+      const host = render();
+      expect(host.querySelector('.draft__change')).toBeNull();
+      expect(host.querySelector('.draft__flash')).toBeNull();
+    });
+
+    it('marks a draft the reply added as new, and one it changed as updated', () => {
+      const fixture = renderFixture();
+      const host = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('change', 'new');
+      fixture.componentRef.setInput('changeSeq', 1);
+      fixture.detectChanges();
+      expect(host.querySelector('.draft__change')?.textContent.trim()).toBe('New');
+
+      fixture.componentRef.setInput('change', 'updated');
+      fixture.detectChanges();
+      expect(host.querySelector('.draft__change')?.textContent.trim()).toBe('Updated');
+    });
+
+    it('highlights the card afresh for each reply that changes it', () => {
+      const fixture = renderFixture();
+      const host = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('change', 'updated');
+      fixture.componentRef.setInput('changeSeq', 1);
+      fixture.detectChanges();
+      const first = host.querySelector('.draft__flash');
+      expect(first).not.toBeNull();
+
+      fixture.componentRef.setInput('changeSeq', 2);
+      fixture.detectChanges();
+      const second = host.querySelector('.draft__flash');
+      expect(second).not.toBeNull();
+      // A new element, so its fade-out animation starts again.
+      expect(second).not.toBe(first);
+    });
+  });
 });

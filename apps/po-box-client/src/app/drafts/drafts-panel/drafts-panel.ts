@@ -3,7 +3,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Banner, Button } from '@health-ri/ui';
 import type { CreatedTicket, Draft, DraftReadiness, Template } from '../../core/chat.model';
 import { ConversationService } from '../../core/conversation.service';
+import { draftCardId } from '../../core/draft-anchor';
+import type { DraftChangeKind } from '../../core/draft-changes';
 import { DraftReadinessService } from '../../core/draft-readiness.service';
+import { PageScroll } from '../../core/page-scroll';
 import {
   DraftsOverviewService,
   type Readiness,
@@ -14,9 +17,6 @@ import { TemplateService } from '../../core/template.service';
 import { DraftCard } from '../draft-card/draft-card';
 import { DraftsOverview } from '../drafts-overview/drafts-overview';
 import { TemplatePreview } from '../template-preview/template-preview';
-
-/** The media query of a person who asked their system for less motion. */
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
  * The right-hand side: the empty templates until there are drafts, then an overview of where each
@@ -32,6 +32,7 @@ export class DraftsPanel {
   private readonly templateService = inject(TemplateService);
   private readonly readinessService = inject(DraftReadinessService);
   private readonly overviewService = inject(DraftsOverviewService);
+  private readonly scroll = inject(PageScroll);
   protected readonly conversation = inject(ConversationService);
 
   readonly product = input.required<Product>();
@@ -96,21 +97,17 @@ export class DraftsPanel {
 
   /** The element id of a draft's card, which the overview jumps to. */
   protected cardId(draft: Pick<Draft, 'id'>): string {
-    return `pob-draft-${draft.id}`;
+    return draftCardId(draft.id);
   }
 
-  /**
-   * Brings a draft's card into view and moves focus to it, so the keyboard lands there too. The
-   * scroll is instant for someone who asked their system for less motion.
-   */
+  /** Brings a draft's card into view and moves focus to it, so the keyboard lands there too. */
   protected jumpTo(draftId: string): void {
-    const card = document.getElementById(this.cardId({ id: draftId }));
-    if (card === null) {
-      return;
-    }
-    const reduceMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
-    card.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
-    card.focus({ preventScroll: true });
+    this.scroll.revealById(draftCardId(draftId));
+  }
+
+  /** Whether the latest reply added or changed this draft. */
+  protected changeOf(draft: Draft): DraftChangeKind | undefined {
+    return this.conversation.lastReply()?.changes.find((change) => change.id === draft.id)?.kind;
   }
 
   protected templateOf(draft: Draft): Template | undefined {

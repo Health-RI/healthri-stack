@@ -1,0 +1,64 @@
+:host {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.pending {
+  &__text,
+  &__slow {
+    margin: 0;
+  }
+
+  &__text {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__slow {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  /* Three dots that rise and fade one after another, as in a chat where the other side types. */
+  &__dots {
+    display: inline-flex;
+    gap: 0.2rem;
+
+    span {
+      width: 0.4rem;
+      height: 0.4rem;
+      border-radius: var(--radius-pill);
+      background: currentcolor;
+      animation: pending-dot 1.2s ease-in-out infinite;
+
+      &:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+
+      &:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+
+      /* Still dots: the words next to them say it is working. */
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        opacity: 0.6;
+      }
+    }
+  }
+}
+
+@keyframes pending-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-0.2rem);
+  }
+}

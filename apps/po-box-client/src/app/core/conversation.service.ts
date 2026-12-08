@@ -13,6 +13,7 @@ import { ChatService } from './chat.service';
 import { type Answer, Clarification } from './clarification.service';
 import { ContextService } from './context.service';
 import { ConversationStorage, type OutgoingMessage } from './conversation-storage';
+import { type DraftChange, DraftChanges } from './draft-changes';
 import type { HoldWhere } from './personal-data';
 
 /**
@@ -53,6 +54,18 @@ export const SESSION_ENDED_MESSAGE =
   'Your session has ended. Your message is kept: sign in again and it is sent.';
 
 /**
+ * What the latest reply brought, so the page can show it: which messages are new, and which drafts
+ * it added or changed. `seq` counts replies, so two replies that changed the same draft are still
+ * two arrivals (the page replays its highlight for each).
+ */
+export interface LastReply {
+  seq: number;
+  /** The index in `messages` of the first message this exchange added (the person's own). */
+  firstNewMessage: number;
+  changes: DraftChange[];
+}
+
+/**
  * The conversation with the assistant about one product, and the drafts it produces.
  *
  * The server keeps nothing between turns, so this holds the whole conversation, sends all of it
@@ -65,6 +78,8 @@ export class ConversationService {
   private readonly storage = inject(ConversationStorage);
   private readonly context = inject(ContextService);
   private readonly clarification = inject(Clarification);
+  private readonly draftChanges = inject(DraftChanges);
+  private replies = 0;
 
   private readonly productId = signal<string | null>(null);
   /**
@@ -115,6 +130,11 @@ export class ConversationService {
    * take back; it is kept in memory only, as it is meant for the moment right after the click.
    */
   readonly discarded = signal<DiscardedDraft | null>(null);
+  /**
+   * What the latest reply brought, until the next one (or until the person leaves or starts over).
+   * Kept in memory only: after a reload nothing is new any more.
+   */
+  readonly lastReply = signal<LastReply | null>(null);
 
   /**
    * Whether the server is making the product's text from its repository. A first message waits
@@ -144,6 +164,7 @@ export class ConversationService {
     this.held.set(null);
     this.editing.set(new Set());
     this.discarded.set(null);
+    this.lastReply.set(null);
     const ready = this.context.ensureReady(productId);
     const unsent = this.pending;
     if (unsent !== null) {
@@ -237,6 +258,11 @@ export class ConversationService {
         }),
       );
       this.pending = null;
+      this.lastReply.set({
+        seq: ++this.replies,
+        firstNewMessage: messages.length - 1,
+        changes: this.draftChanges.between(this.drafts(), response.drafts),
+      });
       this.messages.set([...messages, { role: 'assistant', content: response.reply }]);
       this.drafts.set(response.drafts);
       this.questions.set(response.questions);
@@ -336,6 +362,7 @@ export class ConversationService {
       drafts.map((draft) => (draft.id === edited.id ? edited : draft)),
     );
     this.setEditing(edited.id, false);
+    this.forgetChange(edited.id);
     this.persist();
   }
 
@@ -347,6 +374,7 @@ export class ConversationService {
     }
     const created = Object.entries(this.created()).find(([id]) => id === draftId)?.[1];
     this.discarded.set({ draft, index, created });
+    this.forgetChange(draftId);
     this.setEditing(draftId, false);
     this.drafts.update((drafts) => drafts.filter((draft) => draft.id !== draftId));
     this.created.update((created) =>
@@ -388,11 +416,24 @@ export class ConversationService {
     this.pending = null;
     this.composer.set('');
     this.signInNeeded.set(false);
+    this.lastReply.set(null);
     if (productId !== null) {
       this.storage.clear(productId);
       // Starting over is a new chat: it checks the repository again if a day has passed.
       void this.context.ensureReady(productId);
     }
+  }
+
+  /**
+   * Drops a draft from what the latest reply changed: once the person edits or discards it, a
+   * "New" or "Updated" mark on it would describe the assistant's version, not what is there.
+   */
+  private forgetChange(draftId: string): void {
+    this.lastReply.update((reply) =>
+      reply === null
+        ? null
+        : { ...reply, changes: reply.changes.filter((change) => change.id !== draftId) },
+    );
   }
 
   private persist(): void {

@@ -140,6 +140,63 @@ describe('ConversationService', () => {
     expect(storage.load('alpha')).toBeNull();
   });
 
+  describe('what the latest reply brought', () => {
+    it('names the new messages and the drafts the reply added or changed', async () => {
+      await service.send('First');
+      expect(service.lastReply()).toEqual({
+        seq: 1,
+        firstNewMessage: 0,
+        changes: [{ id: 'draft-1', kind: 'new' }],
+      });
+
+      answer = () =>
+        of({
+          reply: 'Renamed it.',
+          drafts: [draft('draft-1', 'Move it now'), draft('draft-2', 'Fix it')],
+          questions: [],
+        });
+      await service.send('Second');
+      expect(service.lastReply()).toEqual({
+        seq: 2,
+        firstNewMessage: 2,
+        changes: [
+          { id: 'draft-1', kind: 'updated' },
+          { id: 'draft-2', kind: 'new' },
+        ],
+      });
+    });
+
+    it('keeps the previous reply when sending fails', async () => {
+      await service.send('First');
+      const before = service.lastReply();
+      answer = () => throwError(() => new HttpErrorResponse({ status: 502 }));
+      await service.send('Second');
+      expect(service.lastReply()).toBe(before);
+    });
+
+    it('stops marking a draft once the person edits or discards it', async () => {
+      answer = () =>
+        of({
+          reply: 'Two.',
+          drafts: [draft('draft-1', 'Move it'), draft('draft-2', 'Fix it')],
+          questions: [],
+        });
+      await service.send('Two things');
+      service.updateDraft(draft('draft-1', 'Move it by hand'));
+      service.removeDraft('draft-2');
+      expect(service.lastReply()?.changes).toEqual([]);
+    });
+
+    it('is forgotten on reset and when another product opens, and is not remembered', async () => {
+      await service.send('First');
+      service.open('alpha');
+      expect(service.lastReply()).toBeNull();
+      await service.send('Again');
+      service.reset();
+      expect(service.lastReply()).toBeNull();
+    });
+  });
+
   it('removes a draft and the record that it was created', async () => {
     await service.send('I need a task');
     service.markCreated('draft-1', { key: 'IMPL-100', url: 'u' });

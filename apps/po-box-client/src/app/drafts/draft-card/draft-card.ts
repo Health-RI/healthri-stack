@@ -7,6 +7,7 @@ import type {
   FieldSpec,
   Template,
 } from '../../core/chat.model';
+import type { DraftChangeKind } from '../../core/draft-changes';
 import type { ReadinessState } from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
 import { DraftEditor } from '../draft-editor/draft-editor';
@@ -50,6 +51,10 @@ export class DraftCard {
    * change is rechecked (`rechecking`), or whether the last check failed (`failed`).
    */
   readonly readinessState = input<ReadinessState>('current');
+  /** Whether the assistant's latest reply added this draft or changed it; absent when neither. */
+  readonly change = input<DraftChangeKind>();
+  /** Which reply that was, so the card highlights itself again for each reply that changes it. */
+  readonly changeSeq = input(0);
 
   readonly ticketCreated = output<CreatedTicket>();
   readonly removed = output();

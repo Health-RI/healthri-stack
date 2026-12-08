@@ -400,6 +400,31 @@ ready", claim nothing, and offer Retry. The overview's jump scrolls instantly fo
 system asks for reduced motion. A draft already in Jira folds its fields away behind "Show what
 was sent to Jira", so the column stays about the work still to do.
 
+## When a reply arrives
+
+The server does not stream: a reply, the drafts and any questions arrive together, after a few
+seconds up to about a minute. So the page shows honestly that it is waiting, and then what changed
+and where, rather than pretending to type:
+
+- **While waiting**, the chat shows animated dots and "Drafting…" (`ReplyPending`); after 15 seconds
+  it adds that a reply can take up to a minute. There is no typewriter effect: the reply is already
+  complete, typing it out would only make people wait to read it, and a screen reader would
+  announce half-written text.
+- **The reply comes into view.** The page scrolls to the reply's start, not to the bottom, so a
+  long reply with questions under it is read from the top. It does not scroll when the reply and
+  its questions are already in full view, and it never pulls the page from someone who scrolled
+  elsewhere while waiting: they get a "New reply" button instead (`PageScroll` notes where the page
+  was when the message went out).
+- **The new messages fade in** briefly (about 0.2 seconds), not moved for someone whose system asks
+  for reduced motion.
+- **What changed is marked.** `DraftChanges` compares the drafts before and after the reply. A draft
+  the reply added or changed carries a "New" or "Updated" badge and a ring that fades once, and the
+  reply lists them with a link to each card. This matters most at phone width, where the drafts are
+  under the chat and out of view. The marks last until the next reply, or until the person edits or
+  discards that draft, and are not remembered across a reload.
+- **In a background tab** the tab's title becomes "New reply · PO Box" until the person comes back
+  (`TabTitleNotifier`), so someone who switched away while waiting sees it in the tab bar.
+
 ## Asking before drafting: clarifying questions with answers to pick
 
 A Product Owner often starts with a wish, not a piece of work. A real first message: "As a

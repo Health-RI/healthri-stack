@@ -47,7 +47,7 @@ Dark mode follows the OS (`prefers-color-scheme: dark`); `data-theme="light"` or
 
 - Focus: one global `:focus-visible` double ring, `shadow-focus` (inner `color-surface`, outer `color-text`), so it keeps 3:1 on both white pages and the navy header. A transparent 2px outline keeps it visible in forced-colours mode. Never remove or restyle it per component; for a visually hidden focusable element, draw the ring on its visible container.
 - Disabled buttons and fields: `opacity: 0.6`, `cursor: not-allowed`.
-- Motion is limited to 0.15s colour transitions on buttons. Every transition has a `prefers-reduced-motion: reduce` opt-out next to it.
+- Motion is limited to 0.15s colour transitions on buttons, plus, in an app, short motion that says something just happened or is still happening: a new item fading in (about 0.2s, opacity and a few pixels of movement), a highlight that fades once, a waiting indicator. Nothing moves for decoration. Every animation and transition has a `prefers-reduced-motion: reduce` opt-out next to it, and what it says is also said in words.
 - Never use `alert()`, `confirm()` or `prompt()`; show a Banner or inline message.
 
 ## Iconography and brand mark

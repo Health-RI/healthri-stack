@@ -689,3 +689,103 @@ test('keeps unanswered questions across a reload, and keeps the answers when sen
   await expect(page.getByRole('article')).toHaveCount(1);
   await expect(questions).toBeHidden();
 });
+
+test('marks the drafts a reply added or changed, and the reply links to each', async ({ page }) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'There is a bug in the dataset count');
+
+  const bug = page.getByRole('article', { name: /^Bug:/ });
+  await expect(bug.getByText('New', { exact: true })).toBeVisible();
+  const changes = page.getByRole('list', { name: 'Drafts this reply changed' });
+  await expect(changes.getByText('New draft')).toBeVisible();
+
+  // A follow-up fills in what the bug left open: the same draft, now marked as updated.
+  await say(page, 'Staging shows 12 and production shows 10');
+  await expect(page.getByText(/^I updated/)).toBeVisible();
+  await expect(bug.getByText('Updated', { exact: true })).toBeVisible();
+  await expect(bug.getByText('New', { exact: true })).toBeHidden();
+  await expect(changes).toHaveCount(1);
+
+  await changes.getByRole('button').click();
+  await expect(page.locator('pob-draft-card')).toBeFocused();
+
+  // Once the person edits the draft, the mark describes the assistant's version no more.
+  await bug.getByRole('button', { name: /^Edit / }).click();
+  await bug.getByRole('button', { name: 'Save' }).click();
+  await expect(bug.getByText('Updated', { exact: true })).toBeHidden();
+  await expect(changes).toBeHidden();
+});
+
+test('a reply that comes while the tab is in the background is noted in its title', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await expect(page).toHaveTitle('PO Box');
+
+  // A headless browser never hides its one tab, so the page is told it is hidden, as the
+  // browser would tell it when the person switches to another tab.
+  const setVisibility = (state: 'hidden' | 'visible') =>
+    page.evaluate((visibility) => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => visibility,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+
+  await setVisibility('hidden');
+  await say(page, 'Move the catalogue to the new hosting');
+  await expect(page).toHaveTitle('New reply · PO Box');
+
+  await setVisibility('visible');
+  await expect(page).toHaveTitle('PO Box');
+});
+
+test('shows that a reply is on its way, then brings it into view, or offers to', async ({
+  page,
+}) => {
+  // A short window, so a few messages make the page scroll.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await openProduct(page, 'img2catalog');
+  for (const text of [
+    '1. Move the catalogue\n2. Add a task for the docs',
+    'Not needed',
+    'Thanks',
+  ]) {
+    await say(page, text);
+    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+  }
+
+  // Each reply is held until the test lets it through, so there is time to look at the wait.
+  let release: () => void = () => undefined;
+  await page.route('**/api/chat', async (route) => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await route.continue();
+  });
+
+  // The person stays where they are: the page goes to the reply by itself.
+  await say(page, 'Add a task for the dashboard');
+  const messages = page.getByRole('list', { name: 'Messages' });
+  await expect(messages.getByText('Drafting…')).toBeVisible();
+  release();
+  const lastReply = messages.locator('.chat__message').last();
+  await expect(lastReply).toContainText('I drafted');
+  await expect(lastReply).toBeInViewport();
+  await expect(page.getByRole('button', { name: /^New reply/ })).toBeHidden();
+
+  // The person scrolls up while waiting: the page stays put and offers the reply instead.
+  await say(page, 'Add a task for the search page');
+  await expect(messages.getByText('Drafting…')).toBeVisible();
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  release();
+  const offer = page.getByRole('button', { name: /^New reply/ });
+  await expect(offer).toBeVisible();
+  await expect(messages.locator('.chat__message').last()).not.toBeInViewport();
+  await offer.click();
+  await expect(messages.locator('.chat__message').last()).toBeInViewport();
+  await expect(offer).toBeHidden();
+});
