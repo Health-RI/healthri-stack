@@ -223,9 +223,15 @@ next one rather than starting over:
 
   `docker-tag` and `docker-push` fail if either variable is unset.
 
-- **Publishing:** `.github/workflows/images.yml` runs `nx affected -t docker-push` on every push
-  to `develop`, with the registry `ghcr.io/health-ri` and the commit SHA as tag. A new service
-  image only needs a `docker-push` target to be picked up. The image isn't run in CI. Add
+- **Image key:** an `image-key` target with `"inputs": ["rust-image"]` (a named input in
+  nx.json). Its command comes from nx.json's target defaults (`scripts/image-key.sh`), which adds the crate's own files, the
+  workspace crates it uses and its slice of `Cargo.lock`. Never name `Cargo.lock` itself as an
+  input here: every Rust image would rebuild whenever any crate gains a dependency.
+- **Publishing:** `.github/workflows/images.yml` runs `scripts/publish-images.sh` on every push
+  to `main`, with the registry `ghcr.io/health-ri` and the commit SHA as tag. It builds an image
+  only when its image key changed (see "Only changed apps are redeployed" in
+  `docs/deployment.md`). A new service image needs the `docker-push` and `image-key` targets to be
+  picked up. The image isn't run in CI. Add
   `LABEL org.opencontainers.image.source` pointing at this repository: it links the ghcr.io
   package to the repo, which is how the workflow's `GITHUB_TOKEN` gets write access to it.
   - Pinning digests needs no Docker: ask the registry for the multi-arch index digest, e.g.

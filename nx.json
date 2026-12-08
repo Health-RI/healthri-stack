@@ -21,6 +21,25 @@
       "{workspaceRoot}/jest.config.ts",
       "{workspaceRoot}/eslint.angular.config.mjs",
       "{workspaceRoot}/rust-toolchain.toml"
+    ],
+    "js-image-root": [
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/pnpm-lock.yaml",
+      "{workspaceRoot}/pnpm-workspace.yaml"
+    ],
+    "storybook-content": [
+      "default",
+      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+      "!{projectRoot}/tsconfig.spec.json",
+      "!{projectRoot}/jest.config.[jt]s",
+      "!{projectRoot}/src/test-setup.[jt]s",
+      "!{projectRoot}/test-setup.[jt]s"
+    ],
+    "rust-image": [
+      "{workspaceRoot}/Cargo.toml",
+      {
+        "externalDependencies": []
+      }
     ]
   },
   "plugins": [
@@ -89,6 +108,14 @@
     "build-storybook": {
       "cache": true,
       "inputs": ["default", "^production", "{projectRoot}/.storybook/**/*"]
+    },
+    "image-key": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "scripts/image-key.sh {projectName} {projectRoot}",
+        "cwd": "{workspaceRoot}"
+      }
     }
   },
   "generators": {

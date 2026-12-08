@@ -3,7 +3,9 @@
 The Metadata Point ships as two images, one per project. Both are built from the repository root,
 carry nothing environment-specific, and are published to `ghcr.io/health-ri/` by
 `.github/workflows/images.yml` (see "Publishing" in `docs/ncp-sync.md`; the `docker-build`,
-`docker-tag` and `docker-push` targets work the same way here).
+`docker-tag` and `docker-push` targets work the same way here). Each also has an `image-key` target,
+which decides whether a push needs a new image at all; see "Only changed apps are redeployed" in
+`docs/deployment.md`.
 
 ```bash
 pnpm nx docker-build metadata-point-server   # docker build -f apps/metadata-point-server/Dockerfile ...

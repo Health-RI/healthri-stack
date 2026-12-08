@@ -5,6 +5,7 @@
   "prefix": "pob",
   "sourceRoot": "apps/po-box-client/src",
   "tags": [],
+  "implicitDependencies": ["health-ri-theme"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",
@@ -133,6 +134,9 @@
         "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/po-box-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "image-key": {
+      "inputs": ["production", "^production", "js-image-root"]
     }
   }
 }

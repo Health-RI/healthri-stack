@@ -307,7 +307,10 @@ attribute on a native element compiles fine and just renders unstyled. Each clie
 Unlike `@health-ri/shacl-form` (a TS library resolved via a `tsconfig.base.json` path alias), this
 package ships pure Sass with no runtime logic, so a new consumer wires it up
 differently: add `"stylePreprocessorOptions": { "includePaths": ["packages/health-ri-theme/src"] }`
-to the app's `project.json` `build.options`, then `@use 'health-ri-theme';` in that app's own
+to the app's `project.json` `build.options`, add `"health-ri-theme"` to its
+`implicitDependencies` (Nx can't see a Sass include path, so without it a theme change neither
+invalidates the app's cached build nor counts as affecting it, and its container image would be
+reused stale), then `@use 'health-ri-theme';` in that app's own
 `styles.scss` (see that package's README for the two ways a different party can reskin this —
 overriding the CSS custom properties, or forking the package outright).
 
