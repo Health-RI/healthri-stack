@@ -63,9 +63,6 @@
           >.
         </p>
       }
-      <button uiButton type="button" [disabled]="!checked.ready || creating()" (click)="create()">
-        {{ creating() ? 'Creating…' : 'Create ticket' }}
-      </button>
     } @else {
       <p class="creation__note">Checking…</p>
     }
@@ -73,8 +70,17 @@
     @if (error(); as message) {
       <ui-banner>{{ message }}</ui-banner>
     }
-    <button uiButton variant="outline" type="button" [disabled]="creating()" (click)="cancel()">
-      Cancel
-    </button>
+    <div class="creation__actions">
+      <!-- hasValue, not value: reading the value of a check that failed throws. -->
+      @if (preview.hasValue()) {
+        @let checked = preview.value();
+        <button uiButton type="button" [disabled]="!checked.ready || creating()" (click)="create()">
+          {{ creating() ? 'Creating…' : 'Create ticket' }}
+        </button>
+      }
+      <button uiButton variant="outline" type="button" [disabled]="creating()" (click)="cancel()">
+        Cancel
+      </button>
+    </div>
   </section>
 }

@@ -1,7 +1,19 @@
 <article class="draft" [attr.aria-label]="template().label + ': ' + draft().title">
+  @if (highlight(); as mark) {
+    <!-- Keyed on the reply's number, so the highlight is a new element, and plays again, for each
+         reply that changes this draft; a class that stays on would play its animation only once. -->
+    @for (seq of [mark.seq]; track seq) {
+      <span class="draft__flash" aria-hidden="true"></span>
+    }
+  }
   <header class="draft__header">
     <div class="draft__top">
-      <span class="draft__type">{{ template().label }}</span>
+      <span class="draft__labels">
+        <span class="draft__type">{{ template().label }}</span>
+        @if (highlight(); as mark) {
+          <span class="draft__change">{{ changeLabels[mark.kind] }}</span>
+        }
+      </span>
       @if (!created() && !editing()) {
         <button
           uiButton
@@ -97,7 +109,9 @@
           <p class="draft__check-failed">Couldn't check whether it is ready.</p>
         } @else if (readiness(); as check) {
           @if (check.ready) {
-            <p class="draft__ready">Ready to create: choose an epic below and create it.</p>
+            <p class="draft__ready">
+              Ready to create in Jira. You choose its epic in the next step.
+            </p>
           } @else {
             <p class="draft__not-ready">Not ready yet:</p>
             <ul class="draft__problems">
@@ -124,20 +138,25 @@
           Retry
         </button>
       }
-      <pob-ticket-creation
-        [product]="product()"
-        [draft]="draft()"
-        (created)="ticketCreated.emit($event)"
-      />
-      <button
-        uiButton
-        variant="outline"
-        type="button"
-        class="draft__discard"
-        (click)="removed.emit()"
-      >
-        Discard this draft
-      </button>
+      <!-- One row while only the Create button shows; once the create step is open it takes the
+           card's width, and Discard goes under it. -->
+      <div class="draft__actions" [class.draft__actions--stacked]="creationOpen()">
+        <pob-ticket-creation
+          [product]="product()"
+          [draft]="draft()"
+          [(open)]="creationOpen"
+          (created)="ticketCreated.emit($event)"
+        />
+        <button
+          uiButton
+          variant="outline"
+          type="button"
+          class="draft__discard"
+          (click)="removed.emit()"
+        >
+          Discard this draft
+        </button>
+      </div>
     }
   }
 </article>

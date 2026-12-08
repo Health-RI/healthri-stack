@@ -274,4 +274,57 @@ describe('DraftCard', () => {
     );
     expect(hide?.getAttribute('aria-expanded')).toBe('true');
   });
+
+  describe('what the latest reply did to it', () => {
+    it('shows no mark on a draft the reply did not touch', () => {
+      const host = render();
+      expect(host.querySelector('.draft__change')).toBeNull();
+      expect(host.querySelector('.draft__flash')).toBeNull();
+    });
+
+    it('marks a draft the reply added as new, and one it changed as updated', () => {
+      const fixture = renderFixture();
+      const host = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('highlight', { kind: 'new', seq: 1 });
+      fixture.detectChanges();
+      expect(host.querySelector('.draft__change')?.textContent.trim()).toBe('New');
+
+      fixture.componentRef.setInput('highlight', { kind: 'updated', seq: 2 });
+      fixture.detectChanges();
+      expect(host.querySelector('.draft__change')?.textContent.trim()).toBe('Updated');
+    });
+
+    it('highlights the card afresh for each reply that changes it', () => {
+      const fixture = renderFixture();
+      const host = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('highlight', { kind: 'updated', seq: 1 });
+      fixture.detectChanges();
+      const first = host.querySelector('.draft__flash');
+      expect(first).not.toBeNull();
+
+      fixture.componentRef.setInput('highlight', { kind: 'updated', seq: 2 });
+      fixture.detectChanges();
+      const second = host.querySelector('.draft__flash');
+      expect(second).not.toBeNull();
+      // A new element, so its fade-out animation starts again.
+      expect(second).not.toBe(first);
+    });
+  });
+
+  it('puts Create and Discard on one row, and Discard under the create step once it is open', () => {
+    const fixture = renderFixture();
+    const host = fixture.nativeElement as HTMLElement;
+    const actions = host.querySelector('.draft__actions');
+    const buttons = [...(actions?.querySelectorAll('button') ?? [])].map((b) =>
+      b.textContent.trim(),
+    );
+    expect(buttons).toEqual(['Create in Jira…', 'Discard this draft']);
+    expect(actions?.classList).not.toContain('draft__actions--stacked');
+
+    [...host.querySelectorAll('button')]
+      .find((b) => b.textContent.includes('Create in Jira'))
+      ?.click();
+    fixture.detectChanges();
+    expect(actions?.classList).toContain('draft__actions--stacked');
+  });
 });

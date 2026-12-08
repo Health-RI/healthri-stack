@@ -6,6 +6,13 @@
   border-radius: var(--radius-md);
   background: var(--color-surface-alt);
 
+  /* Create and Cancel side by side, at their own width rather than stretched across the step. */
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
   &__heading {
     margin: 0;
   }

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import {
   assistantRequestCount,
@@ -328,7 +328,8 @@ test('keeps a message when the session has ended, and sends it after signing in 
   await expect(page.getByText('I drafted a task.')).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(1);
   // One message and its reply: sending it again did not add a second copy of the message.
-  await expect(page.getByRole('list', { name: 'Messages' }).getByRole('listitem')).toHaveCount(2);
+  // Only the list's own items: a reply holds a nested list of the drafts it changed.
+  await expect(page.getByRole('list', { name: 'Messages' }).locator(':scope > li')).toHaveCount(2);
   await expect(page.getByLabel('Your message')).toHaveValue('');
   expect(await assistantRequestCount()).toBe(requestsBefore + 1);
 });
@@ -688,4 +689,126 @@ test('keeps unanswered questions across a reload, and keeps the answers when sen
   await questions.getByRole('button', { name: 'Send answers' }).click();
   await expect(page.getByRole('article')).toHaveCount(1);
   await expect(questions).toBeHidden();
+});
+
+test('marks the drafts a reply added or changed, and the reply links to each', async ({ page }) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'There is a bug in the dataset count');
+
+  const bug = page.getByRole('article', { name: /^Bug:/ });
+  await expect(bug.getByText('New', { exact: true })).toBeVisible();
+  const changes = page.getByRole('list', { name: 'Drafts this reply changed' });
+  await expect(changes.getByText('New', { exact: true })).toBeVisible();
+
+  // A follow-up fills in what the bug left open: the same draft, now marked as updated.
+  await say(page, 'Staging shows 12 and production shows 10');
+  await expect(page.getByText(/^I updated/)).toBeVisible();
+  await expect(bug.getByText('Updated', { exact: true })).toBeVisible();
+  await expect(bug.getByText('New', { exact: true })).toBeHidden();
+  await expect(changes).toHaveCount(1);
+
+  await changes.getByRole('button').click();
+  await expect(page.locator('pob-draft-card')).toBeFocused();
+
+  // Once the person edits the draft, the mark describes the assistant's version no more.
+  await bug.getByRole('button', { name: /^Edit / }).click();
+  await bug.getByRole('button', { name: 'Save' }).click();
+  await expect(bug.getByText('Updated', { exact: true })).toBeHidden();
+  await expect(changes).toBeHidden();
+});
+
+test('a reply that comes while the tab is in the background is noted in its title', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await expect(page).toHaveTitle('PO Box');
+
+  // A headless browser never hides its one tab, so the page is told it is hidden, as the
+  // browser would tell it when the person switches to another tab.
+  const setVisibility = (state: 'hidden' | 'visible') =>
+    page.evaluate((visibility) => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => visibility,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+
+  await setVisibility('hidden');
+  await say(page, 'Move the catalogue to the new hosting');
+  await expect(page).toHaveTitle('New reply · PO Box');
+
+  await setVisibility('visible');
+  await expect(page).toHaveTitle('PO Box');
+});
+
+test('shows that a reply is on its way, then brings it into view, or offers to', async ({
+  page,
+}) => {
+  // A short window, so a few messages make the page scroll.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await openProduct(page, 'img2catalog');
+  for (const text of [
+    '1. Move the catalogue\n2. Add a task for the docs',
+    'Not needed',
+    'Thanks',
+  ]) {
+    await say(page, text);
+    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+  }
+
+  // Each reply is held until the test lets it through, so there is time to look at the wait.
+  // The handler hands over the function that lets its request through; `heldRequest` waits for
+  // it, so the test never releases a request the handler has not reached yet.
+  let handOver: (release: () => void) => void = () => undefined;
+  const heldRequest = async (): Promise<() => void> =>
+    new Promise((resolve) => {
+      handOver = resolve;
+    });
+  await page.route('**/api/chat', async (route) => {
+    await new Promise<void>((resolve) => {
+      handOver(resolve);
+    });
+    await route.continue();
+  });
+  const messages = page.getByRole('list', { name: 'Messages' });
+  const scrollY = async (): Promise<number> => page.evaluate(() => window.scrollY);
+
+  // The person stays where they are: the page goes to the reply by itself. A bug comes with a
+  // question under it, which makes the reply tall enough that the page has to move.
+  let held = heldRequest();
+  await say(page, 'There is a bug in the dashboard count');
+  await expect(messages.getByText('Drafting…')).toBeVisible();
+  const before = await scrollY();
+  (await held)();
+  const lastReply = messages.locator('.chat__message').last();
+  await expect(lastReply).toContainText('I drafted');
+  // The scroll is smooth, so it is waited for rather than read once.
+  await expect.poll(scrollY).toBeGreaterThan(before);
+  await expect(lastReply).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: /^New reply/ })).toBeHidden();
+
+  // The person scrolls up while waiting: the page stays put and offers the reply instead.
+  held = heldRequest();
+  await say(page, 'Add a task for the search page');
+  await expect(messages.getByText('Drafting…')).toBeVisible();
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  (await held)();
+  const offer = page.getByRole('button', { name: /^New reply/ });
+  await expect(offer).toBeVisible();
+  await expect(messages.locator('.chat__message').last()).not.toBeInViewport();
+  // It belongs to the chat, so it is centred on the chat column, not on the page (which would
+  // put it over the drafts).
+  const centre = async (locator: Locator): Promise<number> => {
+    const box = await locator.boundingBox();
+    expect(box).not.toBeNull();
+    return (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  };
+  const chatCentre = await centre(page.getByRole('region', { name: 'Conversation' }));
+  expect(Math.abs((await centre(offer)) - chatCentre)).toBeLessThan(2);
+  await offer.click();
+  await expect(messages.locator('.chat__message').last()).toBeInViewport({ ratio: 1 });
+  await expect(offer).toBeHidden();
 });

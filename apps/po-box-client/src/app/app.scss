@@ -1,5 +1,7 @@
 .app-content {
-  max-width: 60rem;
+  /* A working tool used mostly on a desktop: the chat and the drafts sit side by side, so the page
+     uses a wide window rather than leaving most of it empty. */
+  max-width: 90rem;
   margin: 0 auto;
   padding: 1.5rem;
 }

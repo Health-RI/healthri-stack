@@ -140,6 +140,191 @@ describe('ConversationService', () => {
     expect(storage.load('alpha')).toBeNull();
   });
 
+  describe('what the latest reply brought', () => {
+    const highlights = () => [...service.draftHighlights()];
+
+    it('names the new messages, and the drafts the reply added or changed', async () => {
+      await service.send('First');
+      expect(service.lastReply()).toEqual({ seq: 1, firstNewMessage: 0 });
+      expect(highlights()).toEqual([['draft-1', { kind: 'new', seq: 1 }]]);
+
+      answer = () =>
+        of({
+          reply: 'Renamed it.',
+          drafts: [draft('draft-1', 'Move it now'), draft('draft-2', 'Fix it')],
+          questions: [],
+        });
+      await service.send('Second');
+      expect(service.lastReply()).toEqual({ seq: 2, firstNewMessage: 2 });
+      expect(highlights()).toEqual([
+        ['draft-1', { kind: 'updated', seq: 2 }],
+        ['draft-2', { kind: 'new', seq: 2 }],
+      ]);
+      expect(service.changedDrafts()).toEqual([
+        { draft: draft('draft-1', 'Move it now'), kind: 'updated' },
+        { draft: draft('draft-2', 'Fix it'), kind: 'new' },
+      ]);
+    });
+
+    it('keeps the previous reply when sending fails', async () => {
+      await service.send('First');
+      const before = service.lastReply();
+      answer = () => throwError(() => new HttpErrorResponse({ status: 502 }));
+      await service.send('Second');
+      expect(service.lastReply()).toBe(before);
+      expect(highlights()).toEqual([['draft-1', { kind: 'new', seq: 1 }]]);
+    });
+
+    it('stops marking only the draft the person edits or discards', async () => {
+      answer = () =>
+        of({
+          reply: 'Three.',
+          drafts: [
+            draft('draft-1', 'Move it'),
+            draft('draft-2', 'Fix it'),
+            draft('draft-3', 'Test it'),
+          ],
+          questions: [],
+        });
+      await service.send('Three things');
+      const arrival = service.lastReply();
+
+      service.updateDraft(draft('draft-1', 'Move it by hand'));
+      service.removeDraft('draft-2');
+
+      expect(highlights()).toEqual([['draft-3', { kind: 'new', seq: 1 }]]);
+      // Editing is not a new arrival: the record of the reply itself is untouched.
+      expect(service.lastReply()).toBe(arrival);
+    });
+
+    it('is forgotten on reset and when a product opens, and is not remembered', async () => {
+      await service.send('First');
+      service.open('beta');
+      expect(service.lastReply()).toBeNull();
+      expect(highlights()).toEqual([]);
+
+      service.open('alpha');
+      expect(service.lastReply()).toBeNull();
+      await service.send('Again');
+      service.reset();
+      expect(service.lastReply()).toBeNull();
+      expect(highlights()).toEqual([]);
+    });
+
+    it('keeps counting replies across a reset and another product, so each is a new arrival', async () => {
+      await service.send('First');
+      service.reset();
+      await service.send('After starting over');
+      expect(service.lastReply()?.seq).toBe(2);
+      service.open('beta');
+      await service.send('In another product');
+      expect(service.lastReply()?.seq).toBe(3);
+    });
+  });
+
+  describe('a reply that comes back after the conversation changed', () => {
+    let replies: Subject<ChatResponse>;
+
+    beforeEach(() => {
+      replies = new Subject<ChatResponse>();
+      answer = () => replies;
+    });
+
+    const reply: ChatResponse = {
+      reply: 'Late.',
+      drafts: [draft('draft-9', 'From before')],
+      questions: [],
+    };
+
+    it('is dropped after starting over, and the new conversation can send at once', async () => {
+      const late = service.send('Before starting over');
+      service.reset();
+      expect(service.sending()).toBe(false);
+
+      replies.next(reply);
+      replies.complete();
+      expect(await late).toBe(false);
+      expect(service.messages()).toEqual([]);
+      expect(service.drafts()).toEqual([]);
+      expect(service.lastReply()).toBeNull();
+      expect(storage.load('alpha')?.messages ?? []).toEqual([]);
+    });
+
+    it('is dropped after going to another product, which it does not touch', async () => {
+      const late = service.send('In alpha');
+      service.open('beta');
+
+      replies.next(reply);
+      replies.complete();
+      expect(await late).toBe(false);
+      expect(service.messages()).toEqual([]);
+      expect(service.drafts()).toEqual([]);
+      expect(storage.load('beta')).toBeNull();
+    });
+
+    it('does not report its failure in the new conversation', async () => {
+      const late = service.send('Before starting over');
+      service.reset();
+      replies.error(new HttpErrorResponse({ status: 502 }));
+      expect(await late).toBe(false);
+      expect(service.error()).toBeNull();
+    });
+
+    it('does not end a send the new conversation has started meanwhile', async () => {
+      const late = service.send('Before starting over');
+      service.reset();
+      const current = new Subject<ChatResponse>();
+      answer = () => current;
+      const next = service.send('After starting over');
+      expect(service.sending()).toBe(true);
+
+      replies.next(reply);
+      replies.complete();
+      await late;
+      expect(service.sending()).toBe(true);
+
+      current.next({ reply: 'Now.', drafts: [], questions: [] });
+      current.complete();
+      expect(await next).toBe(true);
+      expect(service.sending()).toBe(false);
+    });
+  });
+
+  describe('whether a message would go out', () => {
+    it('says no for an empty message, or while another is on its way', () => {
+      expect(service.canSend('   ')).toBe(false);
+      expect(service.canSend('A task')).toBe(true);
+      answer = () => new Subject<ChatResponse>();
+      void service.send('A task');
+      expect(service.canSend('Another')).toBe(false);
+    });
+
+    it('says no while a draft is open for editing, and while the product text is built', () => {
+      service.setEditing('draft-1', true);
+      expect(service.canSend('A task')).toBe(false);
+      service.setEditing('draft-1', false);
+      building.set(true);
+      expect(service.canSend('A task')).toBe(false);
+    });
+
+    it('says no for answers when there are no questions, or none is answered', async () => {
+      expect(service.canAnswer([{ picked: ['Production'], own: '' }])).toBe(false);
+      answer = () =>
+        of({
+          reply: 'Which?',
+          drafts: [],
+          questions: [{ question: 'Where?', options: ['Production', 'Test'], multi_select: false }],
+        });
+      await service.send('A bug');
+      expect(service.canAnswer([{ picked: [], own: '' }])).toBe(false);
+      expect(service.canAnswer([{ picked: ['Production'], own: '' }])).toBe(true);
+    });
+
+    it('says no for a held message when nothing is held', () => {
+      expect(service.canSendHeld()).toBe(false);
+    });
+  });
+
   it('removes a draft and the record that it was created', async () => {
     await service.send('I need a task');
     service.markCreated('draft-1', { key: 'IMPL-100', url: 'u' });

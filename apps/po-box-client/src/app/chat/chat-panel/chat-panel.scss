@@ -1,4 +1,6 @@
 .chat {
+  /* What the "New reply" button centres itself on. */
+  anchor-name: --pob-chat;
   display: grid;
   gap: 1rem;
   align-content: start;
@@ -30,12 +32,85 @@
     border-radius: var(--radius-md);
     background: var(--color-surface);
 
+    /* Scrolled to by its top: leave a little room above it. */
+    scroll-margin-top: 1rem;
+
     &--user {
       background: var(--color-surface-alt);
     }
 
     &--pending {
       color: var(--color-text-muted);
+    }
+
+    /* A message that just arrived slides up a little as it fades in; it is not moved for someone
+       who asked for less motion. */
+    &--new {
+      animation: chat-message-in 0.18s ease-out;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+
+    /* Focused only from the "New reply" button, to land the keyboard there; no ring needed on a
+       block of text the person did not tab to. */
+    &:focus:not(:focus-visible) {
+      outline: none;
+    }
+  }
+
+  /* Under the latest reply: the drafts it added or changed, each a link to its card. */
+  &__changes {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0.3rem 0 0;
+    padding: 0.4rem 0 0;
+    border-top: 1px solid var(--color-border);
+    list-style: none;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  &__change-kind {
+    margin-right: 0.4rem;
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* A button, as it acts on this page, that reads as the link it behaves like. */
+  &__change {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-link);
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-link-hover);
+    }
+  }
+
+  /*
+   * Offered when the reply came while the person was elsewhere on the page. It stays at the bottom
+   * of the window, centred on the chat column it belongs to (CSS anchor positioning), not on the
+   * whole page, where it would cover the drafts. A browser without anchor positioning centres it
+   * on the window instead.
+   */
+  &__jump {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    z-index: 1;
+    transform: translateX(-50%);
+    box-shadow: var(--shadow-popover);
+
+    @supports (anchor-name: --a) {
+      position-anchor: --pob-chat;
+      left: anchor(center);
     }
   }
 
@@ -83,5 +158,17 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+  }
+}
+
+@keyframes chat-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

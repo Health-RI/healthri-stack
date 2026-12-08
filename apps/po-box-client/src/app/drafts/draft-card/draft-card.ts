@@ -7,6 +7,7 @@ import type {
   FieldSpec,
   Template,
 } from '../../core/chat.model';
+import { DRAFT_CHANGE_LABELS, type DraftHighlight } from '../../core/draft-changes';
 import type { ReadinessState } from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
 import { DraftEditor } from '../draft-editor/draft-editor';
@@ -50,6 +51,12 @@ export class DraftCard {
    * change is rechecked (`rechecking`), or whether the last check failed (`failed`).
    */
   readonly readinessState = input<ReadinessState>('current');
+  /**
+   * What the assistant's latest reply did to this draft (added or changed it), and which reply that
+   * was, so the card highlights itself again for each reply that changes it; absent when neither.
+   */
+  readonly highlight = input<DraftHighlight>();
+  protected readonly changeLabels = DRAFT_CHANGE_LABELS;
 
   readonly ticketCreated = output<CreatedTicket>();
   readonly removed = output();
@@ -73,6 +80,9 @@ export class DraftCard {
    * matters is the Jira key, and a long column of finished tickets buries the ones still to do.
    */
   protected readonly showSent = signal(false);
+
+  /** Whether the create step is open, which decides where the Discard button goes. */
+  protected readonly creationOpen = signal(false);
 
   protected startEditing(): void {
     this.editingChanged.emit(true);

@@ -1,10 +1,14 @@
+import type { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
-import type { ChatRequest } from '../../core/chat.model';
+import { Subject, of, throwError } from 'rxjs';
+import type { ChatRequest, ChatResponse } from '../../core/chat.model';
 import { ChatService } from '../../core/chat.service';
 import { ConversationService } from '../../core/conversation.service';
+import { PageScroll, type ViewPosition } from '../../core/page-scroll';
+import { ReplyArrival } from '../../core/reply-arrival';
 import type { Product } from '../../core/product.model';
+import { TabTitleNotifier } from '../../core/tab-title-notifier';
 import { ChatPanel } from './chat-panel';
 
 const product: Product = {
@@ -21,7 +25,10 @@ describe('ChatPanel', () => {
   let sent: ChatRequest[];
   let sendResult: () => ReturnType<ChatService['send']>;
 
-  function render({ clearStorage = true } = {}) {
+  function render({
+    clearStorage = true,
+    extraProviders = [],
+  }: { clearStorage?: boolean; extraProviders?: Provider[] } = {}) {
     sent = [];
     sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
     TestBed.configureTestingModule({
@@ -35,6 +42,7 @@ describe('ChatPanel', () => {
             },
           },
         },
+        ...extraProviders,
       ],
     });
     if (clearStorage) {
@@ -304,6 +312,15 @@ describe('ChatPanel', () => {
       );
     });
 
+    it('notes where the page is when the held message is sent anyway', async () => {
+      const { fixture } = await holdOne();
+      const begin = jest.spyOn(TestBed.inject(ReplyArrival), 'begin');
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+      find(fixture, 'Send anyway')?.click();
+      await fixture.whenStable();
+      expect(begin).toHaveBeenCalledTimes(1);
+    });
+
     it('lets the person edit it instead', async () => {
       const { fixture, box } = await holdOne();
 
@@ -362,6 +379,24 @@ describe('ChatPanel', () => {
       expect(sent.at(-1)?.messages.at(-1)?.content).toContain('1. Which part?\n   The CLI');
       expect(root.querySelector('pob-clarifying-questions')).toBeNull();
       expect(box.value).toBe('half-written note');
+    });
+
+    it('notes where the page is when answers go out, and not when none is picked', async () => {
+      const fixture = await asked();
+      const begin = jest.spyOn(TestBed.inject(ReplyArrival), 'begin');
+      button(fixture, 'Send answers')?.click();
+      await fixture.whenStable();
+      expect(begin).not.toHaveBeenCalled();
+
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+      const radio = (fixture.nativeElement as HTMLElement).querySelector(
+        'input[type=radio]',
+      ) as HTMLInputElement;
+      radio.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      button(fixture, 'Send answers')?.click();
+      await fixture.whenStable();
+      expect(begin).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the half-written message when held answers are sent anyway', async () => {
@@ -432,6 +467,177 @@ describe('ChatPanel', () => {
       expect(
         (fixture.nativeElement as HTMLElement).querySelector('pob-clarifying-questions'),
       ).toBeNull();
+    });
+  });
+
+  describe('when a reply arrives', () => {
+    let scroll: {
+      mark: jest.Mock;
+      movedSinceMark: jest.Mock<boolean, []>;
+      isFullyInView: jest.Mock<boolean, [Element]>;
+      whereIs: jest.Mock<ViewPosition, [Element]>;
+      reveal: jest.Mock;
+      revealDraft: jest.Mock;
+    };
+    let notify: jest.Mock;
+
+    function renderWithPage(page: Partial<typeof scroll> = {}) {
+      scroll = {
+        mark: jest.fn(),
+        movedSinceMark: jest.fn(() => false),
+        isFullyInView: jest.fn(() => false),
+        whereIs: jest.fn((): ViewPosition => 'below'),
+        reveal: jest.fn(),
+        revealDraft: jest.fn(),
+        ...page,
+      };
+      notify = jest.fn();
+      return render({
+        extraProviders: [
+          { provide: PageScroll, useValue: scroll },
+          { provide: TabTitleNotifier, useValue: { notify } },
+        ],
+      });
+    }
+
+    async function sendMessage(fixture: ReturnType<typeof render>, text: string): Promise<void> {
+      type(fixture, text).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    const buttonNamed = (fixture: ReturnType<typeof render>, name: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
+        b.textContent.includes(name),
+      );
+
+    const task = (title: string) => ({
+      id: 'draft-1',
+      ticket_type: 'task' as const,
+      title,
+      fields: [],
+    });
+
+    it('shows that it is drafting while the reply is on its way', () => {
+      const fixture = renderWithPage();
+      TestBed.inject(ConversationService).sending.set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('pob-reply-pending')).not.toBeNull();
+    });
+
+    it('notes where the page is when it opens, and when a message goes out', async () => {
+      const fixture = renderWithPage();
+      expect(scroll.mark).toHaveBeenCalledTimes(1);
+      await sendMessage(fixture, 'A task');
+      expect(scroll.mark).toHaveBeenCalledTimes(2);
+    });
+
+    it('notes nothing, and keeps an offered reply, when Enter sends nothing', async () => {
+      const fixture = renderWithPage({ movedSinceMark: jest.fn(() => true) });
+      await sendMessage(fixture, 'A task');
+      expect(buttonNamed(fixture, 'New reply')).toBeDefined();
+      const marks = scroll.mark.mock.calls.length;
+
+      await sendMessage(fixture, '   ');
+      expect(scroll.mark).toHaveBeenCalledTimes(marks);
+      expect(buttonNamed(fixture, 'New reply')).toBeDefined();
+    });
+
+    it('does not move the mark when Enter is pressed again while a reply is on its way', async () => {
+      const fixture = renderWithPage();
+      const pending = new Subject<ChatResponse>();
+      sendResult = () => pending;
+      type(fixture, 'A task').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      const marks = scroll.mark.mock.calls.length;
+
+      type(fixture, 'Another').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(scroll.mark).toHaveBeenCalledTimes(marks);
+      pending.complete();
+    });
+
+    it('scrolls to the reply when the person stayed where they were', async () => {
+      const fixture = renderWithPage();
+      await sendMessage(fixture, 'A task');
+      const messages = fixture.nativeElement.querySelectorAll('.chat__message');
+      expect(scroll.reveal).toHaveBeenCalledWith(messages[messages.length - 1]);
+      expect(buttonNamed(fixture, 'New reply')).toBeUndefined();
+    });
+
+    it('offers a button instead of scrolling when the person scrolled away', async () => {
+      const fixture = renderWithPage({ movedSinceMark: jest.fn(() => true) });
+      await sendMessage(fixture, 'A task');
+      expect(scroll.reveal).not.toHaveBeenCalled();
+
+      const jump = buttonNamed(fixture, 'New reply');
+      expect(jump?.textContent).toContain('↓');
+      jump?.click();
+      fixture.detectChanges();
+      expect(scroll.reveal).toHaveBeenCalledWith(expect.any(HTMLElement), { focus: true });
+      expect(buttonNamed(fixture, 'New reply')).toBeUndefined();
+    });
+
+    it('drops an offered reply on Start over', async () => {
+      const fixture = renderWithPage({ movedSinceMark: jest.fn(() => true) });
+      await sendMessage(fixture, 'A task');
+      buttonNamed(fixture, 'Start over')?.click();
+      fixture.detectChanges();
+      buttonNamed(fixture, 'Clear them')?.click();
+      fixture.detectChanges();
+      expect(buttonNamed(fixture, 'New reply')).toBeUndefined();
+    });
+
+    it('drops an offered reply when the panel moves to another product', async () => {
+      const fixture = renderWithPage({ movedSinceMark: jest.fn(() => true) });
+      await sendMessage(fixture, 'A task');
+      fixture.componentRef.setInput('product', { ...product, id: 'beta', name: 'Beta' });
+      fixture.detectChanges();
+      expect(buttonNamed(fixture, 'New reply')).toBeUndefined();
+    });
+
+    it('asks for a note in the tab title once per reply, not when a draft is edited', async () => {
+      const fixture = renderWithPage();
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [task('Move it')], questions: [] });
+      await sendMessage(fixture, 'A task');
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledWith('New reply');
+
+      TestBed.inject(ConversationService).updateDraft(task('Move it by hand'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(notify).toHaveBeenCalledTimes(1);
+    });
+
+    it('fades in only the messages of the latest exchange', async () => {
+      const fixture = renderWithPage();
+      await sendMessage(fixture, 'First');
+      await sendMessage(fixture, 'Second');
+      const isNew = [...fixture.nativeElement.querySelectorAll('.chat__message')].map((li) =>
+        (li as HTMLElement).classList.contains('chat__message--new'),
+      );
+      expect(isNew).toEqual([false, false, true, true]);
+    });
+
+    it('links the drafts the reply added or changed, and jumps to one', async () => {
+      const fixture = renderWithPage();
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [task('Move it')], questions: [] });
+      await sendMessage(fixture, 'A task');
+      const changes = () =>
+        fixture.nativeElement.querySelector(
+          '[aria-label="Drafts this reply changed"]',
+        ) as HTMLElement | null;
+      expect(changes()?.textContent).toContain('New');
+      expect(changes()?.textContent).toContain('Move it');
+
+      sendResult = () => of({ reply: 'Renamed it.', drafts: [task('Move it now')], questions: [] });
+      await sendMessage(fixture, 'Rename it');
+      expect(changes()?.textContent).toContain('Updated');
+      buttonNamed(fixture, 'Move it now')?.click();
+      expect(scroll.revealDraft).toHaveBeenCalledWith('draft-1');
+
+      sendResult = () =>
+        of({ reply: 'Nothing to change.', drafts: [task('Move it now')], questions: [] });
+      await sendMessage(fixture, 'Thanks');
+      expect(changes()).toBeNull();
     });
   });
 });

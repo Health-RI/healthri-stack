@@ -1,0 +1,8 @@
+<p class="pending__text">
+  <!-- The dots only show that it is working; the words say it to a screen reader. -->
+  <span class="pending__dots" aria-hidden="true"><span></span><span></span><span></span></span>
+  Drafting…
+</p>
+@if (slow()) {
+  <p class="pending__slow">Still working. A reply can take up to a minute.</p>
+}

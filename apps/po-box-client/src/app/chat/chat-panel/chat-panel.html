@@ -4,9 +4,27 @@
 
   <ol class="chat__messages" aria-live="polite" aria-label="Messages">
     @for (message of conversation.messages(); track $index) {
-      <li class="chat__message" [class.chat__message--user]="message.role === 'user'">
+      <li
+        #message
+        class="chat__message"
+        tabindex="-1"
+        [class.chat__message--user]="message.role === 'user'"
+        [class.chat__message--new]="isNew($index)"
+      >
         <span class="chat__who">{{ message.role === 'user' ? 'You' : 'Assistant' }}</span>
         <p class="chat__text">{{ message.content }}</p>
+        @if ($last && message.role === 'assistant' && conversation.changedDrafts().length > 0) {
+          <ul class="chat__changes" aria-label="Drafts this reply changed">
+            @for (changed of conversation.changedDrafts(); track changed.draft.id) {
+              <li>
+                <span class="chat__change-kind">{{ changeLabels[changed.kind] }}</span>
+                <button type="button" class="chat__change" (click)="jumpToDraft(changed.draft.id)">
+                  {{ changed.draft.title }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
       </li>
     } @empty {
       <li class="chat__hint">
@@ -21,9 +39,9 @@
       </li>
     }
     @if (conversation.sending()) {
-      <li class="chat__message chat__message--pending">
+      <li class="chat__message chat__message--pending chat__message--new">
         <span class="chat__who">Assistant</span>
-        <p class="chat__text">Drafting…</p>
+        <pob-reply-pending />
       </li>
     }
   </ol>
@@ -74,6 +92,12 @@
     </ui-banner>
   }
 
+  @if (arrival.offer(); as where) {
+    <button uiButton type="button" class="chat__jump" (click)="arrival.showOffered()">
+      {{ newReplyNote }} <span aria-hidden="true">{{ where === 'above' ? '↑' : '↓' }}</span>
+    </button>
+  }
+
   <form class="chat__form" (submit)="$event.preventDefault(); submit()">
     <label class="chat__label" for="pob-message">Your message</label>
     <p class="chat__hint" id="pob-message-hint">
@@ -92,17 +116,7 @@
     ></textarea>
 
     <div class="chat__actions">
-      <button
-        uiButton
-        type="submit"
-        [disabled]="
-          conversation.sending() ||
-          conversation.full() ||
-          conversation.isEditing() ||
-          conversation.contextBuilding() ||
-          conversation.composer().trim() === ''
-        "
-      >
+      <button uiButton type="submit" [disabled]="!conversation.canSend(conversation.composer())">
         Send
       </button>
 
