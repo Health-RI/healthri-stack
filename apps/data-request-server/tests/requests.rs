@@ -504,7 +504,7 @@ async fn a_dataset_can_be_looked_up_before_a_request_is_started() {
 
     let (status, _) = h
         .get(
-            "/datasets/resolve?iri=https%3A%2F%2Ffdp.example%2Fdataset%2Fnope",
+            "/datasets/resolve?iri=https%3A%2F%2Fmetadata-point.example%2Fdataset%2Fnope",
             "alice",
         )
         .await;

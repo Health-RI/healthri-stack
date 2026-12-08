@@ -19,7 +19,7 @@ const userAuthFile = './e2e/.auth/user.json';
  * come from tools/docker/postgres-init; the sources are registered by the spec through the API.
  */
 const keycloakEnv = { KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/healthri' };
-const fdpEnv = (name: string, port: number) => ({
+const metadataPointEnv = (name: string, port: number) => ({
   ...keycloakEnv,
   DATABASE_URL: `postgres://metadata_point:metadata_point@localhost:5432/metadata_point_e2e_${name}`,
   KEYCLOAK_AUDIENCE: 'metadata-point-client',
@@ -97,14 +97,14 @@ export default defineConfig({
       url: 'http://localhost:8091/health',
       reuseExistingServer: true,
       cwd: workspaceRoot,
-      env: fdpEnv('alpha', 8091),
+      env: metadataPointEnv('alpha', 8091),
     },
     {
       command: 'cargo run -p metadata-point-server',
       url: 'http://localhost:8092/health',
       reuseExistingServer: true,
       cwd: workspaceRoot,
-      env: fdpEnv('beta', 8092),
+      env: metadataPointEnv('beta', 8092),
     },
     {
       command: 'npx nx serve federated-catalog-client',
