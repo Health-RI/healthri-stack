@@ -301,8 +301,11 @@ async fn find_schema(
 ) -> anyhow::Result<Option<SchemaSummary>> {
     let mut seen: u64 = 0;
     for page in 1_u64.. {
-        let mut url = reqwest::Url::parse(&format!("{}/api/metadata-schemas", config.metadata_point_base_url))
-            .context("metadata_point_base_url is not a valid URL")?;
+        let mut url = reqwest::Url::parse(&format!(
+            "{}/api/metadata-schemas",
+            config.metadata_point_base_url
+        ))
+        .context("metadata_point_base_url is not a valid URL")?;
         url.query_pairs_mut()
             .append_pair("q", label)
             .append_pair("page", &page.to_string())

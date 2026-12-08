@@ -20,8 +20,10 @@ impl Config {
         Ok(Self {
             keycloak_issuer_url: env::var("KEYCLOAK_ISSUER_URL")
                 .context("KEYCLOAK_ISSUER_URL must be set")?,
-            metadata_point_base_url: env::var("METADATA_POINT_BASE_URL").context("METADATA_POINT_BASE_URL must be set")?,
-            metadata_point_client_id: env::var("METADATA_POINT_CLIENT_ID").context("METADATA_POINT_CLIENT_ID must be set")?,
+            metadata_point_base_url: env::var("METADATA_POINT_BASE_URL")
+                .context("METADATA_POINT_BASE_URL must be set")?,
+            metadata_point_client_id: env::var("METADATA_POINT_CLIENT_ID")
+                .context("METADATA_POINT_CLIENT_ID must be set")?,
             seed_username: env::var("SEED_USERNAME").context("SEED_USERNAME must be set")?,
             seed_password: env::var("SEED_PASSWORD").context("SEED_PASSWORD must be set")?,
         })

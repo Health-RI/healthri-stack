@@ -36,8 +36,8 @@
 //! `federated-catalog-server`'s federation has something real to query — see `apps/federated-catalog-server/src/sources.rs`.
 
 mod config;
-mod metadata_point;
 mod keycloak_client;
+mod metadata_point;
 
 use anyhow::Context;
 

@@ -204,11 +204,12 @@ pub async fn collect_fields(
             .fan_out_per_source(&sources, &state.public_base_url, context, |source| {
                 Some(request_for(source))
             }),
-        state
-            .federation
-            .fan_out_per_source(&metadata_points, &state.public_base_url, context, |_| {
-                Some(OutboundRequest::sparql(used_query.clone()))
-            }),
+        state.federation.fan_out_per_source(
+            &metadata_points,
+            &state.public_base_url,
+            context,
+            |_| { Some(OutboundRequest::sparql(used_query.clone())) }
+        ),
     );
     let response = build_response(&outcomes, &usage);
 

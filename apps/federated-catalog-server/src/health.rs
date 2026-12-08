@@ -42,7 +42,10 @@ impl From<SourceStatus> for SourceHealth {
 }
 
 /// Checks the given sources and stores each result.
-async fn check_and_record(state: &AppState, sources: &[MetadataPointSource]) -> Result<(), AppError> {
+async fn check_and_record(
+    state: &AppState,
+    sources: &[MetadataPointSource],
+) -> Result<(), AppError> {
     let results = state
         .federation
         .probe(sources, &state.public_base_url)

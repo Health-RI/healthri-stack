@@ -517,8 +517,8 @@ fn failure_outcome(error: &reqwest::Error) -> SourceOutcome {
 #[allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::{
-        CatalogOperation, MetadataPointSource, FederationContext, FederationEngine, FederationLimits,
-        OutboundRequest, SourceKind, SourceOutcome, SourceStatus,
+        CatalogOperation, FederationContext, FederationEngine, FederationLimits,
+        MetadataPointSource, OutboundRequest, SourceKind, SourceOutcome, SourceStatus,
     };
     use axum::body::Body;
     use axum::http::HeaderMap;
@@ -635,7 +635,10 @@ mod tests {
             .await
     }
 
-    fn status_of(results: &[(MetadataPointSource, SourceOutcome)], source: &MetadataPointSource) -> SourceStatus {
+    fn status_of(
+        results: &[(MetadataPointSource, SourceOutcome)],
+        source: &MetadataPointSource,
+    ) -> SourceStatus {
         results
             .iter()
             .find(|(candidate, _)| candidate.id == source.id)

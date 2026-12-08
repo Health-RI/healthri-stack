@@ -119,6 +119,8 @@ async fn never_follows_a_redirect() {
 #[tokio::test]
 async fn an_answer_larger_than_the_limit_counts_as_no_answer() {
     let metadata_point = StubMetadataPoint::start(&[]).await;
-    let result = catalog(vec![metadata_point.url("/huge")]).resolve(&iri(KNOWN)).await;
+    let result = catalog(vec![metadata_point.url("/huge")])
+        .resolve(&iri(KNOWN))
+        .await;
     assert!(matches!(result, Err(CatalogError::Unavailable)));
 }

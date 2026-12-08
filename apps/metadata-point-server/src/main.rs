@@ -3,11 +3,11 @@ use std::{env, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 use anyhow::Context;
 use axum::routing::get;
 use axum::{Json, middleware};
+use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware, optional_auth_middleware};
 use metadata_point_server::{
     About, AppState, backfill_field_values, backfill_summaries, health_router, json_errors,
     open_router, protected_router, public_router, rdf_index,
 };
-use keycloak_auth::{KeycloakAuth, KeycloakConfig, auth_middleware, optional_auth_middleware};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use triple_store::{QueryLimits, TripleStore};
@@ -70,8 +70,10 @@ async fn main() -> anyhow::Result<()> {
 
     let about = About {
         title: env::var("METADATA_POINT_TITLE").context("METADATA_POINT_TITLE must be set")?,
-        description: env::var("METADATA_POINT_DESCRIPTION").context("METADATA_POINT_DESCRIPTION must be set")?,
-        publisher: env::var("METADATA_POINT_PUBLISHER").context("METADATA_POINT_PUBLISHER must be set")?,
+        description: env::var("METADATA_POINT_DESCRIPTION")
+            .context("METADATA_POINT_DESCRIPTION must be set")?,
+        publisher: env::var("METADATA_POINT_PUBLISHER")
+            .context("METADATA_POINT_PUBLISHER must be set")?,
     };
 
     let state = AppState {

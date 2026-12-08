@@ -426,8 +426,14 @@ mod tests {
                 }],
             }],
             sources: vec![
-                SourceReport::new(&source("alpha", SourceKind::MetadataPoint), SourceStatus::Answered),
-                SourceReport::new(&source("down", SourceKind::MetadataPoint), SourceStatus::TimedOut),
+                SourceReport::new(
+                    &source("alpha", SourceKind::MetadataPoint),
+                    SourceStatus::Answered,
+                ),
+                SourceReport::new(
+                    &source("down", SourceKind::MetadataPoint),
+                    SourceStatus::TimedOut,
+                ),
             ],
         };
 
@@ -477,7 +483,10 @@ mod tests {
                     source("nested", SourceKind::FederatedCatalog),
                     SourceOutcome::Answered(b"{}".to_vec()),
                 ),
-                (source("beta", SourceKind::MetadataPoint), SourceOutcome::TimedOut),
+                (
+                    source("beta", SourceKind::MetadataPoint),
+                    SourceOutcome::TimedOut,
+                ),
             ],
             &compiled(),
             &names(),

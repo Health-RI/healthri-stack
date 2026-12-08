@@ -366,8 +366,14 @@ mod tests {
     fn more_values_than_the_limit_are_cut_and_flagged_incomplete() {
         let merged_over = build_response(
             &[
-                (source("alpha", SourceKind::MetadataPoint), values_answer(&["a", "b"])),
-                (source("beta", SourceKind::MetadataPoint), values_answer(&["c"])),
+                (
+                    source("alpha", SourceKind::MetadataPoint),
+                    values_answer(&["a", "b"]),
+                ),
+                (
+                    source("beta", SourceKind::MetadataPoint),
+                    values_answer(&["c"]),
+                ),
             ],
             &values_query(),
             2,
@@ -401,7 +407,10 @@ mod tests {
                     source("beta", SourceKind::MetadataPoint),
                     sparql_answer(&[&[("min", "40.5"), ("max", "72359")]]),
                 ),
-                (source("empty", SourceKind::MetadataPoint), sparql_answer(&[&[]])),
+                (
+                    source("empty", SourceKind::MetadataPoint),
+                    sparql_answer(&[&[]]),
+                ),
             ],
             &bounds_query(),
             10,
@@ -424,14 +433,23 @@ mod tests {
             complete: false,
             bounds: None,
             sources: vec![
-                SourceReport::new(&source("gamma", SourceKind::MetadataPoint), SourceStatus::Answered),
-                SourceReport::new(&source("down", SourceKind::MetadataPoint), SourceStatus::TimedOut),
+                SourceReport::new(
+                    &source("gamma", SourceKind::MetadataPoint),
+                    SourceStatus::Answered,
+                ),
+                SourceReport::new(
+                    &source("down", SourceKind::MetadataPoint),
+                    SourceStatus::TimedOut,
+                ),
             ],
         };
 
         let response = build_response(
             &[
-                (source("alpha", SourceKind::MetadataPoint), values_answer(&["urn:a"])),
+                (
+                    source("alpha", SourceKind::MetadataPoint),
+                    values_answer(&["urn:a"]),
+                ),
                 (
                     source("nested", SourceKind::FederatedCatalog),
                     catalog_answer(&nested),
@@ -468,7 +486,10 @@ mod tests {
                     source("nested", SourceKind::FederatedCatalog),
                     SourceOutcome::Answered(b"{}".to_vec()),
                 ),
-                (source("beta", SourceKind::MetadataPoint), SourceOutcome::TimedOut),
+                (
+                    source("beta", SourceKind::MetadataPoint),
+                    SourceOutcome::TimedOut,
+                ),
             ],
             &values_query(),
             10,
