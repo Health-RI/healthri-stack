@@ -118,8 +118,24 @@
 
   // Discarding is the card's least wanted action: kept small and to the side, away from the
   // full-width create step above it, so it is not hit by mistake.
-  &__discard {
-    justify-self: end;
+
+  /* Create on the left, Discard on the right, on one row. */
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    /* The open create step fills the card; Discard stays at the right, under it. */
+    &--stacked {
+      flex-direction: column;
+      align-items: stretch;
+
+      .draft__discard {
+        align-self: flex-end;
+      }
+    }
   }
 
   &__fields {

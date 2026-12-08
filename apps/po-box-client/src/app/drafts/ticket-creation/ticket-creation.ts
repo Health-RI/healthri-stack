@@ -4,6 +4,7 @@ import {
   effect,
   inject,
   input,
+  model,
   output,
   signal,
   untracked,
@@ -45,7 +46,11 @@ export class TicketCreation {
 
   readonly created = output<CreatedTicket>();
 
-  protected readonly open = signal(false);
+  /**
+   * Whether the create step is open, or only its "Create in Jira…" button shows. A model, so the
+   * card around it can lay out its other buttons to suit: beside the button, under the open step.
+   */
+  readonly open = model(false);
   /** The epic the person has chosen or accepted; nothing is created without one. */
   protected readonly epic = signal<EpicView | null>(null);
   protected readonly creating = signal(false);

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import {
   assistantRequestCount,
@@ -786,6 +786,15 @@ test('shows that a reply is on its way, then brings it into view, or offers to',
   const offer = page.getByRole('button', { name: /^New reply/ });
   await expect(offer).toBeVisible();
   await expect(messages.locator('.chat__message').last()).not.toBeInViewport();
+  // It belongs to the chat, so it is centred on the chat column, not on the page (which would
+  // put it over the drafts).
+  const centre = async (locator: Locator): Promise<number> => {
+    const box = await locator.boundingBox();
+    expect(box).not.toBeNull();
+    return (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  };
+  const chatCentre = await centre(page.getByRole('region', { name: 'Conversation' }));
+  expect(Math.abs((await centre(offer)) - chatCentre)).toBeLessThan(2);
   await offer.click();
   await expect(messages.locator('.chat__message').last()).toBeInViewport();
   await expect(offer).toBeHidden();

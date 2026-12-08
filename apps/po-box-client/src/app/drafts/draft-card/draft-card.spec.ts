@@ -312,4 +312,21 @@ describe('DraftCard', () => {
       expect(second).not.toBe(first);
     });
   });
+
+  it('puts Create and Discard on one row, and Discard under the create step once it is open', () => {
+    const fixture = renderFixture();
+    const host = fixture.nativeElement as HTMLElement;
+    const actions = host.querySelector('.draft__actions');
+    const buttons = [...(actions?.querySelectorAll('button') ?? [])].map((b) =>
+      b.textContent.trim(),
+    );
+    expect(buttons).toEqual(['Create in Jira…', 'Discard this draft']);
+    expect(actions?.classList).not.toContain('draft__actions--stacked');
+
+    [...host.querySelectorAll('button')]
+      .find((b) => b.textContent.includes('Create in Jira'))
+      ?.click();
+    fixture.detectChanges();
+    expect(actions?.classList).toContain('draft__actions--stacked');
+  });
 });

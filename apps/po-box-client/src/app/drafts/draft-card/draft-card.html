@@ -138,20 +138,25 @@
           Retry
         </button>
       }
-      <pob-ticket-creation
-        [product]="product()"
-        [draft]="draft()"
-        (created)="ticketCreated.emit($event)"
-      />
-      <button
-        uiButton
-        variant="outline"
-        type="button"
-        class="draft__discard"
-        (click)="removed.emit()"
-      >
-        Discard this draft
-      </button>
+      <!-- One row while only the Create button shows; once the create step is open it takes the
+           card's width, and Discard goes under it. -->
+      <div class="draft__actions" [class.draft__actions--stacked]="creationOpen()">
+        <pob-ticket-creation
+          [product]="product()"
+          [draft]="draft()"
+          [(open)]="creationOpen"
+          (created)="ticketCreated.emit($event)"
+        />
+        <button
+          uiButton
+          variant="outline"
+          type="button"
+          class="draft__discard"
+          (click)="removed.emit()"
+        >
+          Discard this draft
+        </button>
+      </div>
     }
   }
 </article>

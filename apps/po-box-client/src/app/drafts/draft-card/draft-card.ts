@@ -79,6 +79,9 @@ export class DraftCard {
    */
   protected readonly showSent = signal(false);
 
+  /** Whether the create step is open, which decides where the Discard button goes. */
+  protected readonly creationOpen = signal(false);
+
   protected startEditing(): void {
     this.editingChanged.emit(true);
   }

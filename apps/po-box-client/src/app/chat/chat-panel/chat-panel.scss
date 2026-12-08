@@ -1,4 +1,6 @@
 .chat {
+  /* What the "New reply" button centres itself on. */
+  anchor-name: --pob-chat;
   display: grid;
   gap: 1rem;
   align-content: start;
@@ -92,7 +94,12 @@
     }
   }
 
-  /* Offered when the reply came while the person was elsewhere on the page. */
+  /*
+   * Offered when the reply came while the person was elsewhere on the page. It stays at the bottom
+   * of the window, centred on the chat column it belongs to (CSS anchor positioning), not on the
+   * whole page, where it would cover the drafts. A browser without anchor positioning centres it
+   * on the window instead.
+   */
   &__jump {
     position: fixed;
     bottom: 1.5rem;
@@ -100,6 +107,11 @@
     z-index: 1;
     transform: translateX(-50%);
     box-shadow: var(--shadow-popover);
+
+    @supports (anchor-name: --a) {
+      position-anchor: --pob-chat;
+      left: anchor(center);
+    }
   }
 
   &__who {
