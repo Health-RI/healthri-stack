@@ -9,6 +9,8 @@ import { DraftCard } from './draft-card';
 const product: Product = {
   id: 'a',
   name: 'A',
+  summary: 's',
+  kind: 'product',
   project_key: 'IMPL',
   board_id: 41,
   ticket_types: ['task'],

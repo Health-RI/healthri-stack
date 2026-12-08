@@ -61,9 +61,19 @@ fn complete_task() -> Value {
 }
 
 async fn create(h: &Harness, draft: &Value, epic: Option<&str>, key: &str) -> (u16, Value) {
+    create_in(h, "alpha", draft, epic, key).await
+}
+
+async fn create_in(
+    h: &Harness,
+    product: &str,
+    draft: &Value,
+    epic: Option<&str>,
+    key: &str,
+) -> (u16, Value) {
     h.post(
         "/tickets",
-        &json!({"product_id": "alpha", "draft": draft, "epic_key": epic, "idempotency_key": key}),
+        &json!({"product_id": product, "draft": draft, "epic_key": epic, "idempotency_key": key}),
     )
     .await
 }
@@ -739,6 +749,226 @@ async fn the_preview_lists_what_is_missing_without_creating_anything() {
         .await;
     assert_eq!(ready["ready"], true);
     assert_eq!(ready["epic"]["summary"], "Metadata automation");
+}
+
+/// A complete user story, with the given affected repositories.
+fn story(repositories: &[&str]) -> Value {
+    json!({
+        "id": "draft-2", "ticket_type": "story", "title": "See my draft records",
+        "fields": [
+            {"key": "story", "text": "As a steward, I want to see my drafts, so that I know what to finish.", "items": []},
+            {"key": "context", "text": "Stewards lose track of unfinished records.", "items": []},
+            {"key": "affected_repositories", "text": "", "items": repositories},
+            {"key": "acceptance_criteria", "text": "", "items": ["Given a draft, when I open the list, then it is shown"]},
+            {"key": "dependencies", "text": "", "items": ["N/A"]},
+            {"key": "out_of_scope", "text": "", "items": ["Nothing else"]},
+        ],
+    })
+}
+
+#[tokio::test]
+async fn a_story_cannot_be_created_without_its_affected_repositories() {
+    let h = start_connected().await;
+
+    let (status, body) = create(&h, &story(&[]), Some("IMPL-1"), "k-story").await;
+
+    assert_eq!(status, 422);
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("Affected Repositories is empty")
+    );
+    assert!(h.jira.issues().is_empty());
+}
+
+#[tokio::test]
+async fn a_story_with_affected_repositories_reaches_jira_with_them_listed_under_their_label() {
+    let h = start_connected().await;
+
+    let (status, _) = create(&h, &story(&["acme/alpha"]), Some("IMPL-1"), "k-story").await;
+
+    assert_eq!(status, 200);
+    let description = h.jira.issues()[0].description.to_string();
+    assert!(description.contains("Affected Repositories"));
+    assert!(description.contains("acme/alpha"));
+}
+
+#[tokio::test]
+async fn a_story_in_a_project_may_name_any_of_its_repositories_and_reaches_jira_with_them() {
+    let h = start_connected().await;
+
+    let (status, body) = create_in(
+        &h,
+        "gamma",
+        &story(&["acme/gamma-web", "acme/gamma-api"]),
+        Some("IMPL-1"),
+        "k-project-story",
+    )
+    .await;
+
+    assert_eq!(status, 200, "{body}");
+    let description = h.jira.issues()[0].description.to_string();
+    assert!(description.contains("acme/gamma-web"));
+    assert!(description.contains("acme/gamma-api"));
+}
+
+#[tokio::test]
+async fn a_story_naming_a_repository_that_is_not_the_projects_is_refused_and_nothing_is_created() {
+    let h = start_connected().await;
+
+    // `acme/alpha` is another product's repository, not one of gamma's.
+    let (status, body) = create_in(
+        &h,
+        "gamma",
+        &story(&["acme/gamma-web", "acme/alpha"]),
+        Some("IMPL-1"),
+        "k-foreign",
+    )
+    .await;
+
+    assert_eq!(status, 422);
+    let error = body["error"].as_str().unwrap();
+    assert!(error.contains("\"acme/alpha\""), "{error}");
+    assert!(error.contains("acme/gamma-web, acme/gamma-api"), "{error}");
+    assert!(h.jira.issues().is_empty());
+}
+
+#[tokio::test]
+async fn the_drafts_overview_says_a_story_with_a_foreign_repository_is_not_ready() {
+    let h = start_connected().await;
+
+    let (status, body) = h
+        .post(
+            "/drafts/check",
+            &json!({"product_id": "gamma", "drafts": [story(&["acme/alpha"])]}),
+        )
+        .await;
+
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["drafts"][0]["ready"], false);
+    assert!(
+        body["drafts"][0]["problems"][0]
+            .as_str()
+            .unwrap()
+            .contains("acme/alpha")
+    );
+}
+
+#[tokio::test]
+async fn products_lists_projects_first_each_with_its_kind_and_jira_board() {
+    let h = start().await;
+
+    let (status, body) = h.get("/products").await;
+
+    assert_eq!(status, 200);
+    let listed: Vec<(&str, &str, u64)> = body
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            (
+                p["id"].as_str().unwrap(),
+                p["kind"].as_str().unwrap(),
+                p["board_id"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            ("gamma", "project", 41),
+            ("alpha", "product", 41),
+            ("beta", "product", 176)
+        ]
+    );
+    // What a ticket points at is the project; its repositories are not listed as products.
+    assert!(listed.iter().all(|(id, ..)| *id != "web" && *id != "api"));
+}
+
+#[tokio::test]
+async fn a_projects_chat_names_its_repositories_and_reads_each_repository() {
+    let h = start().await;
+    h.github
+        .put("acme/gamma-web/README.md", "Gamma web readme.");
+    h.github
+        .put("acme/gamma-api/README.md", "Gamma api readme.");
+
+    // A message waits for the texts to be built, so no preparing is needed first.
+    h.post("/chat", &chat_body("gamma", "a task please", &json!([])))
+        .await;
+
+    let system = system_prompt(&h);
+    assert!(system.contains("- acme/gamma-web: The gamma web interface."));
+    assert!(system.contains("Gamma web readme."));
+    assert!(system.contains("Gamma api readme."));
+}
+
+#[tokio::test]
+async fn a_repository_that_is_not_read_is_never_fetched_but_a_story_may_still_name_it() {
+    let h = start_connected().await;
+    h.github
+        .put("acme/gamma-web/README.md", "Gamma web readme.");
+    h.github
+        .put("acme/gamma-api/README.md", "Gamma api readme.");
+    h.github
+        .put("acme/gamma-private/README.md", "SECRET private readme.");
+
+    h.post("/chat", &chat_body("gamma", "a task please", &json!([])))
+        .await;
+    let (status, _) = create_in(
+        &h,
+        "gamma",
+        &story(&["acme/gamma-private"]),
+        Some("IMPL-1"),
+        "k-private",
+    )
+    .await;
+
+    // GitHub was never asked about it, so nothing of it can be in the prompt; the prompt does say
+    // it exists, because a story may be about it.
+    assert!(
+        h.github
+            .requests()
+            .iter()
+            .all(|r| !r.contains("gamma-private"))
+    );
+    let system = system_prompt(&h);
+    assert!(system.contains("- acme/gamma-private: The gamma private repository."));
+    assert!(!system.contains("SECRET"));
+    assert_eq!(status, 200);
+}
+
+#[tokio::test]
+async fn preparing_or_chatting_for_a_repository_of_a_project_is_a_404_because_only_the_project_is_a_product()
+ {
+    let h = start().await;
+
+    let (prepare_status, _) = h.post("/products/web/context/prepare", &json!({})).await;
+    let (chat_status, _) = h
+        .post("/chat", &chat_body("web", "a task please", &json!([])))
+        .await;
+
+    assert_eq!((prepare_status, chat_status), (404, 404));
+}
+
+#[tokio::test]
+async fn the_story_template_is_served_with_the_affected_repositories_field() {
+    let h = start_connected().await;
+    let (status, templates) = h.get("/templates").await;
+
+    assert_eq!(status, 200);
+    let story = templates
+        .as_array()
+        .and_then(|all| all.iter().find(|t| t["ticket_type"] == "story"))
+        .expect("a story template");
+    let field = story["fields"]
+        .as_array()
+        .and_then(|fields| fields.iter().find(|f| f["key"] == "affected_repositories"))
+        .expect("the field");
+    assert_eq!(field["label"], "Affected Repositories");
+    assert_eq!(field["kind"], "list");
+    assert_eq!(field["optional"], false);
 }
 
 #[tokio::test]

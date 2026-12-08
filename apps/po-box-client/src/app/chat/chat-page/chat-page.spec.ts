@@ -14,7 +14,15 @@ import { TicketService } from '../../core/ticket.service';
 import { ChatPage } from './chat-page';
 
 const products: Product[] = [
-  { id: 'alpha', name: 'Alpha', project_key: 'IMPL', board_id: 41, ticket_types: ['task'] },
+  {
+    id: 'alpha',
+    name: 'Alpha',
+    summary: 's',
+    kind: 'product',
+    project_key: 'IMPL',
+    board_id: 41,
+    ticket_types: ['task'],
+  },
 ];
 
 describe('ChatPage', () => {

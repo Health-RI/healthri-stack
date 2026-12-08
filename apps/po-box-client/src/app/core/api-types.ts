@@ -461,15 +461,24 @@ export interface components {
             product_id: string;
         };
         /**
-         * @description A product as the client sees it. The product's description is background for the assistant
+         * @description Whether tickets are written for one repository or for several that share a Jira project.
+         * @enum {string}
+         */
+        ProductKind: "product" | "project";
+        /**
+         * @description A product or project as the client sees it. Its description is background for the assistant
          *     and stays on the server.
          */
         ProductView: {
             /** Format: int64 */
             board_id: number;
             id: string;
+            /** @description Whether this is one repository or a project of several; the client lists the two apart. */
+            kind: components["schemas"]["ProductKind"];
             name: string;
             project_key: string;
+            /** @description One plain line saying what it is, for the menu. */
+            summary: string;
             /** @description The ticket types this product's Jira project can take. */
             ticket_types: components["schemas"]["TicketType"][];
         };

@@ -78,6 +78,9 @@ const fn field(
     }
 }
 
+/// The key of a story's Affected Repositories field. Draft validation reads it to check each item
+/// against the product's repositories, so the template and the check name it once.
+pub const AFFECTED_REPOSITORIES: &str = "affected_repositories";
 const NO_DEPENDENCIES_HINT: &str = "what must be available first, \"N/A\" if none";
 
 pub static TEMPLATES: [Template; 4] = [
@@ -183,6 +186,13 @@ pub static TEMPLATES: [Template; 4] = [
                 FieldKind::Text,
                 false,
                 "background, scope decisions, where designs or earlier decisions live (in words, no links)",
+            ),
+            field(
+                AFFECTED_REPOSITORIES,
+                "Affected Repositories",
+                FieldKind::List,
+                false,
+                "every repository this story changes, as owner/name, one per item, chosen from the repositories named at the top of the instructions; a product is one repository, so that one",
             ),
             field(
                 "acceptance_criteria",
@@ -323,6 +333,37 @@ mod tests {
         let spike = template_for(TicketType::Spike);
         let timebox = spike.fields.iter().find(|f| f.key == "timebox");
         assert!(timebox.is_some_and(|f| !f.optional));
+    }
+
+    #[test]
+    fn a_story_names_the_affected_repositories_after_the_context_and_requires_them() {
+        let story = template_for(TicketType::Story);
+        let keys: Vec<_> = story.fields.iter().map(|f| f.key).collect();
+        let context = keys.iter().position(|key| *key == "context");
+        let repositories = keys.iter().position(|key| *key == "affected_repositories");
+        assert_eq!(repositories, context.map(|at| at + 1), "{keys:?}");
+
+        let spec = &story.fields[repositories.expect("the story has the field")];
+        assert_eq!(spec.label, "Affected Repositories");
+        // A story can touch several repositories, so it is a list, and it is never optional.
+        assert_eq!(spec.kind, FieldKind::List);
+        assert!(!spec.optional);
+    }
+
+    #[test]
+    fn only_a_story_names_affected_repositories() {
+        for template in &TEMPLATES {
+            let has = template
+                .fields
+                .iter()
+                .any(|f| f.key == "affected_repositories");
+            assert_eq!(
+                has,
+                template.ticket_type == TicketType::Story,
+                "{}",
+                template.label
+            );
+        }
     }
 
     #[test]

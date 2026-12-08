@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 
 use crate::{
     products::Product,
-    templates::{FieldKind, TicketType, template_for},
+    templates::{AFFECTED_REPOSITORIES, FieldKind, TicketType, template_for},
 };
 
 /// The marker the assistant writes where it does not know something. A draft that still holds
@@ -161,10 +161,41 @@ impl Draft {
                     "{} still has a {UNKNOWN_MARKER}: fill in what is missing",
                     spec.label
                 ));
+            } else if spec.key == AFFECTED_REPOSITORIES {
+                problems.extend(foreign_repositories(field, product));
             }
         }
         problems
     }
+}
+
+/// A problem for each Affected Repositories item that is not one of the product's repositories.
+///
+/// The repositories are the product's own, from the configuration, because that is what the ticket
+/// is for: a name that is not one of them is a typo, another product's repository, or something the
+/// assistant made up, and a person reading the ticket in Jira would be sent after it. A product
+/// with no repository configured has nothing to check against, and names are not checked then.
+fn foreign_repositories(field: &DraftField, product: &Product) -> Vec<String> {
+    if product.repositories.is_empty() {
+        return Vec::new();
+    }
+    let allowed = product
+        .repositories
+        .iter()
+        .map(|repo| repo.source.repo.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    field
+        .items
+        .iter()
+        .filter(|item| !product.has_repository(item))
+        .map(|item| {
+            format!(
+                "Affected Repositories lists {item:?}, which is not one of {}'s repositories ({allowed})",
+                product.name
+            )
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -175,10 +206,10 @@ mod tests {
     use crate::products::ProductCatalog;
 
     const PRODUCTS: &str = r#"{"products": [
-        {"id": "a", "name": "A", "description": "d",
+        {"id": "a", "name": "A", "summary": "s", "description": "d",
          "jira": {"project_key": "IMPL", "board_id": 1,
                   "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}}},
-        {"id": "b", "name": "B", "description": "d",
+        {"id": "b", "name": "B", "summary": "s", "description": "d",
          "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task"}}}
     ]}"#;
 
@@ -211,6 +242,158 @@ mod tests {
             field("dependencies", "", &["N/A"]),
             field("out_of_scope", "", &["Nothing else"]),
         ])
+    }
+
+    fn story(repositories: &[&str]) -> Draft {
+        Draft {
+            id: "draft-2".to_owned(),
+            ticket_type: TicketType::Story,
+            title: "See my draft records".to_owned(),
+            fields: vec![
+                field(
+                    "story",
+                    "As a steward, I want to see my drafts, so that I know what to finish.",
+                    &[],
+                ),
+                field("context", "Stewards lose track of unfinished records.", &[]),
+                field("affected_repositories", "", repositories),
+                field(
+                    "acceptance_criteria",
+                    "",
+                    &["Given a draft, when I open the list, then it is shown"],
+                ),
+                field("dependencies", "", &["N/A"]),
+                field("out_of_scope", "", &["Nothing else"]),
+            ],
+        }
+        .normalized()
+    }
+
+    /// A project of two repositories, and a product of one.
+    const WITH_REPOSITORIES: &str = r#"{"projects": [{
+        "id": "cat", "name": "Catalogue", "summary": "s", "description": "d",
+        "jira": {"project_key": "CAT", "board_id": 110, "issue_types": {"story": "Story"}},
+        "products": [
+            {"id": "web", "name": "Web", "description": "d",
+             "context": {"repo": "Org/cat-web", "paths": ["README.md"]}},
+            {"id": "api", "name": "Api", "description": "d",
+             "context": {"repo": "Org/cat-api", "paths": ["README.md"]}}]
+    }], "products": [{
+        "id": "tool", "name": "Tool", "summary": "s", "description": "d",
+        "context": {"repo": "Org/tool", "paths": ["README.md"]},
+        "jira": {"project_key": "IMG", "board_id": 209, "issue_types": {"story": "Story"}}
+    }]}"#;
+
+    fn with_repositories() -> ProductCatalog {
+        ProductCatalog::from_json(WITH_REPOSITORIES).expect("valid")
+    }
+
+    #[test]
+    fn a_story_may_name_any_of_a_projects_repositories_whatever_the_case() {
+        let catalog = with_repositories();
+        let project = catalog.get("cat").expect("exists");
+
+        assert!(story(&["Org/cat-web"]).problems(project).is_empty());
+        assert!(
+            story(&["org/CAT-api", "Org/cat-web"])
+                .problems(project)
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_story_naming_a_repository_the_project_does_not_have_is_not_ready_and_says_which() {
+        let catalog = with_repositories();
+        let project = catalog.get("cat").expect("exists");
+
+        let problems = story(&["Org/cat-web", "Org/tool"]).problems(project);
+
+        assert_eq!(problems.len(), 1, "only the foreign one: {problems:?}");
+        assert!(problems[0].contains("\"Org/tool\""), "{problems:?}");
+        assert!(
+            problems[0].contains("Org/cat-web, Org/cat-api"),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_story_must_write_a_repository_as_owner_slash_name() {
+        let catalog = with_repositories();
+        let project = catalog.get("cat").expect("exists");
+
+        for written in [
+            "cat-web",
+            "Org/cat-web (the client)",
+            "https://github.com/Org/cat-web",
+        ] {
+            assert_eq!(
+                story(&[written]).problems(project).len(),
+                1,
+                "{written:?} is not a repository name"
+            );
+        }
+    }
+
+    #[test]
+    fn a_products_story_can_only_name_its_own_repository() {
+        let catalog = with_repositories();
+        let product = catalog.get("tool").expect("exists");
+
+        assert!(story(&["Org/tool"]).problems(product).is_empty());
+        assert_eq!(story(&["Org/cat-web"]).problems(product).len(), 1);
+    }
+
+    #[test]
+    fn a_repository_left_as_tbc_is_one_problem_not_two() {
+        let catalog = with_repositories();
+        let project = catalog.get("cat").expect("exists");
+
+        let problems = story(&["TBC: which repositories?"]).problems(project);
+
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].contains("still has a TBC"));
+    }
+
+    #[test]
+    fn a_story_with_its_affected_repositories_has_no_problems() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let draft = story(&["Health-RI/img2catalog", "Health-RI/fairdatapoint-client"]);
+        assert!(draft.problems(product).is_empty());
+    }
+
+    #[test]
+    fn a_story_without_affected_repositories_is_not_ready() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        assert_eq!(
+            story(&[]).problems(product),
+            ["Affected Repositories is empty"]
+        );
+        // Blank items are not content: the list is empty once they are dropped.
+        assert_eq!(
+            story(&["  ", ""]).problems(product),
+            ["Affected Repositories is empty"]
+        );
+    }
+
+    #[test]
+    fn a_story_whose_affected_repositories_still_say_tbc_is_not_ready() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let problems = story(&["TBC: which repositories?"]).problems(product);
+        assert_eq!(
+            problems,
+            ["Affected Repositories still has a TBC: fill in what is missing"]
+        );
+    }
+
+    #[test]
+    fn an_update_never_erases_the_affected_repositories() {
+        let before = story(&["Health-RI/img2catalog"]);
+        let update = story(&[]);
+        let merged = update.keeping_content_of(&before);
+        assert_eq!(merged.fields[2].items, ["Health-RI/img2catalog"]);
     }
 
     #[test]

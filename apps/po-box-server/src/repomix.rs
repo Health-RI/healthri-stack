@@ -91,14 +91,16 @@ const SKIPPED_DIRS: &[&str] = &[
     "e2e",
     "fixtures",
     "examples",
-    "inputs",
-    "outputs",
     "public",
     "assets",
     "dev-setup",
     "docs",
     "migrations",
 ];
+/// Folders that hold data, not source, only when they sit at the top of the repository. Deeper down
+/// the same names are ordinary Python packages (img2catalog has `src/<package>/inputs` and
+/// `outputs` of code), so they stay in.
+const SKIPPED_ROOT_DIRS: &[&str] = &["inputs", "outputs"];
 
 /// What a failed run's standard error says went wrong, judged from a few known phrases. The text
 /// itself is never kept.
@@ -262,6 +264,7 @@ fn config(output: &Path) -> Config<'_> {
             custom_patterns: SKIPPED_DIRS
                 .iter()
                 .map(|dir| format!("**/{dir}/**"))
+                .chain(SKIPPED_ROOT_DIRS.iter().map(|dir| format!("{dir}/**")))
                 .collect(),
         },
         security: SecurityConfig {
@@ -629,6 +632,9 @@ mod tests {
         assert_eq!(config["output"]["filePath"], "/scratch/out.json");
         let skipped = config["ignore"]["customPatterns"].to_string();
         assert!(skipped.contains("**/node_modules/**") && skipped.contains("**/tests/**"));
+        // `inputs` and `outputs` are skipped at the root only, never at any depth.
+        assert!(skipped.contains("\"inputs/**\"") && !skipped.contains("**/inputs/**"));
+        assert!(skipped.contains("\"outputs/**\"") && !skipped.contains("**/outputs/**"));
     }
 
     #[tokio::test]

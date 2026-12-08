@@ -294,7 +294,7 @@ pub async fn chat(
     // waits for the new text to be built (the client has already told the person, see
     // `api::prepare_context`), and a build already running is waited for, not started again.
     state.context.wait_until_ready(product).await;
-    let background = state.context.get(&product.id);
+    let background = state.context.background(product);
     let text = state
         .anthropic
         .complete(
@@ -338,7 +338,7 @@ mod tests {
     use crate::products::ProductCatalog;
 
     const PRODUCTS: &str = r#"{"products": [
-        {"id": "a", "name": "A", "description": "d",
+        {"id": "a", "name": "A", "summary": "s", "description": "d",
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task", "bug": "Bug"}}}
     ]}"#;
 

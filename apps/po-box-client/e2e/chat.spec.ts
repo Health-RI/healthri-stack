@@ -15,9 +15,13 @@ import { signIn } from './support/sign-in';
 // file's tests run one after another, whatever the config's `fullyParallel` says.
 test.describe.configure({ mode: 'default' });
 
-async function openProduct(page: Page, name: string): Promise<void> {
+/**
+ * Signs in and opens a product or project from the menu. `link` is how its menu link is named when
+ * `name` alone is not enough: the header's "PO Box" link also has that name.
+ */
+async function openProduct(page: Page, name: string, link: string | RegExp = name): Promise<void> {
   await signIn(page);
-  await page.getByRole('link', { name }).click();
+  await page.getByRole('link', { name: link }).click();
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 }
 
@@ -38,6 +42,11 @@ test('shows the empty templates, and the data-protection notice, before anything
   await expect(page.getByText('Acceptance criteria', { exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'User story' }).click();
   await expect(page.getByText('Acceptance criteria', { exact: true })).toBeVisible();
+  // A story can touch several repositories, so the template asks for them, after the context.
+  const labels = (await page.getByRole('term').allTextContents()).map((label) => label.trim());
+  const context = labels.indexOf('Context');
+  expect(labels[context + 1]).toBe('Affected Repositories');
+  expect(labels[context + 2]).toBe('Acceptance criteria');
 });
 
 test('turns a message into a draft, and says what still blocks creating it', async ({ page }) => {
@@ -50,7 +59,7 @@ test('turns a message into a draft, and says what still blocks creating it', asy
   await expect(draft.getByText('Reproduction steps')).toBeVisible();
 
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
+  await draft.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
   // The assistant left a TBC, so creating is blocked and the field is named.
   await expect(
     draft.getByRole('list', { name: 'Still to fix' }).getByText('Actual behaviour still has a TBC'),
@@ -67,28 +76,28 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
   await expect(draft.getByText('Agree the approach')).toBeVisible();
 
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-  await expect(draft.getByText('Suggested: IMPL-1')).toBeVisible();
+  await expect(draft.getByText('Suggested: IMG-1')).toBeVisible();
   // Nothing is created by a suggestion: the person has to accept it.
   await expect(draft.getByRole('button', { name: 'Create ticket' })).toBeDisabled();
   expect(await createdIssues()).not.toContainEqual(
     expect.objectContaining({ summary: 'Move the catalogue to the new hosting' }),
   );
 
-  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
+  await draft.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
   await expect(draft.getByText('reported by Test User')).toBeVisible();
   await draft.getByRole('button', { name: 'Create ticket' }).click();
 
-  const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
+  const link = draft.getByRole('link', { name: /^IMG-\d+$/ });
   await expect(link).toBeVisible();
   const key = (await link.textContent()) ?? '';
 
   const issue = (await createdIssues()).find((candidate) => candidate.key === key);
   expect(issue).toMatchObject({
-    project: 'IMPL',
+    project: 'IMG',
     issue_type: 'Task',
     summary: 'Move the catalogue to the new hosting',
     reporter_account_id: 'acc-testuser',
-    parent: 'IMPL-1',
+    parent: 'IMG-1',
     labels: ['po-box'],
   });
 
@@ -109,9 +118,9 @@ test('creates several tickets from one conversation, each as its own ticket', as
   for (const name of [/^Task:/, /^User story:/]) {
     const draft = page.getByRole('article', { name });
     await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-    await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
+    await draft.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
     await draft.getByRole('button', { name: 'Create ticket' }).click();
-    const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
+    const link = draft.getByRole('link', { name: /^IMG-\d+$/ });
     await expect(link).toBeVisible();
     created.push((await link.textContent()) ?? '');
   }
@@ -154,18 +163,18 @@ test('the epic step chooses a single match on Enter, can be cancelled, and offer
   const first = page.getByRole('article', { name: /Move the catalogue/ });
   const second = page.getByRole('article', { name: /Tidy the README/ });
 
-  // Not the suggestion (IMPL-1): searched for and chosen with Enter, as there is only one match.
+  // Not the suggestion (IMG-1): searched for and chosen with Enter, as there is only one match.
   await first.getByRole('button', { name: 'Create in Jira…' }).click();
   const search = first.getByLabel("Search the product's open epics");
   await search.fill('XNAT');
-  await expect(first.getByText('Press Enter to choose IMPL-2.')).toBeVisible();
+  await expect(first.getByText('Press Enter to choose IMG-2.')).toBeVisible();
   await search.press('Enter');
-  await expect(first.getByText('under IMPL-2')).toBeVisible();
+  await expect(first.getByText('under IMG-2')).toBeVisible();
   await first.getByRole('button', { name: 'Create ticket' }).click();
-  await expect(first.getByRole('link', { name: /^IMPL-\d+$/ })).toBeVisible();
+  await expect(first.getByRole('link', { name: /^IMG-\d+$/ })).toBeVisible();
 
   await second.getByRole('button', { name: 'Create in Jira…' }).click();
-  await expect(second.getByText('Used last: IMPL-2')).toBeVisible();
+  await expect(second.getByText('Used last: IMG-2')).toBeVisible();
   await second.getByRole('button', { name: 'Cancel' }).click();
   await expect(second.getByRole('button', { name: 'Create ticket' })).toBeHidden();
   await expect(second.getByRole('button', { name: 'Create in Jira…' })).toBeVisible();
@@ -183,9 +192,9 @@ test('an optional field left empty reaches Jira as "Not needed.", as the card sh
   await expect(draft.getByText('The catalogue says 12')).toBeVisible();
 
   await draft.getByRole('button', { name: 'Create in Jira…' }).click();
-  await draft.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
+  await draft.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
   await draft.getByRole('button', { name: 'Create ticket' }).click();
-  const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
+  const link = draft.getByRole('link', { name: /^IMG-\d+$/ });
   await expect(link).toBeVisible();
 
   const key = (await link.textContent()) ?? '';
@@ -213,9 +222,9 @@ test('the overview says which drafts are ready and why not, jumps to one, and fo
   const task = page.getByRole('article', { name: /^Task:/ });
   await expect(task.getByText('Ready to create')).toBeVisible();
   await task.getByRole('button', { name: 'Create in Jira…' }).click();
-  await task.getByRole('button', { name: 'Use IMPL-1', exact: true }).click();
+  await task.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
   await task.getByRole('button', { name: 'Create ticket' }).click();
-  const link = task.getByRole('link', { name: /^IMPL-\d+$/ });
+  const link = task.getByRole('link', { name: /^IMG-\d+$/ });
   await expect(link).toBeVisible();
   const key = (await link.textContent()) ?? '';
 
@@ -578,6 +587,39 @@ test('builds what the assistant knows of a product from its repository, with the
   expect(built.record?.commit).toBe(head);
   // It was built by this run's server, from a download, and not left over from an earlier run.
   expect(await githubRequests()).toContain(`archive:Health-RI/img2catalog@${head}`);
+});
+
+test('never reads a repository that is only named, so none of its code reaches the assistant', async ({
+  page,
+}) => {
+  await openProduct(page, 'PO Box', /^PO Box .*Jira project/);
+  await say(page, 'Move the catalogue to the new hosting');
+  await expect(page.getByRole('article')).toHaveCount(1);
+
+  // PO Box's repository is private and set to `read: false`: the server never asks GitHub about it.
+  expect((await githubRequests()).filter((request) => request.includes('healthri-stack'))).toEqual(
+    [],
+  );
+  expect((await builtProductContext('po-box--healthri-stack')).text).toBeNull();
+});
+
+test('says a story is not ready when it names a repository the project does not have', async ({
+  page,
+}) => {
+  await openProduct(page, 'PO Box', /^PO Box .*Jira project/);
+
+  // The assistant stand-in names Health-RI/img2catalog, which is not one of PO Box's repositories.
+  await say(page, 'As a data steward I want to see my draft records so that I know what to finish');
+
+  const draft = page.getByRole('article', { name: /^User story:/ });
+  await expect(draft.getByText('Not ready yet:')).toBeVisible();
+  await expect(
+    draft.getByText(
+      /Affected Repositories lists "Health-RI\/img2catalog", which is not one of PO Box's repositories \(Health-RI\/healthri-stack\)/,
+    ),
+  ).toBeVisible();
+  // Nothing is created from it: the ticket cannot be made while the repository is wrong.
+  await expect(draft.getByText('Ready to create')).toBeHidden();
 });
 
 test('asks about a request too vague to draft, with answers to pick, then drafts from the answers', async ({

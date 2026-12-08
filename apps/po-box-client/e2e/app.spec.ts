@@ -20,6 +20,36 @@ test('shows who signed in and the products they can write for', async ({ page })
   await expect(page.getByText('Jira project FDP, board 176')).toBeVisible();
 });
 
+test('lists the projects and the repositories side by side, each with a line saying what it is', async ({
+  page,
+}) => {
+  await signIn(page);
+
+  const projects = page.getByRole('heading', { name: 'Projects' });
+  const repositories = page.getByRole('heading', { name: 'Repositories' });
+  await expect(projects).toBeVisible();
+  await expect(repositories).toBeVisible();
+  // PO Box is a project (the Jira board is the project's, whatever repositories it is made of).
+  const projectList = page
+    .getByRole('list')
+    .filter({ has: page.getByRole('link', { name: /PO Box/ }) });
+  await expect(projectList.getByText('Jira project IMPL, board 41')).toBeVisible();
+  await expect(projectList.getByText(/the chat that drafts Jira tickets/)).toBeVisible();
+  // img2catalog is a repository with a Jira project of its own.
+  const repositoryList = page
+    .getByRole('list')
+    .filter({ has: page.getByRole('link', { name: /img2catalog/ }) });
+  await expect(repositoryList.getByText('Jira project IMG, board 209')).toBeVisible();
+  await expect(repositoryList.getByText(/imaging data in XNAT/)).toBeVisible();
+  // At desktop width the two groups are two columns, projects on the left, level with each other.
+  const [projectsBox, repositoriesBox] = await Promise.all([
+    projects.boundingBox(),
+    repositories.boundingBox(),
+  ]);
+  expect(projectsBox?.x).toBeLessThan(repositoriesBox?.x ?? 0);
+  expect(projectsBox?.y).toBe(repositoriesBox?.y);
+});
+
 test('logging out ends the session', async ({ page }) => {
   await signIn(page);
 

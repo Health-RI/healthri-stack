@@ -88,3 +88,37 @@ async fn a_hostile_repository_cannot_widen_what_the_real_repomix_returns() {
     // Compressed: the signature is kept and the body is not.
     assert!(!outline.contains("return 1"), "{outline}");
 }
+
+#[tokio::test]
+async fn inputs_and_outputs_are_skipped_at_the_root_but_kept_as_packages_below_it() {
+    let repo = tempfile::tempdir().unwrap();
+    write(
+        repo.path(),
+        "inputs/data.py",
+        "def root_inputs():\n    pass\n",
+    );
+    write(
+        repo.path(),
+        "outputs/data.py",
+        "def root_outputs():\n    pass\n",
+    );
+    write(
+        repo.path(),
+        "src/app/inputs/reader.py",
+        "def read():\n    pass\n",
+    );
+    write(
+        repo.path(),
+        "src/app/outputs/writer.py",
+        "def write():\n    pass\n",
+    );
+
+    let files = real_repomix().pack(repo.path()).await.unwrap();
+
+    let names: Vec<&str> = files.keys().map(String::as_str).collect();
+    assert_eq!(
+        names,
+        ["src/app/inputs/reader.py", "src/app/outputs/writer.py"],
+        "{names:?}"
+    );
+}

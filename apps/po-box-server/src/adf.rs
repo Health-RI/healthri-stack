@@ -111,6 +111,44 @@ mod tests {
     }
 
     #[test]
+    fn prints_a_stories_affected_repositories_as_a_bulleted_list_after_the_context() {
+        let story = Draft {
+            id: "d".to_owned(),
+            ticket_type: TicketType::Story,
+            title: "t".to_owned(),
+            fields: vec![
+                DraftField {
+                    key: "context".to_owned(),
+                    text: "Background".to_owned(),
+                    items: vec![],
+                },
+                DraftField {
+                    key: "affected_repositories".to_owned(),
+                    text: String::new(),
+                    items: vec![
+                        "Health-RI/img2catalog".to_owned(),
+                        "Health-RI/SeMPyRO".to_owned(),
+                    ],
+                },
+            ],
+        }
+        .normalized();
+
+        let doc = description(&story);
+        let content = doc["content"].as_array().map_or(&[][..], Vec::as_slice);
+        let heading = content
+            .iter()
+            .position(|node| node["content"][0]["text"] == "Affected Repositories")
+            .expect("the field is printed under its label");
+        assert_eq!(content[heading - 2]["content"][0]["text"], "Context");
+        assert_eq!(content[heading + 1]["type"], "bulletList");
+        assert_eq!(
+            content[heading + 1]["content"].as_array().map(Vec::len),
+            Some(2)
+        );
+    }
+
+    #[test]
     fn is_a_version_one_document() {
         let doc = description(&draft());
         assert_eq!(doc["type"], "doc");
