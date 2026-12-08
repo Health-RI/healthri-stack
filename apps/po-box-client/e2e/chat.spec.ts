@@ -328,7 +328,8 @@ test('keeps a message when the session has ended, and sends it after signing in 
   await expect(page.getByText('I drafted a task.')).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(1);
   // One message and its reply: sending it again did not add a second copy of the message.
-  await expect(page.getByRole('list', { name: 'Messages' }).getByRole('listitem')).toHaveCount(2);
+  // Only the list's own items: a reply holds a nested list of the drafts it changed.
+  await expect(page.getByRole('list', { name: 'Messages' }).locator(':scope > li')).toHaveCount(2);
   await expect(page.getByLabel('Your message')).toHaveValue('');
   expect(await assistantRequestCount()).toBe(requestsBefore + 1);
 });
