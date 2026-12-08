@@ -1,14 +1,12 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, firstValueFrom, map, of, throwError, type Observable } from 'rxjs';
+import { isSessionEnded } from './api-error';
 import { ConfigService } from './config.service';
 import type { Me } from './me.model';
 import { PageNavigation } from './page-navigation';
-
-/** The status the server answers a request without a session with. */
-const HTTP_UNAUTHORIZED = 401;
 
 /** The page's path without its query or fragment: where to come back to, minus an old outcome. */
 export function pathOnly(url: string): string {
@@ -48,9 +46,7 @@ export class SessionService {
       .get<Me>(`${this.config.apiBaseUrl}/api/me`)
       .pipe(
         catchError((error: unknown) =>
-          error instanceof HttpErrorResponse && error.status === HTTP_UNAUTHORIZED
-            ? of(null)
-            : throwError(() => error),
+          isSessionEnded(error) ? of(null) : throwError(() => error),
         ),
       );
   }

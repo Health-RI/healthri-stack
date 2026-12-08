@@ -6,11 +6,12 @@ import type { Product } from '../../core/product.model';
 import type { Answer } from '../../core/clarification.service';
 import { ClarifyingQuestions } from '../clarifying-questions/clarifying-questions';
 import { DataNotice } from '../data-notice/data-notice';
+import { SessionEndedDialog } from '../session-ended-dialog/session-ended-dialog';
 
 /** The conversation: what was said, a box to say more, and the way to start over. */
 @Component({
   selector: 'pob-chat-panel',
-  imports: [Banner, Button, TextField, ClarifyingQuestions, DataNotice],
+  imports: [Banner, Button, TextField, ClarifyingQuestions, DataNotice, SessionEndedDialog],
   templateUrl: './chat-panel.html',
   styleUrl: './chat-panel.scss',
 })
@@ -19,12 +20,11 @@ export class ChatPanel {
 
   readonly product = input.required<Product>();
 
-  protected readonly text = signal('');
   protected readonly confirmingReset = signal(false);
   protected readonly maxChars = MAX_MESSAGE_CHARS;
 
   protected onInput(event: Event): void {
-    this.text.set((event.target as HTMLTextAreaElement).value);
+    this.conversation.setComposer((event.target as HTMLTextAreaElement).value);
   }
 
   /** Enter sends; Shift+Enter makes a new line. */
@@ -36,9 +36,8 @@ export class ChatPanel {
   }
 
   protected async submit(): Promise<void> {
-    if (await this.conversation.send(this.text())) {
-      this.text.set('');
-    }
+    // The box is emptied by the conversation once the server has answered, not before.
+    await this.conversation.send(this.conversation.composer());
   }
 
   /** The held message's flags in words, e.g. "an email address and a phone number". */
@@ -90,20 +89,16 @@ export class ChatPanel {
   }
 
   /**
-   * Sends the held message anyway. The box is cleared only when the held message was the box's:
-   * held answers came from the questions form, and the box may hold a half-typed message of its
-   * own that was never sent.
+   * Sends the held message anyway. The conversation empties the box only for a message that came
+   * from it: held answers came from the questions form, and the box may hold a half-typed message
+   * of its own that was never sent.
    */
   protected async sendHeld(): Promise<void> {
-    const fromBox = this.conversation.held()?.source === 'box';
-    if ((await this.conversation.sendHeld()) && fromBox) {
-      this.text.set('');
-    }
+    await this.conversation.sendHeld();
   }
 
   protected reset(): void {
     this.conversation.reset();
     this.confirmingReset.set(false);
-    this.text.set('');
   }
 }

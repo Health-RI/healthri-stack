@@ -1,11 +1,18 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { errorMessage, personalDataHold } from './api-error';
-import type { ChatMessage, CreatedTicket, Draft, PersonalDataKind, Question } from './chat.model';
+import { errorMessage, isSessionEnded, personalDataHold } from './api-error';
+import type {
+  ChatMessage,
+  CreatedTicket,
+  Draft,
+  MessageSource,
+  PersonalDataKind,
+  Question,
+} from './chat.model';
 import { ChatService } from './chat.service';
 import { type Answer, Clarification } from './clarification.service';
 import { ContextService } from './context.service';
-import { ConversationStorage } from './conversation-storage';
+import { ConversationStorage, type OutgoingMessage } from './conversation-storage';
 import type { HoldWhere } from './personal-data';
 
 /**
@@ -41,8 +48,9 @@ export interface DiscardedDraft {
   created?: CreatedTicket;
 }
 
-/** What a message was written in: the message box, or the clarifying questions' answers form. */
-export type MessageSource = 'box' | 'answers';
+/** What the person is told when the session ended under a message they sent. */
+export const SESSION_ENDED_MESSAGE =
+  'Your session has ended. Your message is kept: sign in again and it is sent.';
 
 /**
  * The conversation with the assistant about one product, and the drafts it produces.
@@ -59,6 +67,23 @@ export class ConversationService {
   private readonly clarification = inject(Clarification);
 
   private readonly productId = signal<string | null>(null);
+  /**
+   * The message sent whose answer has not come back. It stays in the browser's storage until it
+   * does, so that when the session ends under it (the server was stopped while idle, and forgot
+   * every session) the message survives the trip to Atlassian and is sent again on return.
+   */
+  private pending: OutgoingMessage | null = null;
+
+  /**
+   * What is in the message box. It lives here, not in the panel, so it is kept in the browser as
+   * it is typed and survives leaving the page to sign in.
+   */
+  readonly composer = signal('');
+  /**
+   * Whether the last send failed because the session had ended: the message is kept and sent
+   * after signing in, and the page asks for that.
+   */
+  readonly signInNeeded = signal(false);
 
   readonly messages = signal<ChatMessage[]>([]);
   readonly drafts = signal<Draft[]>([]);
@@ -107,6 +132,9 @@ export class ConversationService {
   open(productId: string): void {
     this.productId.set(productId);
     const stored = this.storage.load(productId);
+    this.pending = stored?.outbox ?? null;
+    this.composer.set(this.storage.loadComposer(productId));
+    this.signInNeeded.set(false);
     this.messages.set(stored?.messages ?? []);
     this.drafts.set(stored?.drafts ?? []);
     this.questions.set(stored?.questions ?? []);
@@ -116,7 +144,31 @@ export class ConversationService {
     this.held.set(null);
     this.editing.set(new Set());
     this.discarded.set(null);
-    void this.context.ensureReady(productId);
+    const ready = this.context.ensureReady(productId);
+    const unsent = this.pending;
+    if (unsent !== null) {
+      void ready.then(() => this.resend(productId, unsent));
+    }
+  }
+
+  /** Sets what is in the message box, and keeps it in the browser. */
+  setComposer(text: string): void {
+    this.composer.set(text);
+    const productId = this.productId();
+    if (productId !== null) {
+      this.storage.saveComposer(productId, text);
+    }
+  }
+
+  /**
+   * Sends again a message whose answer never came, as when the person has just signed in again
+   * after the session ended under it. Only if it is still the message waiting for this product:
+   * the person may have left, or started over, while the text was being got ready.
+   */
+  private async resend(productId: string, unsent: OutgoingMessage): Promise<void> {
+    if (this.productId() === productId && this.pending?.id === unsent.id && !this.sending()) {
+      await this.deliver(unsent, false);
+    }
   }
 
   /** The person left the product's page: stops waiting for its text. */
@@ -147,11 +199,34 @@ export class ConversationService {
     ) {
       return false;
     }
+    return this.deliver(
+      { id: crypto.randomUUID(), text: trimmed, source },
+      acknowledgePersonalData,
+    );
+  }
+
+  /**
+   * Sends one message and, once the server has answered, adds it and the reply to the conversation.
+   * Until then the message is in the browser's storage (`pending`): a failure other than the
+   * session ending drops it from there (the person still has the words, in the box or the held
+   * warning, and decides what to do), and the session ending keeps it for a resend after signing in.
+   */
+  private async deliver(
+    outgoing: OutgoingMessage,
+    acknowledgePersonalData: boolean,
+  ): Promise<boolean> {
+    const productId = this.productId();
+    if (productId === null) {
+      return false;
+    }
     this.sending.set(true);
     this.error.set(null);
     this.held.set(null);
     this.discarded.set(null);
-    const messages: ChatMessage[] = [...this.messages(), { role: 'user', content: trimmed }];
+    this.signInNeeded.set(false);
+    const messages: ChatMessage[] = [...this.messages(), { role: 'user', content: outgoing.text }];
+    this.pending = outgoing;
+    this.persist();
     try {
       const response = await firstValueFrom(
         this.chat.send({
@@ -161,17 +236,29 @@ export class ConversationService {
           acknowledge_personal_data: acknowledgePersonalData,
         }),
       );
+      this.pending = null;
       this.messages.set([...messages, { role: 'assistant', content: response.reply }]);
       this.drafts.set(response.drafts);
       this.questions.set(response.questions);
       this.persist();
+      // Only what was sent leaves the box: whatever was typed since is the person's next message.
+      if (outgoing.source === 'box' && this.composer().trim() === outgoing.text) {
+        this.setComposer('');
+      }
       return true;
     } catch (error) {
-      const hold = personalDataHold(error);
-      if (hold === null) {
-        this.error.set(errorMessage(error));
+      if (isSessionEnded(error)) {
+        this.error.set(SESSION_ENDED_MESSAGE);
+        this.signInNeeded.set(true);
       } else {
-        this.held.set({ text: trimmed, ...hold, source });
+        this.pending = null;
+        this.persist();
+        const hold = personalDataHold(error);
+        if (hold === null) {
+          this.error.set(errorMessage(error));
+        } else {
+          this.held.set({ text: outgoing.text, ...hold, source: outgoing.source });
+        }
       }
       return false;
     } finally {
@@ -298,6 +385,9 @@ export class ConversationService {
     this.held.set(null);
     this.editing.set(new Set());
     this.discarded.set(null);
+    this.pending = null;
+    this.composer.set('');
+    this.signInNeeded.set(false);
     if (productId !== null) {
       this.storage.clear(productId);
       // Starting over is a new chat: it checks the repository again if a day has passed.
@@ -313,6 +403,7 @@ export class ConversationService {
         drafts: this.drafts(),
         questions: this.questions(),
         created: this.created(),
+        ...(this.pending === null ? {} : { outbox: this.pending }),
       });
     }
   }

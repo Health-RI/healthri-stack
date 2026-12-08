@@ -1,11 +1,10 @@
 import type { HttpInterceptorFn } from '@angular/common/http';
-import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
+import { isSessionEnded } from './api-error';
 import { ConfigService } from './config.service';
 import { SessionService } from './session.service';
 
-const HTTP_UNAUTHORIZED = 401;
 /** The one call that is expected to answer 401: it is how the app learns nobody is signed in. */
 const ME_PATH = '/api/me';
 
@@ -21,11 +20,7 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionService);
   return next(request.clone({ withCredentials: true })).pipe(
     catchError((error: unknown) => {
-      if (
-        error instanceof HttpErrorResponse &&
-        error.status === HTTP_UNAUTHORIZED &&
-        !request.url.endsWith(ME_PATH)
-      ) {
+      if (isSessionEnded(error) && !request.url.endsWith(ME_PATH)) {
         session.markExpired();
       }
       return throwError(() => error);

@@ -1,6 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import type { PersonalDataKind } from './chat.model';
 
+/** The status the server answers a request without a (live) session with. */
+export const HTTP_UNAUTHORIZED = 401;
+
 /** The status the server answers a message that may hold personal data with. */
 const HTTP_CONFLICT = 409;
 
@@ -72,4 +75,13 @@ export function personalDataHold(error: unknown): PersonalDataHold | null {
 /** Whether a request failed because the person is not (or no longer) signed in to Atlassian. */
 export function isJiraNotConnected(error: unknown): boolean {
   return error instanceof HttpErrorResponse && error.status === HTTP_PRECONDITION_FAILED;
+}
+
+/**
+ * Whether a request failed because PO Box no longer has a session for the person: the cookie is
+ * gone or expired, or the server restarted (it keeps sessions in memory, and the hosting stops it
+ * when idle). Signing in again is the fix; the request itself was fine.
+ */
+export function isSessionEnded(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === HTTP_UNAUTHORIZED;
 }

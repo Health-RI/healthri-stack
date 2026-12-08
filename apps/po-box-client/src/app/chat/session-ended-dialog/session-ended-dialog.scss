@@ -1,0 +1,28 @@
+.session-ended {
+  max-inline-size: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+
+  // The page behind dims, as the drawer's does: the header's navy, so a dark page darkens too.
+  &::backdrop {
+    background-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+  }
+
+  &__title {
+    margin: 0 0 0.75rem;
+  }
+
+  &__text {
+    margin: 0 0 1.25rem;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+}

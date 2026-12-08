@@ -1,0 +1,16 @@
+<dialog
+  #dialog
+  class="session-ended"
+  aria-labelledby="pob-session-ended-title"
+  aria-describedby="pob-session-ended-text"
+>
+  <h2 class="session-ended__title" id="pob-session-ended-title">Your session has ended</h2>
+  <p class="session-ended__text" id="pob-session-ended-text">
+    Your message was kept in this browser and has not been lost. Sign in with Atlassian again and it
+    is sent for you.
+  </p>
+  <div class="session-ended__actions">
+    <button uiButton type="button" (click)="signIn()">Sign in with Atlassian</button>
+    <button uiButton variant="outline" type="button" (click)="dismiss()">Not now</button>
+  </div>
+</dialog>
