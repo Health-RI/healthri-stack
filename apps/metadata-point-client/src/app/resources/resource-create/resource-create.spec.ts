@@ -68,7 +68,7 @@ describe('ResourceCreate', () => {
     expect(panel(CreateMode.import).hidden).toBe(false);
     expect(panel(CreateMode.form).hidden).toBe(true);
     expect(panel(CreateMode.import).textContent).toContain('Choose a Turtle file');
-    expect(panel(CreateMode.form).querySelector('fdp-resource-editor')).not.toBeNull();
+    expect(panel(CreateMode.form).querySelector('mdp-resource-editor')).not.toBeNull();
   });
 
   it('puts the chosen way in the address, keeping the rest of it', () => {

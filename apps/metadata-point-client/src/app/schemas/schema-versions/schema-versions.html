@@ -7,7 +7,7 @@
 
   <h1>Versions</h1>
 
-  <fdp-flash-message />
+  <mdp-flash-message />
 
   @if (versionList.total === 0) {
     <p>No versions have been released yet.</p>
@@ -41,7 +41,7 @@
               </td>
               <td>{{ version.label }}</td>
               <td>
-                <fdp-target-class-pills [targetClasses]="version.target_classes" />
+                <mdp-target-class-pills [targetClasses]="version.target_classes" />
               </td>
               <td>{{ version.released_by ?? 'Unknown' }}</td>
               <td>{{ version.created_at | date: 'medium' }}</td>

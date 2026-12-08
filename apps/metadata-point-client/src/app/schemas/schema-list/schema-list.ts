@@ -14,7 +14,7 @@ import { SchemaListService } from './schema-list.service';
  * pages); this component turns a change into a navigation and lays the page out.
  */
 @Component({
-  selector: 'fdp-schema-list',
+  selector: 'mdp-schema-list',
   imports: [
     RouterLink,
     DatePipe,

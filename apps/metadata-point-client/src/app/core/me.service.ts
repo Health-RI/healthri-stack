@@ -6,7 +6,7 @@ import { ConfigService } from './config.service';
 import type { Me } from './me.model';
 
 /**
- * Who is using the app: someone signed in, or a visitor reading what this FDP publishes, which
+ * Who is using the app: someone signed in, or a visitor reading what this Metadata Point publishes, which
  * needs no account. The one place that tells the two apart, so no page asks the server who an
  * anonymous visitor is (that answer is a 401, which `sessionExpiredInterceptor` would take for a
  * session that has ended).

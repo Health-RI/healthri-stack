@@ -631,7 +631,7 @@ mod tests {
     }
 
     /// The Health-RI metadata repository's own "known good" file (`tests/testdata/knownGood.ttl`,
-    /// at c61ccb2) against the two schemas an FDP seeded by `seed-data` holds: the record classes
+    /// at c61ccb2) against the two schemas a Metadata Point seeded by `seed-data` holds: the record classes
     /// are worked out from the schemas exactly as `resource_import` does.
     #[test]
     fn the_health_ri_known_good_file_splits_into_its_datasets_series_services_and_distributions() {

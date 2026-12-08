@@ -10,7 +10,7 @@ const userAuthFile = './e2e/.auth/user.json';
  * The stack the specs run against:
  *
  *   data-request-client :4202 -> data-request-server :8083 -> dataverse-mock :8084
- *                                                          \-> fdp-stub :8085 (the catalog)
+ *                                                          \-> metadata-point-stub :8085 (the catalog)
  *
  * Dataverse is the mock (tools/dataverse-mock), so no environment of Health-RI's is touched and
  * what a spec creates disappears when the mock stops. The server reaches the mock exactly as it
@@ -36,7 +36,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'node apps/data-request-client/e2e/support/fdp-stub.mjs 8085',
+      command: 'node apps/data-request-client/e2e/support/metadata-point-stub.mjs 8085',
       url: 'http://localhost:8085/health',
       reuseExistingServer: true,
       cwd: workspaceRoot,

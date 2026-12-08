@@ -32,7 +32,7 @@ const MATCHES_SHOWN = 10;
  * and the consumer keeps them.
  */
 @Component({
-  selector: 'fdp-schema-picker',
+  selector: 'mdp-schema-picker',
   imports: [TextField],
   templateUrl: './schema-picker.html',
   styleUrl: './schema-picker.scss',
@@ -51,7 +51,7 @@ export class SchemaPicker {
 
   readonly selectedIdsChange = output<string[]>();
 
-  protected readonly searchId = `fdp-schema-picker-${String(nextId++)}`;
+  protected readonly searchId = `mdp-schema-picker-${String(nextId++)}`;
   protected readonly searchText = signal('');
 
   private readonly settledText = toSignal(

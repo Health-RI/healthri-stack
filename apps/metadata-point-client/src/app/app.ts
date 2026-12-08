@@ -5,7 +5,7 @@ import { SessionNotice } from './shared/session-notice/session-notice';
 
 @Component({
   imports: [RouterOutlet, Header, SessionNotice],
-  selector: 'fdp-root',
+  selector: 'mdp-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

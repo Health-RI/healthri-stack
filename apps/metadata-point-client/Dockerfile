@@ -1,9 +1,9 @@
-# The fair-data-point-client image. Build it from the repository root, which is the pnpm/Nx
+# The metadata-point-client image. Build it from the repository root, which is the pnpm/Nx
 # workspace:
 #
-#   docker build -f apps/fair-data-point-client/Dockerfile -t fair-data-point-client .
+#   docker build -f apps/metadata-point-client/Dockerfile -t metadata-point-client .
 #
-# (or `pnpm nx docker-build fair-data-point-client`). The build context is filtered by
+# (or `pnpm nx docker-build metadata-point-client`). The build context is filtered by
 # Dockerfile.dockerignore next to this file. The image holds the production build and nginx and
 # nothing environment-specific: the API's and Keycloak's addresses are in a config.json that the
 # deployer mounts over /usr/share/nginx/html/config.json, so the image that was tested is the
@@ -24,10 +24,10 @@ COPY . .
 # The cache mount keeps pnpm's content-addressable store between builds on the same machine.
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
-RUN pnpm nx build fair-data-point-client --configuration=production \
+RUN pnpm nx build metadata-point-client --configuration=production \
     # public/config.json holds this machine's development values. The image must not carry them:
     # a deployment that forgets its own config.json should fail, not talk to localhost.
-    && rm dist/apps/fair-data-point-client/browser/config.json
+    && rm dist/apps/metadata-point-client/browser/config.json
 
 # Pinned by tag and digest: the latest release, from nginx's mainline line (an odd minor version).
 # Runs as the unprivileged user `nginx` (101) and listens on 8080.
@@ -37,7 +37,7 @@ FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac
 # its GITHUB_TOKEN gets write access to the package through it).
 LABEL org.opencontainers.image.source="https://github.com/Health-RI/healthri-stack"
 
-COPY apps/fair-data-point-client/docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /workspace/dist/apps/fair-data-point-client/browser /usr/share/nginx/html
+COPY apps/metadata-point-client/docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /workspace/dist/apps/metadata-point-client/browser /usr/share/nginx/html
 
 EXPOSE 8080

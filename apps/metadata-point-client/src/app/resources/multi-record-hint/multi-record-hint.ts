@@ -20,7 +20,7 @@ const COUNT_DEBOUNCE_MS = 600;
  * for text that is not Turtle yet, or for text it has not yet counted.
  */
 @Component({
-  selector: 'fdp-multi-record-hint',
+  selector: 'mdp-multi-record-hint',
   imports: [Button],
   templateUrl: './multi-record-hint.html',
 })

@@ -7,7 +7,7 @@
 
   <ng-template #fields let-entry let-index="index" let-shapes="shapes">
     @for (field of shapes; track field.path) {
-      <fdp-property-field
+      <mdp-property-field
         [shape]="field"
         [values]="entry.values[field.path] ?? ['']"
         (valuesChange)="onFieldValuesChange(index, field.path, $event)"

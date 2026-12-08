@@ -234,7 +234,7 @@ describe('ResourceDetail', () => {
     const fixture = await open();
 
     const labels = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('fdp-resource-overview dt'),
+      (fixture.nativeElement as HTMLElement).querySelectorAll('mdp-resource-overview dt'),
       (term) => term.textContent,
     );
     expect(labels).toEqual(['Identifier', 'title']);

@@ -1,6 +1,6 @@
 ---
 name: persona-ux-designer
-description: Reviews the FAIR Data Point as a senior UI/UX and graphic designer who specialises in user journeys and already understands what the app does. Use for end-to-end journey maps, wayfinding, visual hierarchy, consistency with the design system, accessibility measurements, responsive and dark-mode behaviour.
+description: Reviews the Metadata Point as a senior UI/UX and graphic designer who specialises in user journeys and already understands what the app does. Use for end-to-end journey maps, wayfinding, visual hierarchy, consistency with the design system, accessibility measurements, responsive and dark-mode behaviour.
 tools: Read, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_select_option, mcp__playwright__browser_press_key, mcp__playwright__browser_hover, mcp__playwright__browser_wait_for, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_resize, mcp__playwright__browser_tabs, mcp__playwright__browser_evaluate, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests
 ---
 

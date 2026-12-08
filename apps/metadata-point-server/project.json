@@ -1,8 +1,8 @@
 {
-  "name": "fair-data-point-server",
+  "name": "metadata-point-server",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/fair-data-point-server/src",
+  "sourceRoot": "apps/metadata-point-server/src",
   "tags": ["type:rust"],
   "implicitDependencies": [
     "auth-core",
@@ -16,12 +16,12 @@
     "build": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo build -p fair-data-point-server",
+        "command": "cargo build -p metadata-point-server",
         "cwd": "{workspaceRoot}"
       },
       "configurations": {
         "production": {
-          "command": "cargo build -p fair-data-point-server --release"
+          "command": "cargo build -p metadata-point-server --release"
         }
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
@@ -32,14 +32,14 @@
       "executor": "nx:run-commands",
       "continuous": true,
       "options": {
-        "command": "cargo run -p fair-data-point-server",
+        "command": "cargo run -p metadata-point-server",
         "cwd": "{workspaceRoot}"
       }
     },
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo test -p fair-data-point-server",
+        "command": "cargo test -p metadata-point-server",
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
@@ -48,7 +48,7 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo clippy -p fair-data-point-server --all-targets -- -D warnings",
+        "command": "cargo clippy -p metadata-point-server --all-targets -- -D warnings",
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
@@ -57,14 +57,14 @@
     "format-check": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo fmt -p fair-data-point-server -- --check",
+        "command": "cargo fmt -p metadata-point-server -- --check",
         "cwd": "{workspaceRoot}"
       }
     },
     "generate-openapi": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cargo run -p fair-data-point-server --bin fair-data-point-server-export-openapi -- apps/fair-data-point-server/openapi.json",
+        "command": "cargo run -p metadata-point-server --bin metadata-point-server-export-openapi -- apps/metadata-point-server/openapi.json",
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
@@ -74,7 +74,7 @@
     "docker-build": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "docker build -f apps/fair-data-point-server/Dockerfile -t fair-data-point-server .",
+        "command": "docker build -f apps/metadata-point-server/Dockerfile -t metadata-point-server .",
         "cwd": "{workspaceRoot}"
       }
     },
@@ -82,7 +82,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["docker-build"],
       "options": {
-        "command": "docker tag fair-data-point-server \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/fair-data-point-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "command": "docker tag metadata-point-server \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/metadata-point-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
     },
@@ -90,7 +90,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["docker-tag"],
       "options": {
-        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/fair-data-point-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/metadata-point-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
     }

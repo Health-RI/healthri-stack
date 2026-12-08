@@ -3,10 +3,10 @@
     <h1>{{ about.value().title }}</h1>
     <p class="home__lead">{{ about.value().description }}</p>
   } @else if (about.error()) {
-    <h1>FAIR Data Point</h1>
-    <ui-banner>Unable to load the description of this FAIR Data Point.</ui-banner>
+    <h1>Metadata Point</h1>
+    <ui-banner>Unable to load the description of this Metadata Point.</ui-banner>
   } @else {
-    <h1>FAIR Data Point</h1>
+    <h1>Metadata Point</h1>
   }
 </section>
 
@@ -39,7 +39,7 @@
         }
       </ul>
     } @else if (summary.error()) {
-      <ui-banner>Unable to load what this FAIR Data Point holds.</ui-banner>
+      <ui-banner>Unable to load what this Metadata Point holds.</ui-banner>
     }
 
     <a class="home__door-link" routerLink="/resources/sparql">Advanced search (SPARQL)</a>
@@ -83,7 +83,7 @@
 
 <div class="home__more">
   <section aria-labelledby="home-about">
-    <h2 id="home-about">About this FAIR Data Point</h2>
+    <h2 id="home-about">About this Metadata Point</h2>
     @if (about.hasValue()) {
       <dl class="home__facts">
         <dt>Publisher</dt>

@@ -14,7 +14,7 @@ use axum::body::{Body, to_bytes};
 use axum::http::header::{ACCEPT, CONTENT_TYPE};
 use axum::http::{Method, Request, StatusCode};
 use axum::middleware;
-use fair_data_point_server::{About, AppState, json_errors, public_router};
+use metadata_point_server::{About, AppState, json_errors, public_router};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use tower::ServiceExt;
 use triple_store::{QueryLimits, QueryRefusal, TripleStore};
@@ -41,8 +41,8 @@ fn app() -> Router {
             max_results: 100,
         },
         about: Arc::new(About {
-            title: "Test FDP".to_owned(),
-            description: "A FAIR Data Point for tests".to_owned(),
+            title: "Test Metadata Point".to_owned(),
+            description: "A Metadata Point for tests".to_owned(),
             publisher: "Tests".to_owned(),
         }),
     };

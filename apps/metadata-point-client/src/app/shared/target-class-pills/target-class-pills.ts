@@ -27,7 +27,7 @@ export function shortTargetClassLabel(iri: string): string {
  * until expanded, and the full IRI as a hover title on each one.
  */
 @Component({
-  selector: 'fdp-target-class-pills',
+  selector: 'mdp-target-class-pills',
   imports: [],
   templateUrl: './target-class-pills.html',
   styleUrl: './target-class-pills.scss',

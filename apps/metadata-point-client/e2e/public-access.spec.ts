@@ -14,7 +14,7 @@ function datasetTurtle(subject: string, title: string): string {
 <${subject}> a dcat:Dataset ; dct:title "${title}" .`;
 }
 
-// What this FDP publishes is open to anyone: published records and released schemas need no
+// What this Metadata Point publishes is open to anyone: published records and released schemas need no
 // account. Who owns or released them (usernames) is not shown to a visitor, drafts are never shown
 // to anyone but whoever may edit them, and everything that changes something still needs a login.
 test.describe('the API without an account', () => {

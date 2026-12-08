@@ -1,6 +1,6 @@
-# Persona reviews of the FAIR Data Point
+# Persona reviews of the Metadata Point
 
-Six subagents each review the FAIR Data Point (`fair-data-point-client` and `-server`) as one kind
+Six subagents each review the Metadata Point (`metadata-point-client` and `-server`) as one kind
 of person who would actually use it, or, for the designer, who judges how it is made to be used. They exist to find what a single developer's eye misses:
 confusing words, dead ends, missing capabilities and wrong assumptions about who knows what.
 
@@ -10,7 +10,7 @@ confusing words, dead ends, missing capabilities and wrong assumptions about who
 | `persona-rdm`            | Research data manager keeping many datasets in order                        | Browser                                  |
 | `persona-data-user`      | Researcher looking for data to reuse                                        | Browser (including a phone-sized window) |
 | `persona-schema-curator` | Maintains DCAT-AP and Health-RI profiles, knows SHACL                       | Browser, plus the schema files           |
-| `persona-integrator`     | Runs another FDP or catalog and queries this one by machine                 | `curl` against the API                   |
+| `persona-integrator`     | Runs another Metadata Point or catalog and queries this one by machine      | `curl` against the API                   |
 
 PO Box has its own personas, which share this file's report format: see `docs/persona-reviews-po-box.md`.
 
@@ -23,8 +23,8 @@ The stack must be up and seeded. From the repository root:
 
 ```
 docker compose up -d
-pnpm nx serve fair-data-point-server     # :8081, needs apps/fair-data-point-server/.env
-pnpm nx serve fair-data-point-client     # :4200
+pnpm nx serve metadata-point-server     # :8081, needs apps/metadata-point-server/.env
+pnpm nx serve metadata-point-client     # :4200
 pnpm nx run seed-data:run                # two schemas and four dataset records
 ```
 
@@ -40,7 +40,7 @@ to use and have it say, per finding, who it was logged in as:
 | `otheruser` / `otheruser` | none             | A plain signed-in user who owns nothing (data user, reader) |
 | `adminuser` / `adminuser` | `admin`          | What an administrator can do to other people's records      |
 
-Everything the FDP publishes can be read without an account: the front page, the catalogue, records,
+Everything the Metadata Point publishes can be read without an account: the front page, the catalogue, records,
 schemas and their versions, and the SPARQL endpoint (`/api/search/sparql`). A persona can start as an
 anonymous visitor; creating or changing anything needs a login. A development database that has also run the Playwright suite
 holds its records too, so it is bigger and messier than a fresh seed; the seeded ones are the
@@ -103,7 +103,7 @@ Things this kind of person needs that the application does not do at all.
 
 ## Running them
 
-In Claude Code, ask for one by name ("use the `persona-rdm` agent to review the FDP") or for all six;
+In Claude Code, ask for one by name ("use the `persona-rdm` agent to review the Metadata Point") or for all six;
 the five browser personas then run one after another (see above) and the integrator alongside. They share the same development database, so they can see each
 other's `[persona-review]` records; that is realistic for the RDM and the data user and does no
 harm.

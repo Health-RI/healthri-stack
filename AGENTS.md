@@ -135,7 +135,7 @@ role; see `docs/po-box.md`). There is
 currently one shared Rust library, `crates/keycloak-auth`, that both servers depend on for
 validating Keycloak-issued JWTs, and two shared TS/JS libraries so far: `packages/shacl-form`
 (framework-agnostic SHACL parsing/widget-derivation/serialization, used by
-`fair-data-point-client`'s `resource-editor`) and `packages/health-ri-theme` (the shared
+`metadata-point-client`'s `resource-editor`) and `packages/health-ri-theme` (the shared
 CSS-custom-property theme + a few reusable UI primitives both client apps use — see the
 `angular-keycloak-app` skill's "Shared styling" section for how an app wires itself up to it). Its claude.ai
 design-system artifact is generated from the theme by `pnpm nx run health-ri-theme:design-system`
@@ -155,7 +155,7 @@ either, since it's consumed through Sass's own module system (`stylePreprocessor
 import resolution — so it gets a hand-authored `project.json` instead, the same "no generator
 fits this artifact type, so hand-write it" precedent this repo already uses for Rust crates.
 
-Existing pairs: `fair-data-point-client`/`fair-data-point-server` (both ship as container images; settings, runtime config and probes in `docs/fair-data-point-containers.md`; importing a Turtle file of many records, split by what the schemas target, in `docs/fair-data-point-import.md`),
+Existing pairs: `metadata-point-client`/`metadata-point-server` (both ship as container images; settings, runtime config and probes in `docs/metadata-point-containers.md`; importing a Turtle file of many records, split by what the schemas target, in `docs/metadata-point-import.md`),
 `federated-catalog-client`/`federated-catalog-server`, `data-request-client`/`data-request-server`
 (the national data request service; its server keeps no database of its own, Dataverse is the
 system of record, and its analysis, decisions and plan are in `docs/data-request-service.md`). The federated catalog's design decisions
@@ -171,7 +171,7 @@ National Contact Point (a CKAN source is kept in the code but not wired in) and 
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
-`fair-data-point-server` with realistic development fixtures by driving its real HTTP API as an
+`metadata-point-server` with realistic development fixtures by driving its real HTTP API as an
 authenticated client (see that tool's `main.rs` module doc for the full design and
 `pnpm nx run seed-data:run` to use it), and `tools/dataverse-mock`, an in-memory stand-in for the
 slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
@@ -183,7 +183,7 @@ for a new Rust package should land in whichever of the three actually matches, n
 
 `scripts/` holds single-file Node and shell scripts: the checks and generators some Nx targets run
 (`check-ui-imports.mjs`, `build-design-system.mjs`), the portal's one-off crawler, and
-`start-fdp-dev.sh`, which starts the FAIR Data Point with its infrastructure in one command. Its
+`start-metadata-point-dev.sh`, which starts the Metadata Point with its infrastructure in one command. Its
 `README.md` lists each one, what runs it, and when something belongs there instead of `tools/`.
 
 For the details of how to extend either half of a pair (scaffolding steps, dependency gotchas,
@@ -276,7 +276,7 @@ until `apps/<name>-client/e2e/` has a Playwright spec exercising it — see the
 there's no UI yet to create it through, the auth-session-reuse pattern, etc.). Treat this the
 same as the unit tests already expected alongside any new component: build it in the same
 change, don't wait to be asked. This isn't hypothetical caution — `rdf_negotiation` and
-`fair-data-point-server`'s `sparql.rs` (see their own doc comments) each shipped a real content-
+`metadata-point-server`'s `sparql.rs` (see their own doc comments) each shipped a real content-
 negotiation bug that every unit test and hand-written `curl` check missed, and only a real
 Playwright browser session caught: a browser's default `Accept` header behaves differently from
 anything a test double or `curl` sends by default. CI runs the Playwright suites only on pushes to
@@ -322,7 +322,7 @@ protocol/API constants that aren't environment-specific (e.g. `keycloak-auth`'s
 **No magic strings or numbers, anywhere.** A literal that names a protocol or semantic value —
 an HTTP media type, a header name, a role string, a status code, and similar — belongs in a
 small named constant or mapping next to the concern it belongs to, not inlined (and often
-duplicated) at each call site. `fair-data-point-client`'s `core/rdf-media-type.ts` is the
+duplicated) at each call site. `metadata-point-client`'s `core/rdf-media-type.ts` is the
 concrete example: an `RdfMediaType` object (`RdfMediaType.turtle`) used everywhere the app asks
 the server to negotiate an RDF response, including from the Jest specs that assert on the same
 `Accept` header — it's an external, stable protocol value (an IANA media type), not a business
@@ -338,11 +338,11 @@ client to slice it. This holds even when it makes a filter harder: if a filter n
 lives somewhere else (inside a stored RDF document, say), derive that data into a table beside the
 rows, in the same transaction that saves them, so one query filters, orders, counts and pages —
 never fetch matching ids from another store and carry them back, and never send the unfiltered list
-to the browser to intersect (`fair-data-point-server`'s `resource_field_values`). The client keeps `page`, `page_size`
+to the browser to intersect (`metadata-point-server`'s `resource_field_values`). The client keeps `page`, `page_size`
 and the sort in the URL and renders `@health-ri/ui`'s `Pagination`/`PageSize` from the response's
 `total`; it holds one page at a time. A bounded list (the distinct resource types, a facet's top 50
 values) is not a page and needs none. A choice among a set that can grow (which schema?) is never a
-`<select>` of everything: it is a searchable picker over a paged endpoint (`fdp-schema-picker`, over
+`<select>` of everything: it is a searchable picker over a paged endpoint (`mdp-schema-picker`, over
 `GET /metadata-schemas?q=`), which shows a short page of matches and names what is already chosen
 by id. No list is an exception any more; a new one that is not paged is a bug.
 
@@ -351,8 +351,8 @@ by id. No list is an exception any more; a new one that is not paged is a bug.
 
 - Component HTML, SCSS, and TypeScript always live in their own `.html`/`.scss`/`.ts` files —
   never `template:`/`styles:` inline in `@Component` (`component-max-inline-declarations`).
-- Components without children use self-closing tags: `<fdp-header />`, not
-  `<fdp-header></fdp-header>` (`template/prefer-self-closing-tags`).
+- Components without children use self-closing tags: `<mdp-header />`, not
+  `<mdp-header></mdp-header>` (`template/prefer-self-closing-tags`).
 - Conditional/list rendering always uses the `@if`/`@for` block syntax, never the legacy
   `*ngIf`/`*ngFor` structural directives (`template/prefer-control-flow`).
 - `standalone: true` is omitted, not written explicitly — it's been Angular's default since
@@ -361,7 +361,7 @@ by id. No list is an exception any more; a new one that is not paged is a bug.
   specific symbols actually used — e.g. import `RouterOutlet`, not the whole `RouterModule`, if
   that's all a component needs.
 - Each `apps/*-client` project uses its own short, domain-specific selector prefix instead of
-  the generic Angular default `app` (e.g. `fdp` for `fair-data-point-client`) — see the
+  the generic Angular default `app` (e.g. `mdp` for `metadata-point-client`) — see the
   `angular-keycloak-app` skill for how a new app adopts one.
 - Every environment-specific value is read through an injectable `ConfigService`, never by
   importing `environment` directly from application code — `app.config.ts` is the one other
@@ -389,8 +389,8 @@ by id. No list is an exception any more; a new one that is not paged is a bug.
 - Label a `<select>` with a `<label for>` beside it, never a `<label>` wrapping it: a wrapping
   label's accessible name includes the text of every `<option>`, so a long option list (every
   schema's name) becomes part of the control's name and collides with other labels and test
-  locators. Show a resource, schema or class by what it is called (see `fair-data-point-client`'s
-  `ResourceDisplayService`), never by its UUID, and give each page `fdp-breadcrumbs` rather than a
+  locators. Show a resource, schema or class by what it is called (see `metadata-point-client`'s
+  `ResourceDisplayService`), never by its UUID, and give each page `mdp-breadcrumbs` rather than a
   hand-written back link.
 
 ## Commands
@@ -406,7 +406,7 @@ All JS/TS and Rust projects are registered as Nx projects, so task running is un
 `nx` over calling `ng`/`cargo` directly — it gives caching and `affected` graph support:
 
 ```
-pnpm nx build <project>              # e.g. fair-data-point-client, fair-data-point-server
+pnpm nx build <project>              # e.g. metadata-point-client, metadata-point-server
 pnpm nx serve <project>               # dev server (Angular) / cargo run (Rust)
 pnpm nx test <project>
 pnpm nx lint <project>                 # eslint (Angular) / cargo clippy -D warnings (Rust)
@@ -421,7 +421,7 @@ For the Rust side specifically, the underlying commands are plain Cargo, workspa
 
 ```
 cargo build --workspace
-cargo test -p <crate>                  # e.g. fair-data-point-server, keycloak-auth
+cargo test -p <crate>                  # e.g. metadata-point-server, keycloak-auth
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
 cargo deny check                       # RustSec advisories + license allowlist + banned deps
@@ -444,14 +444,14 @@ E2E tests (Playwright, against the real stack — see the `e2e-playwright-testin
 ```
 pnpm exec playwright install --with-deps chromium   # one-time local setup
 docker compose up -d                                  # only prerequisite; Playwright starts the rest
-pnpm nx e2e fair-data-point-client                    # or: federated-catalog-client
-pnpm nx e2e-visual fair-data-point-client             # screenshot regression; only inside the pinned Playwright image
+pnpm nx e2e metadata-point-client                    # or: federated-catalog-client
+pnpm nx e2e-visual metadata-point-client             # screenshot regression; only inside the pinned Playwright image
 ```
 
 A Playwright MCP server is also configured (`.mcp.json`) so an agent that supports MCP can
 interactively drive a real browser against the running apps — see that same skill.
 `.claude/agents/persona-*` are subagents that each review an app as one kind of user. Six review the
-FAIR Data Point (data steward, research data manager, data user, schema curator, integrator, and a
+Metadata Point (data steward, research data manager, data user, schema curator, integrator, and a
 UI/UX designer who walks its user journeys; `docs/persona-reviews.md`), and two review PO Box as a
 new and an experienced Product Owner (`persona-po-box-*`, against the mocks or the real model;
 `docs/persona-reviews-po-box.md`). Each doc says how to run them and what they report.
@@ -460,7 +460,7 @@ new and an experienced Product Owner (`persona-po-box-*`, against the mocks or t
 
 **Nx + Cargo integration is hand-wired, not a plugin.** There is no official Nx plugin for
 Cargo, so every Rust project's `project.json` uses the `nx:run-commands` executor to shell out
-to `cargo <cmd> -p <crate-name>` — this is why `pnpm nx build fair-data-point-server` looks
+to `cargo <cmd> -p <crate-name>` — this is why `pnpm nx build metadata-point-server` looks
 like an Angular target but runs Cargo underneath. `implicitDependencies` on each server points
 at `keycloak-auth` so `nx affected` reruns dependent servers when the shared crate changes;
 Nx cannot infer this automatically the way it does for JS/TS import graphs.
@@ -478,7 +478,7 @@ paired API (scoped via `INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG`'s `urlPattern`)
 broadly. Rust servers validate that token via `crates/keycloak-auth`, which fetches and caches
 the realm's JWKS and exposes an axum middleware + a `Claims` extractor — see that crate's
 `lib.rs` for the whole implementation, it's small. Its `optional_auth_middleware` serves routes
-where signing in is optional: `fair-data-point-server` publishes its records and schemas to anyone
+where signing in is optional: `metadata-point-server` publishes its records and schemas to anyone
 (its open router; see the `rust-axum-sqlx-service` skill's "Three kinds of route"), and the client
 needs no login to read them. Keycloak clients are public + PKCE (no
 client secret in the Angular apps), configured per-app in
@@ -490,13 +490,13 @@ each client needs so its tokens' `aud` claim matches what the paired server expe
 `has_role(&str) -> bool` — it has no `is_admin()`-style method, deliberately: a role name is
 business policy specific to whatever it protects, not part of the identity-provider-agnostic
 contract every service shares (see that crate's module doc). Each service defines its own role
-name constants next to the resource/feature they gate — e.g. `fair-data-point-server`'s
+name constants next to the resource/feature they gate — e.g. `metadata-point-server`'s
 `resources.rs` and `federated-catalog-server`'s `sources.rs` each declare their own private
 `const ROLE_ADMIN: &str = "admin"` rather than sharing one, since the two services could
 diverge on role names later — and composes them in a resource-local authorization function
 (`resources::authorize_edit`, `sources::require_admin`), following the same "policy lives next
 to the resource" split `auth-core`'s doc comment already argues for. Schema changes are the
-second example: `fair-data-point-server`'s `schema_policy.rs` gates creating a schema, editing or discarding a draft and releasing a version on the `schema-curator`
+second example: `metadata-point-server`'s `schema_policy.rs` gates creating a schema, editing or discarding a draft and releasing a version on the `schema-curator`
 role (or `admin`), and the client's `schema-permissions.ts` and `schemaCuratorGuard` only decide
 what is *shown*; reading stays open to anyone, signed in or not, and a schema records who created it
 and who released each version (`created_by`, `released_by`, shown only to someone signed in). A realm change in
@@ -511,8 +511,8 @@ If the number of roles/resources grows enough that spelling out raw role names a
 site gets unwieldy, the next step is a `Permission` layer between role names and authorization
 checks — not a bigger `Principal`.
 
-**Ports** (local dev): Keycloak `8080`, Postgres `5432`, `fair-data-point-client` `4200`,
-`fair-data-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
+**Ports** (local dev): Keycloak `8080`, Postgres `5432`, `metadata-point-client` `4200`,
+`metadata-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
 `data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`, `portal-client` `4203`,
 `portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`, `po-box-client` `4204`, `po-box-server` `8094`, `jira-mock` `8095`, `anthropic-mock` `8096`, `github-mock` `8097`. The federated catalog's e2e
-suite additionally uses `8091` and `8092` (two extra FDPs) and `8093` (a nested catalog).
+suite additionally uses `8091` and `8092` (two extra Metadata Points) and `8093` (a nested catalog).

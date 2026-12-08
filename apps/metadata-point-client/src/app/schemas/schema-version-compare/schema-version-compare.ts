@@ -21,7 +21,7 @@ interface VersionSelection {
  * `from`/`to` are optional query params so a specific comparison is bookmarkable/shareable.
  */
 @Component({
-  selector: 'fdp-schema-version-compare',
+  selector: 'mdp-schema-version-compare',
   imports: [RouterLink, Banner, GraphDiffView, Select],
   templateUrl: './schema-version-compare.html',
   styleUrl: './schema-version-compare.scss',

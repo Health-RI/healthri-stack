@@ -11,7 +11,7 @@ const LABELS: CatalogDatasetsLabels = {
   placeholder: 'The datasets in this catalog',
   open: (name) => `Open ${name}`,
   remove: (name) => `Remove ${name}`,
-  locked: 'In the FDP',
+  locked: 'In the Metadata Point',
   choose: 'Choose dataset',
   search: 'Search datasets',
   searchPlaceholder: 'Search…',
@@ -107,7 +107,7 @@ describe('CatalogDatasets', () => {
     remove.click();
     expect(fixture.componentInstance.removed).toEqual(['a']);
     expect(rows[1].querySelector('button')).toBeNull();
-    expect(rows[1].querySelector('.badge')?.textContent).toBe('In the FDP');
+    expect(rows[1].querySelector('.badge')?.textContent).toBe('In the Metadata Point');
   });
 
   it('opens the chooser as a disclosure, focuses its search and asks for the first results', async () => {

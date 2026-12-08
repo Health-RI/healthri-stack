@@ -31,7 +31,7 @@ interface About {
 test.describe('a visitor who is not signed in', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('sees what the FAIR Data Point is and how to reach it by machine, without logging in', async ({
+  test('sees what the Metadata Point is and how to reach it by machine, without logging in', async ({
     page,
     request,
   }) => {
@@ -40,7 +40,7 @@ test.describe('a visitor who is not signed in', () => {
 
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('heading', { level: 1, name: about.title })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'About this FAIR Data Point' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'About this Metadata Point' })).toBeVisible();
     await expect(page.getByText(about.publisher, { exact: true })).toBeVisible();
 
     await expect(page.getByRole('button', { name: 'Log in' }).first()).toBeVisible();

@@ -9,7 +9,7 @@ import { ShaclDocumentField } from '../../shared/shacl-document-field/shacl-docu
 import { SchemaService } from '../schema.service';
 
 @Component({
-  selector: 'fdp-schema-editor',
+  selector: 'mdp-schema-editor',
   imports: [
     RouterLink,
     Banner,

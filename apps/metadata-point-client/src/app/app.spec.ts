@@ -26,6 +26,6 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('fdp-header')).toBeTruthy();
+    expect(compiled.querySelector('mdp-header')).toBeTruthy();
   });
 });

@@ -1,41 +1,41 @@
 # Federated catalog: design decisions
 
 `federated-catalog-client` / `federated-catalog-server` (formerly `catalog-client` /
-`catalog-server`) search across connected FAIR Data Points. A search built in the client is
-distributed to every connected FDP on demand, and the results are aggregated for the user. This
+`catalog-server`) search across connected Metadata Points. A search built in the client is
+distributed to every connected Metadata Point on demand, and the results are aggregated for the user. This
 document records the decisions behind that design, so later work builds on them rather than
 re-deriving them.
 
 ## Live federated querying, not harvesting
 
 The catalog stores no metadata of its own. Its only durable state is the list of connected
-sources (`fdp_sources`); every search is answered live by the FDPs themselves.
+sources (`metadata_point_sources`); every search is answered live by the Metadata Points themselves.
 
-Health-RI's target architecture describes the national catalog _harvesting_ FDP metadata. Live
+Health-RI's target architecture describes the national catalog _harvesting_ Metadata Point metadata. Live
 querying is a deliberate departure from that. It keeps metadata with the data holder ("federatief
 waar mogelijk", data sovereignty), and results are never stale. The costs are accepted:
 
-- A search is as slow as the slowest FDP within the timeout, and an unreachable FDP's results are
-  missing. The response therefore has to say, per FDP, whether it answered (see the plan below).
-- Results can't be ranked against each other across FDPs.
+- A search is as slow as the slowest Metadata Point within the timeout, and an unreachable Metadata Point's results are
+  missing. The response therefore has to say, per Metadata Point, whether it answered (see the plan below).
+- Results can't be ranked against each other across Metadata Points.
 
 ## Metadata-model agnostic
 
 The catalog knows no metadata vocabulary: no DCAT, no DCTERMS, nothing hardcoded. It searches
-with whatever fields the connected FDPs' SHACL schemas declare, and returns whatever resources
-match. The FDP is already schema-agnostic in the same way; DCAT appears there only as example
+with whatever fields the connected Metadata Points' SHACL schemas declare, and returns whatever resources
+match. The Metadata Point is already schema-agnostic in the same way; DCAT appears there only as example
 data (the seeded DCAT-AP and Health-RI schemas).
 
-Nothing is added to the FDP to make the catalog work. In particular, there is no FDP-side marker
+Nothing is added to the Metadata Point to make the catalog work. In particular, there is no marker on the Metadata Point side
 for "the display label".
 
 **Consequence for results:** with no vocabulary, the catalog can't know which property is a
 resource's title. A result shows its IRI, the values of the fields the user searched on (each
-named with its property shape's `sh:name`), and which FDP it came from. If results turn out hard
+named with its property shape's `sh:name`), and which Metadata Point it came from. If results turn out hard
 to scan, the fallback option is a catalog-side setting where an admin picks the title property
-per schema, stored in the catalog's own database, still without touching the FDPs.
+per schema, stored in the catalog's own database, still without touching the Metadata Points.
 
-The DCAT-specific code (the per-FDP DCAT `CONSTRUCT` template, `GET /api/catalog`'s
+The DCAT-specific code (the per-Metadata-Point DCAT `CONSTRUCT` template, `GET /api/catalog`'s
 `dcat:Catalog` self-description, `DatasetSummary`, the free-text/`dcat:theme` search parameters)
 and the `crates/dcat` crate it was the only user of were removed together with the structured
 search that replaced them (step 6), not before, so search kept working in between.
@@ -44,25 +44,25 @@ search that replaced them (step 6), not before, so search kept working in betwee
 
 The client sends the facet panel's search (free text and facets, step 8; filter rows before it)
 as a structured search, a DTO defined in Rust like every other DTO in this repo. The server
-validates it, turns it into SPARQL per FDP, sends it out, and merges the answers.
+validates it, turns it into SPARQL per Metadata Point, sends it out, and merges the answers.
 `packages/search-builder` keeps the search's state and UI logic; the query compilation for a
 catalog is on the server.
 
 The alternative, forwarding browser-built SPARQL unchanged, would let any caller make the server
-run arbitrary queries against every connected FDP. The structured form also gives one place to
-enforce limits and paging, and lets the query adapt to each FDP's schemas. The existing raw
+run arbitrary queries against every connected Metadata Point. The structured form also gives one place to
+enforce limits and paging, and lets the query adapt to each Metadata Point's schemas. The existing raw
 `/api/search/sparql` proxy gets restricted or removed at that point.
 
 ## Catalogs of catalogs are a supported feature
 
-A connected source can be another federated catalog rather than an FDP, matching Health-RI's
+A connected source can be another federated catalog rather than a Metadata Point, matching Health-RI's
 layering (data holder, knooppunt, national, EU). The existing hop limit and visited-path headers
 (`x-gdi-federation-ttl`, `x-gdi-federation-path`) keep this bounded.
 
 With no `dcat:Catalog` self-description, nesting works by a parent forwarding the structured
 search to a child catalog, which distributes it to its own sources. Each connected source
-therefore records whether it's an FDP or a federated catalog. The same dataset reached through
-two paths is merged by IRI, and the per-source status includes FDPs behind a nested catalog.
+therefore records whether it's a Metadata Point or a federated catalog. The same dataset reached through
+two paths is merged by IRI, and the per-source status includes Metadata Points behind a nested catalog.
 
 ## Plan
 
@@ -71,12 +71,12 @@ One PR each, in this order:
 1. Rename `catalog-*` to `federated-catalog-*` (selector prefix `fc`), and this document.
 2. Per-source status in search responses (done) (answered, timed out, failed, skipped as a loop),
    concurrency and per-source result limits, and merging duplicates by IRI.
-3. E2E setup with several FDPs and a nested federated catalog, so every later step ships with
+3. E2E setup with several Metadata Points and a nested federated catalog, so every later step ships with
    e2e coverage (done).
-4. Managing connected sources: an admin page, health checks, and the FDP-or-catalog source kind
+4. Managing connected sources: an admin page, health checks, and the source kind (Metadata Point or catalog)
    (done).
-5. Search fields across FDPs: fetch and merge every FDP's schemas (`mergeFilterFields` already
-   handles conflicts), and move the search-builder components out of `fair-data-point-client`
+5. Search fields across Metadata Points: fetch and merge every Metadata Point's schemas (`mergeFilterFields` already
+   handles conflicts), and move the search-builder components out of `metadata-point-client`
    into a shared library (done).
 6. Structured search, with the DCAT-specific code and `crates/dcat` removed (done).
 7. The catalog UI: the search page, results filterable by source, and the per-source status
@@ -95,22 +95,22 @@ every source it was found at in `sources` (sorted). Work per search is bounded b
 `FEDERATION_MAX_CONCURRENCY` (sources queried at once), `FEDERATION_MAX_RESPONSE_BYTES` (a larger
 response counts as `failed`) and `FEDERATION_MAX_RESULTS_PER_SOURCE` (default and ceiling for the
 `limit` parameter). The raw `/api/search/sparql` proxy returned SPARQL results and so had nowhere
-to put per-source status; it was removed in step 6, and statuses of FDPs behind a nested catalog
+to put per-source status; it was removed in step 6, and statuses of Metadata Points behind a nested catalog
 are reported there.
 
 ### Step 3 as built
 
 **SPARQL endpoints are public.** A catalog queries its sources on its own behalf and has no user
 token to forward (a user's token is audience-scoped to the catalog, by design), so
-`/api/search/sparql` is served without authentication on both `fair-data-point-server` and
+`/api/search/sparql` is served without authentication on both `metadata-point-server` and
 `federated-catalog-server`, via a `public_router()` kept apart from `protected_router()` so the
-Keycloak middleware never wraps it. For an FDP that exposes exactly what it publishes: only
+Keycloak middleware never wraps it. For a Metadata Point that exposes exactly what it publishes: only
 published resources are indexed in the triple store. (For a catalog the public route started as
 the SPARQL fan-out proxy; step 6 replaced it with the structured federation endpoints.)
 Everything else, including all writes and a user's own `/api/search`, stays authenticated.
 
 **E2E topology.** `federated-catalog-client`'s Playwright config starts, besides the app's own
-catalog (the "parent", :8082), two extra FDPs (alpha :8091, beta :8092, own databases and
+catalog (the "parent", :8082), two extra Metadata Points (alpha :8091, beta :8092, own databases and
 triple-store directories) and a nested catalog (:8093, own database). The parent's sources are
 alpha and the nested catalog; the nested catalog's are alpha and beta. So alpha's datasets reach
 the parent along two paths (and are merged), and beta's only through the nested catalog.
@@ -119,15 +119,15 @@ registered afterwards.
 
 ### Step 4 as built
 
-A source has a `kind`, `fdp` or `federated_catalog`, chosen when it is added; `base_url` is unique
+A source has a `kind`, `metadata_point` or `federated_catalog`, chosen when it is added; `base_url` is unique
 (registering a node twice answers `409`). The kind decides what a search sends the source: a SPARQL
-query for an FDP, the structured search itself for a nested catalog (step 6; in step 4 both were
-sent SPARQL). The source's `endpoint_url` is where that goes (an FDP's SPARQL endpoint, a
+query for a Metadata Point, the structured search itself for a nested catalog (step 6; in step 4 both were
+sent SPARQL). The source's `endpoint_url` is where that goes (a Metadata Point's SPARQL endpoint, a
 catalog's `/api/federation/search`), and the sources form suggests it from the base URL and kind.
 
 Health checks are on request, not on a timer. `POST /api/sources/{id}/health-check` and
 `POST /api/sources/health-check` (all sources) send each source a cheap request (a trivial `ASK {}`
-to an FDP, an empty search to a nested catalog, which gets an exhausted hop budget so it answers
+to a Metadata Point, an empty search to a nested catalog, which gets an exhausted hop budget so it answers
 for itself rather than probing its own sources), store `healthy`, `timed_out` or `failed` with the time, and return the updated rows. A
 search already reports how every source fared when it ran, so a background loop would add
 configuration and traffic for little.
@@ -145,7 +145,7 @@ for nothing.
 ### Step 5 as built
 
 **Fields come from the sources' own schemas, over the public SPARQL endpoint.** Nothing is added
-to an FDP for this (the "nothing is added to the FDP" decision above). `GET /api/search/fields`
+to a Metadata Point for this (the "nothing is added to the Metadata Point" decision above). `GET /api/search/fields`
 sends each active source one `CONSTRUCT` for its `sh:NodeShape`s, their property shapes and the
 `sh:in` list cells (resources and their data are not selected, only shapes), and returns the
 merged fields plus the same per-source status as a search. A source that answers with no shapes
@@ -167,8 +167,8 @@ conflict rule that could drift apart.
 The client only renders the result. `SearchFieldsService` (`federated-catalog-client`) maps the
 response to the `FilterField`s `@health-ri/search-builder`'s UI works with; the library's own
 widget and operator choice stays presentation. A nested catalog is asked for its own merged
-fields, which say who declares each one, so the merge sees the FDPs behind it as if they were
-connected directly (step 6; the same FDP reached twice counts once, by base URL; until step 8 the
+fields, which say who declares each one, so the merge sees the Metadata Points behind it as if they were
+connected directly (step 6; the same Metadata Point reached twice counts once, by base URL; until step 8 the
 request went to the nested catalog's search endpoint instead and failed, see "Step 8 as built").
 
 **One shared UI library.** `packages/search-builder-ui` (`@health-ri/search-builder-ui`, prefix
@@ -181,7 +181,7 @@ clients use it. In step 5 it held filter rows; since step 8 it holds the facet p
 **A search is structured, never SPARQL.** In step 6 `POST /api/search` took filter rows (a field,
 an operator, a value); since step 8 it takes free text and facets instead (see "Step 8 as built").
 `compile.rs` checks a search against the merged fields (step 5) and compiles it to SPARQL for the
-FAIR Data Points, refusing it with a `400` and the reason when it is too big, names a field no
+Metadata Points, refusing it with a `400` and the reason when it is too big, names a field no
 source declares, filters a field the wrong way, or has a value that isn't valid for its field.
 Values are escaped as string literals, and the paths and datatypes that come from a _source's_
 schemas are refused unless safe to embed, so nothing from outside can end up as query text. The
@@ -191,8 +191,8 @@ step 6) so they can't drift apart. A search that filters on nothing lists resour
 per-source limit. The refused-search log line carries no values: a search can hold health terms.
 
 **Results.** One result per resource IRI, merged across sources, with the values of each filtered
-field (named with its `sh:name`) and `found_at`: the FAIR Data Points that have it, identified by
-base URL, so the same FDP reached along two paths is one origin. A schema is never a result: a
+field (named with its `sh:name`) and `found_at`: the Metadata Points that have it, identified by
+base URL, so the same Metadata Point reached along two paths is one origin. A schema is never a result: a
 resource is an IRI subject that isn't a node shape (and since step 8, not a property shape or an
 ontology header either). Each source asks for at most the per-source limit, so a search returns up
 to that many per source.
@@ -200,11 +200,11 @@ to that many per source.
 **Nested catalogs get the search, not SPARQL.** A catalog source is sent the same structured
 search at `POST /api/federation/search` (and asked for its fields at `POST
 /api/federation/fields`); it validates and compiles it against its own sources and answers in the
-same shape. These two are public, like an FDP's SPARQL endpoint, since a parent has no user token
+same shape. These two are public, like a Metadata Point's SPARQL endpoint, since a parent has no user token
 to send, and are kept out of the OpenAPI document as a private protocol between catalogs. They are
 validated and bounded exactly like a user's search, and the hop budget and path headers still stop
 catalogs registered with each other from looping. Because the answer is JSON, a nested catalog's
-own sources come back as `children` of its status, so a failed FDP behind a nested catalog is
+own sources come back as `children` of its status, so a failed Metadata Point behind a nested catalog is
 visible. The raw `/api/search/sparql` proxy, `GET /api/catalog` and `DatasetSummary` are gone, with
 `crates/dcat`, the SPARQL merging and the result cache that served them; `FIELDS_CACHE_TTL_SECS`
 (formerly `DCAT_CACHE_TTL_SECS`) now only governs the cache of merged fields.
@@ -216,11 +216,11 @@ It loads what can be searched from `GET /api/search/fields` and shows the shared
 (`@health-ri/search-builder-ui`: filter rows in step 7, the facet panel since step 8), which sends
 a structured `POST /api/search`.
 
-Each result shows its IRI, the values of the fields searched on (named by the schema) and the FAIR
-Data Points it was found at. When results come from more than one FDP, ticking and unticking an FDP
+Each result shows its IRI, the values of the fields searched on (named by the schema) and the Metadata
+Points it was found at. When results come from more than one Metadata Point, ticking and unticking a Metadata Point
 shows or hides the results found only there; that is done in the browser over the results already
 fetched, so it never re-runs the search. Below the results every source is listed with how it
-fared, the FDPs behind a nested catalog indented under it, and a warning says the results may be
+fared, the Metadata Points behind a nested catalog indented under it, and a warning says the results may be
 incomplete if any source didn't answer. A search the server refuses shows the server's reason.
 
 Offering the values that exist and sharing a search as a link came in step 8. What the page still
@@ -232,7 +232,7 @@ The search UI follows the national Health Data Catalogue (catalogus.healthdata.n
 filter rows, in both clients: a panel beside the results with a free-text box and one facet per
 field, the most prominent fields shown and the rest under **More filters** (with a box to find a
 filter by name when there are many), "N resources" and **Clear all filters** above the results, and
-the whole search in the URL (`q` for the text, a `v` per picked value, an `r` per range; the FDP
+the whole search in the URL (`q` for the text, a `v` per picked value, an `r` per range; the Metadata Point
 client adds a `schema` per selected schema), so a search survives a reload and can be shared as a
 link. Every change runs the search straight away; the text runs when submitted.
 
@@ -260,7 +260,7 @@ valid date-time, so it never matched). A number range compares numbers.
 **What a facet offers.** `POST /api/search/facet-values` takes `{ field_path, contains?, limit? }`
 (at most 200, 100 when not given) and answers `{ values, complete, bounds, sources }`: the distinct
 values every source has for the field, as text, merged and sorted, and whether that is all of them
-(each FAIR Data Point is asked for one more than the limit to tell); for a number field, `bounds`
+(each Metadata Point is asked for one more than the limit to tell); for a number field, `bounds`
 instead (the smallest and largest value). A nested catalog is sent the same request at
 `POST /api/federation/facet-values`, public and bounded like the other two federation endpoints.
 The panel asks lazily: a values facet only when it is first opened (and again, debounced, as the user
@@ -275,9 +275,9 @@ schema requires (`sh:minCount`); then one more sources declare; then by name. Th
 shown and the rest go under **More filters**, which opens by itself when one of its fields is
 filtered on. None of the seeded schemas declares `sh:order` (or `sh:group`, which isn't read), so on
 them the order comes from the data and the kinds of field: a schema that wants a say adds
-`sh:order`. Whether a field is in use is one more query per FAIR Data Point (the properties its
+`sh:order`. Whether a field is in use is one more query per Metadata Point (the properties its
 resources have values for), sent alongside the schema query and cached with the fields; the
-fields response marks each field `in_use`, read down through nested catalogs. The FDP client asks
+fields response marks each field `in_use`, read down through nested catalogs. The Metadata Point client asks
 its own SPARQL endpoint the same, over the selected schemas' resources.
 
 **Declarations merge as constraints.** A schema often declares the same property several times
@@ -288,10 +288,10 @@ their conjunction: an aspect one leaves out agrees with anything, an IRI fits a 
 a literal fits a datatype, and a date and a date-time (or two kinds of number) are the same kind of
 value. Only declarations that can't all hold (two datatypes of different kinds, node kinds with
 nothing in common, different `sh:in` lists) are a conflict. On the seeded schemas that leaves one,
-`dcat:endpointDescription` (a literal in one, an IRI in another). The catalog server and the FDP
+`dcat:endpointDescription` (a literal in one, an IRI in another). The catalog server and the Metadata Point
 client merge by the same rule, tested against one shared table (`fixtures/shape-merge.json`).
 
-**A schema is never a result.** A FAIR Data Point's SPARQL endpoint serves its schemas next to its
+**A schema is never a result.** A Metadata Point's SPARQL endpoint serves its schemas next to its
 resources, and a property shape is usually an untyped IRI (only another shape's `sh:property`
 points at it), so step 6's "not a `sh:NodeShape`" rule let hundreds of them into a search that
 filtered on nothing (the landing view since this step). A result now isn't typed `sh:NodeShape`,

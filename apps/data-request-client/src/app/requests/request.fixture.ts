@@ -8,7 +8,7 @@ export function aRequest(overrides: Partial<Request> = {}): Request {
     status: 'draft',
     stage: null,
     created_on: '2026-10-30T14:03:11Z',
-    dataset: { identifier: 'https://fdp.example/dataset/1', title: 'Cohort data' },
+    dataset: { identifier: 'https://metadata-point.example/dataset/1', title: 'Cohort data' },
     requestor: {
       requester_kind: null,
       requester_kind_other: null,

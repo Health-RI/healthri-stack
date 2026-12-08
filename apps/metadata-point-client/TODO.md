@@ -1,6 +1,6 @@
-# fair-data-point-client: build-up plan
+# metadata-point-client: build-up plan
 
-This app is being rebuilt from scratch against `fair-data-point-server`'s actual, current API —
+This app is being rebuilt from scratch against `metadata-point-server`'s actual, current API —
 not ported from `Health-RI/FAIRDataPoint-client` (the Vue client for the Java reference
 implementation). That client's generic, bootstrap-config-driven entity tree and SHACL-form
 generator don't match what our server exposes today: a flatter **metadata schema registry** +
@@ -8,9 +8,9 @@ generator don't match what our server exposes today: a flatter **metadata schema
 distribution tree. See the milestones below for how we get from nothing to something close to
 feature parity, always building against endpoints that already exist server-side.
 
-Server reference: `apps/fair-data-point-server/src/main.rs` lists every route. All of them
+Server reference: `apps/metadata-point-server/src/main.rs` lists every route. All of them
 currently sit under `/api`, behind Keycloak auth (`auth_middleware` on the whole `protected`
-router) — **there is no anonymous browsing yet**, unlike the reference FDP. That's a
+router) — **there is no anonymous browsing yet**, unlike the reference FAIR Data Point. That's a
 server-side decision to revisit later, not something the client can route around; every route
 added below needs `authGuard` until it changes.
 
@@ -122,8 +122,8 @@ yet — `search-page` owns its own textarea directly.
 - [x] `core/sparql-media-type.ts`: the `Accept: application/sparql-results+json` constant —
       **always sent explicitly**, never left to a browser's default `Accept` header. Along the
       way, found and fixed the exact same content-negotiation bug this session already hit once
-      in `rdf_negotiation` (see `REFERENCE-FDP-COMPARISON.md`'s neighbor, or just
-      `apps/fair-data-point-server/src/sparql.rs`'s own doc comment): its
+      in `rdf_negotiation` (see `REFERENCE-IMPLEMENTATION-COMPARISON.md`'s neighbor, or just
+      `apps/metadata-point-server/src/sparql.rs`'s own doc comment): its
       `accepted_media_types` had zero filtering, and `sparesults::QueryResultsFormat::from_media_type`
       treats bare `text/plain` — part of Chrome's default `Accept` header — as a legacy alias
       for CSV. Fixed with the same allowlist approach, sharing `rdf_negotiation::RDF_MEDIA_TYPES`
@@ -267,7 +267,7 @@ Roughly in order of impact vs. effort, given what's built so far:
 6. **API keys for programmatic access** — Keycloak already covers interactive auth; this is a
    second auth mode alongside it, a bigger lift than it looks from the client side alone.
 7. **Surfacing `federated-catalog-server`'s cross-instance federation** from this client — changes what
-   this app _is_ (single-FDP browser vs. federated search client), a product decision more than
+   this app _is_ (single Metadata Point browser vs. federated search client), a product decision more than
    a feature to just add.
 
 ## Known gaps / deliberately out of scope for now
@@ -275,8 +275,8 @@ Roughly in order of impact vs. effort, given what's built so far:
 - **No anonymous browsing.** Every route above needs `authGuard` because every `/api` route
   requires a Keycloak token today. Worth revisiting server-side once there's enough client
   surface to make "public read, authenticated write" meaningful.
-- **No FDP Index mode.** The reference client's whole second personality (index entries, ping,
-  deny lists) has no server-side counterpart in `fair-data-point-server` and isn't planned.
+- **No FAIR Data Point Index mode.** The reference client's whole second personality (index entries, ping,
+  deny lists) has no server-side counterpart in `metadata-point-server` and isn't planned.
 - **No users/memberships/API-keys UI.** Identity and roles are Keycloak's job in this stack,
   not the app's — see `crates/keycloak-auth` and `auth-core::Principal`. The reference client's
   Login/Users/UserDetail/ApiKeys screens have no equivalent here by design.

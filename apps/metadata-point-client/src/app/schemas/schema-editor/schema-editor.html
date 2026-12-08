@@ -1,4 +1,4 @@
-<fdp-breadcrumbs [items]="breadcrumbs" />
+<mdp-breadcrumbs [items]="breadcrumbs" />
 
 <h1>New schema</h1>
 
@@ -21,7 +21,7 @@
   Abstract schema
 </label>
 
-<fdp-schema-picker
+<mdp-schema-picker
   class="schema-form__field"
   label="Extends"
   multiple
@@ -30,7 +30,7 @@
 />
 
 <div class="schema-form__field">
-  <fdp-shacl-document-field [(value)]="shaclDocument" />
+  <mdp-shacl-document-field [(value)]="shaclDocument" />
 </div>
 
 <button uiButton type="button" [disabled]="isSubmitting()" (click)="submit()">Create schema</button>

@@ -1,9 +1,9 @@
 {
-  "name": "fair-data-point-client",
+  "name": "metadata-point-client",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "prefix": "fdp",
-  "sourceRoot": "apps/fair-data-point-client/src",
+  "prefix": "mdp",
+  "sourceRoot": "apps/metadata-point-client/src",
   "tags": [],
   "targets": {
     "build": {
@@ -11,9 +11,9 @@
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
-        "outputPath": "dist/apps/fair-data-point-client",
-        "browser": "apps/fair-data-point-client/src/main.ts",
-        "tsConfig": "apps/fair-data-point-client/tsconfig.app.json",
+        "outputPath": "dist/apps/metadata-point-client",
+        "browser": "apps/metadata-point-client/src/main.ts",
+        "tsConfig": "apps/metadata-point-client/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
         "stylePreprocessorOptions": {
           "includePaths": ["packages/health-ri-theme/src"]
@@ -21,10 +21,10 @@
         "assets": [
           {
             "glob": "**/*",
-            "input": "apps/fair-data-point-client/public"
+            "input": "apps/metadata-point-client/public"
           }
         ],
-        "styles": ["apps/fair-data-point-client/src/styles.scss"],
+        "styles": ["apps/metadata-point-client/src/styles.scss"],
         "allowedCommonJsDependencies": ["buffer", "readable-stream"]
       },
       "configurations": {
@@ -56,10 +56,10 @@
       "defaultConfiguration": "development",
       "configurations": {
         "production": {
-          "buildTarget": "fair-data-point-client:build:production"
+          "buildTarget": "metadata-point-client:build:production"
         },
         "development": {
-          "buildTarget": "fair-data-point-client:build:development"
+          "buildTarget": "metadata-point-client:build:development"
         }
       }
     },
@@ -81,17 +81,17 @@
       "continuous": true,
       "executor": "@nx/web:file-server",
       "options": {
-        "buildTarget": "fair-data-point-client:build",
-        "staticFilePath": "dist/apps/fair-data-point-client/browser",
+        "buildTarget": "metadata-point-client:build",
+        "staticFilePath": "dist/apps/metadata-point-client/browser",
         "spa": true
       }
     },
     "generate-types": {
       "executor": "nx:run-commands",
-      "dependsOn": ["fair-data-point-server:generate-openapi"],
+      "dependsOn": ["metadata-point-server:generate-openapi"],
       "outputs": ["{projectRoot}/src/app/core/api-types.ts"],
       "options": {
-        "command": "pnpm exec openapi-typescript apps/fair-data-point-server/openapi.json -o apps/fair-data-point-client/src/app/core/api-types.ts",
+        "command": "pnpm exec openapi-typescript apps/metadata-point-server/openapi.json -o apps/metadata-point-client/src/app/core/api-types.ts",
         "cwd": "{workspaceRoot}"
       }
     },
@@ -100,7 +100,7 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "playwright test --config playwright.visual.config.mts",
-        "cwd": "apps/fair-data-point-client"
+        "cwd": "apps/metadata-point-client"
       },
       "cache": false
     },
@@ -114,13 +114,13 @@
         "{workspaceRoot}/scripts/check-ui-imports.mjs"
       ],
       "options": {
-        "command": "node scripts/check-ui-imports.mjs apps/fair-data-point-client/src/app"
+        "command": "node scripts/check-ui-imports.mjs apps/metadata-point-client/src/app"
       }
     },
     "docker-build": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "docker build -f apps/fair-data-point-client/Dockerfile -t fair-data-point-client .",
+        "command": "docker build -f apps/metadata-point-client/Dockerfile -t metadata-point-client .",
         "cwd": "{workspaceRoot}"
       }
     },
@@ -128,7 +128,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["docker-build"],
       "options": {
-        "command": "docker tag fair-data-point-client \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/fair-data-point-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "command": "docker tag metadata-point-client \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/metadata-point-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
     },
@@ -136,7 +136,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["docker-tag"],
       "options": {
-        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/fair-data-point-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/metadata-point-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
     }

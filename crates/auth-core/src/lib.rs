@@ -22,7 +22,7 @@ use axum::http::request::Parts;
 pub struct Principal {
     /// Stable identifier from the `IdP` (e.g. a JWT's `sub` claim). Suitable for use as an
     /// ownership key, but note it's only stable for as long as the *same* `IdP` issues it — see
-    /// the caveat on `resources.owner_subject` in `fair-data-point-server`'s migrations.
+    /// the caveat on `resources.owner_subject` in `metadata-point-server`'s migrations.
     pub subject: String,
     pub email: Option<String>,
     pub display_name: Option<String>,
@@ -38,7 +38,7 @@ impl Principal {
 
 /// A generic "this principal isn't allowed to do that" outcome.
 ///
-/// Resource-specific policy functions (e.g. `fair-data-point-server`'s
+/// Resource-specific policy functions (e.g. `metadata-point-server`'s
 /// `resources::authorize_edit`) return this rather than each resource kind defining its own
 /// forbidden-error type.
 #[derive(Debug, thiserror::Error)]

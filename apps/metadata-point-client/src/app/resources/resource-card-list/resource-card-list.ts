@@ -11,7 +11,7 @@ import type { ResourceSummary } from '../resource.model';
  * when it matched somewhere other than the title or description the excerpt says where.
  */
 @Component({
-  selector: 'fdp-resource-card-list',
+  selector: 'mdp-resource-card-list',
   imports: [RouterLink, DatePipe, HighlightedText],
   templateUrl: './resource-card-list.html',
   styleUrl: './resource-card-list.scss',

@@ -1,8 +1,8 @@
-# The fair-data-point-server image. Build it from the repository root, which is the Cargo workspace:
+# The metadata-point-server image. Build it from the repository root, which is the Cargo workspace:
 #
-#   docker build -f apps/fair-data-point-server/Dockerfile -t fair-data-point-server .
+#   docker build -f apps/metadata-point-server/Dockerfile -t metadata-point-server .
 #
-# (or `pnpm nx docker-build fair-data-point-server`). The build context is filtered by
+# (or `pnpm nx docker-build metadata-point-server`). The build context is filtered by
 # Dockerfile.dockerignore next to this file. Every setting is an environment variable (see
 # .env.example); nothing environment-specific is baked into the image. Migrations are compiled
 # into the binary and run on startup, as in development.
@@ -27,8 +27,8 @@ COPY . .
 # machine; the binary is copied out because the target cache isn't part of the image.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/workspace/target \
-    cargo build --release --locked -p fair-data-point-server --bin fair-data-point-server \
-    && cp target/release/fair-data-point-server /usr/local/bin/fair-data-point-server
+    cargo build --release --locked -p metadata-point-server --bin metadata-point-server \
+    && cp target/release/metadata-point-server /usr/local/bin/metadata-point-server
 
 # The runtime image has no shell, so the data directory is made here and copied across with its
 # owner. The same Debian release as the build stage, so glibc matches.
@@ -43,7 +43,7 @@ FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cc66d222f0a7ec996b78a99fe76a96
 # its GITHUB_TOKEN gets write access to the package through it).
 LABEL org.opencontainers.image.source="https://github.com/Health-RI/healthri-stack"
 
-COPY --from=build /usr/local/bin/fair-data-point-server /usr/local/bin/fair-data-point-server
+COPY --from=build /usr/local/bin/metadata-point-server /usr/local/bin/metadata-point-server
 # The triple store (an on-disk RDF index of every record) lives here when TRIPLE_STORE_DIR points
 # into it, e.g. /data/triple-store. Mount a volume on /data to keep it between containers: the
 # store is derived from Postgres, but rebuilding it is slow. A named volume starts with this
@@ -51,4 +51,4 @@ COPY --from=build /usr/local/bin/fair-data-point-server /usr/local/bin/fair-data
 COPY --from=data --chown=65532:65532 /data /data
 VOLUME /data
 EXPOSE 8081
-ENTRYPOINT ["/usr/local/bin/fair-data-point-server"]
+ENTRYPOINT ["/usr/local/bin/metadata-point-server"]

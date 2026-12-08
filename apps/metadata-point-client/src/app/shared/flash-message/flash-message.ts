@@ -7,7 +7,7 @@ import { FlashMessageService } from './flash-message.service';
  * where the message should appear; it shows once and is gone on the next visit.
  */
 @Component({
-  selector: 'fdp-flash-message',
+  selector: 'mdp-flash-message',
   imports: [Banner],
   templateUrl: './flash-message.html',
 })

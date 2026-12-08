@@ -27,7 +27,7 @@ use serde::Serialize;
 /// library alias like that one resurfacing the same failure mode for some other
 /// generic-sounding media type later.
 ///
-/// `pub` so `fair-data-point-server`'s `sparql.rs` can fold this list into its own allowlist —
+/// `pub` so `metadata-point-server`'s `sparql.rs` can fold this list into its own allowlist —
 /// `sparesults::QueryResultsFormat::from_media_type` has the identical `text/plain` legacy-alias
 /// trap (to CSV, there), so that endpoint needs the same fix and shouldn't hand-maintain a
 /// second copy of the RDF-format half of its own allowlist.

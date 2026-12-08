@@ -19,7 +19,7 @@ The framework-agnostic half of the faceted search both client apps use; the Angu
 - **The search** (`facet-search.ts`) - `FacetSearch` (text plus selections) with immutable
   changes (`toggleValue`, `setRange`, `withText`, `clearField`), and its URL form
   (`facetSearchToQueryParams` / `facetSearchFromQueryParams`; a malformed parameter is skipped).
-- **SPARQL for a FAIR Data Point** (`facet-sparql.ts`) - the FDP client compiles its own queries
+- **SPARQL for a Metadata Point** (`facet-sparql.ts`) - the Metadata Point client compiles its own queries
   against its own endpoint (a catalog's are compiled on its server, in `compile.rs`, by the same
   rules): the search, a facet's values, a number field's bounds, and which fields are in use. A
   value read from a URL that isn't valid for its field is left out rather than breaking the query.

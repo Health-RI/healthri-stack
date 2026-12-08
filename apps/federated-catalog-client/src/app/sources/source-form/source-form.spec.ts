@@ -48,7 +48,7 @@ describe('SourceForm', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       label: 'Alpha',
-      kind: 'fdp',
+      kind: 'metadata_point',
       base_url: 'https://alpha.example',
       endpoint_url: 'https://alpha.example/api/search/sparql',
       active: true,

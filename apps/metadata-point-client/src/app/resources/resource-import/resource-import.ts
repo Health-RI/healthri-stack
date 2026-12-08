@@ -22,7 +22,7 @@ const STEP_STATE_LABELS: Readonly<Record<StepState, string>> = {
 /** What the person is told about each way a record's import can end. */
 const OUTCOME_TEXT: Readonly<Record<RecordOutcome['outcome'], string>> = {
   created: 'Imported',
-  already_exists: 'Already in the FDP',
+  already_exists: 'Already in the Metadata Point',
   invalid: 'Not imported',
   unknown_record: 'Not found in the file',
   failed: 'Not imported',
@@ -35,7 +35,7 @@ const OUTCOME_TEXT: Readonly<Record<RecordOutcome['outcome'], string>> = {
  * This only shows it and passes on what the person does.
  */
 @Component({
-  selector: 'fdp-resource-import',
+  selector: 'mdp-resource-import',
   imports: [Banner, Button, Checkbox, FileUpload, RadioGroup, RouterLink, Stepper],
   templateUrl: './resource-import.html',
   styleUrl: './resource-import.scss',
@@ -131,7 +131,7 @@ export class ResourceImport {
       case RecordStatuses.noSchema:
         return 'No schema for this type';
       case RecordStatuses.alreadyExists:
-        return 'Already in the FDP';
+        return 'Already in the Metadata Point';
     }
   }
 

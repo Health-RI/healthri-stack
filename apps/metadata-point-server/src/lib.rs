@@ -1,4 +1,4 @@
-//! Library crate for `fair-data-point-server`, split out from `main.rs` so a second binary
+//! Library crate for `metadata-point-server`, split out from `main.rs` so a second binary
 //! (`src/bin/export_openapi.rs`) can build the exact same route topology — and derive its
 //! `OpenAPI` document from it — without needing a database connection, Keycloak config, or any
 //! other piece of runtime state that only `main.rs` actually has.
@@ -130,7 +130,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(resources::link_schema, resources::unlink_schema))
 }
 
-/// The routes anyone may read, signed in or not: what this FDP publishes.
+/// The routes anyone may read, signed in or not: what this Metadata Point publishes.
 ///
 /// Published records and released schemas, never a draft of either, and never who wrote them to
 /// someone not signed in (see `visibility`). `main.rs` wraps these in the optional auth middleware, so a request with
@@ -174,10 +174,10 @@ pub fn open_router() -> OpenApiRouter<AppState> {
 /// The routes served under `/api` without authentication, kept apart from [`protected_router`]
 /// so `main.rs` never wraps them in the Keycloak middleware.
 ///
-/// Only the FDP's description of itself (`about`, deployment config), its aggregate counts
-/// (`summary`, no record, owner or draft) and the SPARQL endpoint are public. SPARQL is open because a federated catalog queries FDPs on its own behalf with no
+/// Only the Metadata Point's description of itself (`about`, deployment config), its aggregate counts
+/// (`summary`, no record, owner or draft) and the SPARQL endpoint are public. SPARQL is open because a federated catalog queries Metadata Points on its own behalf with no
 /// user token to forward, and the triple store holds only published resources (drafts are never
-/// indexed — see `rdf_index`), so anonymous read access is exactly what an FDP publishes.
+/// indexed — see `rdf_index`), so anonymous read access is exactly what a Metadata Point publishes.
 /// Everything that reads or writes unpublished or owner-scoped data stays protected.
 pub fn public_router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()

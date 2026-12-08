@@ -6,7 +6,7 @@ import { ConfigService } from '../../core/config.service';
 import { aRequest } from '../request.fixture';
 import { NewRequest } from './new-request';
 
-const IRI = 'https://fdp.example/dataset/1';
+const IRI = 'https://metadata-point.example/dataset/1';
 
 describe('NewRequest', () => {
   let http: HttpTestingController;

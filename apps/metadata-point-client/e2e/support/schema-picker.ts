@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 /**
- * Chooses a schema in an `fdp-schema-picker`: types its name into the picker's search, then picks
+ * Chooses a schema in an `mdp-schema-picker`: types its name into the picker's search, then picks
  * the match. The schemas are found by the server, one short page at a time, so a schema is reached
  * by searching for it, never by scrolling a list of every one.
  *

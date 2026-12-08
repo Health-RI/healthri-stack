@@ -68,7 +68,7 @@ const EditorStep = { chooseType: 'choose-type', fill: 'fill' } as const;
 type EditorStep = (typeof EditorStep)[keyof typeof EditorStep];
 
 @Component({
-  selector: 'fdp-resource-editor',
+  selector: 'mdp-resource-editor',
   imports: [
     Banner,
     Breadcrumbs,
@@ -98,7 +98,7 @@ export class ResourceEditor {
   // From a `?type=<class IRI>` link (a schema's own "Create" for one of its classes): skips the
   // step of choosing what to describe, as that has already been chosen.
   readonly type = input<string>();
-  // Set by `fdp-resource-create`, which holds this form beside the import and owns the page's
+  // Set by `mdp-resource-create`, which holds this form beside the import and owns the page's
   // heading and breadcrumbs, so the form leaves its own out.
   readonly embedded = input(false, { transform: booleanAttribute });
 

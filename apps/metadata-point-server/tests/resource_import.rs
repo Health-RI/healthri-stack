@@ -3,7 +3,7 @@
 //! project's own "known good" file.
 //!
 //! Needs a Postgres it may create a database on: set `DATABASE_URL` and run
-//! `cargo test -p fair-data-point-server --test resource_import -- --ignored`. Each run makes a
+//! `cargo test -p metadata-point-server --test resource_import -- --ignored`. Each run makes a
 //! database of its own and drops it again, so it leaves nothing behind.
 
 // A failed expectation is how a test fails, and the first test is one story told in order.
@@ -19,7 +19,7 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode};
 use axum::middleware::{self, Next};
-use fair_data_point_server::{About, AppState, json_errors, open_router, protected_router};
+use metadata_point_server::{About, AppState, json_errors, open_router, protected_router};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -53,7 +53,7 @@ impl Harness {
             .connect_with(options.clone())
             .await
             .expect("connect to Postgres");
-        let name = format!("fdp_import_{}", Uuid::new_v4().simple());
+        let name = format!("metadata_point_import_{}", Uuid::new_v4().simple());
         sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {name}")))
             .execute(&admin)
             .await
@@ -76,8 +76,8 @@ impl Harness {
                 max_results: 100,
             },
             about: Arc::new(About {
-                title: "Test FDP".to_owned(),
-                description: "A FAIR Data Point for tests".to_owned(),
+                title: "Test Metadata Point".to_owned(),
+                description: "A Metadata Point for tests".to_owned(),
                 publisher: "Tests".to_owned(),
             }),
         };

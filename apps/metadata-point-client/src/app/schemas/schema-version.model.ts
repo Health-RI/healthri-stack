@@ -1,7 +1,7 @@
 import type { components } from '../core/api-types';
 
 /**
- * Mirrors `VersionSummary`'s wire shape (see `fair-data-point-server`'s `schema_versions.rs`),
+ * Mirrors `VersionSummary`'s wire shape (see `metadata-point-server`'s `schema_versions.rs`),
  * generated from the server's `OpenAPI` document — see `core/api-types.ts`.
  */
 export type VersionSummary = components['schemas']['VersionSummary'];

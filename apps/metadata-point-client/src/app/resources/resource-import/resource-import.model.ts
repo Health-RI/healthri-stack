@@ -9,7 +9,7 @@ export type ImportOutline = components['schemas']['ImportOutline'];
 /** One record the file holds, and where it stands. */
 export type PlannedRecord = components['schemas']['PlannedRecord'];
 
-/** How one record stands before importing: ready, invalid, no schema, or already in the FDP. */
+/** How one record stands before importing: ready, invalid, no schema, or already in the Metadata Point. */
 export type RecordStatus = components['schemas']['RecordStatus'];
 
 /** One schema a record was checked against. */

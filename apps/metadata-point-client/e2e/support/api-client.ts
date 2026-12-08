@@ -21,7 +21,7 @@ async function fetchToken(
   const response = await request.post(KEYCLOAK_TOKEN_URL, {
     form: {
       grant_type: 'password',
-      client_id: 'fair-data-point-client',
+      client_id: 'metadata-point-client',
       username,
       password,
     },

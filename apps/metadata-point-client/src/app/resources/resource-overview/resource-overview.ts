@@ -10,7 +10,7 @@ const WEB_ADDRESS = /^https?:\/\//i;
  * label, and nested nodes (a contact point) unfolded beneath the property that holds them.
  */
 @Component({
-  selector: 'fdp-resource-overview',
+  selector: 'mdp-resource-overview',
   imports: [NgTemplateOutlet],
   templateUrl: './resource-overview.html',
   styleUrl: './resource-overview.scss',

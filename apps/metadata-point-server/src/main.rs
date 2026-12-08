@@ -3,7 +3,7 @@ use std::{env, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 use anyhow::Context;
 use axum::routing::get;
 use axum::{Json, middleware};
-use fair_data_point_server::{
+use metadata_point_server::{
     About, AppState, backfill_field_values, backfill_summaries, health_router, json_errors,
     open_router, protected_router, public_router, rdf_index,
 };
@@ -69,9 +69,9 @@ async fn main() -> anyhow::Result<()> {
     };
 
     let about = About {
-        title: env::var("FDP_TITLE").context("FDP_TITLE must be set")?,
-        description: env::var("FDP_DESCRIPTION").context("FDP_DESCRIPTION must be set")?,
-        publisher: env::var("FDP_PUBLISHER").context("FDP_PUBLISHER must be set")?,
+        title: env::var("METADATA_POINT_TITLE").context("METADATA_POINT_TITLE must be set")?,
+        description: env::var("METADATA_POINT_DESCRIPTION").context("METADATA_POINT_DESCRIPTION must be set")?,
+        publisher: env::var("METADATA_POINT_PUBLISHER").context("METADATA_POINT_PUBLISHER must be set")?,
     };
 
     let state = AppState {
@@ -119,7 +119,7 @@ async fn main() -> anyhow::Result<()> {
         .parse()
         .context("PORT must be a valid u16")?;
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
-    tracing::info!(%addr, "fair-data-point-server listening");
+    tracing::info!(%addr, "metadata-point-server listening");
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app).await?;
     Ok(())

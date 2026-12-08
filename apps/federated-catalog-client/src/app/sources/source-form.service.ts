@@ -2,11 +2,11 @@ import { Service } from '@angular/core';
 import type { Source, SourceKind, SourcePayload } from './source.model';
 
 /**
- * Where a node serves what a search is sent to: an FDP its SPARQL endpoint, a federated catalog the
+ * Where a node serves what a search is sent to: a Metadata Point its SPARQL endpoint, a federated catalog the
  * structured search it offers to the catalogs that have it as a source.
  */
 const ENDPOINT_PATHS: Record<SourceKind, string> = {
-  fdp: '/api/search/sparql',
+  metadata_point: '/api/search/sparql',
   federated_catalog: '/api/federation/search',
 };
 
@@ -18,7 +18,7 @@ const ENDPOINT_PATHS: Record<SourceKind, string> = {
 @Service()
 export class SourceFormService {
   empty(): SourcePayload {
-    return { label: '', kind: 'fdp', base_url: '', endpoint_url: '', active: true };
+    return { label: '', kind: 'metadata_point', base_url: '', endpoint_url: '', active: true };
   }
 
   fromSource(source: Source): SourcePayload {

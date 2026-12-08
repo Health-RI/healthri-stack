@@ -56,7 +56,7 @@ Thumbs.db
 .env
 
 # Local on-disk RocksDB-backed triple store (see TRIPLE_STORE_DIR in .env.example) — derived,
-# rebuildable data, never checked in. Also covers the repo root itself: fair-data-point-server's
+# rebuildable data, never checked in. Also covers the repo root itself: metadata-point-server's
 # own project.json runs `nx serve`'s cargo invocation with cwd set to the workspace root, so
 # TRIPLE_STORE_DIR's relative path in .env resolves against /data here, not apps/*/data, whenever
 # served that way rather than via a plain `cargo run` from inside the crate directory.

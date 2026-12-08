@@ -36,7 +36,7 @@ pnpm exec playwright install --with-deps chromium
 # Each Rust server (and tools/seed-data) needs its own .env (AGENTS.md); seed it from
 # .env.example if not already present, without clobbering any local customization a rebuild
 # might otherwise overwrite.
-for dir in apps/fair-data-point-server apps/federated-catalog-server tools/seed-data; do
+for dir in apps/metadata-point-server apps/federated-catalog-server tools/seed-data; do
   env_file="$dir/.env"
   example_file="$dir/.env.example"
   if [ ! -f "$env_file" ] && [ -f "$example_file" ]; then

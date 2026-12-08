@@ -106,7 +106,7 @@ describe('CatalogSearchService', () => {
     httpMock.verify();
   });
 
-  it('lists each FAIR Data Point the results were found at once, by label', () => {
+  it('lists each Metadata Point the results were found at once, by label', () => {
     const origins = service.origins([
       result('urn:1', origin('beta'), origin('alpha')),
       result('urn:2', origin('alpha')),
@@ -115,7 +115,7 @@ describe('CatalogSearchService', () => {
     expect(origins.map((o) => o.label)).toEqual(['alpha', 'beta']);
   });
 
-  it('shows a result unless every FDP it was found at is hidden', () => {
+  it('shows a result unless every Metadata Point it was found at is hidden', () => {
     const results = [
       result('urn:both', origin('alpha'), origin('beta')),
       result('urn:beta-only', origin('beta')),

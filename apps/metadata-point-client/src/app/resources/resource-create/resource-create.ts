@@ -22,7 +22,7 @@ const TAB_ID_PREFIX = 'create';
  * component's `ngOnInit` runs after the navigation has finished, when there is none to ask.
  */
 @Component({
-  selector: 'fdp-resource-create',
+  selector: 'mdp-resource-create',
   imports: [Breadcrumbs, ResourceEditor, ResourceImport, Tabs],
   templateUrl: './resource-create.html',
 })

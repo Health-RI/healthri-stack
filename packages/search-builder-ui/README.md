@@ -2,7 +2,7 @@
 
 The Angular half of the faceted search, shared by the client apps. `@health-ri/search-builder`
 stays framework-agnostic (the facet model, the URL form of a search, merged fields and their
-ranking, SPARQL for a FAIR Data Point); this package is the UI over it, styled after the national
+ranking, SPARQL for a Metadata Point); this package is the UI over it, styled after the national
 Health Data Catalogue (catalogus.healthdata.nl).
 
 - **`FacetPanel`** (`sb-facet-panel`) - the whole panel: a free-text box, one facet per field, the
@@ -19,10 +19,10 @@ Health Data Catalogue (catalogus.healthdata.nl).
 - **`SearchSummary`** (`sb-search-summary`) - "N resources" and "Clear all filters", above the
   results.
 - **`FacetValueSource`** - the only thing the app supplies: what a facet offers (a field's values,
-  narrowed by text, and a number field's bounds), from one FAIR Data Point's triple store or a
+  narrowed by text, and a number field's bounds), from one Metadata Point's triple store or a
   federation of them.
 
-The package knows nothing of any server: `fair-data-point-client` answers `FacetValueSource` with
+The package knows nothing of any server: `metadata-point-client` answers `FacetValueSource` with
 SPARQL against its own endpoint, `federated-catalog-client` with the catalog's
 `/api/search/facet-values`.
 

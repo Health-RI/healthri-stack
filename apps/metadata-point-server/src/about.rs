@@ -1,4 +1,4 @@
-//! `GET /api/about`: the FAIR Data Point's description of itself, for its front page.
+//! `GET /api/about`: the Metadata Point's description of itself, for its front page.
 //!
 //! The record is deployment configuration (set through environment variables at startup, see
 //! `main.rs`), not stored data: every deployment says who it is, and nothing is substituted when a
@@ -12,10 +12,10 @@ use utoipa::ToSchema;
 
 use crate::AppState;
 
-/// What this FAIR Data Point says about itself.
+/// What this Metadata Point says about itself.
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct About {
-    /// The name of this FAIR Data Point.
+    /// The name of this Metadata Point.
     pub title: String,
     /// A short text on what it describes and who it is for.
     pub description: String,
@@ -23,13 +23,13 @@ pub struct About {
     pub publisher: String,
 }
 
-/// Answers with the FAIR Data Point's own description. No sign-in is needed.
+/// Answers with the Metadata Point's own description. No sign-in is needed.
 #[utoipa::path(
     get,
     path = "/about",
     operation_id = "about",
     security(()),
-    responses((status = 200, description = "The FAIR Data Point's description of itself", body = About))
+    responses((status = 200, description = "The Metadata Point's description of itself", body = About))
 )]
 pub async fn get(State(state): State<AppState>) -> Json<About> {
     Json(state.about.as_ref().clone())

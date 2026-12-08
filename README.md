@@ -14,7 +14,7 @@ An Nx monorepo for full-stack applications pairing an Angular frontend with a Ru
 - **Monorepo tooling**: Nx (pnpm workspaces for the JS/TS side), a Cargo workspace for the
   Rust side, wired together so `nx build`/`test`/`lint`/`serve` work uniformly across both.
 
-Current apps: `fair-data-point-client` + `fair-data-point-server`,
+Current apps: `metadata-point-client` + `metadata-point-server`,
 `federated-catalog-client` + `federated-catalog-server`.
 
 ## Getting started
@@ -22,13 +22,13 @@ Current apps: `fair-data-point-client` + `fair-data-point-server`,
 ```sh
 pnpm install
 docker compose up -d                              # Postgres + Keycloak (realm auto-imported)
-cp apps/fair-data-point-server/.env.example apps/fair-data-point-server/.env
-pnpm nx serve fair-data-point-server               # http://localhost:8081
-pnpm nx serve fair-data-point-client                # http://localhost:4200
+cp apps/metadata-point-server/.env.example apps/metadata-point-server/.env
+pnpm nx serve metadata-point-server               # http://localhost:8081
+pnpm nx serve metadata-point-client                # http://localhost:4200
 ```
 
-Container images for the FAIR Data Point (server and client) are described in
-`docs/fair-data-point-containers.md`.
+Container images for the Metadata Point (server and client) are described in
+`docs/metadata-point-containers.md`.
 
 Log in with `testuser` / `testuser` (seeded in the `healthri` Keycloak realm), or manage
 users/clients at the Keycloak admin console: http://localhost:8080 (`admin`/`admin`).
@@ -40,7 +40,7 @@ pnpm nx run-many -t build,test,lint     # everything
 pnpm nx affected -t build,test,lint     # only what changed
 pnpm nx show projects                   # list all projects
 cargo test --workspace                  # Rust tests directly, bypassing Nx
-pnpm nx e2e fair-data-point-client      # Playwright e2e, against the real stack
+pnpm nx e2e metadata-point-client      # Playwright e2e, against the real stack
 ```
 
 See [CLAUDE.md](./CLAUDE.md) for the full architecture rundown, and

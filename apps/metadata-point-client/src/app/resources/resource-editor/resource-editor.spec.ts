@@ -386,7 +386,7 @@ describe('ResourceEditor', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('h1')).toBeNull();
-    expect(element.querySelector('fdp-breadcrumbs')).toBeNull();
+    expect(element.querySelector('mdp-breadcrumbs')).toBeNull();
   });
 
   it('cancels back to the catalogue when creating', async () => {

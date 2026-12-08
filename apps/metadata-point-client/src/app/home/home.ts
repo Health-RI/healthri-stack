@@ -8,13 +8,13 @@ import { mayChangeSchemas } from '../schemas/schema-permissions';
 import { HomeService } from './home.service';
 
 /**
- * The front page, readable without signing in: what this FAIR Data Point is, a way into the
+ * The front page, readable without signing in: what this Metadata Point is, a way into the
  * catalogue (a search, or a type), what to do when you describe data rather than look for it,
  * and where a developer can read it by machine. Presentational: the content and the addresses
  * come from `HomeService`.
  */
 @Component({
-  selector: 'fdp-home',
+  selector: 'mdp-home',
   imports: [Banner, Button, RouterLink, TextField],
   templateUrl: './home.html',
   styleUrl: './home.scss',

@@ -202,7 +202,7 @@ jobs:
       # Playwright only the startup itself. One `cargo build` per server, exactly as each
       # `cargo run -p <server>` resolves it: building both in one invocation unifies their
       # dependencies' features, so a later single-package `cargo run` recompiles them anyway.
-      - run: cargo build -p fair-data-point-server
+      - run: cargo build -p metadata-point-server
       - run: cargo build -p federated-catalog-server
       - run: cargo build -p portal-server
       - run: cargo build -p po-box-server

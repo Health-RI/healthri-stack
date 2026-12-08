@@ -1,4 +1,4 @@
-//! `GET /api/summary`: how much this FAIR Data Point holds, for its front page.
+//! `GET /api/summary`: how much this Metadata Point holds, for its front page.
 //!
 //! Public, like [`crate::about`], because it is aggregate counts only: it names no record, owner
 //! or draft. The counts are of published resources and of schemas with a released version, which
@@ -17,7 +17,7 @@ use crate::resources::{ResourceTypeCount, published_type_counts};
 /// however many types are in use. The catalogue's own type filter lists them all.
 const MOST_COMMON_TYPES: i64 = 12;
 
-/// What this FAIR Data Point holds.
+/// What this Metadata Point holds.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Summary {
     /// The most common resource types in use and how many published resources have each, most
@@ -34,7 +34,7 @@ pub struct Summary {
     operation_id = "summary",
     security(()),
     responses(
-        (status = 200, description = "What this FAIR Data Point holds", body = Summary),
+        (status = 200, description = "What this Metadata Point holds", body = Summary),
         (status = 500, description = "The counts could not be read", body = ApiErrorBody),
     )
 )]

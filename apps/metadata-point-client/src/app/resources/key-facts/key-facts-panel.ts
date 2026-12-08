@@ -11,7 +11,7 @@ const WEB_ADDRESS = /^https?:\/\//i;
  * facts come from `KeyFactsService`.
  */
 @Component({
-  selector: 'fdp-key-facts',
+  selector: 'mdp-key-facts',
   templateUrl: './key-facts-panel.html',
   styleUrl: './key-facts-panel.scss',
 })

@@ -20,13 +20,13 @@
     <dd>{{ data.label }}</dd>
     <dt>Target classes</dt>
     <dd>
-      <fdp-target-class-pills [targetClasses]="data.target_classes" />
+      <mdp-target-class-pills [targetClasses]="data.target_classes" />
     </dd>
     <dt>Created</dt>
     <dd>{{ data.created_at | date: 'medium' }}</dd>
     <dt
       title="A hash of this version's SHACL shapes, independent of whitespace, triple order, or
-      blank node naming. Two FAIR Data Points with matching hashes for the same schema family are
+      blank node naming. Two Metadata Points with matching hashes for the same schema family are
       configured identically."
     >
       Content hash
@@ -53,7 +53,7 @@
 
     <details class="schema-version-detail__section">
       <summary>Diagram</summary>
-      <fdp-schema-shape-diagram [shaclTurtle]="shaclDocument.value() ?? ''" />
+      <mdp-schema-shape-diagram [shaclTurtle]="shaclDocument.value() ?? ''" />
     </details>
   }
 }

@@ -43,7 +43,7 @@ const isResourceTab = (value: string): value is ResourceTab =>
 const TAB_ID_PREFIX = 'resource-tab';
 
 @Component({
-  selector: 'fdp-resource-detail',
+  selector: 'mdp-resource-detail',
   imports: [
     RouterLink,
     DatePipe,

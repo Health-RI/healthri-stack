@@ -70,7 +70,7 @@ mod tests {
         for ok in [
             "https://data.health-ri.example/datasets/ehr-linkage-2023",
             "http://localhost:8081/x?y=1#z",
-            "urn:fair-data-point:resources:0b4651ae-6c63-468d-afae-9fa2f2b69164",
+            "urn:metadata-point:resources:0b4651ae-6c63-468d-afae-9fa2f2b69164",
             "https://Example.org",
         ] {
             assert_eq!(DatasetIri::parse(ok).unwrap().as_str(), ok);

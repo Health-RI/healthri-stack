@@ -8,7 +8,7 @@ import { Button } from '@health-ri/ui';
  * failed load, so none ends as a bare "Unable to load" with nowhere to go.
  */
 @Component({
-  selector: 'fdp-error-state',
+  selector: 'mdp-error-state',
   imports: [RouterLink, Button],
   templateUrl: './error-state.html',
   styleUrl: './error-state.scss',

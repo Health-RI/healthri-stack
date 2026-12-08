@@ -18,7 +18,7 @@ import { SchemaPermissions } from '../schema-permissions';
 import { SchemaService } from '../schema.service';
 
 @Component({
-  selector: 'fdp-schema-versions',
+  selector: 'mdp-schema-versions',
   imports: [RouterLink, DatePipe, Banner, FlashMessage, TargetClassPills, Pagination],
   templateUrl: './schema-versions.html',
 })

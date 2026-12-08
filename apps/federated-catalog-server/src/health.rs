@@ -15,7 +15,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::AppError;
 use crate::federation::SourceStatus;
-use crate::sources::{self, FdpSource};
+use crate::sources::{self, MetadataPointSource};
 
 /// The outcome of a source's last health check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type, Serialize, Deserialize, ToSchema)]
@@ -42,14 +42,14 @@ impl From<SourceStatus> for SourceHealth {
 }
 
 /// Checks the given sources and stores each result.
-async fn check_and_record(state: &AppState, sources: &[FdpSource]) -> Result<(), AppError> {
+async fn check_and_record(state: &AppState, sources: &[MetadataPointSource]) -> Result<(), AppError> {
     let results = state
         .federation
         .probe(sources, &state.public_base_url)
         .await;
     for (id, status) in results {
         sqlx::query(
-            "UPDATE fdp_sources SET last_health_check_at = now(), last_health_status = $1 \
+            "UPDATE metadata_point_sources SET last_health_check_at = now(), last_health_status = $1 \
              WHERE id = $2",
         )
         .bind(SourceHealth::from(status))
@@ -70,13 +70,13 @@ async fn check_and_record(state: &AppState, sources: &[FdpSource]) -> Result<(),
     post,
     path = "/sources/{id}/health-check",
     operation_id = "check_source_health",
-    responses((status = axum::http::StatusCode::OK, body = FdpSource))
+    responses((status = axum::http::StatusCode::OK, body = MetadataPointSource))
 )]
 pub async fn check_one(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     principal: auth_core::Principal,
-) -> Result<Json<FdpSource>, AppError> {
+) -> Result<Json<MetadataPointSource>, AppError> {
     sources::require_admin(&principal)?;
     let source = sources::get(&state.db, id).await?;
     check_and_record(&state, &[source]).await?;
@@ -93,12 +93,12 @@ pub async fn check_one(
     post,
     path = "/sources/health-check",
     operation_id = "check_all_sources_health",
-    responses((status = axum::http::StatusCode::OK, body = Vec<FdpSource>))
+    responses((status = axum::http::StatusCode::OK, body = Vec<MetadataPointSource>))
 )]
 pub async fn check_all(
     State(state): State<AppState>,
     principal: auth_core::Principal,
-) -> Result<Json<Vec<FdpSource>>, AppError> {
+) -> Result<Json<Vec<MetadataPointSource>>, AppError> {
     sources::require_admin(&principal)?;
     let all = sources::list_all(&state.db).await?;
     check_and_record(&state, &all).await?;

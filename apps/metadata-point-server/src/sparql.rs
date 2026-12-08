@@ -28,7 +28,7 @@ pub struct SparqlQueryParams {
 }
 
 /// Answers a SPARQL query over every published resource and every released schema, in the format
-/// the `Accept` header asks for. No sign-in is needed: this is what the FAIR Data Point publishes,
+/// the `Accept` header asks for. No sign-in is needed: this is what the Metadata Point publishes,
 /// and a federated catalog queries it with no token to forward.
 ///
 /// A query may run for a limited time and give a limited number of rows, both set by the server;

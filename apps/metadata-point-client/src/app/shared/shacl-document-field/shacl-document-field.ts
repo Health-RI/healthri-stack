@@ -11,7 +11,7 @@ let nextInstanceId = 0;
  * pasting a real upstream release's SHACL (tens of KB) by hand was the only way in.
  */
 @Component({
-  selector: 'fdp-shacl-document-field',
+  selector: 'mdp-shacl-document-field',
   imports: [TextField],
   templateUrl: './shacl-document-field.html',
   styleUrl: './shacl-document-field.scss',

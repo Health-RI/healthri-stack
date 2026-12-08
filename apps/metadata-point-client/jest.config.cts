@@ -1,8 +1,8 @@
 module.exports = {
-  displayName: 'fair-data-point-client',
+  displayName: 'metadata-point-client',
   preset: '../../jest.preset.js',
   setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
-  coverageDirectory: '../../coverage/apps/fair-data-point-client',
+  coverageDirectory: '../../coverage/apps/metadata-point-client',
   // Playwright e2e specs live here and import '@playwright/test', which Jest can't load.
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/e2e/', '<rootDir>/visual/'],
   transform: {

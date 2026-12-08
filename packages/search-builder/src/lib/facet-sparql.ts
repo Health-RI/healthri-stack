@@ -35,7 +35,7 @@ function isAbsoluteIri(value: string): boolean {
 /**
  * One selection's triple pattern and condition on `variable`, or `null` when it has nothing valid
  * to filter by. The same rules `federated-catalog-server`'s `compile.rs` applies to a catalog
- * search, so a FAIR Data Point's own search and a catalog's agree on what matches:
+ * search, so a Metadata Point's own search and a catalog's agree on what matches:
  * - values are alternatives, compared as text (so a language tag or datatype doesn't stop a
  *   match), or as IRIs for an IRI field;
  * - a range includes both ends; a date range compares the date part of the value (a date field may
@@ -119,7 +119,7 @@ export function buildFacetPattern(
 
 /**
  * A read-only preview of the query a faceted search amounts to, scoped by label only. The server
- * runs a catalogue's field filters itself (see `fair-data-point-server`'s `resource_facets.rs`);
+ * runs a catalogue's field filters itself (see `metadata-point-server`'s `resource_facets.rs`);
  * this is the equivalent query a person can copy into the SPARQL page and change.
  */
 export function buildFacetPreviewQuery(

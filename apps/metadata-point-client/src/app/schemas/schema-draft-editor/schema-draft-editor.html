@@ -3,7 +3,7 @@
 } @else if (existingDraft.isLoading() || startingPoint.isLoading()) {
   <p>Loading…</p>
 } @else {
-  <fdp-breadcrumbs [items]="breadcrumbs()" />
+  <mdp-breadcrumbs [items]="breadcrumbs()" />
 
   <h1>{{ heading() }}</h1>
 
@@ -39,7 +39,7 @@
     Abstract schema
   </label>
 
-  <fdp-schema-picker
+  <mdp-schema-picker
     class="schema-form__field"
     label="Extends"
     multiple
@@ -48,7 +48,7 @@
   />
 
   <div class="schema-form__field">
-    <fdp-shacl-document-field [(value)]="shaclDocument" />
+    <mdp-shacl-document-field [(value)]="shaclDocument" />
   </div>
 
   <button uiButton type="button" [disabled]="isSubmitting()" (click)="submit()">
@@ -68,7 +68,7 @@
     </button>
 
     <section class="schema-form__release">
-      <fdp-schema-release
+      <mdp-schema-release
         [schemaId]="schemaId()"
         [blockedReason]="releaseBlockedReason()"
         (released)="onReleased($event)"

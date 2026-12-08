@@ -17,7 +17,7 @@ import { ResourceService } from '../resource.service';
  * `@for` loop over a resource's (variable-length) `schema_links` directly.
  */
 @Component({
-  selector: 'fdp-resource-schema-link',
+  selector: 'mdp-resource-schema-link',
   imports: [RouterLink, Button, Banner],
   templateUrl: './resource-schema-link.html',
   styleUrl: './resource-schema-link.scss',

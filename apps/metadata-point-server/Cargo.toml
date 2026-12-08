@@ -1,16 +1,16 @@
 [package]
-name = "fair-data-point-server"
+name = "metadata-point-server"
 version = "0.1.0"
 edition.workspace = true
 publish = false
-default-run = "fair-data-point-server"
+default-run = "metadata-point-server"
 
 [[bin]]
-name = "fair-data-point-server"
+name = "metadata-point-server"
 path = "src/main.rs"
 
 [[bin]]
-name = "fair-data-point-server-export-openapi"
+name = "metadata-point-server-export-openapi"
 path = "src/bin/export_openapi.rs"
 
 [dependencies]

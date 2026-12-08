@@ -1,7 +1,7 @@
-# FAIR Data Point: importing a file of many records
+# Metadata Point: importing a file of many records
 
 A Turtle file can describe many records (datasets, series, data services, distributions). The
-FDP's one-at-a-time create flow stores a whole document as a single record named after one node,
+Metadata Point's one-at-a-time create flow stores a whole document as a single record named after one node,
 so a file of many records used to come out as one record, titled after whichever node nothing
 pointed at. Importing splits the file instead: one record per record node, each with the parts it
 holds. Making a resource is one page, `/resources/create`, with two tabs: **Fill in a form** (the editor,
@@ -85,7 +85,7 @@ Problems the check reports about a stand-in are dropped: that record is checked 
 
   ```
   DATABASE_URL=postgres://user:password@localhost:5432/postgres \
-    cargo test -p fair-data-point-server --test resource_import -- --ignored
+    cargo test -p metadata-point-server --test resource_import -- --ignored
   ```
 
-- `apps/fair-data-point-client/e2e/resource-import.spec.ts` for the page.
+- `apps/metadata-point-client/e2e/resource-import.spec.ts` for the page.

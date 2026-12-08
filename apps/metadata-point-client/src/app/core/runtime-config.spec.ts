@@ -5,7 +5,7 @@ const valid = {
   keycloak: {
     url: 'https://auth.example.org',
     realm: 'healthri',
-    clientId: 'fair-data-point-client',
+    clientId: 'metadata-point-client',
   },
 };
 

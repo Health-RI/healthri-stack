@@ -30,7 +30,7 @@ const REPO = 'TimVanMourik/healthri-stack';
 /** Stylesheets compiled into bundle.css after the theme's own partials, in this order. */
 const COMPONENT_STYLES = [
   'packages/ui/src/lib/dropdown/dropdown.scss',
-  'apps/fair-data-point-client/src/app/layout/header/header.scss',
+  'apps/metadata-point-client/src/app/layout/header/header.scss',
   join(DOCS, 'preview-scoping.scss'),
 ];
 

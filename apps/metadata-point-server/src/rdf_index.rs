@@ -11,10 +11,10 @@ use uuid::Uuid;
 
 #[must_use]
 pub fn metadata_schema_graph_iri(id: Uuid) -> String {
-    format!("urn:fair-data-point:metadata-schemas:{id}")
+    format!("urn:metadata-point:metadata-schemas:{id}")
 }
 
-const RESOURCE_GRAPH_PREFIX: &str = "urn:fair-data-point:resources:";
+const RESOURCE_GRAPH_PREFIX: &str = "urn:metadata-point:resources:";
 
 #[must_use]
 pub fn resource_graph_iri(id: Uuid) -> String {

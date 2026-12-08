@@ -11,7 +11,11 @@ import { installFakeBackend } from './support/fake-backend';
  */
 const PAGES = [
   { name: 'schemas', path: '/schemas', ready: 'DCAT-AP Dataset' },
-  { name: 'resources', path: '/resources', ready: 'https://fdp.example.org/resource/cohort-study' },
+  {
+    name: 'resources',
+    path: '/resources',
+    ready: 'https://metadata-point.example.org/resource/cohort-study',
+  },
   { name: 'search', path: '/search', ready: 'Search' },
 ] as const;
 

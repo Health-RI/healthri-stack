@@ -2,10 +2,10 @@
 //! title the catalog gave it rather than one the caller typed.
 //!
 //! [`DatasetCatalog`] is the seam: the request flow depends on it, not on how datasets are found,
-//! so another catalog can be added behind it. [`FdpSparqlCatalog`] asks FAIR Data Points through
-//! their public SPARQL endpoints, which is all an FDP publishes: its dataset IRIs are the
+//! so another catalog can be added behind it. [`MetadataPointSparqlCatalog`] asks Metadata Points through
+//! their public SPARQL endpoints, which is all a Metadata Point publishes: its dataset IRIs are the
 //! publisher's own subject IRIs (like `https://data.health-ri.example/datasets/...`), not URLs on
-//! the FDP, so there is nothing to fetch at the IRI itself.
+//! the Metadata Point, so there is nothing to fetch at the IRI itself.
 //!
 //! That also settles the SSRF question. This server never requests the identifier it is given: it
 //! sends it, validated ([`DatasetIri`]), inside a query to endpoints that come from configuration.
@@ -42,7 +42,7 @@ pub trait DatasetCatalog: Debug + Send + Sync {
 }
 
 #[derive(Debug, Clone)]
-pub struct FdpSparqlCatalog {
+pub struct MetadataPointSparqlCatalog {
     http: reqwest::Client,
     endpoints: Vec<Url>,
     max_response_bytes: usize,
@@ -76,7 +76,7 @@ enum Answer {
     Failed,
 }
 
-impl FdpSparqlCatalog {
+impl MetadataPointSparqlCatalog {
     /// `http` must not follow redirects (the caller builds it that way) and carries the request
     /// timeout; `endpoints` are SPARQL endpoints that are asked, all of them, for every lookup.
     #[must_use]
@@ -143,7 +143,7 @@ impl FdpSparqlCatalog {
     }
 }
 
-impl DatasetCatalog for FdpSparqlCatalog {
+impl DatasetCatalog for MetadataPointSparqlCatalog {
     fn resolve<'a>(
         &'a self,
         iri: &'a DatasetIri,

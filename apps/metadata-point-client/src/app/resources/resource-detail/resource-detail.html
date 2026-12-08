@@ -1,11 +1,11 @@
 @if (resource.error()) {
   @if (notFound()) {
-    <fdp-error-state
+    <mdp-error-state
       heading="Resource not found"
       message="There is no resource at this address. It may have been removed, or the link may be mistyped."
     />
   } @else {
-    <fdp-error-state
+    <mdp-error-state
       heading="This resource could not be loaded"
       message="Something went wrong while loading it. Try again in a moment."
       [canRetry]="true"
@@ -15,9 +15,9 @@
 } @else if (resource.isLoading()) {
   <p>Loading…</p>
 } @else if (resource.value(); as data) {
-  <fdp-breadcrumbs [items]="breadcrumbs()" />
+  <mdp-breadcrumbs [items]="breadcrumbs()" />
 
-  <fdp-flash-message />
+  <mdp-flash-message />
 
   <header class="resource-detail__header">
     <h1>{{ display.title(data) }}</h1>
@@ -40,9 +40,9 @@
     }
   </p>
 
-  <fdp-other-records [resource]="data" />
+  <mdp-other-records [resource]="data" />
 
-  <fdp-tabs
+  <mdp-tabs
     [tabs]="tabs()"
     [active]="activeTab()"
     [idPrefix]="tabIdPrefix"
@@ -55,8 +55,8 @@
         @if (rdfDocument.error()) {
           <p>Unable to load this resource's content.</p>
         } @else if (view(); as overview) {
-          <fdp-key-facts [view]="overview" />
-          <fdp-resource-overview [view]="overview" />
+          <mdp-key-facts [view]="overview" />
+          <mdp-resource-overview [view]="overview" />
         } @else if (view() === null) {
           <p>
             This resource's content could not be summarised. The RDF tab shows the document as
@@ -90,7 +90,7 @@
         } @else {
           <ul class="resource-detail__schema-links">
             @for (link of data.schema_links; track link.schema_id) {
-              <fdp-resource-schema-link
+              <mdp-resource-schema-link
                 [resourceId]="data.id"
                 [link]="link"
                 [rdfDocument]="rdfDocument.value()"
@@ -104,7 +104,7 @@
 
         @if (canEdit()) {
           <div class="resource-detail__link-form">
-            <fdp-schema-picker
+            <mdp-schema-picker
               label="Add schema"
               [selectedIds]="linkSchemaId() ? [linkSchemaId()] : []"
               [disabledIds]="linkedSchemaIds()"

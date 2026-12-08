@@ -1,6 +1,6 @@
 <h1>Metadata schemas</h1>
 
-<fdp-flash-message />
+<mdp-flash-message />
 
 @if (permissions.canChange()) {
   <p>
@@ -79,7 +79,7 @@
               </td>
               <td>{{ schema.version }}</td>
               <td>
-                <fdp-target-class-pills [targetClasses]="schema.target_classes" />
+                <mdp-target-class-pills [targetClasses]="schema.target_classes" />
               </td>
               <td>
                 <a routerLink="/resources" [queryParams]="{ schema: schema.id }">{{

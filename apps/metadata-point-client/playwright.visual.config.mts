@@ -15,7 +15,7 @@ const baseURL = process.env['BASE_URL'] || 'http://localhost:4200';
  */
 export default defineConfig({
   testDir: './visual',
-  outputDir: '../../dist/.playwright/apps/fair-data-point-client/visual-test-results',
+  outputDir: '../../dist/.playwright/apps/metadata-point-client/visual-test-results',
   // One flat, platform-less directory: the pinned image *is* the platform, and a readable
   // `<page>-<project>.png` name is what a reviewer scans in a PR diff.
   snapshotPathTemplate: '{testDir}/__screenshots__/{arg}-{projectName}{ext}',
@@ -27,7 +27,7 @@ export default defineConfig({
       'html',
       {
         open: 'never',
-        outputFolder: '../../dist/.playwright/apps/fair-data-point-client/visual-report',
+        outputFolder: '../../dist/.playwright/apps/metadata-point-client/visual-report',
       },
     ],
   ],
@@ -42,7 +42,7 @@ export default defineConfig({
     toHaveScreenshot: { animations: 'disabled', caret: 'hide', scale: 'css' },
   },
   webServer: {
-    command: 'pnpm exec nx run fair-data-point-client:serve',
+    command: 'pnpm exec nx run metadata-point-client:serve',
     url: baseURL,
     reuseExistingServer: true,
     cwd: workspaceRoot,

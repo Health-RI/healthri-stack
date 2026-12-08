@@ -1,8 +1,8 @@
-<fdp-breadcrumbs [items]="breadcrumbs" />
+<mdp-breadcrumbs [items]="breadcrumbs" />
 
 <h1>New resource</h1>
 
-<fdp-tabs
+<mdp-tabs
   [tabs]="tabs"
   [active]="activeMode()"
   [idPrefix]="tabIdPrefix"
@@ -16,12 +16,12 @@
   [hidden]="activeMode() !== CreateMode.form"
   [attr.aria-labelledby]="tabIdPrefix + '-' + CreateMode.form"
 >
-  <fdp-resource-editor [embedded]="true" [type]="type()" />
+  <mdp-resource-editor [embedded]="true" [type]="type()" />
 </section>
 <section
   role="tabpanel"
   [hidden]="activeMode() !== CreateMode.import"
   [attr.aria-labelledby]="tabIdPrefix + '-' + CreateMode.import"
 >
-  <fdp-resource-import />
+  <mdp-resource-import />
 </section>

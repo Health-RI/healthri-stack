@@ -232,7 +232,7 @@ fn canonical_lines(shacl_turtle: &str) -> Result<BTreeSet<String>, ShaclError> {
 /// it depends only on the graph's actual triples: invariant to whitespace, comments, prefix
 /// choice, triple order, and blank node labeling. Two SHACL documents that are graph-isomorphic
 /// — the same shapes, however they happen to be formatted — always hash identically, which is
-/// what lets two FAIR Data Points compare their configured schemas for true equality instead of
+/// what lets two Metadata Points compare their configured schemas for true equality instead of
 /// diffing raw text. The result is formatted as `sha256:<hex>`.
 ///
 /// # Errors

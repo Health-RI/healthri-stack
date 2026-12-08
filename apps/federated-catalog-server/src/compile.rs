@@ -1,4 +1,4 @@
-//! Turns a structured search into the SPARQL a FAIR Data Point answers.
+//! Turns a structured search into the SPARQL a Metadata Point answers.
 //!
 //! A search arrives as free text and facets (a field with the values to pick, or with a range),
 //! never as SPARQL: the caller can't make a node run an arbitrary query against every source, and
@@ -179,7 +179,7 @@ pub fn compile(
 
 /// Keeps `?resource` to the things a search is about: IRIs that aren't part of a schema. The
 /// catalog knows no metadata vocabulary, but it does know the schema languages its sources publish
-/// their schemas in, and a FAIR Data Point's SPARQL endpoint serves those schemas next to its
+/// their schemas in, and a Metadata Point's SPARQL endpoint serves those schemas next to its
 /// resources: a node shape is typed, a property shape often isn't (but always has an `sh:path`),
 /// and a schema document may carry an OWL ontology header. Decided by the subject alone, so it
 /// holds however an endpoint arranges its graphs.
@@ -294,7 +294,7 @@ fn facet_pattern(
     }
 }
 
-/// What to ask a FAIR Data Point to fill one facet with.
+/// What to ask a Metadata Point to fill one facet with.
 #[derive(Debug, PartialEq, Eq)]
 pub enum FacetValuesQuery {
     /// The distinct values the field has, as text, in variable `?value`.
@@ -348,7 +348,7 @@ pub fn compile_facet_values(
     }
 }
 
-/// Asks a FAIR Data Point which properties its resources have a value for, in `?predicate`: the
+/// Asks a Metadata Point which properties its resources have a value for, in `?predicate`: the
 /// fields a facet can find something with.
 #[must_use]
 pub fn used_predicates_query() -> String {
@@ -452,7 +452,7 @@ mod tests {
                            dct:title "Cohort shape" ; <urn:theme> <urn:shapes> ."#,
             )
             .expect("load");
-        // A schema in a graph of its own, as a FAIR Data Point keeps it: an untyped property
+        // A schema in a graph of its own, as a Metadata Point keeps it: an untyped property
         // shape and an ontology header, neither of them a resource.
         store
             .load_turtle(

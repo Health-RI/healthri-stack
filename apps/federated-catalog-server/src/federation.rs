@@ -2,7 +2,7 @@
 //! limits, and reports how each source fared.
 //!
 //! Deliberately knows nothing of what is being asked. A caller builds each source's request (a
-//! SPARQL query for a FAIR Data Point, a structured search for a nested catalog) and merges the
+//! SPARQL query for a Metadata Point, a structured search for a nested catalog) and merges the
 //! answers; this only does the concurrent fetching, the size and time limits, and the cycle
 //! prevention that keeps catalogs registered with each other from recursing for ever (see
 //! [`FederationContext`]).
@@ -18,11 +18,11 @@ use tokio::task::JoinSet;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::sources::{FdpSource, SourceKind};
+use crate::sources::{MetadataPointSource, SourceKind};
 
 /// Carries how many hops a federated query has left, and which nodes it has already passed
 /// through, entirely as HTTP headers between `federated-catalog-server` instances — a private protocol
-/// extension invisible to (and harmlessly ignorable by) any plain leaf FDP, which never forwards
+/// extension invisible to (and harmlessly ignorable by) any plain leaf Metadata Point, which never forwards
 /// a query anywhere and so never needs to understand these.
 const FEDERATION_TTL_HEADER: &str = "x-gdi-federation-ttl";
 const FEDERATION_PATH_HEADER: &str = "x-gdi-federation-path";
@@ -32,7 +32,7 @@ pub const MEDIA_TYPE_SPARQL_RESULTS_JSON: &str = "application/sparql-results+jso
 pub const MEDIA_TYPE_TURTLE: &str = "text/turtle";
 pub const MEDIA_TYPE_JSON: &str = "application/json";
 
-/// The query a health check sends to a FAIR Data Point: valid SPARQL that any endpoint can answer
+/// The query a health check sends to a Metadata Point: valid SPARQL that any endpoint can answer
 /// without touching data.
 const PROBE_QUERY: &str = "ASK {}";
 /// What a health check sends to a nested catalog: an empty search, which the exhausted hop budget
@@ -120,14 +120,14 @@ pub struct SourceReport {
     id: Uuid,
     label: String,
     status: SourceStatus,
-    /// For a nested catalog, how its own sources fared; empty for a FAIR Data Point.
+    /// For a nested catalog, how its own sources fared; empty for a Metadata Point.
     #[schema(no_recursion)]
     children: Vec<Self>,
 }
 
 impl SourceReport {
     #[must_use]
-    pub fn new(source: &FdpSource, status: SourceStatus) -> Self {
+    pub fn new(source: &MetadataPointSource, status: SourceStatus) -> Self {
         Self {
             id: source.id,
             label: source.label.clone(),
@@ -165,7 +165,7 @@ impl SourceReport {
 
     /// One report per source in `outcomes`, ordered by label.
     #[must_use]
-    pub fn sorted(outcomes: &[(FdpSource, SourceOutcome)]) -> Vec<Self> {
+    pub fn sorted(outcomes: &[(MetadataPointSource, SourceOutcome)]) -> Vec<Self> {
         let mut reports: Vec<Self> = outcomes
             .iter()
             .map(|(source, outcome)| Self::new(source, outcome.status()))
@@ -237,11 +237,11 @@ impl FederationEngine {
     /// `build` returns `None` the source counts as failed.
     pub async fn fan_out_per_source(
         &self,
-        sources: &[FdpSource],
+        sources: &[MetadataPointSource],
         self_base_url: &str,
         context: &FederationContext,
-        build: impl Fn(&FdpSource) -> Option<OutboundRequest>,
-    ) -> Vec<(FdpSource, SourceOutcome)> {
+        build: impl Fn(&MetadataPointSource) -> Option<OutboundRequest>,
+    ) -> Vec<(MetadataPointSource, SourceOutcome)> {
         // Cycle prevention: this node is already in the chain, or the hop budget is spent —
         // contribute nothing further rather than fanning out again.
         if context.is_exhausted(self_base_url) {
@@ -289,19 +289,19 @@ impl FederationEngine {
     }
 
     /// Checks whether each source answers, with a request that is cheap for it: a trivial `ASK`
-    /// for a FAIR Data Point, an empty search for a nested catalog. The nested catalog is sent an
+    /// for a Metadata Point, an empty search for a nested catalog. The nested catalog is sent an
     /// exhausted hop budget, so it answers for itself and doesn't probe its own sources. Subject
     /// to the same concurrency limit as a search. Returns each source's id with how it fared, in
     /// completion order.
     pub async fn probe(
         &self,
-        sources: &[FdpSource],
+        sources: &[MetadataPointSource],
         self_base_url: &str,
     ) -> Vec<(Uuid, SourceStatus)> {
         let mut join_set = JoinSet::new();
         for source in sources {
             let outbound = match source.kind {
-                SourceKind::Fdp => OutboundRequest::sparql(PROBE_QUERY.to_owned()),
+                SourceKind::MetadataPoint => OutboundRequest::sparql(PROBE_QUERY.to_owned()),
                 SourceKind::FederatedCatalog => {
                     OutboundRequest::catalog(CatalogOperation::Search, PROBE_SEARCH.to_owned())
                 }
@@ -329,7 +329,7 @@ impl FederationEngine {
     /// Spawns one outbound request onto `join_set`, waiting for a free concurrency slot first.
     fn spawn_fetch(
         &self,
-        join_set: &mut JoinSet<(FdpSource, SourceOutcome)>,
+        join_set: &mut JoinSet<(MetadataPointSource, SourceOutcome)>,
         request: SourceRequest,
     ) {
         let client = self.client.clone();
@@ -385,13 +385,13 @@ pub struct OutboundRequest {
     content_type: &'static str,
     accept: &'static str,
     body: String,
-    /// For a nested catalog, which of its operations this is; a FAIR Data Point has only the one
+    /// For a nested catalog, which of its operations this is; a Metadata Point has only the one
     /// endpoint it is registered with.
     operation: Option<CatalogOperation>,
 }
 
 impl OutboundRequest {
-    /// A SPARQL query for a FAIR Data Point, answered as SPARQL results in JSON.
+    /// A SPARQL query for a Metadata Point, answered as SPARQL results in JSON.
     #[must_use]
     pub const fn sparql(query: String) -> Self {
         Self {
@@ -427,7 +427,7 @@ impl OutboundRequest {
 
 /// Everything one outbound request to a source needs.
 struct SourceRequest {
-    source: FdpSource,
+    source: MetadataPointSource,
     outbound: OutboundRequest,
     limits: FederationLimits,
     outbound_ttl: u32,
@@ -481,7 +481,7 @@ async fn fetch_source(client: &reqwest::Client, request: SourceRequest) -> Sourc
 async fn read_bounded_body(
     mut response: reqwest::Response,
     max_bytes: usize,
-    source: &FdpSource,
+    source: &MetadataPointSource,
 ) -> SourceOutcome {
     let mut body = Vec::new();
     loop {
@@ -517,7 +517,7 @@ fn failure_outcome(error: &reqwest::Error) -> SourceOutcome {
 #[allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::{
-        CatalogOperation, FdpSource, FederationContext, FederationEngine, FederationLimits,
+        CatalogOperation, MetadataPointSource, FederationContext, FederationEngine, FederationLimits,
         OutboundRequest, SourceKind, SourceOutcome, SourceStatus,
     };
     use axum::body::Body;
@@ -531,11 +531,11 @@ mod tests {
 
     const ONE_ROW: &str = r#"{"head":{"vars":["name"]},"results":{"bindings":[{"name":{"type":"literal","value":"Alice"}}]}}"#;
 
-    fn source(base_url: &str) -> FdpSource {
-        FdpSource {
+    fn source(base_url: &str) -> MetadataPointSource {
+        MetadataPointSource {
             id: Uuid::new_v4(),
             label: base_url.to_owned(),
-            kind: SourceKind::Fdp,
+            kind: SourceKind::MetadataPoint,
             base_url: base_url.to_owned(),
             endpoint_url: format!("{base_url}/sparql"),
             active: true,
@@ -622,10 +622,10 @@ mod tests {
 
     async fn fan_out(
         engine: &FederationEngine,
-        sources: &[FdpSource],
+        sources: &[MetadataPointSource],
         self_base_url: &str,
         context: &FederationContext,
-    ) -> Vec<(FdpSource, SourceOutcome)> {
+    ) -> Vec<(MetadataPointSource, SourceOutcome)> {
         engine
             .fan_out_per_source(sources, self_base_url, context, |_| {
                 Some(OutboundRequest::sparql(
@@ -635,7 +635,7 @@ mod tests {
             .await
     }
 
-    fn status_of(results: &[(FdpSource, SourceOutcome)], source: &FdpSource) -> SourceStatus {
+    fn status_of(results: &[(MetadataPointSource, SourceOutcome)], source: &MetadataPointSource) -> SourceStatus {
         results
             .iter()
             .find(|(candidate, _)| candidate.id == source.id)
@@ -769,7 +769,7 @@ mod tests {
     #[tokio::test]
     async fn concurrency_is_bounded_by_the_configured_limit() {
         let delay = Duration::from_millis(300);
-        let sources: Vec<FdpSource> = vec![
+        let sources: Vec<MetadataPointSource> = vec![
             source(&spawn_delayed(delay, ONE_ROW).await),
             source(&spawn_delayed(delay, ONE_ROW).await),
             source(&spawn_delayed(delay, ONE_ROW).await),

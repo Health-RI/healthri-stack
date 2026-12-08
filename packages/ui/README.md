@@ -16,7 +16,7 @@ Two kinds of exports, matching two different needs:
   Existing `[value]`/`(input)`/`(change)` bindings don't change at all; just add the attribute
   (`uiButton`, `uiTextField`, `uiSelect`, `uiCheckbox`).
 - **`Dropdown`** is a real component: a text/url input with an explicitly-styled suggestion
-  popup — the reusable version of the value-suggestion autocomplete `fair-data-point-client`'s
+  popup — the reusable version of the value-suggestion autocomplete `metadata-point-client`'s
   `search-builder`/`filter-row` first built. Deliberately not a native `<datalist>`: no browser
   lets page CSS control a datalist popup's own colors, which is what originally produced
   white-on-white suggestion text once the OS preferred dark mode, back when this theme had no dark

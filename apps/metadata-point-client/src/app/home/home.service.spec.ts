@@ -33,7 +33,7 @@ describe('HomeService', () => {
     httpMock.verify();
   });
 
-  it('reads the FDP description and the counts from the public API', () => {
+  it('reads the Metadata Point description and the counts from the public API', () => {
     service.about().subscribe();
     httpMock.expectOne(`${testConfig.apiBaseUrl}/api/about`).flush({});
     service.summary().subscribe();

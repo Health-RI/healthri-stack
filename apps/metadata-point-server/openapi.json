@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "fair-data-point-server",
+    "title": "metadata-point-server",
     "description": "",
     "license": {
       "name": ""
@@ -11,11 +11,11 @@
   "paths": {
     "/api/about": {
       "get": {
-        "summary": "Answers with the FAIR Data Point's own description. No sign-in is needed.",
+        "summary": "Answers with the Metadata Point's own description. No sign-in is needed.",
         "operationId": "about",
         "responses": {
           "200": {
-            "description": "The FAIR Data Point's description of itself",
+            "description": "The Metadata Point's description of itself",
             "content": {
               "application/json": {
                 "schema": {
@@ -1568,7 +1568,7 @@
     },
     "/api/search/sparql": {
       "get": {
-        "summary": "Answers a SPARQL query over every published resource and every released schema, in the format\nthe `Accept` header asks for. No sign-in is needed: this is what the FAIR Data Point publishes,\nand a federated catalog queries it with no token to forward.",
+        "summary": "Answers a SPARQL query over every published resource and every released schema, in the format\nthe `Accept` header asks for. No sign-in is needed: this is what the Metadata Point publishes,\nand a federated catalog queries it with no token to forward.",
         "description": "A query may run for a limited time and give a limited number of rows, both set by the server;\none that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and\n`OFFSET`, ordered by something stable. SPARQL Update is not accepted, and neither is a\nfederated query (`SERVICE`): this server never sends a request elsewhere on a caller's behalf.\nEvery query runs over all published graphs together, so `FROM` and `FROM NAMED` are refused\nrather than ignored.",
         "operationId": "sparql_query_get",
         "parameters": [
@@ -1779,7 +1779,7 @@
         "operationId": "summary",
         "responses": {
           "200": {
-            "description": "What this FAIR Data Point holds",
+            "description": "What this Metadata Point holds",
             "content": {
               "application/json": {
                 "schema": {
@@ -1829,7 +1829,7 @@
     "schemas": {
       "About": {
         "type": "object",
-        "description": "What this FAIR Data Point says about itself.",
+        "description": "What this Metadata Point says about itself.",
         "required": [
           "title",
           "description",
@@ -1846,7 +1846,7 @@
           },
           "title": {
             "type": "string",
-            "description": "The name of this FAIR Data Point."
+            "description": "The name of this Metadata Point."
           }
         }
       },
@@ -2907,7 +2907,7 @@
       },
       "Summary": {
         "type": "object",
-        "description": "What this FAIR Data Point holds.",
+        "description": "What this Metadata Point holds.",
         "required": [
           "resource_types",
           "schema_count"

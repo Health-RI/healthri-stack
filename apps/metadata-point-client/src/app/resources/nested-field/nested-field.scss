@@ -24,7 +24,7 @@
   border-radius: var(--radius-sm);
 
   // The record's own fields sit inside its box, so they need no width or gap of their own.
-  fdp-property-field {
+  mdp-property-field {
     margin: 0;
   }
 }

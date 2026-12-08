@@ -15,7 +15,7 @@ Both are modelled on the real Product Owners: **not technical**, they **write mo
 read English well, and the tickets must come out **in English**.
 
 These are working hypotheses about users, not research. A finding is a lead to check with a real
-Product Owner, not a verdict. The FAIR Data Point has its own set (`docs/persona-reviews.md`), whose
+Product Owner, not a verdict. The Metadata Point has its own set (`docs/persona-reviews.md`), whose
 report format these personas share.
 
 ## Two modes: mocks (the default) and the real model
@@ -91,7 +91,7 @@ GITHUB_API_BASE_URL=https://api.github.com
 Leave `JIRA_BASE_URL` and the two `ATLASSIAN_*_BASE_URL` on `http://localhost:8095`.
 
 There is nothing to seed. Signing in with Atlassian goes straight back to PO Box as **Test User**,
-because the Jira stand-in approves its own consent screen. Its fixture has the IMPL and FDP projects
+because the Jira stand-in approves its own consent screen. Its fixture has the IMPL and Metadata Point projects
 with a few epics (`tools/jira-mock/fixtures/jira.json`).
 
 **One at a time.** The Playwright MCP server drives a single browser, so run the personas one after

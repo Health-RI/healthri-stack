@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import {
-  alphaFdp,
-  betaFdp,
+  alphaMetadataPoint,
+  betaMetadataPoint,
   nestedCatalog,
   parentCatalog,
   type DatasetFacts,
@@ -24,10 +24,10 @@ export interface Dataset extends DatasetFacts {
 }
 
 /**
- * The federation the specs search, as in playwright.config.mts: one dataset on each of two FAIR
- * Data Points, the parent catalog connected to alpha and to a nested catalog, and the nested
+ * The federation the specs search, as in playwright.config.mts: one dataset on each of two Metadata
+ * Points, the parent catalog connected to alpha and to a nested catalog, and the nested
  * catalog connected to alpha and beta. `run` makes the datasets (and their themes) unique to this
- * run, since the FDPs' and catalogs' databases persist across runs. Their release dates and record
+ * run, since the Metadata Points' and catalogs' databases persist across runs. Their release dates and record
  * counts differ, so a range can tell them apart.
  */
 export async function arrangeFederation(
@@ -48,17 +48,17 @@ export async function arrangeFederation(
     issued: '2022-06-01',
     records: 72359,
   };
-  for (const [fdp, dataset] of [
-    [alphaFdp, alphaDataset],
-    [betaFdp, betaDataset],
+  for (const [metadataPoint, dataset] of [
+    [alphaMetadataPoint, alphaDataset],
+    [betaMetadataPoint, betaDataset],
   ] as const) {
-    await publishDataset(request, fdp, dataset.iri, dataset.title, dataset);
+    await publishDataset(request, metadataPoint, dataset.iri, dataset.title, dataset);
   }
 
   const connections: [Node, string, Node][] = [
-    [nestedCatalog, 'E2E alpha', alphaFdp],
-    [nestedCatalog, 'E2E beta', betaFdp],
-    [parentCatalog, 'E2E alpha', alphaFdp],
+    [nestedCatalog, 'E2E alpha', alphaMetadataPoint],
+    [nestedCatalog, 'E2E beta', betaMetadataPoint],
+    [parentCatalog, 'E2E alpha', alphaMetadataPoint],
     [parentCatalog, 'E2E nested', nestedCatalog],
   ];
   const registered: Registered[] = [];

@@ -16,7 +16,7 @@ let nextNestedFieldId = 0;
  * record's own fields are plain fields.
  */
 @Component({
-  selector: 'fdp-nested-field',
+  selector: 'mdp-nested-field',
   imports: [Button, NgTemplateOutlet, PropertyField, TextField],
   templateUrl: './nested-field.html',
   styleUrl: './nested-field.scss',

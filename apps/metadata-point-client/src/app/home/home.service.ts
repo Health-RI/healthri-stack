@@ -31,7 +31,7 @@ export interface TypeLink {
   readonly queryParams: Params;
 }
 
-/** Where a developer can read this FAIR Data Point by machine. */
+/** Where a developer can read this Metadata Point by machine. */
 export interface DeveloperLinks {
   readonly sparqlEndpoint: string;
   readonly openApiDocument: string;
@@ -41,7 +41,7 @@ export interface DeveloperLinks {
 }
 
 /**
- * What the front page shows and where its links go: the FDP's own description and counts from the
+ * What the front page shows and where its links go: the Metadata Point's own description and counts from the
  * public API, and the catalogue addresses and developer examples built from them. The component
  * only lays this out.
  */

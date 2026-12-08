@@ -60,7 +60,7 @@ export class CatalogSearchService {
     return this.http.post<SearchResponse>(`${this.config.apiBaseUrl}/api/search`, request);
   }
 
-  /** The FAIR Data Points the results were found at, by label. */
+  /** The Metadata Points the results were found at, by label. */
   origins(results: readonly SearchResult[]): SearchOrigin[] {
     const byBaseUrl = new Map<string, SearchOrigin>();
     for (const origin of results.flatMap((result) => result.found_at)) {
@@ -69,7 +69,7 @@ export class CatalogSearchService {
     return [...byBaseUrl.values()].sort((a, b) => a.label.localeCompare(b.label));
   }
 
-  /** The results found at an FDP that isn't hidden (`hidden` holds base URLs). */
+  /** The results found at a Metadata Point that isn't hidden (`hidden` holds base URLs). */
   visible(results: readonly SearchResult[], hidden: ReadonlySet<string>): SearchResult[] {
     return results.filter((result) =>
       result.found_at.some((origin) => !hidden.has(origin.base_url)),

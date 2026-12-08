@@ -11,7 +11,7 @@ const ROLE_BY_VARIANT: Record<BannerVariant, string> = {
 /**
  * An inline message surface (a failed request, a saved draft). Used instead of `window.alert()` —
  * see the `angular-keycloak-app` skill's ban on native dialogs. Replaces the per-app
- * `error-banner` components `fair-data-point-client` and `federated-catalog-client` each used to
+ * `error-banner` components `metadata-point-client` and `federated-catalog-client` each used to
  * carry, and takes projected content (not a `message` string) so a banner can also hold a list
  * or a link.
  *

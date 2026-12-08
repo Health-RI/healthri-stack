@@ -7,7 +7,7 @@ export type SearchResponse = components['schemas']['SearchResponse'];
 export type SearchResult = components['schemas']['SearchResult'];
 export type FacetValuesRequest = components['schemas']['FacetValuesRequest'];
 export type FacetValuesResponse = components['schemas']['FacetValuesResponse'];
-/** A FAIR Data Point a resource was found at. */
+/** A Metadata Point a resource was found at. */
 export type SearchOrigin = components['schemas']['Origin'];
 export type SourceStatus = components['schemas']['SourceStatus'];
 

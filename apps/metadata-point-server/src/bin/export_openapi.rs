@@ -7,7 +7,7 @@
 use std::{env, fs};
 
 use anyhow::Context;
-use fair_data_point_server::{health_router, open_router, protected_router, public_router};
+use metadata_point_server::{health_router, open_router, protected_router, public_router};
 
 fn main() -> anyhow::Result<()> {
     let output_path = env::args()

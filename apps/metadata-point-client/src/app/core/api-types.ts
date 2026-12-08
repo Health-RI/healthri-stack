@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Answers with the FAIR Data Point's own description. No sign-in is needed. */
+        /** Answers with the Metadata Point's own description. No sign-in is needed. */
         get: operations["about"];
         put?: never;
         post?: never;
@@ -531,7 +531,7 @@ export interface paths {
         };
         /**
          * Answers a SPARQL query over every published resource and every released schema, in the format
-         *     the `Accept` header asks for. No sign-in is needed: this is what the FAIR Data Point publishes,
+         *     the `Accept` header asks for. No sign-in is needed: this is what the Metadata Point publishes,
          *     and a federated catalog queries it with no token to forward.
          * @description A query may run for a limited time and give a limited number of rows, both set by the server;
          *     one that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and
@@ -591,13 +591,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description What this FAIR Data Point says about itself. */
+        /** @description What this Metadata Point says about itself. */
         About: {
             /** @description A short text on what it describes and who it is for. */
             description: string;
             /** @description The organisation that runs it. */
             publisher: string;
-            /** @description The name of this FAIR Data Point. */
+            /** @description The name of this Metadata Point. */
             title: string;
         };
         /**
@@ -968,7 +968,7 @@ export interface components {
          * @enum {string}
          */
         Status: "ok" | "degraded";
-        /** @description What this FAIR Data Point holds. */
+        /** @description What this Metadata Point holds. */
         Summary: {
             /**
              * @description The most common resource types in use and how many published resources have each, most
@@ -1046,7 +1046,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The FAIR Data Point's description of itself */
+            /** @description The Metadata Point's description of itself */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2128,7 +2128,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description What this FAIR Data Point holds */
+            /** @description What this Metadata Point holds */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -157,7 +157,7 @@ describe('SearchPage', () => {
     await answerSearch();
   });
 
-  it('hides the results found only at an FDP that is unticked', async () => {
+  it('hides the results found only at a Metadata Point that is unticked', async () => {
     (await render()).flush(answer);
     await settle();
 

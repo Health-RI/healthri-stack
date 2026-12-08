@@ -23,7 +23,7 @@ const UNSAVED_CHANGES_MESSAGE =
   'Save your changes before releasing: only the saved draft is released.';
 
 @Component({
-  selector: 'fdp-schema-draft-editor',
+  selector: 'mdp-schema-draft-editor',
   imports: [
     RouterLink,
     Banner,

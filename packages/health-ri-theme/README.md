@@ -116,7 +116,7 @@ pnpm nx run health-ri-theme:design-system    # writes dist/design-system/project
 
 - **Values come from code only.** `scripts/build-design-system.mjs` compiles `_tokens.scss` with
   Sass (so the dark palette is resolved exactly as the apps get it), reads `_breakpoints.scss`,
-  and compiles the theme's partials plus `@health-ri/ui`'s dropdown and the FAIR Data Point
+  and compiles the theme's partials plus `@health-ri/ui`'s dropdown and the Metadata Point
   header into the previews' `bundle.css`.
 - **Prose lives in `design-system/`**: the brand book (`README.md`), each component's guidelines
   and static HTML preview, the cover, and `token-notes.json` with a usage note per token. The

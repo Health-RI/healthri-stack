@@ -31,7 +31,7 @@ const TABS: readonly Tab[] = [
 ];
 
 @Component({
-  selector: 'fdp-schema-detail',
+  selector: 'mdp-schema-detail',
   imports: [RouterLink, DatePipe, Breadcrumbs, Button, ErrorState, FlashMessage, Tabs],
   templateUrl: './schema-detail.html',
   styleUrl: './schema-detail.scss',

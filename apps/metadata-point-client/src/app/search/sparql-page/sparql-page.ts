@@ -20,7 +20,7 @@ interface Submission {
  * so "Copy from catalogue" starts from the search the user was just looking at.
  */
 @Component({
-  selector: 'fdp-sparql-page',
+  selector: 'mdp-sparql-page',
   imports: [Banner, Button, RouterLink, TextField],
   templateUrl: './sparql-page.html',
   styleUrl: './sparql-page.scss',

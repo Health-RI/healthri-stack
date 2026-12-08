@@ -9,7 +9,7 @@ const SH = 'http://www.w3.org/ns/shacl#';
 /**
  * The record a property's value is described by (a publisher's organisation, a contact point):
  * what to type the record as, and the fields it has. A schema says so in one of two ways, and
- * the two profiles this FDP serves each use one: Health-RI points at a node shape
+ * the two profiles this Metadata Point serves each use one: Health-RI points at a node shape
  * (`sh:node hri:AgentShape`), DCAT-AP names a class (`sh:class foaf:Agent`), whose node shapes
  * then describe it. A record typed with the node shape's own target class and holding its fields
  * satisfies both.

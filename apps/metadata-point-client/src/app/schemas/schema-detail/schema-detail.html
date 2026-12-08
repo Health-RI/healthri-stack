@@ -1,6 +1,6 @@
 @if (schema.error()) {
   @if (unreleasedDraft(); as unreleased) {
-    <fdp-breadcrumbs
+    <mdp-breadcrumbs
       [items]="[{ label: 'Schemas', link: ['/schemas'] }, { label: unreleased.label }]"
     />
 
@@ -14,14 +14,14 @@
       <a uiButton variant="outline" routerLink="/schemas/drafts">All drafts</a>
     </p>
   } @else if (notFound()) {
-    <fdp-error-state
+    <mdp-error-state
       heading="Schema not found"
       message="There is no schema at this address. It may have been removed, or the link may be mistyped."
       [backLink]="['/schemas']"
       backLabel="Back to the schemas"
     />
   } @else {
-    <fdp-error-state
+    <mdp-error-state
       heading="This schema could not be loaded"
       message="Something went wrong while loading it. Try again in a moment."
       [canRetry]="true"
@@ -33,9 +33,9 @@
 } @else if (schema.isLoading()) {
   <p>Loading…</p>
 } @else if (schema.value(); as data) {
-  <fdp-breadcrumbs [items]="breadcrumbs()" />
+  <mdp-breadcrumbs [items]="breadcrumbs()" />
 
-  <fdp-flash-message />
+  <mdp-flash-message />
 
   <header class="schema-detail__header">
     <h1>
@@ -69,7 +69,7 @@
     }
   </p>
 
-  <fdp-tabs
+  <mdp-tabs
     [tabs]="tabs"
     [active]="activeTab()"
     [idPrefix]="tabIdPrefix"

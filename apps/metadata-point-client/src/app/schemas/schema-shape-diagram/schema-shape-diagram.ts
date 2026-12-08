@@ -21,7 +21,7 @@ function cardinality(property: ShapeGraphProperty): string {
  * (see the package's own README for why it's split this way).
  */
 @Component({
-  selector: 'fdp-schema-shape-diagram',
+  selector: 'mdp-schema-shape-diagram',
   imports: [],
   templateUrl: './schema-shape-diagram.html',
   styleUrl: './schema-shape-diagram.scss',

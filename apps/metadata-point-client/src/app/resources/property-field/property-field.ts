@@ -15,7 +15,7 @@ import type { ResourceViolation } from '../validation-report.model';
 let nextFieldId = 0;
 
 @Component({
-  selector: 'fdp-property-field',
+  selector: 'mdp-property-field',
   imports: [Button, Select, TextField],
   templateUrl: './property-field.html',
   styleUrl: './property-field.scss',

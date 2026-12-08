@@ -126,7 +126,7 @@ test('the API serves its own description, saying what needs a token', async ({ r
 });
 
 test.describe('the front page is readable without signing in', () => {
-  test('the FDP describes itself', async ({ request }) => {
+  test('the Metadata Point describes itself', async ({ request }) => {
     const response = await callApi(request, '/about', { authenticated: false });
     expect(response.status).toBe(200);
     expect(response.contentType).toContain(JSON_TYPE);

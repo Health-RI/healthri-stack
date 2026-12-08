@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
-  alphaFdp,
-  betaFdp,
+  alphaMetadataPoint,
+  betaMetadataPoint,
   facetValues,
   ISSUED_PATH,
   nestedCatalog,
@@ -23,7 +23,7 @@ import {
 
 /**
  * Federated search over the topology in playwright.config.mts: the parent catalog (the client's
- * own API) has the alpha FDP and a nested catalog as sources, and the nested catalog has alpha
+ * own API) has the alpha Metadata Point and a nested catalog as sources, and the nested catalog has alpha
  * and beta. So alpha's dataset reaches the parent along two paths, and beta's only through the
  * nested catalog. These specs drive the catalog's API directly; the search page's own specs
  * (search.spec.ts) build on the same topology. A search is free text and facets (a field with the
@@ -37,7 +37,7 @@ test.describe.configure({ mode: 'serial' });
 let registered: Registered[] = [];
 let alphaDataset: Dataset;
 let betaDataset: Dataset;
-// Unique to this run: the FDPs' and catalogs' databases persist across runs.
+// Unique to this run: the Metadata Points' and catalogs' databases persist across runs.
 const run = Date.now();
 
 test.beforeAll(async ({ request }) => {
@@ -48,7 +48,9 @@ test.afterAll(async ({ request }) => {
   await tearDownFederation(request, registered);
 });
 
-test('finds datasets from an FDP and from FDPs behind a nested catalog', async ({ request }) => {
+test('finds datasets from a Metadata Point and from Metadata Points behind a nested catalog', async ({
+  request,
+}) => {
   const { results, sources } = await search(request, parentCatalog, {
     text: `Federation ${run}`,
   });
@@ -60,7 +62,7 @@ test('finds datasets from an FDP and from FDPs behind a nested catalog', async (
   ]);
 });
 
-test('says how the FDPs behind a nested catalog fared', async ({ request }) => {
+test('says how the Metadata Points behind a nested catalog fared', async ({ request }) => {
   const { sources } = await search(request, parentCatalog, { text: `Federation ${run}` });
 
   const nested = sources.find(({ label }) => label === 'E2E nested');
@@ -86,16 +88,16 @@ test('shows each result with its filtered values, named by the schema, and where
   expect(alpha?.values).toEqual([
     { path: TITLE_PATH, name: 'Title', values: [alphaDataset.title] },
   ]);
-  // Alpha reaches the parent along two paths but is one result at one FDP.
-  expect(alpha?.found_at.map((origin) => origin.base_url)).toEqual([alphaFdp.baseUrl]);
-  expect(beta?.found_at.map((origin) => origin.base_url)).toEqual([betaFdp.baseUrl]);
+  // Alpha reaches the parent along two paths but is one result at one Metadata Point.
+  expect(alpha?.found_at.map((origin) => origin.base_url)).toEqual([alphaMetadataPoint.baseUrl]);
+  expect(beta?.found_at.map((origin) => origin.base_url)).toEqual([betaMetadataPoint.baseUrl]);
 });
 
 test('reports an unreachable source as failed without losing the others', async ({ request }) => {
   // Nothing listens on port 1.
   const unreachable = await registerSource(request, parentCatalog, 'E2E unreachable', {
     baseUrl: 'http://localhost:1',
-    kind: 'fdp',
+    kind: 'metadata_point',
   });
   registered.push({ catalog: parentCatalog, source: unreachable });
 
@@ -129,7 +131,7 @@ test('searches a newly registered source right away', async ({ request }) => {
   const before = await search(request, parentCatalog, query);
   expect(before.sources.map(({ label }) => label)).not.toContain('E2E beta direct');
 
-  const direct = await registerSource(request, parentCatalog, 'E2E beta direct', betaFdp);
+  const direct = await registerSource(request, parentCatalog, 'E2E beta direct', betaMetadataPoint);
   registered.push({ catalog: parentCatalog, source: direct });
   const after = await search(request, parentCatalog, query);
 
@@ -155,7 +157,7 @@ test('refuses to filter a field the wrong way, saying why', async ({ request }) 
   expect(await response.text()).toContain('is filtered by picking values, not by a range');
 });
 
-test('matches any of the values picked for a field, across an FDP and a nested catalog', async ({
+test('matches any of the values picked for a field, across a Metadata Point and a nested catalog', async ({
   request,
 }) => {
   const pick = async (themes: string[]) =>
@@ -192,7 +194,7 @@ test('filters by a date range and a number range, both ends included', async ({ 
   ]);
 });
 
-test('offers the values a field has, merged across an FDP and the FDPs behind a nested catalog', async ({
+test('offers the values a field has, merged across a Metadata Point and the Metadata Points behind a nested catalog', async ({
   request,
 }) => {
   const themes = await facetValues(request, parentCatalog, {
@@ -202,7 +204,7 @@ test('offers the values a field has, merged across an FDP and the FDPs behind a 
 
   expect(themes.values).toEqual([betaDataset.theme, alphaDataset.theme].sort());
   expect(themes.complete).toBe(true);
-  // The FDPs behind the nested catalog answered too.
+  // The Metadata Points behind the nested catalog answered too.
   const nested = themes.sources.find(({ label }) => label === 'E2E nested');
   for (const label of ['E2E alpha', 'E2E beta']) {
     expect(nested?.children.find((child) => child.label === label)?.status).toBe('answered');
@@ -243,18 +245,18 @@ test("keeps a user's search behind login but lets a catalog that has this one as
   expect(valuesAsCatalog.ok()).toBe(true);
 });
 
-test('offers one merged field for the schemas of an FDP and of the FDPs behind a nested catalog', async ({
+test('offers one merged field for the schemas of a Metadata Point and of the Metadata Points behind a nested catalog', async ({
   request,
 }) => {
   const { fields, sources } = await searchFields(request, parentCatalog);
 
   // Every fixture schema declares the same dct:title property the same way: one field, not one
-  // per schema and source, however many runs' schemas the FDPs hold.
+  // per schema and source, however many runs' schemas the Metadata Points hold.
   const title = fields.filter((field) => field.path === TITLE_PATH);
   expect(title).toHaveLength(1);
   expect(title[0].has_datatype_conflict).toBe(false);
   expect(title[0].representative_shape.name).toBe('Title');
-  // Who declares it is read down to the FDPs, including those only a nested catalog knows.
+  // Who declares it is read down to the Metadata Points, including those only a nested catalog knows.
   expect(title[0].origins.map((origin) => origin.label)).toEqual(
     expect.arrayContaining(['E2E alpha', 'E2E beta']),
   );

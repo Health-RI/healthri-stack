@@ -1,8 +1,8 @@
-//! What a caller who is not signed in may see of what this FDP publishes.
+//! What a caller who is not signed in may see of what this Metadata Point publishes.
 //!
 //! Published records and released schemas are open to anyone (see [`crate::open_router`]); the
 //! people behind them are not. Who owns a record, who created a schema and who released a version
-//! are Keycloak usernames: personal data, shown only to someone signed in to this FDP, never to an
+//! are Keycloak usernames: personal data, shown only to someone signed in to this Metadata Point, never to an
 //! anonymous caller. Kept in one place so every open route answers that question the same way.
 
 use auth_core::Principal;

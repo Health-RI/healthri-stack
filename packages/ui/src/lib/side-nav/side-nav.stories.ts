@@ -80,7 +80,7 @@ const menu = (
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <path d="${ICON.database}" />
       </svg>
-      <span uiSideNavLabel>FAIR Data Point</span>
+      <span uiSideNavLabel>Metadata Point</span>
     </a>
     <ui-side-nav-group>
       @for (entry of main; track entry.id) {

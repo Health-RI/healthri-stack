@@ -376,7 +376,7 @@ pub async fn get_one(
 /// [`schema_composition::resolve_validation_shacl`]). Deliberately a separate endpoint from
 /// `get_one`'s Turtle representation, which returns only this schema's *own* declared shape (so
 /// an extending schema's detail page shows just its own contribution, not what it inherits) —
-/// this one is what `fair-data-point-client`'s generated resource form fetches, so fields for
+/// this one is what `metadata-point-client`'s generated resource form fetches, so fields for
 /// inherited properties (e.g. a base shape's required `dct:title`) actually appear instead of
 /// only surfacing as an opaque validation failure on submit. No fixed JSON body (there's no
 /// single schema for "arbitrary merged shapes"), so registered as a plain route rather than

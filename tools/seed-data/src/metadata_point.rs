@@ -1,4 +1,4 @@
-//! Fixture schemas and resources for `fair-data-point-server`, and the orchestration that
+//! Fixture schemas and resources for `metadata-point-server`, and the orchestration that
 //! creates them via its real HTTP API. See main.rs's module doc for the overall design and how
 //! a `catalog` module would follow this same shape.
 //!
@@ -137,8 +137,8 @@ const FIXTURES: &[SchemaFixture] = &[
     },
 ];
 
-/// Ensures every fixture in [`FIXTURES`] exists in `config.fdp_base_url`'s
-/// `fair-data-point-server`, creating and releasing whichever ones don't yet (every release in
+/// Ensures every fixture in [`FIXTURES`] exists in `config.metadata_point_base_url`'s
+/// `metadata-point-server`, creating and releasing whichever ones don't yet (every release in
 /// [`SchemaFixture::releases`], in order, onto the same family), and submitting the resources
 /// that come with each newly-released version.
 ///
@@ -152,12 +152,12 @@ pub async fn seed(client: &reqwest::Client, config: &Config) -> anyhow::Result<(
     let token = keycloak_client::fetch_token(
         client,
         &config.keycloak_issuer_url,
-        &config.fdp_client_id,
+        &config.metadata_point_client_id,
         &config.seed_username,
         &config.seed_password,
     )
     .await
-    .context("failed to authenticate against fair-data-point-server's Keycloak client")?;
+    .context("failed to authenticate against metadata-point-server's Keycloak client")?;
 
     let mut schema_ids: HashMap<&'static str, Uuid> = HashMap::new();
 
@@ -301,8 +301,8 @@ async fn find_schema(
 ) -> anyhow::Result<Option<SchemaSummary>> {
     let mut seen: u64 = 0;
     for page in 1_u64.. {
-        let mut url = reqwest::Url::parse(&format!("{}/api/metadata-schemas", config.fdp_base_url))
-            .context("fdp_base_url is not a valid URL")?;
+        let mut url = reqwest::Url::parse(&format!("{}/api/metadata-schemas", config.metadata_point_base_url))
+            .context("metadata_point_base_url is not a valid URL")?;
         url.query_pairs_mut()
             .append_pair("q", label)
             .append_pair("page", &page.to_string())
@@ -351,7 +351,7 @@ async fn create_schema(
     first_release: &SchemaRelease,
     extend_schema_ids: &[Uuid],
 ) -> anyhow::Result<Uuid> {
-    let url = format!("{}/api/metadata-schemas", config.fdp_base_url);
+    let url = format!("{}/api/metadata-schemas", config.metadata_point_base_url);
     let response = client
         .post(&url)
         .bearer_auth(token)
@@ -388,7 +388,7 @@ async fn open_draft(
 ) -> anyhow::Result<()> {
     let url = format!(
         "{}/api/metadata-schemas/{schema_id}/draft",
-        config.fdp_base_url
+        config.metadata_point_base_url
     );
     let response = client
         .post(&url)
@@ -427,7 +427,7 @@ async fn release_version(
 ) -> anyhow::Result<()> {
     let url = format!(
         "{}/api/metadata-schemas/{schema_id}/versions",
-        config.fdp_base_url
+        config.metadata_point_base_url
     );
     let response = client
         .post(&url)
@@ -454,7 +454,7 @@ async fn submit_resource(
     let joined: Vec<String> = schema_ids.iter().map(Uuid::to_string).collect();
     let url = format!(
         "{}/api/resources?schema_ids={}",
-        config.fdp_base_url,
+        config.metadata_point_base_url,
         joined.join(",")
     );
     let response = client

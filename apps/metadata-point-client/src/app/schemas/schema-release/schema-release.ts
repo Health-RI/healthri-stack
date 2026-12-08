@@ -16,7 +16,7 @@ import { SchemaService } from '../schema.service';
  * Only shown to someone who may change schemas, next to the draft it releases.
  */
 @Component({
-  selector: 'fdp-schema-release',
+  selector: 'mdp-schema-release',
   imports: [RouterLink, Banner, Button, GraphDiffView, TextField],
   templateUrl: './schema-release.html',
   styleUrl: './schema-release.scss',

@@ -11,7 +11,7 @@ export interface Tab {
  * Arrow keys, Home and End move between tabs as the ARIA tab pattern asks.
  */
 @Component({
-  selector: 'fdp-tabs',
+  selector: 'mdp-tabs',
   templateUrl: './tabs.html',
   styleUrl: './tabs.scss',
 })

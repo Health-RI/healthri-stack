@@ -38,10 +38,10 @@ test("reads the resource by its schema's names, with linked nodes by label and a
   await expect(page.getByText(`Conforms to E2E Detail Schema ${suffix} v1.0.0`)).toBeVisible();
 
   // The schema's names and order come first, then what it has no shape for.
-  const terms = page.locator('fdp-resource-overview dt');
+  const terms = page.locator('mdp-resource-overview dt');
   await expect(terms).toHaveText(['Published by', 'Name', 'code']);
   // A linked node shows its own label, not its IRI.
-  await expect(page.locator('fdp-resource-overview dd').first()).toHaveText(`Org ${suffix}`);
+  await expect(page.locator('mdp-resource-overview dd').first()).toHaveText(`Org ${suffix}`);
   await expect(page.locator('pre')).toHaveCount(0);
 
   await openRdfTab(page);
@@ -125,7 +125,7 @@ ex:ReadableShape a sh:NodeShape ;
 
   // The key facts repeat it above the overview; this reads the overview's own link.
   const link = page
-    .locator('fdp-resource-overview')
+    .locator('mdp-resource-overview')
     .getByRole('link', { name: 'Public', exact: true });
   await expect(link).toHaveAttribute('href', access);
   await expect(link).toHaveAttribute('title', access);

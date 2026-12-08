@@ -3,7 +3,7 @@
     <li class="resource-card-list__item">
       <h2 class="resource-card-list__title">
         <a [routerLink]="['/resources', resource.id]">
-          <fdp-highlighted-text [text]="display.title(resource)" [term]="searchTerm()" />
+          <mdp-highlighted-text [text]="display.title(resource)" [term]="searchTerm()" />
         </a>
       </h2>
 
@@ -23,14 +23,14 @@
 
       @if (resource.description) {
         <p class="resource-card-list__description">
-          <fdp-highlighted-text [text]="resource.description" [term]="searchTerm()" />
+          <mdp-highlighted-text [text]="resource.description" [term]="searchTerm()" />
         </p>
       }
 
       @if (resource.match_snippet) {
         <p class="resource-card-list__snippet">
           Matches:
-          <fdp-highlighted-text [text]="resource.match_snippet" [term]="searchTerm()" />
+          <mdp-highlighted-text [text]="resource.match_snippet" [term]="searchTerm()" />
         </p>
       }
 

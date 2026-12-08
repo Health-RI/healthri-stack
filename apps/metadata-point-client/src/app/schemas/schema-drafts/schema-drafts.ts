@@ -22,7 +22,7 @@ import { SchemaService } from '../schema.service';
  * is lost the moment its page is closed.
  */
 @Component({
-  selector: 'fdp-schema-drafts',
+  selector: 'mdp-schema-drafts',
   imports: [RouterLink, DatePipe, Banner, Breadcrumbs, FlashMessage, Pagination],
   templateUrl: './schema-drafts.html',
 })

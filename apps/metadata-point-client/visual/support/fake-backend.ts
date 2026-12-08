@@ -2,7 +2,7 @@ import type { Page, Route } from '@playwright/test';
 
 /**
  * Everything a signed-in page needs from outside the browser, answered in-process, so the visual
- * suite runs against nothing but the Angular dev server: no Keycloak, no fair-data-point-server,
+ * suite runs against nothing but the Angular dev server: no Keycloak, no metadata-point-server,
  * no Postgres. The rendering is real; only the data is fixed. Behavior against the real stack is
  * the e2e specs' job, not this suite's.
  *
@@ -64,7 +64,7 @@ const SCHEMAS = [
 
 const RESOURCES = [
   {
-    id: 'https://fdp.example.org/resource/cohort-study',
+    id: 'https://metadata-point.example.org/resource/cohort-study',
     owner_subject: USER.sub,
     state: 'published',
     created_at: '2026-05-06T08:30:00Z',
@@ -78,7 +78,7 @@ const RESOURCES = [
     ],
   },
   {
-    id: 'https://fdp.example.org/resource/biobank-samples',
+    id: 'https://metadata-point.example.org/resource/biobank-samples',
     owner_subject: '00000000-0000-4000-8000-000000000002',
     state: 'draft',
     created_at: '2026-06-18T16:02:00Z',
@@ -132,10 +132,10 @@ export async function installFakeBackend(page: Page): Promise<UnhandledRequests>
     return route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({
-        access_token: unsignedJwt({ ...common, aud: 'fair-data-point-client', typ: 'Bearer' }),
+        access_token: unsignedJwt({ ...common, aud: 'metadata-point-client', typ: 'Bearer' }),
         refresh_token: unsignedJwt({ ...common, typ: 'Refresh' }),
         // keycloak-js rejects an id_token whose nonce doesn't match the one it sent.
-        id_token: unsignedJwt({ ...common, aud: 'fair-data-point-client', typ: 'ID', nonce }),
+        id_token: unsignedJwt({ ...common, aud: 'metadata-point-client', typ: 'ID', nonce }),
         token_type: 'Bearer',
         expires_in: EXPIRES_AT - ISSUED_AT,
       }),

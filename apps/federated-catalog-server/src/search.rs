@@ -2,7 +2,7 @@
 //! out.
 //!
 //! The request is checked against the fields the sources declare and compiled to SPARQL (see
-//! [`crate::compile`]), sent to every active FAIR Data Point; a nested catalog is sent the same
+//! [`crate::compile`]), sent to every active Metadata Point; a nested catalog is sent the same
 //! structured search instead, and runs it against its own sources. The answers are merged by
 //! resource IRI, so a resource reached along two paths is one result that says where it was found.
 //! The response also says how every source fared, nested ones included, so a source that didn't
@@ -24,7 +24,7 @@ use crate::federation::{
     CatalogOperation, FederationContext, OutboundRequest, SourceOutcome, SourceReport, SourceStatus,
 };
 use crate::search_fields::collect_fields;
-use crate::sources::{FdpSource, SourceKind};
+use crate::sources::{MetadataPointSource, SourceKind};
 use crate::sparql_results::{solutions, term_text};
 
 /// A search: free text, facets, and how many resources each source may contribute.
@@ -42,7 +42,7 @@ pub struct SearchRequest {
     pub limit: Option<u32>,
 }
 
-/// Where a resource was found: a FAIR Data Point, by the label and base URL its catalog knows it
+/// Where a resource was found: a Metadata Point, by the label and base URL its catalog knows it
 /// by. The base URL is what identifies it across catalogs.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, ToSchema)]
 pub struct Origin {
@@ -127,7 +127,7 @@ impl Merged {
     }
 }
 
-/// Reads a FAIR Data Point's SPARQL results into resources with their values. `columns[i]` is the
+/// Reads a Metadata Point's SPARQL results into resources with their values. `columns[i]` is the
 /// field whose values are in variable `?f{i}`. `None` when the answer isn't SPARQL results.
 fn read_hits(body: &[u8], columns: &[String]) -> Option<BTreeMap<String, ValuesByPath>> {
     let mut hits: BTreeMap<String, ValuesByPath> = BTreeMap::new();
@@ -150,7 +150,7 @@ fn read_hits(body: &[u8], columns: &[String]) -> Option<BTreeMap<String, ValuesB
 /// Merges what every source answered with. A source whose answer isn't usable is reported as
 /// failed; a nested catalog's own sources become the children of its report.
 fn build_response(
-    outcomes: &[(FdpSource, SourceOutcome)],
+    outcomes: &[(MetadataPointSource, SourceOutcome)],
     compiled: &CompiledSearch,
     names: &BTreeMap<String, Option<String>>,
 ) -> SearchResponse {
@@ -180,15 +180,15 @@ fn build_response(
 }
 
 /// Adds one answered source's resources to `merged`. Returns how its own sources fared (empty for
-/// a FAIR Data Point), or `None` if the answer can't be read; nothing is added in that case.
+/// a Metadata Point), or `None` if the answer can't be read; nothing is added in that case.
 fn answer_from(
-    source: &FdpSource,
+    source: &MetadataPointSource,
     body: &[u8],
     compiled: &CompiledSearch,
     merged: &mut Merged,
 ) -> Option<Vec<SourceReport>> {
     match source.kind {
-        SourceKind::Fdp => {
+        SourceKind::MetadataPoint => {
             let hits = read_hits(body, &compiled.columns)?;
             let origin = Origin {
                 label: source.label.clone(),
@@ -269,7 +269,7 @@ pub async fn run_search(
         .federation
         .fan_out_per_source(&sources, &state.public_base_url, context, |source| {
             Some(match source.kind {
-                SourceKind::Fdp => OutboundRequest::sparql(compiled.sparql.clone()),
+                SourceKind::MetadataPoint => OutboundRequest::sparql(compiled.sparql.clone()),
                 SourceKind::FederatedCatalog => {
                     OutboundRequest::catalog(CatalogOperation::Search, forwarded.clone())
                 }
@@ -304,7 +304,7 @@ pub async fn search(
 
 /// `POST /api/federation/search` - the same, for another catalog that has this one as a source.
 ///
-/// Public like a FAIR Data Point's SPARQL endpoint, since that catalog has no user token to send;
+/// Public like a Metadata Point's SPARQL endpoint, since that catalog has no user token to send;
 /// the hop budget and path on the request keep catalogs registered with each other from looping,
 /// and the search is validated and bounded exactly like a user's.
 ///
@@ -330,8 +330,8 @@ mod tests {
 
     const TITLE: &str = "http://purl.org/dc/terms/title";
 
-    fn source(label: &str, kind: SourceKind) -> FdpSource {
-        FdpSource {
+    fn source(label: &str, kind: SourceKind) -> MetadataPointSource {
+        MetadataPointSource {
             id: Uuid::new_v4(),
             label: label.to_owned(),
             kind,
@@ -384,11 +384,11 @@ mod tests {
         let response = build_response(
             &[
                 (
-                    source("alpha", SourceKind::Fdp),
+                    source("alpha", SourceKind::MetadataPoint),
                     sparql_answer(&[("urn:r1", "Cohort")]),
                 ),
                 (
-                    source("beta", SourceKind::Fdp),
+                    source("beta", SourceKind::MetadataPoint),
                     sparql_answer(&[("urn:r1", "Kohorte"), ("urn:r2", "Other")]),
                 ),
             ],
@@ -426,15 +426,15 @@ mod tests {
                 }],
             }],
             sources: vec![
-                SourceReport::new(&source("alpha", SourceKind::Fdp), SourceStatus::Answered),
-                SourceReport::new(&source("down", SourceKind::Fdp), SourceStatus::TimedOut),
+                SourceReport::new(&source("alpha", SourceKind::MetadataPoint), SourceStatus::Answered),
+                SourceReport::new(&source("down", SourceKind::MetadataPoint), SourceStatus::TimedOut),
             ],
         };
 
         let response = build_response(
             &[
                 (
-                    source("alpha", SourceKind::Fdp),
+                    source("alpha", SourceKind::MetadataPoint),
                     sparql_answer(&[("urn:r1", "Cohort")]),
                 ),
                 (
@@ -470,14 +470,14 @@ mod tests {
         let response = build_response(
             &[
                 (
-                    source("alpha", SourceKind::Fdp),
+                    source("alpha", SourceKind::MetadataPoint),
                     SourceOutcome::Answered(b"not sparql results".to_vec()),
                 ),
                 (
                     source("nested", SourceKind::FederatedCatalog),
                     SourceOutcome::Answered(b"{}".to_vec()),
                 ),
-                (source("beta", SourceKind::Fdp), SourceOutcome::TimedOut),
+                (source("beta", SourceKind::MetadataPoint), SourceOutcome::TimedOut),
             ],
             &compiled(),
             &names(),
@@ -503,7 +503,7 @@ mod tests {
         );
 
         let response = build_response(
-            &[(source("alpha", SourceKind::Fdp), answer)],
+            &[(source("alpha", SourceKind::MetadataPoint), answer)],
             &compiled(),
             &names(),
         );

@@ -41,7 +41,7 @@ const NO_FILTERS: Omit<CatalogueFilters, 'sort'> = {
  * navigation and lays the results out.
  */
 @Component({
-  selector: 'fdp-catalogue',
+  selector: 'mdp-catalogue',
   imports: [
     Banner,
     Button,

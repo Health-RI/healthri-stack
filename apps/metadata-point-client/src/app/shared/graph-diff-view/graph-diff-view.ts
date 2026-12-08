@@ -12,7 +12,7 @@ export interface GraphDiffLines {
  * how precise this can be.
  */
 @Component({
-  selector: 'fdp-graph-diff-view',
+  selector: 'mdp-graph-diff-view',
   imports: [],
   templateUrl: './graph-diff-view.html',
   styleUrl: './graph-diff-view.scss',

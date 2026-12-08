@@ -6,7 +6,7 @@ import { ResourceDisplayService } from '../resource-display.service';
  * HTML), so whatever a resource's author wrote renders as text.
  */
 @Component({
-  selector: 'fdp-highlighted-text',
+  selector: 'mdp-highlighted-text',
   templateUrl: './highlighted-text.html',
   styleUrl: './highlighted-text.scss',
 })

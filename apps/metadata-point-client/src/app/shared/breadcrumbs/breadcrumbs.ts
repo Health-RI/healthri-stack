@@ -13,7 +13,7 @@ export interface Breadcrumb {
  * has a way up that does not depend on what they visited before.
  */
 @Component({
-  selector: 'fdp-breadcrumbs',
+  selector: 'mdp-breadcrumbs',
   imports: [RouterLink],
   templateUrl: './breadcrumbs.html',
   styleUrl: './breadcrumbs.scss',

@@ -99,7 +99,7 @@
 
 <div class="sidebar-layout">
   <aside class="catalogue__sidebar">
-    <fdp-schema-picker
+    <mdp-schema-picker
       label="Schema(s)"
       multiple
       [selectedIds]="service.selectedSchemaIds()"
@@ -164,7 +164,7 @@
             </p>
           }
         </div>
-        <fdp-resource-card-list
+        <mdp-resource-card-list
           [resources]="service.pageResources()"
           [searchTerm]="service.facetSearch().text"
         />

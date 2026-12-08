@@ -63,7 +63,7 @@
           · {{ service.tally().needsAttention }} to look at
         }
         @if (service.tally().alreadyExists > 0) {
-          · {{ service.tally().alreadyExists }} already in the FDP
+          · {{ service.tally().alreadyExists }} already in the Metadata Point
         }
       </p>
       <p class="resource-import__intro">
@@ -73,8 +73,8 @@
 
       @if (service.records().length === 0) {
         <ui-banner>
-          No records were found in this file. A record is something whose type a schema in this FDP
-          targets, such as a dataset or a data service.
+          No records were found in this file. A record is something whose type a schema in this
+          Metadata Point targets, such as a dataset or a data service.
         </ui-banner>
       }
 
@@ -150,8 +150,8 @@
               }
               @if (record.checks.length === 0 && !record.existing) {
                 <p>
-                  No schema in this FDP targets this type, so the record is saved without one. You
-                  can link a schema from the record later.
+                  No schema in this Metadata Point targets this type, so the record is saved without
+                  one. You can link a schema from the record later.
                 </p>
               }
               @if (record.parts.length > 0) {

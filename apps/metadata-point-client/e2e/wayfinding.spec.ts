@@ -23,22 +23,22 @@ test('every page names its tab, and a record or schema names it after itself', a
   );
 
   await page.goto('/');
-  await expect(page).toHaveTitle('Home · FAIR Data Point');
+  await expect(page).toHaveTitle('Home · Metadata Point');
 
   await page.goto('/resources');
-  await expect(page).toHaveTitle('Catalogue · FAIR Data Point');
+  await expect(page).toHaveTitle('Catalogue · Metadata Point');
 
   await page.goto('/schemas');
-  await expect(page).toHaveTitle('Schemas · FAIR Data Point');
+  await expect(page).toHaveTitle('Schemas · Metadata Point');
 
   await page.goto(`/resources/${id}`);
-  await expect(page).toHaveTitle(`Way record ${suffix} · FAIR Data Point`);
+  await expect(page).toHaveTitle(`Way record ${suffix} · Metadata Point`);
 
   await page.goto(`/schemas/${schema.id}`);
-  await expect(page).toHaveTitle(`E2E Wayfinding ${suffix} · FAIR Data Point`);
+  await expect(page).toHaveTitle(`E2E Wayfinding ${suffix} · Metadata Point`);
 
   await page.goto('/nowhere-at-all');
-  await expect(page).toHaveTitle('Page not found · FAIR Data Point');
+  await expect(page).toHaveTitle('Page not found · Metadata Point');
 });
 
 test('a keyboard user can skip the header, and the content has somewhere to land', async ({

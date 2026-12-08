@@ -1,14 +1,14 @@
-// A stand-in for a FAIR Data Point's public SPARQL endpoint, so the specs have datasets to ask
-// about without running a FAIR Data Point (and its database). It answers the one query shape
+// A stand-in for a Metadata Point's public SPARQL endpoint, so the specs have datasets to ask
+// about without running a Metadata Point (and its database). It answers the one query shape
 // data-request-server sends, in the SPARQL 1.1 JSON results format a real endpoint uses.
 //
-//   node e2e/support/fdp-stub.mjs <port>
+//   node e2e/support/metadata-point-stub.mjs <port>
 import { createServer } from 'node:http';
 
 const port = Number(process.argv[2]);
 export const DATASETS = new Map([
-  ['https://fdp.example/datasets/cohort-1', 'Cohort data'],
-  ['https://fdp.example/datasets/untitled', undefined],
+  ['https://metadata-point.example/datasets/cohort-1', 'Cohort data'],
+  ['https://metadata-point.example/datasets/untitled', undefined],
 ]);
 
 const server = createServer((request, response) => {
@@ -35,4 +35,4 @@ const server = createServer((request, response) => {
   response.end(JSON.stringify({ head: { vars: ['title'] }, results: { bindings } }));
 });
 
-server.listen(port, () => console.log(`fdp stub listening on ${port}`));
+server.listen(port, () => console.log(`Metadata Point stub listening on ${port}`));

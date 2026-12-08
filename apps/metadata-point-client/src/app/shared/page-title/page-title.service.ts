@@ -2,7 +2,7 @@ import { Service, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 
 /** What every tab is called after, so a tab in a crowd says which application it belongs to. */
-export const APP_TITLE = 'FAIR Data Point';
+export const APP_TITLE = 'Metadata Point';
 
 /** Separates the page from the application in a tab title. */
 const SEPARATOR = ' · ';

@@ -36,7 +36,7 @@ describe('Home', () => {
     roles?: string[],
   ): Promise<HTMLElement> => {
     httpMock.expectOne(aboutUrl).flush({
-      title: 'Test FAIR Data Point',
+      title: 'Test Metadata Point',
       description: 'Describes test data.',
       publisher: 'Health-RI',
     });
@@ -55,10 +55,10 @@ describe('Home', () => {
     httpMock.verify();
   });
 
-  it('introduces the FDP with its own title and description', async () => {
+  it('introduces the Metadata Point with its own title and description', async () => {
     const element = await answer(setup(false));
 
-    expect(element.querySelector('h1')?.textContent).toBe('Test FAIR Data Point');
+    expect(element.querySelector('h1')?.textContent).toBe('Test Metadata Point');
     expect(element.textContent).toContain('Describes test data.');
     expect(element.textContent).toContain('Health-RI');
   });

@@ -7,7 +7,7 @@ import { of } from 'rxjs';
 import { MeService } from '../../core/me.service';
 
 @Component({
-  selector: 'fdp-header',
+  selector: 'mdp-header',
   imports: [RouterLink, RouterLinkActive, Button],
   templateUrl: './header.html',
   styleUrl: './header.scss',

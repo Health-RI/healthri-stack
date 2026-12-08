@@ -74,7 +74,7 @@ export default {
       // viewBox units, laid out against box sizes computed in `schema-shape-diagram.ts`, so the
       // page type scale doesn't apply to them.
       files: [
-        'apps/fair-data-point-client/src/app/schemas/schema-shape-diagram/schema-shape-diagram.scss',
+        'apps/metadata-point-client/src/app/schemas/schema-shape-diagram/schema-shape-diagram.scss',
       ],
       rules: {
         'declaration-property-value-allowed-list': null,

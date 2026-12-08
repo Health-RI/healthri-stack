@@ -8,7 +8,7 @@ import { SchemaShapeDiagram } from '../schema-shape-diagram/schema-shape-diagram
 import { Banner } from '@health-ri/ui';
 
 @Component({
-  selector: 'fdp-schema-version-detail',
+  selector: 'mdp-schema-version-detail',
   imports: [RouterLink, DatePipe, Banner, TargetClassPills, SchemaShapeDiagram],
   templateUrl: './schema-version-detail.html',
   styleUrl: './schema-version-detail.scss',

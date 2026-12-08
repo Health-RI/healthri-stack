@@ -1,11 +1,11 @@
 //! What a search can filter on: the SHACL shapes the connected sources declare.
 //!
 //! The catalog knows no metadata vocabulary, so it can't list searchable fields itself. Each
-//! FAIR Data Point's published SHACL schemas say what it holds; this fetches them live over its
-//! public SPARQL endpoint (nothing is added to the FDP for this), and, alongside, which properties
+//! Metadata Point's published SHACL schemas say what it holds; this fetches them live over its
+//! public SPARQL endpoint (nothing is added to the Metadata Point for this), and, alongside, which properties
 //! its resources really have values for, since a schema declares far more than gets filled in. A nested catalog is asked for
 //! its own merged fields instead, which carry who declares each one, so the merge here sees the
-//! FDPs behind it as if they were connected directly. The merge itself is in [`crate::fields`]:
+//! Metadata Points behind it as if they were connected directly. The merge itself is in [`crate::fields`]:
 //! the server owns it so the client only renders it, and a structured search can be checked
 //! against the very same fields.
 
@@ -25,7 +25,7 @@ use crate::federation::{
     CatalogOperation, FederationContext, OutboundRequest, SourceOutcome, SourceReport, SourceStatus,
 };
 use crate::fields::{SearchField, SourceShapes, merge_fields, parse_property_shapes};
-use crate::sources::{FdpSource, SourceKind};
+use crate::sources::{MetadataPointSource, SourceKind};
 use crate::sparql_results::read_column;
 
 /// Everything a filter UI needs from a source's schemas: every `sh:NodeShape` with its property
@@ -70,9 +70,9 @@ struct Declared {
 }
 
 /// Reads one source's answer, or `None` when it isn't usable.
-fn read_answer(source: &FdpSource, body: &[u8]) -> Option<Declared> {
+fn read_answer(source: &MetadataPointSource, body: &[u8]) -> Option<Declared> {
     match source.kind {
-        SourceKind::Fdp => {
+        SourceKind::MetadataPoint => {
             let shapes = parse_property_shapes(body).ok()?;
             Some(Declared {
                 shapes: vec![SourceShapes {
@@ -121,12 +121,12 @@ fn shapes_by_origin(fields: &[SearchField]) -> Vec<SourceShapes> {
 }
 
 /// Builds the response from what each source answered with: `outcomes` to the request for its
-/// fields, `usage` to the one for the properties a FAIR Data Point's resources use. A source whose
+/// fields, `usage` to the one for the properties a Metadata Point's resources use. A source whose
 /// answer about its fields isn't usable is reported as failed; one with no shapes is answered but
 /// contributes no fields. An unusable answer about usage only leaves that source's fields unused.
 fn build_response(
-    outcomes: &[(FdpSource, SourceOutcome)],
-    usage: &[(FdpSource, SourceOutcome)],
+    outcomes: &[(MetadataPointSource, SourceOutcome)],
+    usage: &[(MetadataPointSource, SourceOutcome)],
 ) -> SearchFieldsResponse {
     let mut used: BTreeSet<String> = usage
         .iter()
@@ -161,11 +161,11 @@ fn build_response(
     }
 }
 
-/// What to ask a source for its fields: a query for its shapes if it is a FAIR Data Point, a
+/// What to ask a source for its fields: a query for its shapes if it is a Metadata Point, a
 /// request for its merged fields if it is a catalog.
-fn request_for(source: &FdpSource) -> OutboundRequest {
+fn request_for(source: &MetadataPointSource) -> OutboundRequest {
     match source.kind {
-        SourceKind::Fdp => OutboundRequest::sparql_for_turtle(SHAPES_QUERY.to_owned()),
+        SourceKind::MetadataPoint => OutboundRequest::sparql_for_turtle(SHAPES_QUERY.to_owned()),
         SourceKind::FederatedCatalog => {
             OutboundRequest::catalog(CatalogOperation::Fields, String::new())
         }
@@ -192,9 +192,9 @@ pub async fn collect_fields(
     }
 
     // A nested catalog says which of its fields are in use in its own answer.
-    let fdps: Vec<FdpSource> = sources
+    let metadata_points: Vec<MetadataPointSource> = sources
         .iter()
-        .filter(|source| source.kind == SourceKind::Fdp)
+        .filter(|source| source.kind == SourceKind::MetadataPoint)
         .cloned()
         .collect();
     let used_query = used_predicates_query();
@@ -206,7 +206,7 @@ pub async fn collect_fields(
             }),
         state
             .federation
-            .fan_out_per_source(&fdps, &state.public_base_url, context, |_| {
+            .fan_out_per_source(&metadata_points, &state.public_base_url, context, |_| {
                 Some(OutboundRequest::sparql(used_query.clone()))
             }),
     );
@@ -238,7 +238,7 @@ pub async fn search_fields(
 
 /// `POST /api/federation/fields` - the same, for another catalog that has this one as a source.
 ///
-/// Public like a FAIR Data Point's SPARQL endpoint, since that catalog has no user token to send;
+/// Public like a Metadata Point's SPARQL endpoint, since that catalog has no user token to send;
 /// the hop budget and path on the request keep catalogs registered with each other from looping.
 ///
 /// # Errors
@@ -261,11 +261,11 @@ mod tests {
     use crate::federation::MEDIA_TYPE_TURTLE;
     use crate::sources::SourceKind;
 
-    fn source(label: &str) -> FdpSource {
-        FdpSource {
+    fn source(label: &str) -> MetadataPointSource {
+        MetadataPointSource {
             id: Uuid::new_v4(),
             label: label.to_owned(),
-            kind: SourceKind::Fdp,
+            kind: SourceKind::MetadataPoint,
             base_url: format!("http://{label}.example"),
             endpoint_url: format!("http://{label}.example/sparql"),
             active: true,
@@ -416,7 +416,7 @@ mod tests {
     }
 
     #[test]
-    fn a_field_is_in_use_when_some_fdp_or_nested_catalog_says_so() {
+    fn a_field_is_in_use_when_some_metadata_point_or_nested_catalog_says_so() {
         let alpha = source("alpha");
         let mut nested = source("nested");
         nested.kind = SourceKind::FederatedCatalog;

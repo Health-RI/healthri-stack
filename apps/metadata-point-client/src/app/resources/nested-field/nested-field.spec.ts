@@ -60,7 +60,7 @@ describe('NestedField', () => {
   it('starts a record from what is typed into its fields', () => {
     const fixture = render([]);
     const name = (fixture.nativeElement as HTMLElement).querySelector(
-      '.nested-field__record > fdp-property-field input',
+      '.nested-field__record > mdp-property-field input',
     ) as HTMLInputElement;
 
     type(name, 'UMC Biobank');

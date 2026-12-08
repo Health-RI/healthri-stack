@@ -12,7 +12,7 @@ import { ResourceService } from '../resource.service';
  * reading the RDF. Shows nothing when there are none, which is the normal case.
  */
 @Component({
-  selector: 'fdp-other-records',
+  selector: 'mdp-other-records',
   imports: [RouterLink],
   templateUrl: './other-records.html',
   styleUrl: './other-records.scss',

@@ -3,7 +3,7 @@
 Framework-agnostic parsing of a SHACL shapes graph into a diagram-ready model: every
 `sh:NodeShape`, its own `sh:property` constraints, the edges between shapes those properties
 imply, and a simple grid layout. Deliberately split from rendering — this package only produces
-data (`ShapeGraph`, `ShapeGraphLayout`), never SVG/DOM — so it isn't tied to `fair-data-point-client`
+data (`ShapeGraph`, `ShapeGraphLayout`), never SVG/DOM — so it isn't tied to `metadata-point-client`
 and can be reused by another app (e.g. `federated-catalog-client`) with its own rendering component, the
 same split `@health-ri/shacl-form` already uses between parsing and Angular widgets.
 
