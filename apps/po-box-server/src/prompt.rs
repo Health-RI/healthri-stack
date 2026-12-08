@@ -347,10 +347,10 @@ mod tests {
     use crate::products::ProductCatalog;
 
     const PRODUCTS: &str = r#"{"products": [
-        {"id": "a", "name": "Alpha", "description": "Does alpha things.",
+        {"id": "a", "name": "Alpha", "summary": "s", "description": "Does alpha things.",
          "jira": {"project_key": "IMPL", "board_id": 1,
                   "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}}},
-        {"id": "b", "name": "Beta", "description": "d",
+        {"id": "b", "name": "Beta", "summary": "s", "description": "d",
          "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task", "bug": "Bug"}}}
     ]}"#;
 
@@ -379,10 +379,10 @@ mod tests {
     fn the_prompt_names_the_products_repository_when_it_has_one_and_not_otherwise() {
         let catalog = ProductCatalog::from_json(
             r#"{"products": [
-            {"id": "a", "name": "Alpha", "description": "Does alpha things.",
+            {"id": "a", "name": "Alpha", "summary": "s", "description": "Does alpha things.",
              "context": {"repo": "Health-RI/alpha", "paths": ["README.md"]},
              "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"story": "Story"}}},
-            {"id": "b", "name": "Beta", "description": "d",
+            {"id": "b", "name": "Beta", "summary": "s", "description": "d",
              "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task"}}}
         ]}"#,
         )
@@ -395,7 +395,7 @@ mod tests {
     }
 
     const PROJECT: &str = r#"{"projects": [{
-        "id": "cat", "name": "Catalogue", "description": "The data catalogue.",
+        "id": "cat", "name": "Catalogue", "summary": "s", "description": "The data catalogue.",
         "jira": {"project_key": "CAT", "board_id": 110, "issue_types": {"story": "Story"}},
         "products": [
             {"id": "web", "name": "Web", "description": "The web interface.",
@@ -403,7 +403,7 @@ mod tests {
             {"id": "api", "name": "Api", "description": "The search API.",
              "context": {"repo": "Org/cat-api", "paths": ["README.md"]}}]
     }, {
-        "id": "box", "name": "Box", "description": "A chat.",
+        "id": "box", "name": "Box", "summary": "s", "description": "A chat.",
         "jira": {"project_key": "IMPL", "board_id": 41, "issue_types": {"story": "Story"}},
         "products": [
             {"id": "stack", "name": "Stack", "description": "The monorepo.",

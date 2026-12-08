@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Product } from '../../core/product.model';
 
-/** One product or project in the menu: a link to its chat, with where its tickets go in Jira. */
+/** One project or repository in the menu: a link to its chat, what it is, and where its tickets go in Jira. */
 @Component({
   selector: 'pob-product-link',
   imports: [RouterLink],

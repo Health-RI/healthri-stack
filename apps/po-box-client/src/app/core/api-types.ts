@@ -477,6 +477,8 @@ export interface components {
             kind: components["schemas"]["ProductKind"];
             name: string;
             project_key: string;
+            /** @description One plain line saying what it is, for the menu. */
+            summary: string;
             /** @description The ticket types this product's Jira project can take. */
             ticket_types: components["schemas"]["TicketType"][];
         };

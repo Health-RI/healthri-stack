@@ -26,6 +26,7 @@ describe('ProductService', () => {
       {
         id: 'a',
         name: 'A',
+        summary: 's',
         kind: 'product',
         project_key: 'IMPL',
         board_id: 41,
@@ -49,6 +50,7 @@ describe('ProductService', () => {
       {
         id: 'cat',
         name: 'Catalogue',
+        summary: 's',
         kind: 'project',
         project_key: 'CAT',
         board_id: 110,
@@ -57,6 +59,7 @@ describe('ProductService', () => {
       {
         id: 'img',
         name: 'img2catalog',
+        summary: 's',
         kind: 'product',
         project_key: 'IMG',
         board_id: 209,
@@ -65,6 +68,7 @@ describe('ProductService', () => {
       {
         id: 'box',
         name: 'PO Box',
+        summary: 's',
         kind: 'project',
         project_key: 'IMPL',
         board_id: 41,
@@ -73,6 +77,7 @@ describe('ProductService', () => {
       {
         id: 'sem',
         name: 'SeMPyRO',
+        summary: 's',
         kind: 'product',
         project_key: 'IMPL',
         board_id: 41,

@@ -35,7 +35,7 @@ use serde_json::Value;
 use url::Url;
 
 pub const PRODUCTS: &str = r#"{"projects": [
-    {"id": "gamma", "name": "Gamma", "description": "The gamma project, two repositories.",
+    {"id": "gamma", "name": "Gamma", "summary": "s", "description": "The gamma project, two repositories.",
      "jira": {"project_key": "IMPL", "board_id": 41,
               "issue_types": {"task": "Task", "story": "Story", "bug": "Bug"}},
      "products": [
@@ -46,11 +46,11 @@ pub const PRODUCTS: &str = r#"{"projects": [
         {"id": "private", "name": "Gamma private", "description": "The gamma private repository.",
          "context": {"repo": "acme/gamma-private", "read": false}}]}
 ], "products": [
-    {"id": "alpha", "name": "Alpha", "description": "The alpha product.",
+    {"id": "alpha", "name": "Alpha", "summary": "s", "description": "The alpha product.",
      "context": {"repo": "acme/alpha", "paths": ["README.md", "CHANGELOG.md"], "source_digest": true},
      "jira": {"project_key": "IMPL", "board_id": 41,
               "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}} },
-    {"id": "beta", "name": "Beta", "description": "The beta product.",
+    {"id": "beta", "name": "Beta", "summary": "s", "description": "The beta product.",
      "jira": {"project_key": "FDP", "board_id": 176,
               "issue_types": {"task": "Task", "story": "Story", "bug": "Bug"}}}
 ]}"#;

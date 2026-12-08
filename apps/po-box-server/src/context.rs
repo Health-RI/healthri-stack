@@ -709,14 +709,14 @@ mod tests {
 
     /// The products the tests read. `PATHS` is what product `a` lists.
     const PRODUCTS: &str = r#"{"projects": [
-        {"id": "proj", "name": "Proj", "description": "A project of two repositories.",
+        {"id": "proj", "name": "Proj", "summary": "s", "description": "A project of two repositories.",
          "jira": {"project_key": "CAT", "board_id": 2, "issue_types": {"task": "Task"}},
          "products": [
             {"id": "one", "name": "One", "description": "The first part.",
              "context": {"repo": "o/one", "paths": ["README.md"]}},
             {"id": "two", "name": "Two", "description": "The second part.",
              "context": {"repo": "o/two", "paths": ["README.md"]}}]},
-        {"id": "mixed", "name": "Mixed", "description": "One repository read, one only named.",
+        {"id": "mixed", "name": "Mixed", "summary": "s", "description": "One repository read, one only named.",
          "jira": {"project_key": "CAT", "board_id": 2, "issue_types": {"task": "Task"}},
          "products": [
             {"id": "one", "name": "One", "description": "The first part.",
@@ -724,13 +724,13 @@ mod tests {
             {"id": "private", "name": "Private", "description": "Never read.",
              "context": {"repo": "o/private", "read": false}}]}
     ], "products": [
-        {"id": "a", "name": "A", "description": "d",
+        {"id": "a", "name": "A", "summary": "s", "description": "d",
          "context": {"repo": "o/a", "paths": [PATHS], "source_digest": true},
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
-        {"id": "plain", "name": "Plain", "description": "d",
+        {"id": "plain", "name": "Plain", "summary": "s", "description": "d",
          "context": {"repo": "o/plain", "paths": ["README.md"]},
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
-        {"id": "none", "name": "None", "description": "d",
+        {"id": "none", "name": "None", "summary": "s", "description": "d",
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}}
     ]}"#;
     const BOTH_FILES: &str = r#""README.md", "CHANGELOG.md""#;

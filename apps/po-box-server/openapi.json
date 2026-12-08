@@ -1142,6 +1142,7 @@
         "required": [
           "id",
           "name",
+          "summary",
           "kind",
           "project_key",
           "board_id",
@@ -1165,6 +1166,10 @@
           },
           "project_key": {
             "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "description": "One plain line saying what it is, for the menu."
           },
           "ticket_types": {
             "type": "array",

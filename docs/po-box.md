@@ -66,13 +66,16 @@ the person said and keeping names of systems, organisations and products as they
 language for the reply or the questions.
 
 **What a ticket is written for: a product (one repository) or a project (several).** The menu has
-two sections, _Projects_ and _Products_. A **product** is one GitHub repository with its own Jira
+two columns on a wide screen, _Projects_ and _Repositories_, each entry with a short line saying what
+it is (the config's `summary`, plain words for the person choosing; the assistant never reads it, and
+the longer `description` stays on the server). A **product**, listed as a repository, is one GitHub repository with its own Jira
 project and board (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
 one or more repositories that share one Jira project and board (the catalogue is five; PO Box is
 one, in a monorepo shared with other applications). Tickets are written for the project, never for
 one of its repositories. In the config (`products.json`, `PRODUCTS_FILE`) a project has a `jira`
 target and its repositories as nested `products`, each with an `id`, `name`, `description` and a
-`context`; a product has its `context` and `jira` directly. Ids are one namespace, and a project's
+`context`; a product has its `context` and `jira` directly. A project and a product also have a
+required `summary`; a repository inside a project is not in the menu and has none. Ids are one namespace, and a project's
 repositories are not listed on their own (`/products/<repository id>` is a 404). A project with no
 Jira board, no repositories, a repository that is not `owner/name`, the same repository twice, or
 more than eight repositories is refused when the file is read.

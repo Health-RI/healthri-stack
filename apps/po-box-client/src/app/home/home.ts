@@ -21,7 +21,7 @@ export class Home {
     stream: () => this.productService.list(),
   });
 
-  /** The list split into the projects and the products, each under its own heading. */
+  /** The list split into the projects and the repositories (products), each under its own heading. */
   protected readonly groups = computed(() =>
     this.productService.group(this.products.hasValue() ? this.products.value() : []),
   );

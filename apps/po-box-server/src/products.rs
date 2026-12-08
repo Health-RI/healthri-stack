@@ -41,6 +41,8 @@ pub enum ProductsError {
     DuplicateId(String),
     #[error("product {0:?} has an empty name")]
     EmptyName(String),
+    #[error("product {0:?} has an empty summary")]
+    EmptySummary(String),
     #[error("product {0:?} has a Jira project key that is not upper-case letters and digits")]
     BadProjectKey(String),
     #[error("product {0:?} has a Jira board id of zero")]
@@ -82,6 +84,7 @@ struct ProductsFile {
 struct ProductConfig {
     id: String,
     name: String,
+    summary: String,
     description: String,
     #[serde(default)]
     context: Option<ContextSource>,
@@ -94,6 +97,7 @@ struct ProductConfig {
 struct ProjectConfig {
     id: String,
     name: String,
+    summary: String,
     description: String,
     jira: JiraTarget,
     products: Vec<RepositoryConfig>,
@@ -124,6 +128,8 @@ pub enum ProductKind {
 pub struct Product {
     pub id: String,
     pub name: String,
+    /// One plain line for the person choosing in the menu. The assistant never reads it.
+    pub summary: String,
     /// A sentence or two the assistant reads as background for every draft.
     pub description: String,
     pub kind: ProductKind,
@@ -357,6 +363,7 @@ impl From<ProductConfig> for Product {
         Self {
             id: config.id,
             name: config.name,
+            summary: config.summary,
             description: config.description,
             kind: ProductKind::Product,
             repositories,
@@ -381,6 +388,7 @@ impl From<ProjectConfig> for Product {
         Self {
             id: config.id,
             name: config.name,
+            summary: config.summary,
             description: config.description,
             kind: ProductKind::Project,
             repositories,
@@ -488,6 +496,9 @@ fn validate(products: &[Product]) -> Result<(), ProductsError> {
         if product.name.trim().is_empty() {
             return Err(ProductsError::EmptyName(product.id.clone()));
         }
+        if product.summary.trim().is_empty() {
+            return Err(ProductsError::EmptySummary(product.id.clone()));
+        }
         if !is_project_key(&product.jira.project_key) {
             return Err(ProductsError::BadProjectKey(product.id.clone()));
         }
@@ -517,7 +528,7 @@ mod tests {
     use super::*;
 
     const VALID: &str = r#"{"products": [{
-        "id": "img2catalog", "name": "img2catalog", "description": "d",
+        "id": "img2catalog", "name": "img2catalog", "summary": "s", "description": "d",
         "jira": {"project_key": "IMPL", "board_id": 41,
                  "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}}
     }]}"#;
@@ -537,6 +548,15 @@ mod tests {
             Some("Spike")
         );
         assert!(catalog.get("other").is_none());
+    }
+
+    #[test]
+    fn the_menu_line_is_required_and_cannot_be_blank() {
+        let missing = with(|v| v.replace(r#""summary": "s", "#, ""));
+        let blank = with(|v| v.replace(r#""summary": "s""#, r#""summary": "  ""#));
+
+        assert!(matches!(missing, Err(ProductsError::Parse(_))));
+        assert!(matches!(blank, Err(ProductsError::EmptySummary(_))));
     }
 
     #[test]
@@ -576,8 +596,8 @@ mod tests {
     #[test]
     fn refuses_a_duplicate_id() {
         let both = r#"{"products": [
-            {"id": "a", "name": "A", "description": "d", "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
-            {"id": "a", "name": "B", "description": "d", "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task"}}}
+            {"id": "a", "name": "A", "summary": "s", "description": "d", "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
+            {"id": "a", "name": "B", "summary": "s", "description": "d", "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task"}}}
         ]}"#;
         assert!(matches!(
             ProductCatalog::from_json(both),
@@ -681,7 +701,7 @@ mod tests {
     }
 
     const PROJECTS: &str = r#"{"projects": [{
-        "id": "catalogue", "name": "Catalogue", "description": "The data catalogue.",
+        "id": "catalogue", "name": "Catalogue", "summary": "s", "description": "The data catalogue.",
         "jira": {"project_key": "CAT", "board_id": 110,
                  "issue_types": {"task": "Task", "story": "Story"}},
         "products": [
@@ -691,7 +711,7 @@ mod tests {
              "context": {"repo": "Org/catalogue-backend", "paths": ["README.md"]}}
         ]
     }], "products": [{
-        "id": "tool", "name": "Tool", "description": "A tool.",
+        "id": "tool", "name": "Tool", "summary": "s", "description": "A tool.",
         "context": {"repo": "Org/tool", "paths": ["README.md"]},
         "jira": {"project_key": "IMG", "board_id": 209, "issue_types": {"task": "Task"}}
     }]}"#;
@@ -759,7 +779,7 @@ mod tests {
         // file is read, not when the first ticket is made.
         let no_board = with_projects(|v| v.replace(r#""board_id": 110,"#, ""));
         let zero = with_projects(|v| v.replace(r#""board_id": 110"#, r#""board_id": 0"#));
-        let no_jira = r#"{"projects": [{"id": "p", "name": "P", "description": "d",
+        let no_jira = r#"{"projects": [{"id": "p", "name": "P", "summary": "s", "description": "d",
             "products": [{"id": "r", "name": "R", "description": "d",
                           "context": {"repo": "o/r", "paths": ["README.md"]}}]}]}"#;
 
@@ -826,7 +846,7 @@ mod tests {
             })
             .collect();
         let file = format!(
-            r#"{{"projects": [{{"id": "p", "name": "P", "description": "d",
+            r#"{{"projects": [{{"id": "p", "name": "P", "summary": "s", "description": "d",
                 "jira": {{"project_key": "CAT", "board_id": 1, "issue_types": {{"task": "Task"}}}},
                 "products": [{}]}}]}}"#,
             repositories.join(",")

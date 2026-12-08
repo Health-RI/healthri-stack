@@ -338,7 +338,7 @@ mod tests {
     use crate::products::ProductCatalog;
 
     const PRODUCTS: &str = r#"{"products": [
-        {"id": "a", "name": "A", "description": "d",
+        {"id": "a", "name": "A", "summary": "s", "description": "d",
          "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task", "bug": "Bug"}}}
     ]}"#;
 

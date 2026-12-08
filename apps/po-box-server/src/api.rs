@@ -22,6 +22,8 @@ use crate::{
 pub struct ProductView {
     pub id: String,
     pub name: String,
+    /// One plain line saying what it is, for the menu.
+    pub summary: String,
     /// Whether this is one repository or a project of several; the client lists the two apart.
     pub kind: ProductKind,
     pub project_key: String,
@@ -35,6 +37,7 @@ impl From<&Product> for ProductView {
         Self {
             id: product.id.clone(),
             name: product.name.clone(),
+            summary: product.summary.clone(),
             kind: product.kind,
             project_key: product.jira.project_key.clone(),
             board_id: product.jira.board_id,
@@ -130,7 +133,7 @@ mod tests {
     };
 
     const PRODUCTS: &str = r#"{"products": [{
-        "id": "a", "name": "A", "description": "private background",
+        "id": "a", "name": "A", "summary": "s", "description": "private background",
         "jira": {"project_key": "IMPL", "board_id": 41, "issue_types": {"task": "Task", "bug": "Bug"}}
     }]}"#;
 
@@ -181,6 +184,7 @@ mod tests {
         assert_eq!(products[0].project_key, "IMPL");
         assert_eq!(products[0].board_id, 41);
         assert_eq!(products[0].kind, ProductKind::Product);
+        assert_eq!(products[0].summary, "s");
         assert_eq!(
             products[0].ticket_types,
             vec![TicketType::Task, TicketType::Bug]

@@ -10,6 +10,7 @@ import { ChatPanel } from './chat-panel';
 const product: Product = {
   id: 'alpha',
   name: 'Alpha',
+  summary: 's',
   kind: 'product',
   project_key: 'IMPL',
   board_id: 41,

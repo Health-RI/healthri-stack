@@ -592,7 +592,7 @@ test('builds what the assistant knows of a product from its repository, with the
 test('never reads a repository that is only named, so none of its code reaches the assistant', async ({
   page,
 }) => {
-  await openProduct(page, 'PO Box', /^PO Box Jira project/);
+  await openProduct(page, 'PO Box', /^PO Box .*Jira project/);
   await say(page, 'Move the catalogue to the new hosting');
   await expect(page.getByRole('article')).toHaveCount(1);
 
@@ -606,7 +606,7 @@ test('never reads a repository that is only named, so none of its code reaches t
 test('says a story is not ready when it names a repository the project does not have', async ({
   page,
 }) => {
-  await openProduct(page, 'PO Box', /^PO Box Jira project/);
+  await openProduct(page, 'PO Box', /^PO Box .*Jira project/);
 
   // The assistant stand-in names Health-RI/img2catalog, which is not one of PO Box's repositories.
   await say(page, 'As a data steward I want to see my draft records so that I know what to finish');

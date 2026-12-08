@@ -1,4 +1,16 @@
 .home {
+  /* Projects beside repositories on a wide screen, one under the other on a narrow one. */
+  &__groups {
+    display: grid;
+    gap: 0 1.5rem;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (width >= 64rem) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
   &__heading {
     margin: 1.5rem 0 0.75rem;
     font-size: var(--font-size-lg);

@@ -11,6 +11,7 @@ const products: Product[] = [
   {
     id: 'cat',
     name: 'Catalogue',
+    summary: 'The data catalogue.',
     kind: 'project',
     project_key: 'CAT',
     board_id: 110,
@@ -19,6 +20,7 @@ const products: Product[] = [
   {
     id: 'a',
     name: 'img2catalog',
+    summary: 'Turns imaging data into catalog entries.',
     kind: 'product',
     project_key: 'IMG',
     board_id: 209,
@@ -70,7 +72,7 @@ describe('Home', () => {
     expect(text(fixture)).toContain('Jira project IMG, board 209');
   });
 
-  it('lists the projects under their own heading, above the products under theirs', async () => {
+  it('lists the projects and the repositories, each under its own heading, projects first', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner' });
@@ -88,7 +90,7 @@ describe('Home', () => {
     }));
     expect(sections).toEqual([
       { heading: 'Projects', names: ['Catalogue'] },
-      { heading: 'Products', names: ['img2catalog'] },
+      { heading: 'Repositories', names: ['img2catalog'] },
     ]);
   });
 
@@ -101,7 +103,7 @@ describe('Home', () => {
     http.expectOne(`${api}/api/products`).flush(products.filter((p) => p.kind === 'product'));
     await settle(fixture);
 
-    expect(text(fixture)).toContain('Products');
+    expect(text(fixture)).toContain('Repositories');
     expect(text(fixture)).not.toContain('Projects');
   });
 

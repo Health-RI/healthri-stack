@@ -108,7 +108,7 @@ mod tests {
     use super::*;
     use crate::{draft::DraftField, products::ProductCatalog, templates::TicketType};
 
-    const PRODUCTS: &str = r#"{"products": [{"id": "a", "name": "Alpha", "description": "Does alpha things.",
+    const PRODUCTS: &str = r#"{"products": [{"id": "a", "name": "Alpha", "summary": "s", "description": "Does alpha things.",
         "jira": {"project_key": "IMPL", "board_id": 41,
                  "issue_types": {"task": "Task", "bug": "Bug"}}}]}"#;
 

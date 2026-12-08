@@ -1,11 +1,11 @@
 <nav class="chat-page__crumbs" aria-label="Breadcrumb">
-  <a routerLink="/">Products</a>
+  <a routerLink="/">Home</a>
   <span aria-hidden="true">/</span>
   <span aria-current="page">{{ product()?.name ?? id() }}</span>
 </nav>
 
 @if (products.error()) {
-  <ui-banner>Unable to load the products.</ui-banner>
+  <ui-banner>Unable to load the projects and repositories.</ui-banner>
 } @else if (products.isLoading()) {
   <p>Loading…</p>
 } @else if (product(); as current) {

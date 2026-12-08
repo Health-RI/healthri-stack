@@ -6,6 +6,7 @@ import { ProductLink } from './product-link';
 const product: Product = {
   id: 'cat',
   name: 'Catalogue',
+  summary: 'The data catalogue.',
   kind: 'project',
   project_key: 'CAT',
   board_id: 110,
@@ -23,6 +24,7 @@ describe('ProductLink', () => {
     const link = element.querySelector('a');
     expect(link?.getAttribute('href')).toBe('/products/cat');
     expect(element.textContent).toContain('Catalogue');
+    expect(element.textContent).toContain('The data catalogue.');
     expect(element.textContent).toContain('Jira project CAT, board 110');
   });
 });

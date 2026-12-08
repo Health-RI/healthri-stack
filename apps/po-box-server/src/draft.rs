@@ -206,10 +206,10 @@ mod tests {
     use crate::products::ProductCatalog;
 
     const PRODUCTS: &str = r#"{"products": [
-        {"id": "a", "name": "A", "description": "d",
+        {"id": "a", "name": "A", "summary": "s", "description": "d",
          "jira": {"project_key": "IMPL", "board_id": 1,
                   "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}}},
-        {"id": "b", "name": "B", "description": "d",
+        {"id": "b", "name": "B", "summary": "s", "description": "d",
          "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task"}}}
     ]}"#;
 
@@ -271,7 +271,7 @@ mod tests {
 
     /// A project of two repositories, and a product of one.
     const WITH_REPOSITORIES: &str = r#"{"projects": [{
-        "id": "cat", "name": "Catalogue", "description": "d",
+        "id": "cat", "name": "Catalogue", "summary": "s", "description": "d",
         "jira": {"project_key": "CAT", "board_id": 110, "issue_types": {"story": "Story"}},
         "products": [
             {"id": "web", "name": "Web", "description": "d",
@@ -279,7 +279,7 @@ mod tests {
             {"id": "api", "name": "Api", "description": "d",
              "context": {"repo": "Org/cat-api", "paths": ["README.md"]}}]
     }], "products": [{
-        "id": "tool", "name": "Tool", "description": "d",
+        "id": "tool", "name": "Tool", "summary": "s", "description": "d",
         "context": {"repo": "Org/tool", "paths": ["README.md"]},
         "jira": {"project_key": "IMG", "board_id": 209, "issue_types": {"story": "Story"}}
     }]}"#;

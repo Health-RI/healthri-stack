@@ -17,6 +17,7 @@ const products: Product[] = [
   {
     id: 'alpha',
     name: 'Alpha',
+    summary: 's',
     kind: 'product',
     project_key: 'IMPL',
     board_id: 41,

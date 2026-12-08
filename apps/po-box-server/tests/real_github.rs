@@ -27,7 +27,7 @@ use po_box_server::{
 use url::Url;
 
 const PRODUCTS: &str = r#"{"products": [
-    {"id": "img2catalog", "name": "img2catalog", "description": "d",
+    {"id": "img2catalog", "name": "img2catalog", "summary": "s", "description": "d",
      "context": {"repo": "Health-RI/img2catalog", "paths": ["README.md", "CHANGELOG.md"], "source_digest": true},
      "jira": {"project_key": "IMPL", "board_id": 41, "issue_types": {"task": "Task"}}}
 ]}"#;
