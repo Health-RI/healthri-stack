@@ -97,7 +97,9 @@
           <p class="draft__check-failed">Couldn't check whether it is ready.</p>
         } @else if (readiness(); as check) {
           @if (check.ready) {
-            <p class="draft__ready">Ready to create: choose an epic below and create it.</p>
+            <p class="draft__ready">
+              Ready to create in Jira. You choose its epic in the next step.
+            </p>
           } @else {
             <p class="draft__not-ready">Not ready yet:</p>
             <ul class="draft__problems">
