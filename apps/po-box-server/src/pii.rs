@@ -199,7 +199,7 @@ mod tests {
     fn ordinary_ticket_text_is_not_flagged() {
         for text in [
             "Move the catalogue to the new hosting before the 2026-11-24 release",
-            "The FDP client shows 1234567890 datasets on version 1.2.3",
+            "The Metadata Point client shows 1234567890 datasets on version 1.2.3",
             "See IMPL-100 and the dataset count (n=12345)",
             "It runs on port 8094 and takes 3.5 seconds",
             "Contact the team at the usual place",
