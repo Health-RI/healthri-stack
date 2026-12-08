@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Writes a project's image key to dist/image-keys/<project>: a hash of everything its container
+# Writes a project's image key to $IMAGE_KEYS_DIR/<project>: a hash of everything its container
 # image is built from, so two commits with the same key would build the same image. images.yml uses
 # it to reuse an image instead of building it again (see scripts/publish-images.sh).
 #
@@ -36,6 +36,8 @@ shopt -s inherit_errexit
 project="${1:?usage: image-key.sh <project> <projectRoot>}"
 project_root="${2:?usage: image-key.sh <project> <projectRoot>}"
 : "${NX_TASK_HASH:?run this as the Nx image-key target, which sets NX_TASK_HASH}"
+# Set by publish-images.sh, which reads the keys back from there.
+keys_dir="${IMAGE_KEYS_DIR:?IMAGE_KEYS_DIR must be set (publish-images.sh sets it)}"
 
 # Everything a Rust crate's release binary is built from, with paths relative to the workspace root
 # so the output is the same on every machine. Assumes the crate is named like its Nx project, as
@@ -60,7 +62,8 @@ key_material() {
 }
 
 # Computed in full before anything is written, so a failure leaves no key behind.
-key="$(key_material | sha256sum | cut -c1-64)"
-mkdir -p dist/image-keys
-printf '%s\n' "$key" > "dist/image-keys/$project"
+# sha256sum prints `<hash>  -`; keep the hash.
+key="$(key_material | sha256sum | cut -d' ' -f1)"
+mkdir -p "$keys_dir"
+printf '%s\n' "$key" > "$keys_dir/$project"
 echo "$project image key: $key"

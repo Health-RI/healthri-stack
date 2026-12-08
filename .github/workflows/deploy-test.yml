@@ -57,6 +57,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # For scripts/image-digest.sh, which tells a missing image from a registry error.
+      - uses: actions/checkout@v5
+
       - id: plan
         env:
           # JSON array of {project, container_app, url, probe_path}; passed as an environment
@@ -67,7 +70,10 @@ jobs:
           matrix='[]'
           while read -r entry; do
             project=$(jq -r '.project' <<< "$entry")
-            if docker buildx imagetools inspect "$REGISTRY/$project:$SHA" > /dev/null 2>&1; then
+            # A registry error fails the plan rather than reading as "no image", which would
+            # silently skip the deploy while the job stays green.
+            digest=$(scripts/image-digest.sh "$REGISTRY/$project:$SHA")
+            if [ -n "$digest" ]; then
               matrix=$(jq -c --argjson e "$entry" '. + [$e]' <<< "$matrix")
             else
               echo "::notice::$project is unchanged in $SHA (no image); not redeployed."
@@ -97,7 +103,7 @@ jobs:
       group: deploy-test-${{ matrix.project }}
       cancel-in-progress: false
     env:
-      IMAGE: ghcr.io/health-ri/${{ matrix.project }}
+      PROJECT: ${{ matrix.project }}
       RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       CONTAINER_APP: ${{ matrix.container_app }}
       APP_URL: ${{ matrix.url }}
@@ -114,7 +120,7 @@ jobs:
           az containerapp update \
             -n "${CONTAINER_APP:?container_app missing in DEPLOYMENTS}" \
             -g "${RESOURCE_GROUP:?set AZURE_RESOURCE_GROUP}" \
-            --image "$IMAGE:$SHA"
+            --image "$REGISTRY/$PROJECT:$SHA"
 
       - name: Wait for the new revision
         run: |

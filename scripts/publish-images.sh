@@ -2,88 +2,104 @@
 # Publishes the container image of every project with an Nx `docker-push` target, building only
 # the images whose inputs no image in the registry was built from yet. Run by images.yml.
 #
-# Usage: scripts/publish-images.sh [--changed-only]
-#
 # Environment:
 #   IMAGE_REGISTRY  e.g. ghcr.io/health-ri (required)
 #   IMAGE_TAG       the full commit SHA being published (required)
-#   LATEST_TAG      optional: a moving tag naming the image last published from this branch
-#                   (images.yml sets `main` on main). --changed-only compares against it.
+#   LATEST_TAG      optional, set only for the head of main (images.yml sets `main`): the moving
+#                   tag naming the image last published from main. Only a run with it set records
+#                   images by key, so a manual run on an unreviewed branch can never supply an image
+#                   that main later reuses.
+#   CHANGED_ONLY    optional, `true` on a push: give the commit no image for a project whose image
+#                   is the one <project>:<LATEST_TAG> already names. Requires LATEST_TAG.
 #
 # Each project's image key (scripts/image-key.sh) is a hash of everything its image is built from.
-# Every image built here is pushed as <project>:<IMAGE_TAG> and also as <project>:key-<key>, so for
-# each project:
+# For each project, in a first pass:
 #
-# - <project>:<IMAGE_TAG> already exists: skipped, never rebuilt or overwritten (a re-run, or a
-#   manual run on a commit that was already published).
-# - --changed-only, and <project>:<LATEST_TAG> is the image for this key: the image is the same as
-#   the one last published, so the commit gets no tag for it. deploy-test.yml redeploys exactly the
-#   projects that have a <project>:<IMAGE_TAG> image, so an unchanged app is not redeployed.
-# - <project>:key-<key> exists (the inputs are back to what an earlier commit had, or a manual run
-#   for a commit whose images were never tagged): that image is pulled and tagged
-#   <project>:<IMAGE_TAG>, instead of being built again.
-# - Otherwise the image is built and pushed with `nx run <project>:docker-push`, then also tagged
-#   with its key.
+# - <project>:<IMAGE_TAG> already exists: nothing is built or overwritten (a re-run, or a manual run
+#   on a commit that was already published). The second pass still runs for it.
+# - CHANGED_ONLY, and <project>:<LATEST_TAG> is the image for this key: the commit gets no image.
+#   deploy-test.yml redeploys exactly the projects with a <project>:<IMAGE_TAG> image, so an
+#   unchanged app is not redeployed.
+# - <project>:key-<key> exists (the inputs are back to what an earlier main commit had, or a manual
+#   run for a commit whose images were never tagged): that image is tagged <project>:<IMAGE_TAG>
+#   instead of being built again.
+# - Otherwise `nx run <project>:docker-push` builds and pushes <project>:<IMAGE_TAG>.
 #
-# Then, if LATEST_TAG is set, <project>:<LATEST_TAG> is moved to the image just published.
+# Only once every project has succeeded, and only with LATEST_TAG, a second pass tags each image the
+# commit has as <project>:key-<key> and moves <project>:<LATEST_TAG> to it. Moving the latest tags
+# earlier would be wrong: if one project failed, the run fails and deploy-test.yml deploys nothing,
+# yet the projects already done would count as unchanged on the next commit and never be deployed.
+# A re-run of the same commit repairs both tags, since projects whose commit image exists take part.
 #
-# The tags are moved with docker pull/tag/push rather than `docker buildx imagetools create`,
-# because that wraps a single image in a new index with a different digest, and the --changed-only
-# comparison below compares digests.
+# Tags are copied with docker pull/tag/push, not `docker buildx imagetools create`, which wraps a
+# single image in a new index with a different digest; the CHANGED_ONLY check compares digests.
+# This keeps the digest only for a single-platform image as plain `docker build` makes it. A
+# multi-platform or attested image would get a new digest per tag, and CHANGED_ONLY would then
+# never find a project unchanged (it would rebuild nothing, but redeploy every app).
 set -euo pipefail
 shopt -s inherit_errexit
 
 : "${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}"
 : "${IMAGE_TAG:?IMAGE_TAG must be set}"
 latest_tag="${LATEST_TAG:-}"
+changed_only="${CHANGED_ONLY:-false}"
 
-changed_only=false
-case "${1:-}" in
-  --changed-only) changed_only=true ;;
-  '') ;;
-  *)
-    echo "usage: publish-images.sh [--changed-only]" >&2
-    exit 2
-    ;;
-esac
-if $changed_only && [ -z "$latest_tag" ]; then
-  echo "--changed-only needs LATEST_TAG: the tag of the image to compare against" >&2
+# Where each project's image-key target writes its key; scripts/image-key.sh reads it from here.
+export IMAGE_KEYS_DIR=dist/image-keys
+# The tag prefix that marks an image as the one built for a key.
+readonly KEY_TAG_PREFIX=key-
+
+if [ "$changed_only" = true ] && [ -z "$latest_tag" ]; then
+  echo "CHANGED_ONLY needs LATEST_TAG: the tag of the image to compare against" >&2
   exit 2
 fi
 
-# The digest of an image in the registry, or nothing if it doesn't exist.
-digest() {
-  docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' 2> /dev/null | jq -r '.digest' || true
-}
-
-# Gives an image that is already in the registry another tag there.
+# Gives an image that is already in the registry another tag there, unless it already has it.
 retag() {
-  docker pull --quiet "$1" > /dev/null
-  docker tag "$1" "$2"
-  docker push --quiet "$2" > /dev/null
+  local from="$1" to="$2" from_digest to_digest
+  from_digest="$(scripts/image-digest.sh "$from")"
+  to_digest="$(scripts/image-digest.sh "$to")"
+  if [ "$from_digest" != "$to_digest" ]; then
+    docker pull --quiet "$from" > /dev/null
+    docker tag "$from" "$to"
+    docker push --quiet "$to" > /dev/null
+  fi
 }
 
 # The JSON array is the last line (as in ci-nx.sh, a pnpm warning can come before it).
-projects="$(pnpm -s nx show projects -t docker-push --json | tail -n 1 | jq -r 'join(",")')"
-echo "Image projects: $projects"
-rm -rf dist/image-keys
-pnpm nx run-many -t image-key --projects="$projects"
+mapfile -t projects < <(pnpm -s nx show projects -t docker-push --json | tail -n 1 | jq -r '.[]')
+echo "Image projects: ${projects[*]}"
+rm -rf "$IMAGE_KEYS_DIR"
+pnpm nx run-many -t image-key --projects="$(IFS=,; echo "${projects[*]}")"
 
-for project in ${projects//,/ }; do
-  key="$(cat "dist/image-keys/$project")"
+declare -A keys
+published=()
+
+for project in "${projects[@]}"; do
+  if [ ! -s "$IMAGE_KEYS_DIR/$project" ]; then
+    echo "$project has a docker-push target but no image-key target; see docs/deployment.md." >&2
+    exit 1
+  fi
+  key="$(cat "$IMAGE_KEYS_DIR/$project")"
+  keys[$project]="$key"
   image="$IMAGE_REGISTRY/$project"
   commit_ref="$image:$IMAGE_TAG"
-  key_ref="$image:key-$key"
-  key_digest="$(digest "$key_ref")"
+  key_ref="$image:$KEY_TAG_PREFIX$key"
 
-  if [ -n "$(digest "$commit_ref")" ]; then
-    echo "::notice::$commit_ref already exists; skipped."
+  commit_digest="$(scripts/image-digest.sh "$commit_ref")"
+  if [ -n "$commit_digest" ]; then
+    echo "::notice::$commit_ref already exists; not built again."
+    published+=("$project")
     continue
   fi
 
-  if $changed_only && [ -n "$key_digest" ] && [ "$(digest "$image:$latest_tag")" = "$key_digest" ]; then
-    echo "::notice::$project is unchanged since $image:$latest_tag; not published for this commit."
-    continue
+  key_digest="$(scripts/image-digest.sh "$key_ref")"
+  if [ "$changed_only" = true ] && [ -n "$key_digest" ]; then
+    latest_digest="$(scripts/image-digest.sh "$image:$latest_tag")"
+    if [ "$latest_digest" = "$key_digest" ]; then
+      echo "::notice::$project is unchanged since $image:$latest_tag; no image for this commit."
+      continue
+    fi
   fi
 
   if [ -n "$key_digest" ]; then
@@ -92,12 +108,14 @@ for project in ${projects//,/ }; do
   else
     echo "$project: no image built from these inputs yet; building it."
     pnpm nx run "$project:docker-push"
-    # docker-push pushed the commit tag; the key tag points at the very same image.
-    docker tag "$commit_ref" "$key_ref"
-    docker push --quiet "$key_ref" > /dev/null
   fi
-
-  if [ -n "$latest_tag" ]; then
-    retag "$commit_ref" "$image:$latest_tag"
-  fi
+  published+=("$project")
 done
+
+if [ -n "$latest_tag" ]; then
+  for project in "${published[@]}"; do
+    image="$IMAGE_REGISTRY/$project"
+    retag "$image:$IMAGE_TAG" "$image:$KEY_TAG_PREFIX${keys[$project]}"
+    retag "$image:$IMAGE_TAG" "$image:$latest_tag"
+  done
+fi

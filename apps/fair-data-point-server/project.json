@@ -95,12 +95,7 @@
       }
     },
     "image-key": {
-      "inputs": [
-        "{workspaceRoot}/Cargo.toml",
-        {
-          "externalDependencies": []
-        }
-      ]
+      "inputs": ["rust-image"]
     }
   }
 }

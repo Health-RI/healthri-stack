@@ -223,9 +223,8 @@ next one rather than starting over:
 
   `docker-tag` and `docker-push` fail if either variable is unset.
 
-- **Image key:** an `image-key` target with
-  `"inputs": ["{workspaceRoot}/Cargo.toml", {"externalDependencies": []}]`. Its command comes from
-  nx.json's target defaults (`scripts/image-key.sh`), which adds the crate's own files, the
+- **Image key:** an `image-key` target with `"inputs": ["rust-image"]` (a named input in
+  nx.json). Its command comes from nx.json's target defaults (`scripts/image-key.sh`), which adds the crate's own files, the
   workspace crates it uses and its slice of `Cargo.lock`. Never name `Cargo.lock` itself as an
   input here: every Rust image would rebuild whenever any crate gains a dependency.
 - **Publishing:** `.github/workflows/images.yml` runs `scripts/publish-images.sh` on every push

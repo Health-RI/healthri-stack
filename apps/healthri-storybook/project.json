@@ -30,7 +30,7 @@
       }
     },
     "image-key": {
-      "inputs": ["default", "^default"]
+      "inputs": ["storybook-content", "^storybook-content", "js-image-root"]
     }
   }
 }

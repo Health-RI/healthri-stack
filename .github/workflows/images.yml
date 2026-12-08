@@ -13,17 +13,24 @@ name: Images
 # On a push to main, an image whose key matches <project>:main (the image last published from main)
 # gets no tag for the commit at all, and deploy-test.yml, which redeploys exactly the projects with
 # a <project>:<sha> image, leaves that app alone. Every other image is tagged with the commit SHA,
-# by reusing the image for its key if one exists or building it, and becomes <project>:main.
+# by reusing the image for its key if one exists or building it. Only once all of them succeeded do
+# they become <project>:main, so a failed run leaves main where it was and the next run (or a re-run)
+# publishes what it missed.
+#
+# Only the commit at the head of main publishes for main. A run for an older commit (queued behind
+# others, or re-run from the Actions page) publishes nothing: it would move <project>:main backwards
+# and deploy-test.yml would roll the test environment back, while the run for the newer commit
+# publishes the same changes anyway.
 #
 # Run by hand (`workflow_dispatch`) every project gets a <project>:<sha> image for the chosen ref,
 # changed or not, reusing images where it can: how to publish images for a commit the push trigger
-# never tagged, to deploy it with deploy-test.yml.
+# never tagged, to deploy it with deploy-test.yml. On main this also moves <project>:main, as a push
+# would. On any other branch it neither moves <project>:main nor records images by key, so a branch
+# can never supply an image that main later reuses.
 #
-# Idempotent: a project whose ghcr.io/health-ri/<project>:<sha> already exists is skipped, never
-# rebuilt or overwritten. So a re-run, or a manual run on an already-published commit, pushes
-# nothing twice and leaves what an environment pinned by digest untouched. A failed run needs no
-# special handling either: the next run finds no image for the inputs it failed to publish.
-
+# Idempotent: a project whose ghcr.io/health-ri/<project>:<sha> already exists is never rebuilt or
+# overwritten. So a re-run, or a manual run on an already-published commit, pushes nothing twice and
+# leaves what an environment pinned by digest untouched.
 on:
   push:
     branches:
@@ -69,13 +76,34 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Decides what this run may publish (see the header): on main, only the head commit, which
+      # also moves <project>:main; a push publishes only what changed.
+      - name: Decide what to publish
+        id: mode
+        env:
+          REF: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$REF" != main ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "::notice::$GITHUB_SHA is no longer the head of main; the run for the newer commit publishes its images."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "latest_tag=main" >> "$GITHUB_OUTPUT"
+            if [ "$EVENT" = push ]; then
+              echo "changed_only=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
       # Images are tagged with the full commit SHA, as every Health-RI image on ghcr.io is, so
-      # an environment pins exactly what it runs. <project>:main only moves on main.
+      # an environment pins exactly what it runs.
       - name: Build and push the images whose inputs changed
+        if: steps.mode.outputs.publish == 'true'
         env:
           IMAGE_REGISTRY: ghcr.io/health-ri
           IMAGE_TAG: ${{ github.sha }}
-          LATEST_TAG: ${{ github.ref_name == 'main' && 'main' || '' }}
-          CHANGED_ONLY: ${{ github.event_name == 'push' && '--changed-only' || '' }}
-        # $CHANGED_ONLY is deliberately unquoted: when empty it must pass no argument at all.
-        run: scripts/publish-images.sh $CHANGED_ONLY
+          LATEST_TAG: ${{ steps.mode.outputs.latest_tag }}
+          CHANGED_ONLY: ${{ steps.mode.outputs.changed_only }}
+        run: scripts/publish-images.sh

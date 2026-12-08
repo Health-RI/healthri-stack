@@ -142,7 +142,7 @@
       }
     },
     "image-key": {
-      "inputs": ["production", "^production"]
+      "inputs": ["production", "^production", "js-image-root"]
     }
   }
 }
