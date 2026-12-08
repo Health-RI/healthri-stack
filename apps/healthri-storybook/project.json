@@ -28,6 +28,9 @@
         "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/healthri-storybook:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "image-key": {
+      "inputs": ["storybook-content", "^storybook-content", "js-image-root"]
     }
   }
 }

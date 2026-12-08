@@ -75,6 +75,9 @@
         "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/ncp-sync-server:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "image-key": {
+      "inputs": ["rust-image"]
     }
   }
 }

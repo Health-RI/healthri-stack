@@ -5,6 +5,7 @@
   "prefix": "fc",
   "sourceRoot": "apps/federated-catalog-client/src",
   "tags": [],
+  "implicitDependencies": ["health-ri-theme"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",

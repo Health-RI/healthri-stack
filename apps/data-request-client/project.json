@@ -5,6 +5,7 @@
   "prefix": "dr",
   "sourceRoot": "apps/data-request-client/src",
   "tags": [],
+  "implicitDependencies": ["health-ri-theme"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",
