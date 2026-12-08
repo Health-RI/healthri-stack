@@ -1,7 +1,9 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
+  type Signal,
   afterNextRender,
   computed,
   effect,
@@ -13,28 +15,18 @@ import {
   viewChildren,
 } from '@angular/core';
 import { Banner, Button, TextField } from '@health-ri/ui';
-import type { Draft } from '../../core/chat.model';
+import type { Answer } from '../../core/clarification.service';
 import { ConversationService, MAX_MESSAGE_CHARS } from '../../core/conversation.service';
-import { draftCardId } from '../../core/draft-anchor';
-import type { DraftChangeKind } from '../../core/draft-changes';
+import { DRAFT_CHANGE_LABELS } from '../../core/draft-changes';
 import { PageScroll } from '../../core/page-scroll';
 import { describeHoldSubject, describePersonalData } from '../../core/personal-data';
 import type { Product } from '../../core/product.model';
-import type { Answer } from '../../core/clarification.service';
+import { NEW_REPLY_NOTE, ReplyArrival } from '../../core/reply-arrival';
 import { TabTitleNotifier } from '../../core/tab-title-notifier';
 import { ClarifyingQuestions } from '../clarifying-questions/clarifying-questions';
 import { DataNotice } from '../data-notice/data-notice';
-import { SessionEndedDialog } from '../session-ended-dialog/session-ended-dialog';
 import { ReplyPending } from '../reply-pending/reply-pending';
-
-/** What the tab's title says, in front of the app's name, when a reply came while it was hidden. */
-const NEW_REPLY_NOTE = 'New reply';
-
-/** A draft the latest reply added or changed, for the links under that reply. */
-interface ChangedDraft {
-  draft: Draft;
-  kind: DraftChangeKind;
-}
+import { SessionEndedDialog } from '../session-ended-dialog/session-ended-dialog';
 
 /** The conversation: what was said, a box to say more, and the way to start over. */
 @Component({
@@ -50,11 +42,11 @@ interface ChangedDraft {
   ],
   templateUrl: './chat-panel.html',
   styleUrl: './chat-panel.scss',
-  host: { '(window:scroll)': 'onWindowScroll()' },
 })
 export class ChatPanel {
   protected readonly conversation = inject(ConversationService);
   private readonly scroll = inject(PageScroll);
+  protected readonly arrival = inject(ReplyArrival);
   private readonly tabTitle = inject(TabTitleNotifier);
   private readonly injector = inject(Injector);
 
@@ -62,50 +54,44 @@ export class ChatPanel {
 
   protected readonly confirmingReset = signal(false);
   protected readonly maxChars = MAX_MESSAGE_CHARS;
+  protected readonly changeLabels = DRAFT_CHANGE_LABELS;
+  protected readonly newReplyNote = NEW_REPLY_NOTE;
 
-  private readonly messageElements = viewChildren('message', { read: ElementRef });
-  private readonly questionsElement = viewChild(ClarifyingQuestions, { read: ElementRef });
-
-  /**
-   * Where the newest reply is, when it came while the person had scrolled elsewhere: the page then
-   * offers to go there instead of going by itself. Null when there is nothing to offer.
-   */
-  protected readonly newReplyAt = signal<'above' | 'below' | null>(null);
-
-  /** The reply this panel last brought into view, so a later change to it is not a new arrival. */
-  private handledReply = 0;
-
-  /** The drafts the latest reply added or changed, as they are now, for the links under it. */
-  protected readonly changedDrafts = computed<ChangedDraft[]>(() =>
-    (this.conversation.lastReply()?.changes ?? []).flatMap((change) => {
-      const draft = this.conversation.drafts().find((candidate) => candidate.id === change.id);
-      return draft === undefined ? [] : [{ draft, kind: change.kind }];
-    }),
+  private readonly messageElements: Signal<readonly ElementRef<HTMLElement>[]> = viewChildren(
+    'message',
+    { read: ElementRef },
+  );
+  private readonly questionsElement: Signal<ElementRef<HTMLElement> | undefined> = viewChild(
+    ClarifyingQuestions,
+    { read: ElementRef },
   );
 
+  /** The seq of the latest reply: changes only when a reply arrives, not when a draft is edited. */
+  private readonly arrivedSeq = computed(() => this.conversation.lastReply()?.seq ?? null);
+
   constructor() {
-    // A reply came: once it is on the page, bring it into view (or offer to), and note it in the
-    // tab's title if the person is in another tab.
+    // A conversation is opened (also another product's, in this same panel): nothing is offered
+    // from before, and where the page is now stands for where the person is.
     effect(() => {
-      const reply = this.conversation.lastReply();
-      if (reply === null || reply.seq === this.handledReply) {
-        return;
-      }
-      this.handledReply = reply.seq;
+      this.product();
       untracked(() => {
-        this.tabTitle.notify(NEW_REPLY_NOTE);
-        afterNextRender(() => this.bringReplyIntoView(), { injector: this.injector });
+        this.arrival.begin();
       });
     });
-  }
-
-  /**
-   * Notes where the page is as a message goes out, so the reply can tell whether the person
-   * scrolled elsewhere while waiting, and drops an earlier reply's "New reply" button.
-   */
-  private beforeSending(): void {
-    this.scroll.mark();
-    this.newReplyAt.set(null);
+    // A reply came: note it in the tab's title if the person is in another tab, and once it is on
+    // the page, bring it into view or offer to.
+    effect(() => {
+      if (this.arrivedSeq() === null) {
+        return;
+      }
+      untracked(() => {
+        this.tabTitle.notify(NEW_REPLY_NOTE);
+        afterNextRender(() => this.replyDrawn(), { injector: this.injector });
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.arrival.withdraw();
+    });
   }
 
   /** Whether a message arrived with the latest reply, so it fades in. */
@@ -114,55 +100,16 @@ export class ChatPanel {
     return reply !== null && index >= reply.firstNewMessage;
   }
 
-  /**
-   * Scrolls to the start of the newest reply, unless it and the questions under it are already in
-   * full view. Someone who scrolled away while waiting (to read a draft, say) is left where they
-   * are and offered a button instead: the page does not move under them.
-   */
-  private bringReplyIntoView(): void {
-    const reply = this.latestReply();
-    if (reply === null) {
-      return;
-    }
-    const questions = this.questionsElement()?.nativeElement as HTMLElement | undefined;
-    const allInView = [reply, questions].every(
-      (element) => element === undefined || this.scroll.isFullyInView(element),
-    );
-    if (allInView) {
-      return;
-    }
-    if (this.scroll.movedSinceMark()) {
-      const where = this.scroll.whereIs(reply);
-      this.newReplyAt.set(where === 'in-view' ? null : where);
-    } else {
-      this.scroll.reveal(reply);
-    }
-  }
-
-  /** Goes to the newest reply from the "New reply" button. */
-  protected showReply(): void {
-    const reply = this.latestReply();
-    if (reply !== null) {
-      this.scroll.reveal(reply, { focus: true });
-    }
-    this.newReplyAt.set(null);
-  }
-
-  /** The "New reply" button goes once the person scrolls the reply into view by themselves. */
-  protected onWindowScroll(): void {
-    const reply = this.newReplyAt() === null ? null : this.latestReply();
-    if (reply !== null && this.scroll.whereIs(reply) === 'in-view') {
-      this.newReplyAt.set(null);
+  private replyDrawn(): void {
+    const reply = this.messageElements().at(-1)?.nativeElement;
+    if (reply !== undefined) {
+      this.arrival.arrived(reply, this.questionsElement()?.nativeElement);
     }
   }
 
   /** Jumps to a draft the latest reply added or changed. */
   protected jumpToDraft(draftId: string): void {
-    this.scroll.revealById(draftCardId(draftId));
-  }
-
-  private latestReply(): HTMLElement | null {
-    return (this.messageElements().at(-1)?.nativeElement as HTMLElement | undefined) ?? null;
+    this.scroll.revealDraft(draftId);
   }
 
   protected onInput(event: Event): void {
@@ -178,7 +125,9 @@ export class ChatPanel {
   }
 
   protected async submit(): Promise<void> {
-    this.beforeSending();
+    if (this.conversation.canSend(this.conversation.composer())) {
+      this.arrival.begin();
+    }
     // The box is emptied by the conversation once the server has answered, not before.
     await this.conversation.send(this.conversation.composer());
   }
@@ -228,7 +177,9 @@ export class ChatPanel {
 
   /** Sends the answers to the assistant's questions; what is in the message box stays there. */
   protected async sendAnswers(answers: Answer[]): Promise<void> {
-    this.beforeSending();
+    if (this.conversation.canAnswer(answers)) {
+      this.arrival.begin();
+    }
     await this.conversation.answer(answers);
   }
 
@@ -238,12 +189,15 @@ export class ChatPanel {
    * of its own that was never sent.
    */
   protected async sendHeld(): Promise<void> {
-    this.beforeSending();
+    if (this.conversation.canSendHeld()) {
+      this.arrival.begin();
+    }
     await this.conversation.sendHeld();
   }
 
   protected reset(): void {
     this.conversation.reset();
+    this.arrival.begin();
     this.confirmingReset.set(false);
   }
 }

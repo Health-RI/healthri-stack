@@ -285,12 +285,11 @@ describe('DraftCard', () => {
     it('marks a draft the reply added as new, and one it changed as updated', () => {
       const fixture = renderFixture();
       const host = fixture.nativeElement as HTMLElement;
-      fixture.componentRef.setInput('change', 'new');
-      fixture.componentRef.setInput('changeSeq', 1);
+      fixture.componentRef.setInput('highlight', { kind: 'new', seq: 1 });
       fixture.detectChanges();
       expect(host.querySelector('.draft__change')?.textContent.trim()).toBe('New');
 
-      fixture.componentRef.setInput('change', 'updated');
+      fixture.componentRef.setInput('highlight', { kind: 'updated', seq: 2 });
       fixture.detectChanges();
       expect(host.querySelector('.draft__change')?.textContent.trim()).toBe('Updated');
     });
@@ -298,13 +297,12 @@ describe('DraftCard', () => {
     it('highlights the card afresh for each reply that changes it', () => {
       const fixture = renderFixture();
       const host = fixture.nativeElement as HTMLElement;
-      fixture.componentRef.setInput('change', 'updated');
-      fixture.componentRef.setInput('changeSeq', 1);
+      fixture.componentRef.setInput('highlight', { kind: 'updated', seq: 1 });
       fixture.detectChanges();
       const first = host.querySelector('.draft__flash');
       expect(first).not.toBeNull();
 
-      fixture.componentRef.setInput('changeSeq', 2);
+      fixture.componentRef.setInput('highlight', { kind: 'updated', seq: 2 });
       fixture.detectChanges();
       const second = host.querySelector('.draft__flash');
       expect(second).not.toBeNull();

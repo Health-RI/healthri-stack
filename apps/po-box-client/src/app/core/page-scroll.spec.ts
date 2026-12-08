@@ -60,14 +60,41 @@ describe('PageScroll', () => {
     expect(el.scrollIntoView).toHaveBeenLastCalledWith({ block: 'start', behavior: 'auto' });
   });
 
-  it('moves focus to an element found by id, and ignores an id that is not there', () => {
+  it('moves focus to an element found by id, and says whether there was one', () => {
     const el = element(900, 1000);
     el.id = 'target';
     el.tabIndex = -1;
     document.body.append(el);
-    scroll.revealById('target');
+    expect(scroll.revealById('target')).toBe(true);
     expect(document.activeElement).toBe(el);
-    expect(() => scroll.revealById('missing')).not.toThrow();
+    expect(scroll.revealById('missing')).toBe(false);
     el.remove();
+  });
+
+  describe('going to a draft', () => {
+    function place(id: string): HTMLElement {
+      const el = element(900, 1000);
+      el.id = id;
+      el.tabIndex = -1;
+      document.body.append(el);
+      return el;
+    }
+
+    afterEach(() => {
+      document.body.replaceChildren();
+    });
+
+    it("goes to the draft's card", () => {
+      const card = place('pob-draft-d1');
+      place('pob-drafts');
+      scroll.revealDraft('d1');
+      expect(document.activeElement).toBe(card);
+    });
+
+    it('goes to the drafts column when the card is not on the page', () => {
+      const column = place('pob-drafts');
+      scroll.revealDraft('d1');
+      expect(document.activeElement).toBe(column);
+    });
   });
 });

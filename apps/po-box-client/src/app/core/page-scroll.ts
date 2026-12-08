@@ -1,4 +1,5 @@
 import { DOCUMENT, Service, inject } from '@angular/core';
+import { DRAFTS_SECTION_ID, draftCardId } from './draft-anchor';
 
 /** The media query of a person who asked their system for less motion. */
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -9,6 +10,12 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
  * reading something else.
  */
 const SCROLL_TOLERANCE_PX = 48;
+
+/** Where an element is against the window. */
+export type ViewPosition = 'above' | 'in-view' | 'below';
+
+/** Where an element out of view is: above the window or below it. */
+export type OffscreenPosition = Exclude<ViewPosition, 'in-view'>;
 
 /**
  * Moves the page to something that just appeared, without pulling it away from what the person
@@ -40,7 +47,7 @@ export class PageScroll {
   }
 
   /** Where an element is against the window: above it, below it, or (at least partly) in it. */
-  whereIs(element: Element): 'above' | 'in-view' | 'below' {
+  whereIs(element: Element): ViewPosition {
     const box = element.getBoundingClientRect();
     if (box.bottom <= 0) {
       return 'above';
@@ -66,11 +73,26 @@ export class PageScroll {
     }
   }
 
-  /** `reveal` with focus, for an element found by id; does nothing when there is none. */
-  revealById(id: string): void {
+  /**
+   * `reveal` with focus, for an element found by id. Resolves to whether there was one, so a
+   * caller can fall back on something else rather than have a click do nothing.
+   */
+  revealById(id: string): boolean {
     const element = this.document.getElementById(id);
-    if (element !== null) {
-      this.reveal(element, { focus: true });
+    if (element === null) {
+      return false;
+    }
+    this.reveal(element, { focus: true });
+    return true;
+  }
+
+  /**
+   * Goes to a draft's card, or, when the card is not on the page (its template is still loading,
+   * or failed to load), to the drafts column, which says why.
+   */
+  revealDraft(draftId: string): void {
+    if (!this.revealById(draftCardId(draftId))) {
+      this.revealById(DRAFTS_SECTION_ID);
     }
   }
 }

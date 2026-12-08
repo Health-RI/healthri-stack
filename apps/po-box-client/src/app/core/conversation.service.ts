@@ -13,7 +13,7 @@ import { ChatService } from './chat.service';
 import { type Answer, Clarification } from './clarification.service';
 import { ContextService } from './context.service';
 import { ConversationStorage, type OutgoingMessage } from './conversation-storage';
-import { type DraftChange, DraftChanges } from './draft-changes';
+import { type DraftChangeKind, type DraftHighlight, DraftChanges } from './draft-changes';
 import type { HoldWhere } from './personal-data';
 
 /**
@@ -54,15 +54,21 @@ export const SESSION_ENDED_MESSAGE =
   'Your session has ended. Your message is kept: sign in again and it is sent.';
 
 /**
- * What the latest reply brought, so the page can show it: which messages are new, and which drafts
- * it added or changed. `seq` counts replies, so two replies that changed the same draft are still
- * two arrivals (the page replays its highlight for each).
+ * That a reply arrived, and which messages it brought. `seq` counts replies over the life of the
+ * page (it does not restart with a new conversation), so every arrival is a new value, even of a
+ * reply that changed the same drafts as the one before. What the reply did to the drafts is kept
+ * apart (`draftHighlights`), so editing a draft afterwards is not mistaken for another arrival.
  */
 export interface LastReply {
   seq: number;
   /** The index in `messages` of the first message this exchange added (the person's own). */
   firstNewMessage: number;
-  changes: DraftChange[];
+}
+
+/** A draft the latest reply added or changed, as it is now. */
+export interface ChangedDraft {
+  draft: Draft;
+  kind: DraftChangeKind;
 }
 
 /**
@@ -80,6 +86,12 @@ export class ConversationService {
   private readonly clarification = inject(Clarification);
   private readonly draftChanges = inject(DraftChanges);
   private replies = 0;
+  /**
+   * Which conversation is on screen: counts up each time one is opened or cleared. A reply is
+   * written only into the conversation it was asked from; one that comes back after the person
+   * started over or went to another product is dropped, not added to the new conversation.
+   */
+  private conversation = 0;
 
   private readonly productId = signal<string | null>(null);
   /**
@@ -135,6 +147,23 @@ export class ConversationService {
    * Kept in memory only: after a reload nothing is new any more.
    */
   readonly lastReply = signal<LastReply | null>(null);
+  /** What the latest reply did to each draft it added or changed, by draft id. */
+  private readonly replyChanges = signal<ReadonlyMap<string, DraftChangeKind>>(new Map());
+
+  /** For each draft the latest reply added or changed: what it did, and which reply that was. */
+  readonly draftHighlights = computed<ReadonlyMap<string, DraftHighlight>>(() => {
+    const seq = this.lastReply()?.seq ?? 0;
+    return new Map([...this.replyChanges()].map(([id, kind]) => [id, { kind, seq }] as const));
+  });
+
+  /** The drafts the latest reply added or changed, as they are now, in the drafts' order. */
+  readonly changedDrafts = computed<ChangedDraft[]>(() => {
+    const changes = this.replyChanges();
+    return this.drafts().flatMap((draft) => {
+      const kind = changes.get(draft.id);
+      return kind === undefined ? [] : [{ draft, kind }];
+    });
+  });
 
   /**
    * Whether the server is making the product's text from its repository. A first message waits
@@ -150,6 +179,7 @@ export class ConversationService {
    * server get the product's text ready (a chat opening is what makes it check the repository).
    */
   open(productId: string): void {
+    this.conversation++;
     this.productId.set(productId);
     const stored = this.storage.load(productId);
     this.pending = stored?.outbox ?? null;
@@ -164,7 +194,7 @@ export class ConversationService {
     this.held.set(null);
     this.editing.set(new Set());
     this.discarded.set(null);
-    this.lastReply.set(null);
+    this.forgetReply();
     const ready = this.context.ensureReady(productId);
     const unsent = this.pending;
     if (unsent !== null) {
@@ -208,22 +238,45 @@ export class ConversationService {
     acknowledgePersonalData = false,
     source: MessageSource = 'box',
   ): Promise<boolean> {
-    const productId = this.productId();
-    const trimmed = text.trim();
-    if (
-      productId === null ||
-      trimmed === '' ||
-      this.sending() ||
-      this.full() ||
-      this.isEditing() ||
-      this.contextBuilding()
-    ) {
+    if (!this.canSend(text)) {
       return false;
     }
     return this.deliver(
-      { id: crypto.randomUUID(), text: trimmed, source },
+      { id: crypto.randomUUID(), text: text.trim(), source },
       acknowledgePersonalData,
     );
+  }
+
+  /**
+   * Whether `send` would send this text now, rather than refuse it: there is something to send,
+   * nothing else is on its way, the conversation has room, no draft is open for editing and the
+   * product's text is ready.
+   */
+  canSend(text: string): boolean {
+    return (
+      this.productId() !== null &&
+      text.trim() !== '' &&
+      !this.sending() &&
+      !this.full() &&
+      !this.isEditing() &&
+      !this.contextBuilding()
+    );
+  }
+
+  /** Whether `answer` would send these answers now: at least one question has an answer. */
+  canAnswer(answers: readonly Answer[]): boolean {
+    const questions = this.questions();
+    return (
+      questions.length > 0 &&
+      this.clarification.anyAnswered(answers) &&
+      this.canSend(this.clarification.compose(questions, answers))
+    );
+  }
+
+  /** Whether `sendHeld` would send the held message now. */
+  canSendHeld(): boolean {
+    const held = this.held();
+    return held !== null && this.canSend(held.text);
   }
 
   /**
@@ -240,6 +293,7 @@ export class ConversationService {
     if (productId === null) {
       return false;
     }
+    const conversation = this.conversation;
     this.sending.set(true);
     this.error.set(null);
     this.held.set(null);
@@ -257,12 +311,12 @@ export class ConversationService {
           acknowledge_personal_data: acknowledgePersonalData,
         }),
       );
+      if (conversation !== this.conversation) {
+        return false;
+      }
       this.pending = null;
-      this.lastReply.set({
-        seq: ++this.replies,
-        firstNewMessage: messages.length - 1,
-        changes: this.draftChanges.between(this.drafts(), response.drafts),
-      });
+      this.replyChanges.set(this.draftChanges.between(this.drafts(), response.drafts));
+      this.lastReply.set({ seq: ++this.replies, firstNewMessage: messages.length - 1 });
       this.messages.set([...messages, { role: 'assistant', content: response.reply }]);
       this.drafts.set(response.drafts);
       this.questions.set(response.questions);
@@ -273,6 +327,9 @@ export class ConversationService {
       }
       return true;
     } catch (error) {
+      if (conversation !== this.conversation) {
+        return false;
+      }
       if (isSessionEnded(error)) {
         this.error.set(SESSION_ENDED_MESSAGE);
         this.signInNeeded.set(true);
@@ -288,7 +345,10 @@ export class ConversationService {
       }
       return false;
     } finally {
-      this.sending.set(false);
+      // A conversation opened or cleared since then has its own `sending`, set by open or reset.
+      if (conversation === this.conversation) {
+        this.sending.set(false);
+      }
     }
   }
 
@@ -298,11 +358,10 @@ export class ConversationService {
    * answer: to skip them all, the person writes a message of their own instead.
    */
   async answer(answers: readonly Answer[]): Promise<boolean> {
-    const questions = this.questions();
-    if (questions.length === 0 || !this.clarification.anyAnswered(answers)) {
+    if (!this.canAnswer(answers)) {
       return false;
     }
-    return this.send(this.clarification.compose(questions, answers), false, 'answers');
+    return this.send(this.clarification.compose(this.questions(), answers), false, 'answers');
   }
 
   /** Sends the held message after all: the person has seen what it was flagged for. */
@@ -404,6 +463,7 @@ export class ConversationService {
 
   /** Forgets the conversation and its drafts, here and in the browser's storage. */
   reset(): void {
+    this.conversation++;
     const productId = this.productId();
     this.messages.set([]);
     this.drafts.set([]);
@@ -416,7 +476,9 @@ export class ConversationService {
     this.pending = null;
     this.composer.set('');
     this.signInNeeded.set(false);
-    this.lastReply.set(null);
+    // A reply still on its way belongs to the conversation just cleared, and is dropped.
+    this.sending.set(false);
+    this.forgetReply();
     if (productId !== null) {
       this.storage.clear(productId);
       // Starting over is a new chat: it checks the repository again if a day has passed.
@@ -429,11 +491,13 @@ export class ConversationService {
    * "New" or "Updated" mark on it would describe the assistant's version, not what is there.
    */
   private forgetChange(draftId: string): void {
-    this.lastReply.update((reply) =>
-      reply === null
-        ? null
-        : { ...reply, changes: reply.changes.filter((change) => change.id !== draftId) },
-    );
+    this.replyChanges.update((changes) => new Map([...changes].filter(([id]) => id !== draftId)));
+  }
+
+  /** Nothing is new any more: the conversation was opened afresh or cleared. */
+  private forgetReply(): void {
+    this.lastReply.set(null);
+    this.replyChanges.set(new Map());
   }
 
   private persist(): void {

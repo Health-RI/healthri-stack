@@ -38,6 +38,7 @@ describe('ReplyPending', () => {
 
   it('stops its timer when the reply comes and it goes away', () => {
     const fixture = render();
+    expect(jest.getTimerCount()).toBe(1);
     fixture.destroy();
     expect(jest.getTimerCount()).toBe(0);
   });

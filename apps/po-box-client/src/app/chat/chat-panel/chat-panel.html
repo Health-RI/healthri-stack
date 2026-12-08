@@ -13,13 +13,11 @@
       >
         <span class="chat__who">{{ message.role === 'user' ? 'You' : 'Assistant' }}</span>
         <p class="chat__text">{{ message.content }}</p>
-        @if ($last && message.role === 'assistant' && changedDrafts().length > 0) {
+        @if ($last && message.role === 'assistant' && conversation.changedDrafts().length > 0) {
           <ul class="chat__changes" aria-label="Drafts this reply changed">
-            @for (changed of changedDrafts(); track changed.draft.id) {
+            @for (changed of conversation.changedDrafts(); track changed.draft.id) {
               <li>
-                <span class="chat__change-kind">{{
-                  changed.kind === 'new' ? 'New draft' : 'Updated'
-                }}</span>
+                <span class="chat__change-kind">{{ changeLabels[changed.kind] }}</span>
                 <button type="button" class="chat__change" (click)="jumpToDraft(changed.draft.id)">
                   {{ changed.draft.title }}
                 </button>
@@ -94,9 +92,9 @@
     </ui-banner>
   }
 
-  @if (newReplyAt(); as where) {
-    <button uiButton type="button" class="chat__jump" (click)="showReply()">
-      New reply <span aria-hidden="true">{{ where === 'above' ? '↑' : '↓' }}</span>
+  @if (arrival.offer(); as where) {
+    <button uiButton type="button" class="chat__jump" (click)="arrival.showOffered()">
+      {{ newReplyNote }} <span aria-hidden="true">{{ where === 'above' ? '↑' : '↓' }}</span>
     </button>
   }
 
@@ -118,17 +116,7 @@
     ></textarea>
 
     <div class="chat__actions">
-      <button
-        uiButton
-        type="submit"
-        [disabled]="
-          conversation.sending() ||
-          conversation.full() ||
-          conversation.isEditing() ||
-          conversation.contextBuilding() ||
-          conversation.composer().trim() === ''
-        "
-      >
+      <button uiButton type="submit" [disabled]="!conversation.canSend(conversation.composer())">
         Send
       </button>
 

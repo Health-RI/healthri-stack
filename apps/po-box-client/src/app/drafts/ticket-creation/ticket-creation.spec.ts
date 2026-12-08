@@ -302,4 +302,33 @@ describe('TicketCreation', () => {
 
     expect(TestBed.inject(RecentEpics).lastUsed('alpha')).toEqual(epic);
   });
+
+  describe('the buttons that end the step', () => {
+    it('puts Create ticket and Cancel side by side, in one row', async () => {
+      const fixture = render();
+      await open(fixture);
+      const row = host(fixture).querySelector('.creation__actions');
+      const labels = [...(row?.querySelectorAll('button') ?? [])].map((b) => b.textContent.trim());
+      expect(labels).toEqual(['Create ticket', 'Cancel']);
+    });
+
+    it('offers only Cancel, and says so, when the ticket cannot be checked against Jira', async () => {
+      const fixture = render();
+      preview.mockImplementation(() => throwError(() => new HttpErrorResponse({ status: 502 })));
+      await open(fixture);
+      expect(host(fixture).textContent).toContain('Unable to check the ticket against Jira.');
+      expect(button(fixture, 'Create ticket')).toBeUndefined();
+      expect(button(fixture, 'Cancel')).toBeDefined();
+    });
+
+    it('lets the card around it know when it opens and closes', async () => {
+      const fixture = render();
+      const changes: boolean[] = [];
+      fixture.componentInstance.open.subscribe((open) => changes.push(open));
+      await open(fixture);
+      button(fixture, 'Cancel')?.click();
+      fixture.detectChanges();
+      expect(changes).toEqual([true, false]);
+    });
+  });
 });

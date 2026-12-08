@@ -1,8 +1,8 @@
 <article class="draft" [attr.aria-label]="template().label + ': ' + draft().title">
-  @if (change()) {
+  @if (highlight(); as mark) {
     <!-- Keyed on the reply's number, so the highlight is a new element, and plays again, for each
          reply that changes this draft; a class that stays on would play its animation only once. -->
-    @for (seq of [changeSeq()]; track seq) {
+    @for (seq of [mark.seq]; track seq) {
       <span class="draft__flash" aria-hidden="true"></span>
     }
   }
@@ -10,8 +10,8 @@
     <div class="draft__top">
       <span class="draft__labels">
         <span class="draft__type">{{ template().label }}</span>
-        @if (change(); as kind) {
-          <span class="draft__change">{{ kind === 'new' ? 'New' : 'Updated' }}</span>
+        @if (highlight(); as mark) {
+          <span class="draft__change">{{ changeLabels[mark.kind] }}</span>
         }
       </span>
       @if (!created() && !editing()) {

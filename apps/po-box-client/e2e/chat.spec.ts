@@ -698,7 +698,7 @@ test('marks the drafts a reply added or changed, and the reply links to each', a
   const bug = page.getByRole('article', { name: /^Bug:/ });
   await expect(bug.getByText('New', { exact: true })).toBeVisible();
   const changes = page.getByRole('list', { name: 'Drafts this reply changed' });
-  await expect(changes.getByText('New draft')).toBeVisible();
+  await expect(changes.getByText('New', { exact: true })).toBeVisible();
 
   // A follow-up fills in what the bug left open: the same draft, now marked as updated.
   await say(page, 'Staging shows 12 and production shows 10');
@@ -758,31 +758,44 @@ test('shows that a reply is on its way, then brings it into view, or offers to',
   }
 
   // Each reply is held until the test lets it through, so there is time to look at the wait.
-  let release: () => void = () => undefined;
+  // The handler hands over the function that lets its request through; `heldRequest` waits for
+  // it, so the test never releases a request the handler has not reached yet.
+  let handOver: (release: () => void) => void = () => undefined;
+  const heldRequest = async (): Promise<() => void> =>
+    new Promise((resolve) => {
+      handOver = resolve;
+    });
   await page.route('**/api/chat', async (route) => {
     await new Promise<void>((resolve) => {
-      release = resolve;
+      handOver(resolve);
     });
     await route.continue();
   });
-
-  // The person stays where they are: the page goes to the reply by itself.
-  await say(page, 'Add a task for the dashboard');
   const messages = page.getByRole('list', { name: 'Messages' });
+  const scrollY = async (): Promise<number> => page.evaluate(() => window.scrollY);
+
+  // The person stays where they are: the page goes to the reply by itself. A bug comes with a
+  // question under it, which makes the reply tall enough that the page has to move.
+  let held = heldRequest();
+  await say(page, 'There is a bug in the dashboard count');
   await expect(messages.getByText('Drafting…')).toBeVisible();
-  release();
+  const before = await scrollY();
+  (await held)();
   const lastReply = messages.locator('.chat__message').last();
   await expect(lastReply).toContainText('I drafted');
-  await expect(lastReply).toBeInViewport();
+  // The scroll is smooth, so it is waited for rather than read once.
+  await expect.poll(scrollY).toBeGreaterThan(before);
+  await expect(lastReply).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: /^New reply/ })).toBeHidden();
 
   // The person scrolls up while waiting: the page stays put and offers the reply instead.
+  held = heldRequest();
   await say(page, 'Add a task for the search page');
   await expect(messages.getByText('Drafting…')).toBeVisible();
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
-  release();
+  (await held)();
   const offer = page.getByRole('button', { name: /^New reply/ });
   await expect(offer).toBeVisible();
   await expect(messages.locator('.chat__message').last()).not.toBeInViewport();
@@ -796,6 +809,6 @@ test('shows that a reply is on its way, then brings it into view, or offers to',
   const chatCentre = await centre(page.getByRole('region', { name: 'Conversation' }));
   expect(Math.abs((await centre(offer)) - chatCentre)).toBeLessThan(2);
   await offer.click();
-  await expect(messages.locator('.chat__message').last()).toBeInViewport();
+  await expect(messages.locator('.chat__message').last()).toBeInViewport({ ratio: 1 });
   await expect(offer).toBeHidden();
 });

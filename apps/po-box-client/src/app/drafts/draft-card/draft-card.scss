@@ -116,10 +116,10 @@
     font-size: var(--font-size-sm);
   }
 
-  // Discarding is the card's least wanted action: kept small and to the side, away from the
-  // full-width create step above it, so it is not hit by mistake.
-
-  /* Create on the left, Discard on the right, on one row. */
+  /*
+   * Create on the left, Discard on the right, on one row: Discarding is the card's least wanted
+   * action, kept small and to the side so it is not hit by mistake.
+   */
   &__actions {
     display: flex;
     flex-wrap: wrap;

@@ -413,15 +413,22 @@ and where, rather than pretending to type:
 - **The reply comes into view.** The page scrolls to the reply's start, not to the bottom, so a
   long reply with questions under it is read from the top. It does not scroll when the reply and
   its questions are already in full view, and it never pulls the page from someone who scrolled
-  elsewhere while waiting: they get a "New reply" button instead (`PageScroll` notes where the page
-  was when the message went out).
+  elsewhere while waiting: they get a "New reply" button instead, centred on the chat column
+  (`ReplyArrival` decides which, using `PageScroll`, which notes where the page was when the message
+  went out). The page is noted only when a message really goes out: an empty Enter, or a send while a
+  reply is still on its way, keeps the earlier note and any button already offered.
 - **The new messages fade in** briefly (about 0.2 seconds), not moved for someone whose system asks
   for reduced motion.
 - **What changed is marked.** `DraftChanges` compares the drafts before and after the reply. A draft
   the reply added or changed carries a "New" or "Updated" badge and a ring that fades once, and the
   reply lists them with a link to each card. This matters most at phone width, where the drafts are
-  under the chat and out of view. The marks last until the next reply, or until the person edits or
-  discards that draft, and are not remembered across a reload.
+  under the chat and out of view. A link to a draft no longer on the page goes to the drafts column
+  instead. The marks last until the next reply, until the person edits or discards that draft, or
+  until they start over or open another product, and are not remembered across a reload.
+- **A reply that comes back too late is dropped.** If the person starts over or opens another
+  product while a reply is on its way, that reply belongs to a conversation that is gone: it is
+  neither shown nor allowed to replace the new conversation's drafts, and its error, if it fails,
+  is not shown either.
 - **In a background tab** the tab's title becomes "New reply · PO Box" until the person comes back
   (`TabTitleNotifier`), so someone who switched away while waiting sees it in the tab bar.
 

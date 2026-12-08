@@ -1,4 +1,4 @@
-<section class="drafts" aria-label="Drafts">
+<section class="drafts" aria-label="Drafts" [id]="sectionId" tabindex="-1">
   <!--
     The live region is always in the page and only its text changes: a status region inserted
     together with its text is not announced by every screen reader.
@@ -36,13 +36,12 @@
     @for (draft of conversation.drafts(); track draft.id) {
       @if (templateOf(draft); as template) {
         <pob-draft-card
-          [attr.id]="cardId(draft)"
+          [attr.id]="cardId(draft.id)"
           tabindex="-1"
           [product]="product()"
           [draft]="draft"
           [template]="template"
-          [change]="changeOf(draft)"
-          [changeSeq]="conversation.lastReply()?.seq ?? 0"
+          [highlight]="highlightOf(draft)"
           [created]="conversation.created()[draft.id]"
           [readiness]="readinessOf(draft)"
           [readinessState]="readinessState()"

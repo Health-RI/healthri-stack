@@ -3,8 +3,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Banner, Button } from '@health-ri/ui';
 import type { CreatedTicket, Draft, DraftReadiness, Template } from '../../core/chat.model';
 import { ConversationService } from '../../core/conversation.service';
-import { draftCardId } from '../../core/draft-anchor';
-import type { DraftChangeKind } from '../../core/draft-changes';
+import { DRAFTS_SECTION_ID, draftCardId } from '../../core/draft-anchor';
+import type { DraftHighlight } from '../../core/draft-changes';
 import { DraftReadinessService } from '../../core/draft-readiness.service';
 import { PageScroll } from '../../core/page-scroll';
 import {
@@ -95,19 +95,18 @@ export class DraftsPanel {
     this.readiness.reload();
   }
 
-  /** The element id of a draft's card, which the overview jumps to. */
-  protected cardId(draft: Pick<Draft, 'id'>): string {
-    return draftCardId(draft.id);
-  }
+  /** The element ids the overview and the reply's links jump to. */
+  protected readonly cardId = draftCardId;
+  protected readonly sectionId = DRAFTS_SECTION_ID;
 
   /** Brings a draft's card into view and moves focus to it, so the keyboard lands there too. */
   protected jumpTo(draftId: string): void {
-    this.scroll.revealById(draftCardId(draftId));
+    this.scroll.revealDraft(draftId);
   }
 
-  /** Whether the latest reply added or changed this draft. */
-  protected changeOf(draft: Draft): DraftChangeKind | undefined {
-    return this.conversation.lastReply()?.changes.find((change) => change.id === draft.id)?.kind;
+  /** What the latest reply did to this draft, if anything. */
+  protected highlightOf(draft: Draft): DraftHighlight | undefined {
+    return this.conversation.draftHighlights().get(draft.id);
   }
 
   protected templateOf(draft: Draft): Template | undefined {
