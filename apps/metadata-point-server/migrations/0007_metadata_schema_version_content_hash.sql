@@ -1,7 +1,7 @@
 -- Structure-invariant content hash of each version's own `shacl_document`, computed once at
 -- release time (like target_classes) via RDF Dataset Canonicalization (RDFC-1.0) - see
 -- shacl_validation::canonical_hash. Stable across whitespace, triple ordering, and blank node
--- relabeling, so it's what lets two Metadata Points compare their configured schemas for true
+-- relabeling, so it's what lets two FAIR Data Points compare their configured schemas for true
 -- equality instead of diffing raw Turtle text.
 --
 -- Computing it requires actually parsing and canonicalizing the RDF graph in Rust, not
