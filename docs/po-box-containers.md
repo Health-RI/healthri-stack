@@ -1,7 +1,7 @@
 # PO Box container images
 
-PO Box ships as two images, one per project, built the same way as the FAIR Data Point's (see
-`docs/fair-data-point-containers.md`): from the repository root, nothing environment-specific
+PO Box ships as two images, one per project, built the same way as the Metadata Point's (see
+`docs/metadata-point-containers.md`): from the repository root, nothing environment-specific
 inside, base images pinned by tag and digest, an allow-list build context in
 `Dockerfile.dockerignore` next to each Dockerfile, and `docker-build`, `docker-tag` and
 `docker-push` Nx targets that `.github/workflows/images.yml` runs when a push changes what an image

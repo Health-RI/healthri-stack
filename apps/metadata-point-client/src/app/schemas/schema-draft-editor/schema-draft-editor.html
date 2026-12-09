@@ -1,0 +1,78 @@
+@if (existingDraft.error() || startingPoint.error()) {
+  <ui-banner>Unable to load this schema's draft.</ui-banner>
+} @else if (existingDraft.isLoading() || startingPoint.isLoading()) {
+  <p>Loading…</p>
+} @else {
+  <mdp-breadcrumbs [items]="breadcrumbs()" />
+
+  <h1>{{ heading() }}</h1>
+
+  <p><a [routerLink]="['/schemas', schemaId(), 'versions']">View versions</a></p>
+
+  @if (!isEditMode() && startingPoint.value()) {
+    <p>
+      This draft starts from the current released version. Change what should be different, then
+      open the draft; nothing is released until you release it from this page.
+    </p>
+  }
+
+  @if (submitError(); as message) {
+    <ui-banner>{{ message }}</ui-banner>
+  }
+
+  @if (savedMessage(); as message) {
+    <ui-banner variant="success">{{ message }}</ui-banner>
+  }
+
+  <label class="schema-form__field">
+    Label
+    <input uiTextField type="text" [value]="label()" (input)="onLabelInput($event)" />
+  </label>
+
+  <label class="schema-form__field schema-form__field--checkbox">
+    <input
+      uiCheckbox
+      type="checkbox"
+      [checked]="abstractSchema()"
+      (change)="onAbstractSchemaChange($event)"
+    />
+    Abstract schema
+  </label>
+
+  <mdp-schema-picker
+    class="schema-form__field"
+    label="Extends"
+    multiple
+    [selectedIds]="extendSchemaIds()"
+    (selectedIdsChange)="extendSchemaIds.set($event)"
+  />
+
+  <div class="schema-form__field">
+    <mdp-shacl-document-field [(value)]="shaclDocument" />
+  </div>
+
+  <button uiButton type="button" [disabled]="isSubmitting()" (click)="submit()">
+    {{ isEditMode() ? 'Save changes' : 'Start draft' }}
+  </button>
+  <a uiButton variant="outline" [routerLink]="['/schemas', schemaId()]">Cancel</a>
+
+  @if (isEditMode()) {
+    <button
+      uiButton
+      variant="outline"
+      type="button"
+      [disabled]="isDeleting()"
+      (click)="deleteDraft()"
+    >
+      Delete draft
+    </button>
+
+    <section class="schema-form__release">
+      <mdp-schema-release
+        [schemaId]="schemaId()"
+        [blockedReason]="releaseBlockedReason()"
+        (released)="onReleased($event)"
+      />
+    </section>
+  }
+}

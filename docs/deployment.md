@@ -84,13 +84,13 @@ The `test` GitHub environment holds:
 ```json
 [
   {
-    "project": "fair-data-point-server",
+    "project": "metadata-point-server",
     "container_app": "<container app name>",
     "url": "https://<origin, no trailing slash>",
     "probe_path": "/health"
   },
   {
-    "project": "fair-data-point-client",
+    "project": "metadata-point-client",
     "container_app": "<container app name>",
     "url": "https://<origin>",
     "probe_path": "/config.json"
@@ -104,6 +104,6 @@ The `test` GitHub environment holds:
 An app with a `docker-push` target but no entry is simply not deployed. The Azure federated
 credential's subject is `environment:test`.
 
-Container Apps own their runtime settings (environment variables, mounted files such as the FDP
+Container Apps own their runtime settings (environment variables, mounted files such as the Metadata Point
 client's `config.json`); the workflow only changes the image. `workflow_run` workflows run from the
 default branch, so this takes effect once the file is on `main`.

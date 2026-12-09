@@ -1,0 +1,106 @@
+<h2>Release this draft</h2>
+
+<p>
+  Releasing publishes the draft as a new version that everyone who reads this schema sees at once. A
+  released version cannot be changed or withdrawn.
+  <a [routerLink]="['/schemas', schemaId(), 'versions']">View released versions</a>
+</p>
+
+@if (compatibility.error()) {
+  <ui-banner>Unable to check this draft's compatibility.</ui-banner>
+} @else if (compatibility.isLoading()) {
+  <p>Checking compatibility…</p>
+} @else if (compatibility.value(); as report) {
+  <div class="callout" role="status">
+    <p>
+      {{ report.still_conforming }} of {{ report.total_checked }}
+      {{ report.total_checked === 1 ? 'record' : 'records' }} on any version of this schema would
+      conform to it if this draft were released now.
+    </p>
+    @if (report.per_version.length > 1) {
+      <ul>
+        @for (impact of report.per_version; track impact.version) {
+          <li>On v{{ impact.version }}: {{ impact.would_conform }} of {{ impact.checked }}</li>
+        }
+      </ul>
+    }
+    @if (report.diff; as diff) {
+      <h3>Changes since the current latest version</h3>
+      <mdp-graph-diff-view [diff]="diff" />
+    }
+    <p>
+      Releasing changes no record: each stays on the version it conforms to. Records listed here
+      will not conform to the new version until they are edited.
+    </p>
+    @if (report.regressions.length > 0) {
+      <p class="schema-release__warning">
+        {{ report.regressions.length }}
+        {{ report.regressions.length === 1 ? 'record' : 'records' }} would stop conforming:
+      </p>
+      <ul>
+        @for (regression of report.regressions; track regression.resource_id) {
+          <li>
+            <a [routerLink]="['/resources', regression.resource_id]">{{
+              regression.resource_title ?? 'Untitled record'
+            }}</a>
+            (on v{{ regression.linked_version }})
+            <ul>
+              @for (violation of regression.violations; track $index) {
+                <li>{{ violation.message ?? 'Constraint violated' }}</li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}
+
+@if (blockedReason(); as reason) {
+  <ui-banner>{{ reason }}</ui-banner>
+}
+
+@if (releaseError(); as message) {
+  <ui-banner>{{ message }}</ui-banner>
+}
+
+<label class="schema-release__field">
+  New version (e.g. 1.1.0)
+  <input uiTextField type="text" [value]="newVersion()" (input)="onNewVersionInput($event)" />
+</label>
+
+@if (isConfirming()) {
+  <div class="callout" role="group" aria-label="Confirm release">
+    <p>
+      <strong>Release version {{ newVersion().trim() }}?</strong> It becomes the latest version of
+      this schema straight away, and cannot be undone.
+    </p>
+    @if (regressionCount() > 0) {
+      <p class="schema-release__warning">
+        {{ regressionCount() }}
+        {{ regressionCount() === 1 ? 'record' : 'records' }} will stop conforming to it.
+      </p>
+    }
+    <button uiButton type="button" [disabled]="isReleasing()" (click)="confirmRelease()">
+      Confirm release
+    </button>
+    <button
+      uiButton
+      variant="outline"
+      type="button"
+      [disabled]="isReleasing()"
+      (click)="cancelRelease()"
+    >
+      Cancel
+    </button>
+  </div>
+} @else {
+  <button
+    uiButton
+    type="button"
+    [disabled]="blockedReason() !== null || compatibility.isLoading()"
+    (click)="requestRelease()"
+  >
+    Release version
+  </button>
+}

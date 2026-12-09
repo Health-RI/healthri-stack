@@ -1,0 +1,3097 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "metadata-point-server",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/about": {
+      "get": {
+        "summary": "Answers with the Metadata Point's own description. No sign-in is needed.",
+        "operationId": "about",
+        "responses": {
+          "200": {
+            "description": "The Metadata Point's description of itself",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/About"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metadata-schemas": {
+      "get": {
+        "summary": "Lists the schemas, one page at a time, by the label and target classes they match, in the\nrequested order.",
+        "operationId": "list_metadata_schemas",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive text matched against a schema's label and its target classes.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Comma-separated schema ids: only these. Absent or empty means unrestricted. How a page's\nworth of known schemas (the ones a record is linked to, say) are named without fetching\nthe rest.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "What the list is ordered by. Absent means `label`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "What a list of schemas can be ordered by.",
+              "enum": [
+                "label",
+                "created",
+                "resources"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Which way `sort` runs. Absent means A to Z for `label`, otherwise biggest or newest first.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many schemas a page holds, at most 100. Absent means 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataSchemaPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Creates a new schema family with its initial open draft. Unlike every other endpoint in this\nserver, this takes a JSON body rather than a raw-Turtle body plus query params — there are now\nmore structured fields than a single label, and the reference implementation's own equivalent\nendpoint is JSON-in too.",
+        "operationId": "create_metadata_schema",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMetadataSchemaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedId"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only schema curators and admins create schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metadata-schemas/drafts": {
+      "get": {
+        "summary": "Lists every open draft, most recently changed first, one page at a time.",
+        "description": "For schema curators and admins only: a draft is unreleased work, and the list is the way back\nto one whose schema has no released version yet and so appears nowhere else.",
+        "operationId": "list_metadata_schema_drafts",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many items a page holds, at most 100. Absent means 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only schema curators and admins see drafts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metadata-schemas/{id}": {
+      "get": {
+        "operationId": "get_metadata_schema",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataSchemaSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/metadata-schemas/{schema_id}/draft": {
+      "get": {
+        "operationId": "get_metadata_schema_draft",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftSummary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "update_metadata_schema_draft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Only schema curators and admins change schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Opens a new draft for an existing family, to prepare its next version. `409` if one's already\nopen (a bare `schema_id` primary key on `metadata_schema_drafts` enforces at most one).",
+        "operationId": "create_metadata_schema_draft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "403": {
+            "description": "Only schema curators and admins change schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_metadata_schema_draft",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Only schema curators and admins change schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metadata-schemas/{schema_id}/draft/compatibility": {
+      "get": {
+        "summary": "Pure read-only impact preview: if the open draft were released right now, which of the\nfamily's records would not conform to it? Computed fresh on every call, nothing cached or\npersisted, no effect on release itself (releasing moves no record).",
+        "description": "Every record linked to *any* released version of this family is checked, with the version it\nis on: a record still on an older version is exactly the one a curator needs to know about,\nand leaving it out made the preview say \"0 of 0\" while records existed. Not checked: records\nunder other families that extend this one (that needs a reverse-dependency index this server\ndoes not have).",
+        "operationId": "get_metadata_schema_draft_compatibility",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompatibilityReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metadata-schemas/{schema_id}/versions": {
+      "get": {
+        "summary": "Lists the released versions of a schema, newest first, one page at a time.",
+        "operationId": "list_metadata_schema_versions",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many items a page holds, at most 100. Absent means 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Releases the family's open draft as a new immutable version.",
+        "operationId": "release_metadata_schema_version",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleasedVersion"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only schema curators and admins change schemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metadata-schemas/{schema_id}/versions/{version}": {
+      "get": {
+        "operationId": "get_metadata_schema_version",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/resources": {
+      "get": {
+        "summary": "Lists published resources, one page at a time, narrowed by any combination of schema, text,\ntype, ownership, age and field filters, in the requested order. The field filters are run in\nthe triple store and the result is paged here, so a page is always cut from the narrowed list.\nA resource matching `schema_ids` is linked to any released version of one of those families.",
+        "operationId": "list_resources",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids; a resource matching *any* of them is included.\nAbsent or empty means unrestricted.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive text matched against every literal in the resource's document.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Only resources whose own node has this `rdf:type` IRI.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the caller's own resources.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "no_schema",
+            "in": "query",
+            "description": "Only resources linked to no schema. Cannot be combined with `schema_ids`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "no_description",
+            "in": "query",
+            "description": "Only resources with no description.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "outdated_schema",
+            "in": "query",
+            "description": "Only resources linked to a schema version that a newer release has replaced.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "updated_before",
+            "in": "query",
+            "description": "Only resources last updated before this day (UTC): what has gone stale.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "subject_iri",
+            "in": "query",
+            "description": "Only resources describing this IRI (their `subject_iri`): the other records of one\ndataset.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only resources changed after this moment (an RFC 3339 timestamp): what a client that keeps\na copy has still to fetch. Pair it with `sort=updated`, the default, and read on from the\nlast `updated_at` it saw.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "What the list is ordered by. Absent means `updated`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "What a resource list can be ordered by.",
+              "enum": [
+                "updated",
+                "created",
+                "title"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Which way `sort` runs. Absent means newest first, or A to Z for `title`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to return, counting from 1. Absent means the first.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "How many resources a page holds, at most 100. Absent means 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "facet_value",
+            "in": "query",
+            "description": "One picked value of a field, as `<field IRI>|<value>`. Repeat it to pick several: values of\none field are alternatives, different fields must all match. At most 20 fields, 50 values\neach.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "facet_range",
+            "in": "query",
+            "description": "A range on a field, as `<field IRI>|<from>|<to>`, both ends included and an empty end open.\nThe bounds are two dates (`YYYY-MM-DD`) or two numbers.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Creates a resource, optionally checked against zero or more metadata schemas at once. The\nresource is always persisted (even with zero schemas, or with `force` overriding failures) —\nonly schemas the document actually conforms to are ever linked; a non-conforming schema is\nsimply left unlinked rather than stored as a false claim. Without `force`, any requested\nschema failing to conform blocks the whole request (nothing persisted, `422`).",
+        "operationId": "create_resource",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceWriteResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/draft": {
+      "post": {
+        "summary": "Creates a draft resource without indexing it into the triple store or making it visible in\nlist results yet. Same validate/link semantics as [`create`] otherwise.",
+        "operationId": "create_resource_draft",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceWriteResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/facets/bounds": {
+      "get": {
+        "summary": "The smallest and largest number `field` has across the resources the scope draws on.",
+        "operationId": "get_facet_bounds",
+        "parameters": [
+          {
+            "name": "field",
+            "in": "query",
+            "description": "The field's IRI.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids; a resource matching *any* of them is included.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive text matched against every literal in the resource's document.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Only resources whose own node has this `rdf:type` IRI.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the caller's own resources.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "no_schema",
+            "in": "query",
+            "description": "Only resources linked to no schema. Cannot be combined with `schema_ids`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "no_description",
+            "in": "query",
+            "description": "Only resources with no description.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "outdated_schema",
+            "in": "query",
+            "description": "Only resources linked to a schema version that a newer release has replaced.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "updated_before",
+            "in": "query",
+            "description": "Only resources last updated before this day (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only resources changed after this moment (an RFC 3339 timestamp).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacetBounds"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/resources/facets/used-fields": {
+      "get": {
+        "summary": "The properties the resources the scope draws on have values for: the fields a facet can find\nsomething with.",
+        "operationId": "list_used_fields",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids; a resource matching *any* of them is included.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive text matched against every literal in the resource's document.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Only resources whose own node has this `rdf:type` IRI.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the caller's own resources.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "no_schema",
+            "in": "query",
+            "description": "Only resources linked to no schema. Cannot be combined with `schema_ids`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "no_description",
+            "in": "query",
+            "description": "Only resources with no description.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "outdated_schema",
+            "in": "query",
+            "description": "Only resources linked to a schema version that a newer release has replaced.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "updated_before",
+            "in": "query",
+            "description": "Only resources last updated before this day (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only resources changed after this moment (an RFC 3339 timestamp).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/resources/facets/values": {
+      "get": {
+        "summary": "The values `field` has across the resources the scope draws on: at most 50, sorted, optionally\nnarrowed to those containing `contains`.",
+        "operationId": "list_facet_values",
+        "parameters": [
+          {
+            "name": "field",
+            "in": "query",
+            "description": "The field's IRI.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contains",
+            "in": "query",
+            "description": "Only values containing this text, ignoring case.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids; a resource matching *any* of them is included.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive text matched against every literal in the resource's document.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Only resources whose own node has this `rdf:type` IRI.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the caller's own resources.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "no_schema",
+            "in": "query",
+            "description": "Only resources linked to no schema. Cannot be combined with `schema_ids`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "no_description",
+            "in": "query",
+            "description": "Only resources with no description.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "outdated_schema",
+            "in": "query",
+            "description": "Only resources linked to a schema version that a newer release has replaced.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "updated_before",
+            "in": "query",
+            "description": "Only resources last updated before this day (UTC).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only resources changed after this moment (an RFC 3339 timestamp).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacetValues"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/resources/import": {
+      "post": {
+        "summary": "Saves the records of a Turtle file the person chose. Each record is its own transaction: one\nthat cannot be saved is reported and the others are still saved.",
+        "operationId": "import_resources",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/import/outline": {
+      "post": {
+        "summary": "Counts the records a Turtle text holds without checking or saving any. Cheap enough to ask\nwhile someone types, so the form can notice that what is being written is several records.",
+        "operationId": "outline_resource_import",
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOutline"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/import/preview": {
+      "post": {
+        "summary": "Reads a Turtle file and says which records it holds and whether each would be accepted, without\nsaving anything.",
+        "operationId": "preview_resource_import",
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/import/{batch_id}": {
+      "delete": {
+        "summary": "Removes what one of the caller's own imports created and nobody has touched since: its drafts\nthat were never edited. Published records and edited drafts stay, and the answer says how many.",
+        "operationId": "discard_resource_import",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscardResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/types": {
+      "get": {
+        "summary": "The resource types in use, most common first: what the catalogue's type filter offers.",
+        "operationId": "list_resource_types",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResourceTypeCount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/resources/validate": {
+      "post": {
+        "summary": "A dry run of `create`'s own SHACL checks, with no side effect either way: nothing is\npersisted or indexed regardless of conformance. Lets `resource-editor`'s generated form\nvalidate as the user fills it in, instead of only finding out on the real submit.",
+        "operationId": "validate_resource",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/{id}": {
+      "get": {
+        "operationId": "get_resource",
+        "responses": {
+          "200": {
+            "description": "The resource, with `ETag` and `Last-Modified` that change whenever it is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceSummary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The `If-None-Match` the client sent names the current version: nothing to fetch again"
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Replaces an existing resource's raw Turtle body. `schema_ids` absent means \"re-check exactly\nthe schemas currently linked\" (an edit shouldn't silently touch associations nobody asked\nabout); `schema_ids` present (even as an empty string) replaces the linked set outright — an\nexplicitly empty set is a normal, valid \"this resource has no schema\" state, not an error.\nA schema the resource is already linked to is re-checked against the version it is linked to,\nso an edit keeps the record on that version (see [`edit_targets`]). Without `force`, any\nschema that would stop conforming blocks the whole edit; with `force`, the edit is saved and\nthe broken link is dropped (the client names the links it will drop before asking for this).",
+        "operationId": "update_resource",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/{id}/publish": {
+      "post": {
+        "summary": "Publishes a draft resource so it is indexed and included in normal list/search results. Every\nschema currently linked to the draft is re-checked against that family's current-latest\nversion (which may have moved on since the draft was created); without `force`, a regression\nblocks publishing entirely, otherwise the broken link is dropped and the rest re-pinned to\ntheir fresh versions.",
+        "operationId": "publish_resource_draft",
+        "parameters": [
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resources/{id}/schema-links/{schema_id}": {
+      "post": {
+        "summary": "Attempts to link `resource_id` to `schema_id`'s current-latest version. A link is only ever\ncreated when the resource's stored document actually conforms — there is no way to force a\nfalse link, unlike `create`/`update`'s override of a resource's own persistence.",
+        "operationId": "link_resource_schema",
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationReport"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Removes `resource_id`'s link to `schema_id` (any version), if one exists. Always succeeds\n(idempotent) — a resource not linked to that schema is already the state being asked for.",
+        "operationId": "unlink_resource_schema",
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/resources/{id}/validate": {
+      "post": {
+        "summary": "A dry run of [`update`]'s own checks on an edit to resource `id`, with no side effect: the\nsame schemas, each at the version `update` would check (the version the resource is linked\nto, for a schema it is already linked to). Lets the edit form say whether saving would keep\nthe record matching its schemas before anything is saved.",
+        "operationId": "validate_resource_edit",
+        "parameters": [
+          {
+            "name": "schema_ids",
+            "in": "query",
+            "description": "Comma-separated metadata schema family ids to validate/link against. Absent (`None`) and\npresent-but-empty (`Some(String::new())`) are deliberately distinct on `update` — see its\nown doc comment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/turtle": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaValidationResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schema-version-diff": {
+      "get": {
+        "summary": "A structural diff between any two released schema versions' SHACL documents, identified by\ntheir own row ids rather than nested under a `schema_id` — `from` and `to` need not belong to\nthe same schema family. See [`shacl_validation::diff`] for what \"structural\" means here and\nits blank-node caveat.",
+        "operationId": "diff_metadata_schema_versions",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphDiff"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/search/sparql": {
+      "get": {
+        "summary": "Answers a SPARQL query over every published resource and every released schema, in the format\nthe `Accept` header asks for. No sign-in is needed: this is what the Metadata Point publishes,\nand a federated catalog queries it with no token to forward.",
+        "description": "A query may run for a limited time and give a limited number of rows, both set by the server;\none that goes over is stopped (`503`) or refused (`400`). Page a large answer with `LIMIT` and\n`OFFSET`, ordered by something stable. SPARQL Update is not accepted, and neither is a\nfederated query (`SERVICE`): this server never sends a request elsewhere on a caller's behalf.\nEvery query runs over all published graphs together, so `FROM` and `FROM NAMED` are refused\nrather than ignored.",
+        "operationId": "sparql_query_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "description": "A SPARQL 1.1 `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` query.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer: results for SELECT and ASK, RDF for CONSTRUCT and DESCRIBE",
+            "content": {
+              "application/sparql-results+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/sparql-results+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/turtle": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/rdf+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/ld+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/n-triples": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query cannot be read, uses SERVICE, FROM or FROM NAMED, or its answer has too many results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "The answer cannot be written in any requested media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The query ran past its time limit and was stopped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "summary": "The same as the `GET`, with the query in the body: raw (`application/sparql-query`) or as a\n`query` field of a form (`application/x-www-form-urlencoded`), as the SPARQL 1.1 Protocol has\nit. For a query too long for a URL.",
+        "operationId": "sparql_query_post",
+        "requestBody": {
+          "content": {
+            "application/sparql-query": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SparqlQueryParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The answer: results for SELECT and ASK, RDF for CONSTRUCT and DESCRIBE",
+            "content": {
+              "application/sparql-results+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/sparql-results+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/turtle": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/rdf+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/ld+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/n-triples": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query cannot be read, uses SERVICE, FROM or FROM NAMED, or its answer has too many results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "The answer cannot be written in any requested media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body is neither a raw query nor a form",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The query ran past its time limit and was stopped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/summary": {
+      "get": {
+        "summary": "Answers with the counts a front page shows. No sign-in is needed.",
+        "operationId": "summary",
+        "responses": {
+          "200": {
+            "description": "What this Metadata Point holds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The counts could not be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "About": {
+        "type": "object",
+        "description": "What this Metadata Point says about itself.",
+        "required": [
+          "title",
+          "description",
+          "publisher"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "A short text on what it describes and who it is for."
+          },
+          "publisher": {
+            "type": "string",
+            "description": "The organisation that runs it."
+          },
+          "title": {
+            "type": "string",
+            "description": "The name of this Metadata Point."
+          }
+        }
+      },
+      "ApiErrorBody": {
+        "type": "object",
+        "description": "Every non-2xx JSON response from this server uses this shape, *except* a resource\nsubmission's `422`, which carries a structured [`shacl_validation::ValidationReport`] instead.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "CompatibilityReport": {
+        "type": "object",
+        "required": [
+          "total_checked",
+          "still_conforming",
+          "regressions",
+          "per_version"
+        ],
+        "properties": {
+          "checked_against_version_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "diff": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GraphDiff",
+                "description": "What would change in the family's *own* shapes (not the merged composition validation\nabove runs against) if this draft were released now, relative to the current latest\nversion — `None` when there is no latest version yet to diff against (this family's first\nrelease). See [`shacl_validation::diff`] for what \"structural\" means and its blank-node\ncaveat."
+              }
+            ]
+          },
+          "per_version": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionImpact"
+            },
+            "description": "The same counts per released version the records are on, newest version first."
+          },
+          "regressions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Regression"
+            }
+          },
+          "still_conforming": {
+            "type": "integer",
+            "description": "How many of those the draft would accept as they are.",
+            "minimum": 0
+          },
+          "total_checked": {
+            "type": "integer",
+            "description": "Every record linked to any released version of this schema.",
+            "minimum": 0
+          }
+        }
+      },
+      "CreateMetadataSchemaRequest": {
+        "type": "object",
+        "required": [
+          "label",
+          "shacl_document"
+        ],
+        "properties": {
+          "abstract_schema": {
+            "type": "boolean"
+          },
+          "extend_schema_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "shacl_document": {
+            "type": "string"
+          }
+        }
+      },
+      "CreatedId": {
+        "type": "object",
+        "description": "The `201 Created` response of an endpoint that only hands back the new row's id — currently\n[`crate::metadata_schemas::create`] and [`crate::resources::submit`].",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "DiscardResult": {
+        "type": "object",
+        "required": [
+          "deleted",
+          "kept"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Drafts removed.",
+            "minimum": 0
+          },
+          "kept": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Records of the import that stay: published ones, and drafts that were edited since.",
+            "minimum": 0
+          }
+        }
+      },
+      "DraftListItem": {
+        "type": "object",
+        "description": "An open draft as listed for the people who may change schemas.",
+        "required": [
+          "schema_id",
+          "label",
+          "abstract_schema",
+          "released",
+          "updated_at"
+        ],
+        "properties": {
+          "abstract_schema": {
+            "type": "boolean"
+          },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who created the schema: absent for one that predates the record of it."
+          },
+          "label": {
+            "type": "string"
+          },
+          "released": {
+            "type": "boolean",
+            "description": "Whether the schema has a released version. A draft of one that has not is the schema's only\ntrace: it is in no public list until it is released."
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DraftPage": {
+        "type": "object",
+        "description": "One page of the open drafts, and how many there are in all.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftListItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many drafts are open across every page."
+          }
+        }
+      },
+      "DraftRequest": {
+        "type": "object",
+        "required": [
+          "label",
+          "shacl_document"
+        ],
+        "properties": {
+          "abstract_schema": {
+            "type": "boolean"
+          },
+          "extend_schema_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "shacl_document": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftSummary": {
+        "type": "object",
+        "required": [
+          "schema_id",
+          "label",
+          "abstract_schema",
+          "extend_schema_ids",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "abstract_schema": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "extend_schema_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ExistingRecord": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FacetBounds": {
+        "type": "object",
+        "description": "The smallest and largest number a field has; both absent when it has none.",
+        "properties": {
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "FacetValues": {
+        "type": "object",
+        "description": "The values a field has, for a facet to offer.",
+        "required": [
+          "values",
+          "complete"
+        ],
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "Whether `values` is all of them; `false` when more exist than are offered."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GraphDiff": {
+        "type": "object",
+        "description": "A canonicalized triple present in one graph but not the other, from [`diff`].",
+        "required": [
+          "added",
+          "removed"
+        ],
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Canonical triple lines present in `to` but not `from`."
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Canonical triple lines present in `from` but not `to`."
+          }
+        }
+      },
+      "HealthStatus": {
+        "type": "object",
+        "description": "`GET /health`'s response shape.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        }
+      },
+      "ImportChoice": {
+        "type": "object",
+        "description": "What the person decided about one record.",
+        "required": [
+          "key",
+          "schema_ids"
+        ],
+        "properties": {
+          "anyway": {
+            "type": "boolean",
+            "description": "Save the record although it does not conform to every schema. It is then always a draft,\nand linked only to the schemas it does conform to."
+          },
+          "key": {
+            "type": "string",
+            "description": "The `key` the preview gave the record."
+          },
+          "schema_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The schemas to check the record against and link it to when it conforms."
+          }
+        }
+      },
+      "ImportOutline": {
+        "type": "object",
+        "required": [
+          "record_count"
+        ],
+        "properties": {
+          "record_count": {
+            "type": "integer",
+            "description": "How many records the text holds, however many an import would accept.",
+            "minimum": 0
+          }
+        }
+      },
+      "ImportPlan": {
+        "type": "object",
+        "required": [
+          "records",
+          "unused_parts"
+        ],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannedRecord"
+            },
+            "description": "At most [`MAX_IMPORT_RECORDS`], in the order the file describes them."
+          },
+          "unused_parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartCount"
+            },
+            "description": "Described nodes that no record reaches, which an import therefore leaves out."
+          }
+        }
+      },
+      "ImportRequest": {
+        "type": "object",
+        "required": [
+          "turtle",
+          "state",
+          "records"
+        ],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportChoice"
+            },
+            "description": "The records to import; every other record in the file is left out."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ImportState",
+            "description": "Whether the records that conform are published or kept as drafts."
+          },
+          "turtle": {
+            "type": "string",
+            "description": "The same file the preview was made from."
+          }
+        }
+      },
+      "ImportResult": {
+        "type": "object",
+        "required": [
+          "batch_id",
+          "outcomes"
+        ],
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Names this import, for [`discard`]."
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordOutcome"
+            },
+            "description": "One per chosen record, in the order they were chosen."
+          }
+        }
+      },
+      "ImportState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "description": "`GET /api/me`'s response shape.",
+        "required": [
+          "sub",
+          "roles"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preferred_username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sub": {
+            "type": "string"
+          }
+        }
+      },
+      "MetadataSchemaPage": {
+        "type": "object",
+        "description": "One page of schemas, and how many there are in all.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetadataSchemaSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many schemas match across every page."
+          }
+        }
+      },
+      "MetadataSchemaSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "version",
+          "target_classes",
+          "abstract_schema",
+          "extend_schema_ids",
+          "created_at",
+          "resource_count"
+        ],
+        "properties": {
+          "abstract_schema": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who created the schema: absent for one that predates the record of it, and for a caller who\nis not signed in (a username is personal data)."
+          },
+          "extend_schema_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The schemas this one extends, so a new draft can start from the same composition."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "resource_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many resources have ever been submitted against this schema family (any of its\nreleased versions) — not just its current-latest one."
+          },
+          "target_classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "OutcomeKind": {
+        "type": "string",
+        "enum": [
+          "created",
+          "already_exists",
+          "invalid",
+          "unknown_record",
+          "failed"
+        ]
+      },
+      "PartCount": {
+        "type": "object",
+        "description": "How many parts of one class a record (or the file's leftovers) holds.",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The part's `rdf:type`, absent for a node with none."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "PlannedRecord": {
+        "type": "object",
+        "required": [
+          "key",
+          "types",
+          "status",
+          "checks",
+          "parts",
+          "shared_parts"
+        ],
+        "properties": {
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemaCheck"
+            },
+            "description": "One result per schema whose target classes include one of the record's types."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "existing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExistingRecord",
+                "description": "The published record that already describes this IRI, when `status` is `already_exists`."
+              }
+            ]
+          },
+          "iri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "What addresses this record when importing: its IRI, or `#<n>` when it has none."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartCount"
+            },
+            "description": "What comes with the record, by class."
+          },
+          "shared_parts": {
+            "type": "integer",
+            "description": "How many of those parts other records of this file carry a copy of as well.",
+            "minimum": 0
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RecordOutcome": {
+        "type": "object",
+        "required": [
+          "key",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The new record, when it was created."
+          },
+          "key": {
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/OutcomeKind"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`draft` or `published`, when it was created."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RecordStatus": {
+        "type": "string",
+        "description": "Where one record stands before anything is saved.",
+        "enum": [
+          "ready",
+          "invalid",
+          "no_schema",
+          "already_exists"
+        ]
+      },
+      "Regression": {
+        "type": "object",
+        "required": [
+          "resource_id",
+          "linked_version",
+          "violations"
+        ],
+        "properties": {
+          "linked_version": {
+            "type": "string",
+            "description": "The version of this schema the record is linked to now, which releasing does not change."
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record's own title, so a person can recognise it without opening it."
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            }
+          }
+        }
+      },
+      "ReleaseRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleasedVersion": {
+        "type": "object",
+        "description": "The `201 Created` response of [`crate::schema_versions::release`].",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ResourcePage": {
+        "type": "object",
+        "description": "One page of resources, and how many there are in all.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many resources match across every page."
+          }
+        }
+      },
+      "ResourceSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "owned_by_me",
+          "state",
+          "types",
+          "created_at",
+          "updated_at",
+          "schema_links"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "match_snippet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set only on a text search: an excerpt of where the term matched, when that was somewhere\nother than the title or description."
+          },
+          "owned_by_me": {
+            "type": "boolean",
+            "description": "Whether the person asking submitted this resource; false for a caller who is not signed in."
+          },
+          "owner_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The owner's `preferred_username` when the resource was submitted, shown only to someone\nsigned in (a username is personal data); absent otherwise, and for resources that predate\nit being stored. The owner's stable identity (`sub`) is never part of the answer."
+          },
+          "schema_links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemaLink"
+            }
+          },
+          "state": {
+            "type": "string"
+          },
+          "subject_iri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The IRI of the node the resource describes (the dataset, in a dataset's record); absent\nwhen that node is a blank node. Published records never share one (see `create`)."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the resource is called, read from its own node (see `resource_summary`); absent when\nthe document has no label-like property."
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The `rdf:type` IRIs of the resource's own node."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResourceTypeCount": {
+        "type": "object",
+        "description": "One `rdf:type` and how many published resources have it as the type of their own node.",
+        "required": [
+          "iri",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "iri": {
+            "type": "string"
+          }
+        }
+      },
+      "ResourceWriteResult": {
+        "type": "object",
+        "required": [
+          "id",
+          "results"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemaValidationResult"
+            }
+          }
+        }
+      },
+      "SchemaCheck": {
+        "type": "object",
+        "required": [
+          "schema_id",
+          "label",
+          "conforms",
+          "violation_count",
+          "report"
+        ],
+        "properties": {
+          "conforms": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport",
+            "description": "The first of them."
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "violation_count": {
+            "type": "integer",
+            "description": "How many problems the record has against this schema.",
+            "minimum": 0
+          }
+        }
+      },
+      "SchemaLink": {
+        "type": "object",
+        "description": "One schema family a resource is currently linked to — only ever present here because the\nresource's document conformed to `metadata_schema_version_id` the moment the link was made\n(see the `resource_metadata_schemas` migration's module doc).",
+        "required": [
+          "schema_id",
+          "metadata_schema_version_id",
+          "version",
+          "label",
+          "outdated"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "metadata_schema_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outdated": {
+            "type": "boolean",
+            "description": "Whether a newer version of this schema has been released since the link was made: the\nresource conforms to this one, and has not been checked against the newer."
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "SchemaValidationResult": {
+        "type": "object",
+        "required": [
+          "schema_id",
+          "conforms",
+          "report"
+        ],
+        "properties": {
+          "conforms": {
+            "type": "boolean"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SparqlQueryParams": {
+        "type": "object",
+        "description": "The query of a SPARQL request: a URL parameter, or a field of a form-encoded body.",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "A SPARQL 1.1 `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` query."
+          }
+        }
+      },
+      "Status": {
+        "type": "string",
+        "description": "The value of [`HealthStatus`]'s `status` field.",
+        "enum": [
+          "ok",
+          "degraded"
+        ]
+      },
+      "Summary": {
+        "type": "object",
+        "description": "What this Metadata Point holds.",
+        "required": [
+          "resource_types",
+          "schema_count"
+        ],
+        "properties": {
+          "resource_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceTypeCount"
+            },
+            "description": "The most common resource types in use and how many published resources have each, most\ncommon first. A bounded list (at most a dozen), so it is not paged."
+          },
+          "schema_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many metadata schemas have a released version."
+          }
+        }
+      },
+      "ValidationReport": {
+        "type": "object",
+        "required": [
+          "conforms",
+          "violations"
+        ],
+        "properties": {
+          "conforms": {
+            "type": "boolean"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            }
+          }
+        }
+      },
+      "VersionImpact": {
+        "type": "object",
+        "description": "How the records linked to one released version would fare against the draft.",
+        "required": [
+          "version",
+          "checked",
+          "would_conform"
+        ],
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "version": {
+            "type": "string"
+          },
+          "would_conform": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "VersionPage": {
+        "type": "object",
+        "description": "One page of a schema's versions, and how many it has in all.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many versions the schema has across every page."
+          }
+        }
+      },
+      "VersionSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "schema_id",
+          "version",
+          "label",
+          "target_classes",
+          "content_hash",
+          "abstract_schema",
+          "latest",
+          "created_at"
+        ],
+        "properties": {
+          "abstract_schema": {
+            "type": "boolean"
+          },
+          "content_hash": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "latest": {
+            "type": "boolean"
+          },
+          "released_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who released this version: absent for one that predates the record of it, and for a caller\nwho is not signed in (a username is personal data)."
+          },
+          "schema_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "Violation": {
+        "type": "object",
+        "required": [
+          "focus_node"
+        ],
+        "properties": {
+          "focus_node": {
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "An access token for this API's Keycloak client, sent as `Authorization: Bearer <token>`."
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ]
+}

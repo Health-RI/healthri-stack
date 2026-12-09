@@ -1,4 +1,4 @@
-//! Admin-managed registry of the FAIR Data Points (or other `federated-catalog-server` instances) this
+//! Admin-managed registry of the Metadata Points (or other `federated-catalog-server` instances) this
 //! catalog federates queries to.
 //!
 //! The only durable state this service owns — no dataset data is ever stored here, only source
@@ -23,14 +23,14 @@ use crate::health::SourceHealth;
 #[sqlx(type_name = "TEXT", rename_all = "snake_case")]
 #[serde(rename_all = "snake_case")]
 pub enum SourceKind {
-    /// A FAIR Data Point, which answers the query from its own published resources.
-    Fdp,
+    /// A Metadata Point, which answers the query from its own published resources.
+    MetadataPoint,
     /// Another federated catalog, which fans the query out to its own sources.
     FederatedCatalog,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize, ToSchema)]
-pub struct FdpSource {
+pub struct MetadataPointSource {
     pub id: Uuid,
     pub label: String,
     pub kind: SourceKind,
@@ -62,7 +62,7 @@ const fn default_active() -> bool {
 
 /// This service's own name for its privileged role — not `auth-core`'s concern (see that
 /// crate's module doc): a role name is business policy specific to this service, not part of
-/// the identity-provider-agnostic `Principal` contract. `fair-data-point-server` defines its
+/// the identity-provider-agnostic `Principal` contract. `metadata-point-server` defines its
 /// own copy rather than sharing this one, since the two services could diverge on role names
 /// later.
 const ROLE_ADMIN: &str = "admin";
@@ -115,7 +115,7 @@ fn validate_source_urls(
     path = "/sources",
     operation_id = "create_source",
     request_body = SourcePayload,
-    responses((status = StatusCode::CREATED, body = FdpSource))
+    responses((status = StatusCode::CREATED, body = MetadataPointSource))
 )]
 pub async fn create(
     State(state): State<AppState>,
@@ -129,8 +129,8 @@ pub async fn create(
         &state.public_base_url,
     )?;
 
-    let row: FdpSource = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO fdp_sources (label, kind, base_url, endpoint_url, active) \
+    let row: MetadataPointSource = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "INSERT INTO metadata_point_sources (label, kind, base_url, endpoint_url, active) \
          VALUES ($1, $2, $3, $4, $5) RETURNING {SOURCE_COLUMNS}"
     )))
     .bind(&payload.label)
@@ -153,12 +153,12 @@ pub async fn create(
     get,
     path = "/sources",
     operation_id = "list_sources",
-    responses((status = StatusCode::OK, body = Vec<FdpSource>))
+    responses((status = StatusCode::OK, body = Vec<MetadataPointSource>))
 )]
 pub async fn list(
     State(state): State<AppState>,
     principal: Principal,
-) -> Result<Json<Vec<FdpSource>>, AppError> {
+) -> Result<Json<Vec<MetadataPointSource>>, AppError> {
     require_admin(&principal)?;
     Ok(Json(list_all(&state.db).await?))
 }
@@ -189,7 +189,7 @@ pub async fn update(
     )?;
 
     let result = sqlx::query(
-        "UPDATE fdp_sources SET label = $1, kind = $2, base_url = $3, endpoint_url = $4, \
+        "UPDATE metadata_point_sources SET label = $1, kind = $2, base_url = $3, endpoint_url = $4, \
          active = $5, updated_at = now() WHERE id = $6",
     )
     .bind(&payload.label)
@@ -223,7 +223,7 @@ pub async fn delete(
     principal: Principal,
 ) -> Result<StatusCode, AppError> {
     require_admin(&principal)?;
-    let result = sqlx::query("DELETE FROM fdp_sources WHERE id = $1")
+    let result = sqlx::query("DELETE FROM metadata_point_sources WHERE id = $1")
         .bind(id)
         .execute(&state.db)
         .await?;
@@ -239,9 +239,9 @@ pub async fn delete(
 /// # Errors
 ///
 /// Returns an error if the query fails.
-pub async fn list_all(db: &sqlx::PgPool) -> Result<Vec<FdpSource>, sqlx::Error> {
+pub async fn list_all(db: &sqlx::PgPool) -> Result<Vec<MetadataPointSource>, sqlx::Error> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {SOURCE_COLUMNS} FROM fdp_sources ORDER BY label"
+        "SELECT {SOURCE_COLUMNS} FROM metadata_point_sources ORDER BY label"
     )))
     .fetch_all(db)
     .await
@@ -252,9 +252,9 @@ pub async fn list_all(db: &sqlx::PgPool) -> Result<Vec<FdpSource>, sqlx::Error> 
 /// # Errors
 ///
 /// Returns [`AppError::NotFound`] if there is no such source, or a database error.
-pub async fn get(db: &sqlx::PgPool, id: Uuid) -> Result<FdpSource, AppError> {
+pub async fn get(db: &sqlx::PgPool, id: Uuid) -> Result<MetadataPointSource, AppError> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {SOURCE_COLUMNS} FROM fdp_sources WHERE id = $1"
+        "SELECT {SOURCE_COLUMNS} FROM metadata_point_sources WHERE id = $1"
     )))
     .bind(id)
     .fetch_optional(db)
@@ -269,9 +269,9 @@ pub async fn get(db: &sqlx::PgPool, id: Uuid) -> Result<FdpSource, AppError> {
 /// # Errors
 ///
 /// Returns an error if the underlying query fails.
-pub async fn list_active(db: &sqlx::PgPool) -> Result<Vec<FdpSource>, sqlx::Error> {
+pub async fn list_active(db: &sqlx::PgPool) -> Result<Vec<MetadataPointSource>, sqlx::Error> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {SOURCE_COLUMNS} FROM fdp_sources WHERE active = true ORDER BY label"
+        "SELECT {SOURCE_COLUMNS} FROM metadata_point_sources WHERE active = true ORDER BY label"
     )))
     .fetch_all(db)
     .await

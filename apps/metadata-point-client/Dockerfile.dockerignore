@@ -1,0 +1,20 @@
+# Build context for apps/metadata-point-client/Dockerfile (BuildKit reads this file instead of a
+# root .dockerignore). Allow-list: the workspace manifests and lockfile, Nx and TypeScript
+# configuration, this app, and the shared packages it builds against.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!nx.json
+!tsconfig.base.json
+!apps/metadata-point-client/
+!packages/
+
+# Never secrets or build output, wherever they are.
+**/.env
+**/.env.*
+**/node_modules/
+**/dist/
+**/test-results/
+**/playwright-report/

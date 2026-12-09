@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+
+.nested-field {
+  max-width: 40rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.nested-field__label {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.nested-field__record {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
+  // The record's own fields sit inside its box, so they need no width or gap of their own.
+  mdp-property-field {
+    margin: 0;
+  }
+}
+
+.nested-field__more {
+  display: grid;
+  gap: 0.5rem;
+
+  summary {
+    cursor: pointer;
+    color: var(--color-link);
+  }
+
+  &[open] summary {
+    margin-bottom: 0.25rem;
+  }
+}
+
+.nested-field__address {
+  display: grid;
+  gap: 0.25rem;
+
+  label {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    color: var(--color-text-muted);
+  }
+}
+
+// A record whose value must be a web address: its address is a main field, labelled as one.
+.nested-field__address--required label {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: var(--font-weight-bold);
+  color: inherit;
+}
+
+.nested-field--invalid {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--color-danger-border);
+}
+
+.nested-field__errors {
+  margin: 0.25rem 0 0;
+  padding-left: 0;
+  list-style: none;
+  color: var(--color-danger-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}

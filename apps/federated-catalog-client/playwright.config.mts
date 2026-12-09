@@ -9,27 +9,27 @@ const userAuthFile = './e2e/.auth/user.json';
  * The federation topology the specs run against (see `e2e/federation.spec.ts`):
  *
  *   federated-catalog-server :8082 (the client's own API, "parent")
- *     |- fair-data-point-server "alpha" :8091
+ *     |- metadata-point-server "alpha" :8091
  *     '- federated-catalog-server "nested" :8093
- *          |- fair-data-point-server "alpha" :8091   (also reachable via the parent directly)
- *          '- fair-data-point-server "beta"  :8092
+ *          |- metadata-point-server "alpha" :8091   (also reachable via the parent directly)
+ *          '- metadata-point-server "beta"  :8092
  *
  * Each extra instance is the same binary as the app's own, with its own port, database and (for
- * FDPs) triple-store directory, so none of them touches the dev instances' data. The databases
+ * Metadata Points) triple-store directory, so none of them touches the dev instances' data. The databases
  * come from tools/docker/postgres-init; the sources are registered by the spec through the API.
  */
 const keycloakEnv = { KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/healthri' };
-const fdpEnv = (name: string, port: number) => ({
+const metadataPointEnv = (name: string, port: number) => ({
   ...keycloakEnv,
-  DATABASE_URL: `postgres://fdp:fdp@localhost:5432/fdp_e2e_${name}`,
-  KEYCLOAK_AUDIENCE: 'fair-data-point-client',
+  DATABASE_URL: `postgres://metadata_point:metadata_point@localhost:5432/metadata_point_e2e_${name}`,
+  KEYCLOAK_AUDIENCE: 'metadata-point-client',
   PORT: String(port),
   TRIPLE_STORE_DIR: `./data/e2e/${name}`,
   SPARQL_TIMEOUT_SECONDS: '10',
   SPARQL_MAX_RESULTS: '10000',
-  FDP_TITLE: `E2E FAIR Data Point ${name}`,
-  FDP_DESCRIPTION: 'A FAIR Data Point used by the federated catalog end-to-end tests.',
-  FDP_PUBLISHER: 'Health-RI',
+  METADATA_POINT_TITLE: `E2E Metadata Point ${name}`,
+  METADATA_POINT_DESCRIPTION: 'A Metadata Point used by the federated catalog end-to-end tests.',
+  METADATA_POINT_PUBLISHER: 'Health-RI',
 });
 const catalogEnv = {
   ...keycloakEnv,
@@ -93,18 +93,18 @@ export default defineConfig({
       },
     },
     {
-      command: 'cargo run -p fair-data-point-server',
+      command: 'cargo run -p metadata-point-server',
       url: 'http://localhost:8091/health',
       reuseExistingServer: true,
       cwd: workspaceRoot,
-      env: fdpEnv('alpha', 8091),
+      env: metadataPointEnv('alpha', 8091),
     },
     {
-      command: 'cargo run -p fair-data-point-server',
+      command: 'cargo run -p metadata-point-server',
       url: 'http://localhost:8092/health',
       reuseExistingServer: true,
       cwd: workspaceRoot,
-      env: fdpEnv('beta', 8092),
+      env: metadataPointEnv('beta', 8092),
     },
     {
       command: 'npx nx serve federated-catalog-client',

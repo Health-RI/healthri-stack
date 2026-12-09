@@ -9,10 +9,10 @@ describe('SourceFormService', () => {
     service = TestBed.inject(SourceFormService);
   });
 
-  it('starts from an active FAIR Data Point with nothing filled in', () => {
+  it('starts from an active Metadata Point with nothing filled in', () => {
     expect(service.empty()).toEqual({
       label: '',
-      kind: 'fdp',
+      kind: 'metadata_point',
       base_url: '',
       endpoint_url: '',
       active: true,
@@ -43,16 +43,16 @@ describe('SourceFormService', () => {
   });
 
   it('suggests the endpoint a node serves, which depends on its kind, and nothing for a non-URL', () => {
-    expect(service.suggestEndpoint('https://alpha.example', 'fdp')).toBe(
+    expect(service.suggestEndpoint('https://alpha.example', 'metadata_point')).toBe(
       'https://alpha.example/api/search/sparql',
     );
-    expect(service.suggestEndpoint(' https://alpha.example:8443/fdp/ ', 'fdp')).toBe(
-      'https://alpha.example:8443/fdp/api/search/sparql',
-    );
+    expect(
+      service.suggestEndpoint(' https://alpha.example:8443/metadata-point/ ', 'metadata_point'),
+    ).toBe('https://alpha.example:8443/metadata-point/api/search/sparql');
     expect(service.suggestEndpoint('https://nested.example', 'federated_catalog')).toBe(
       'https://nested.example/api/federation/search',
     );
-    expect(service.suggestEndpoint('alpha', 'fdp')).toBe('');
+    expect(service.suggestEndpoint('alpha', 'metadata_point')).toBe('');
   });
 
   it('keeps the endpoint following the base URL and kind until it is given a value of its own', () => {
@@ -69,14 +69,14 @@ describe('SourceFormService', () => {
 
     draft = { ...draft, endpoint_url: 'https://elsewhere.example/search' };
     draft = service.withBaseUrl(draft, 'https://gamma.example');
-    draft = service.withKind(draft, 'fdp');
+    draft = service.withKind(draft, 'metadata_point');
     expect(draft.endpoint_url).toBe('https://elsewhere.example/search');
   });
 
   it('trims the text fields it sends', () => {
     const payload = service.toPayload({
       label: ' Alpha ',
-      kind: 'fdp',
+      kind: 'metadata_point',
       base_url: ' https://alpha.example ',
       endpoint_url: ' https://alpha.example/api/search/sparql ',
       active: true,

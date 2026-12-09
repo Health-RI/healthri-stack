@@ -136,7 +136,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/FdpSource"
+                    "$ref": "#/components/schemas/MetadataPointSource"
                   }
                 }
               }
@@ -164,7 +164,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FdpSource"
+                  "$ref": "#/components/schemas/MetadataPointSource"
                 }
               }
             }
@@ -185,7 +185,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/FdpSource"
+                    "$ref": "#/components/schemas/MetadataPointSource"
                   }
                 }
               }
@@ -237,7 +237,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FdpSource"
+                  "$ref": "#/components/schemas/MetadataPointSource"
                 }
               }
             }
@@ -404,65 +404,6 @@
           }
         }
       },
-      "FdpSource": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "kind",
-          "base_url",
-          "endpoint_url",
-          "active",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "active": {
-            "type": "boolean"
-          },
-          "base_url": {
-            "type": "string"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endpoint_url": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/SourceKind"
-          },
-          "label": {
-            "type": "string"
-          },
-          "last_health_check_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "last_health_status": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SourceHealth"
-              }
-            ]
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
       "FieldOrigin": {
         "type": "object",
         "description": "One source's declaration of a field.",
@@ -557,6 +498,65 @@
           }
         }
       },
+      "MetadataPointSource": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "base_url",
+          "endpoint_url",
+          "active",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endpoint_url": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "label": {
+            "type": "string"
+          },
+          "last_health_check_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_health_status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SourceHealth"
+              }
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "NumberBounds": {
         "type": "object",
         "description": "The smallest and largest value a number field has.",
@@ -577,7 +577,7 @@
       },
       "Origin": {
         "type": "object",
-        "description": "Where a resource was found: a FAIR Data Point, by the label and base URL its catalog knows it\nby. The base URL is what identifies it across catalogs.",
+        "description": "Where a resource was found: a Metadata Point, by the label and base URL its catalog knows it\nby. The base URL is what identifies it across catalogs.",
         "required": [
           "label",
           "base_url"
@@ -793,7 +793,7 @@
         "type": "string",
         "description": "What a source is, which decides what sits behind its SPARQL endpoint.",
         "enum": [
-          "fdp",
+          "metadata_point",
           "federated_catalog"
         ]
       },
@@ -838,7 +838,7 @@
             "items": {
               "$ref": "#/components/schemas/SourceReport"
             },
-            "description": "For a nested catalog, how its own sources fared; empty for a FAIR Data Point."
+            "description": "For a nested catalog, how its own sources fared; empty for a Metadata Point."
           },
           "id": {
             "type": "string",

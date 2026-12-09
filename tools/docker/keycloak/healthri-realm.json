@@ -7,7 +7,7 @@
   "ssoSessionMaxLifespan": 31536000,
   "clients": [
     {
-      "clientId": "fair-data-point-client",
+      "clientId": "metadata-point-client",
       "publicClient": true,
       "enabled": true,
       "standardFlowEnabled": true,
@@ -20,7 +20,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.client.audience": "fair-data-point-client",
+            "included.client.audience": "metadata-point-client",
             "id.token.claim": "false",
             "access.token.claim": "true"
           }

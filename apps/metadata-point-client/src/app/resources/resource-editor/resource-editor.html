@@ -1,0 +1,292 @@
+@if (schemaSummary.error() || shaclDocument.error()) {
+  <mdp-error-state
+    heading="This schema could not be loaded"
+    message="The form for it cannot be built. Try again in a moment, or pick another schema."
+  />
+} @else if (schemaSummary.isLoading() || shaclDocument.isLoading()) {
+  <p>Loading…</p>
+} @else if (isEditMode() && existingResourceTurtle.error()) {
+  <mdp-error-state
+    heading="This resource could not be loaded"
+    message="It may have been removed, or something went wrong. Try again in a moment."
+  />
+} @else if (isEditMode() && existingResourceTurtle.isLoading()) {
+  <p>Loading…</p>
+} @else {
+  @if (!embedded()) {
+    <mdp-breadcrumbs [items]="breadcrumbs()" />
+
+    <h1>{{ isEditMode() ? 'Edit resource' : 'New resource' }}</h1>
+  }
+
+  @if (editLinks().length > 0) {
+    <p class="resource-editor__checked-against">
+      Checked against <strong>{{ editLinkNames() }}</strong
+      >. The form asks for what each of them requires.
+    </p>
+  }
+
+  @if (!isEditMode()) {
+    <div class="resource-editor__picker">
+      <mdp-schema-picker
+        label="Schema"
+        noneLabel="No schema (write Turtle directly)"
+        [selectedIds]="selectedSchemaIds()"
+        (selectedIdsChange)="onSchemaPicked($event)"
+      />
+    </div>
+  }
+
+  @if (isEditMode() && candidateTargetClasses().length > 1) {
+    <p class="resource-editor__picker">
+      <label for="resource-editor-type">Resource type</label>
+      <!-- Selection is set per-option (`[selected]`), not via `[value]` on the `<select>`
+           itself - see property-field.html's identical note on why. -->
+      <select uiSelect id="resource-editor-type" (change)="onTargetClassSelectChange($event)">
+        @for (candidate of candidateTargetClasses(); track candidate) {
+          <option [value]="candidate" [selected]="candidate === targetClass()">
+            {{ typeLabels().get(candidate) }}
+          </option>
+        }
+      </select>
+    </p>
+  }
+
+  <ng-template #typeCard let-option>
+    <button
+      type="button"
+      class="resource-editor__type-card"
+      (click)="chooseTargetClass(option.targetClass)"
+    >
+      <strong>{{ typeLabels().get(option.targetClass) }}</strong>
+      <span>
+        {{ option.fieldCount }} {{ option.fieldCount === 1 ? 'field' : 'fields' }} ·
+        {{ option.requiredCount }} required
+      </span>
+    </button>
+  </ng-template>
+
+  <ng-template #fieldList let-shapes>
+    @for (shape of shapes; track shape.path) {
+      @if (nestedShapes().get(shape.path); as nested) {
+        <mdp-nested-field
+          [shape]="shape"
+          [nested]="nested"
+          [entries]="nestedValues()[shape.path] ?? []"
+          [violations]="violationsByPath().get(shape.path) ?? []"
+          (entriesChange)="onNestedEntriesChange(shape.path, $event)"
+        />
+      } @else {
+        <mdp-property-field
+          [shape]="shape"
+          [values]="values()[shape.path] ?? ['']"
+          [violations]="violationsByPath().get(shape.path) ?? []"
+          [linked]="linkedRecords()[shape.path] ?? []"
+          (valuesChange)="onFieldValuesChange(shape.path, $event)"
+        />
+      }
+    }
+  </ng-template>
+
+  @if (step() === EditorStep.chooseType) {
+    <h2>What do you want to describe?</h2>
+    <div class="resource-editor__type-cards">
+      @for (option of mainTypeOptions(); track option.targetClass) {
+        <ng-container
+          [ngTemplateOutlet]="typeCard"
+          [ngTemplateOutletContext]="{ $implicit: option }"
+        />
+      }
+    </div>
+    @if (supportingTypeOptions().length > 0) {
+      <details class="resource-editor__supporting">
+        <summary>Show {{ supportingTypeOptions().length }} supporting types</summary>
+        <div class="resource-editor__type-cards">
+          @for (option of supportingTypeOptions(); track option.targetClass) {
+            <ng-container
+              [ngTemplateOutlet]="typeCard"
+              [ngTemplateOutletContext]="{ $implicit: option }"
+            />
+          }
+        </div>
+      </details>
+    }
+    <p>
+      <button uiButton variant="outline" type="button" (click)="writeTurtleDirectly()">
+        Write Turtle directly
+      </button>
+    </p>
+  } @else {
+    @if (!isEditMode() && targetClass(); as chosen) {
+      <p class="resource-editor__chosen">
+        <span class="resource-editor__type-pill">{{ display.typeLabel(chosen) }}</span>
+        @if (candidateTargetClasses().length > 1) {
+          <button uiButton variant="outline" type="button" (click)="changeType()">
+            Change type
+          </button>
+        }
+      </p>
+    }
+
+    @if (submitError(); as message) {
+      <ui-banner>{{ message }}</ui-banner>
+    }
+
+    <div class="resource-editor__layout">
+      <div class="resource-editor__main">
+        @if (validationReport(); as report) {
+          <div #summary tabindex="-1" class="resource-editor__summary">
+            @if (report.conforms) {
+              <ui-banner variant="success">
+                <p>Everything checks out: this resource matches {{ schemaNoun() }}.</p>
+              </ui-banner>
+            } @else {
+              <ui-banner>
+                <p>
+                  {{ issues().length }}
+                  {{ issues().length === 1 ? 'point needs' : 'points need' }} attention before this
+                  resource matches {{ schemaNoun() }}. They are marked in the form and listed under
+                  “Issues”.
+                </p>
+                @if (canOverride()) {
+                  <p>
+                    <button uiButton variant="outline" type="button" (click)="submit(true)">
+                      {{ isEditMode() ? 'Save anyway' : 'Save as a draft anyway' }}
+                    </button>
+                  </p>
+                  @if (droppedLinks().length > 0) {
+                    <p>
+                      Saving anyway keeps what you entered and removes this record’s link to
+                      <strong>{{ droppedLinkNames() }}</strong
+                      >, because it no longer matches. Once these points are fixed, link it again
+                      from the record’s Schemas tab.
+                    </p>
+                  } @else if (isEditMode()) {
+                    <p>
+                      Saving anyway keeps what you entered, but it will not be linked to the schema
+                      until these points are fixed. You can edit it again at any time.
+                    </p>
+                  } @else {
+                    <p>
+                      Saving as a draft keeps what you entered. Only you can see it, and it is not
+                      linked to the schema until these points are fixed. Publish it from the record
+                      once they are.
+                    </p>
+                  }
+                }
+              </ui-banner>
+            }
+          </div>
+        }
+
+        <!-- Native constraint validation (e.g. the "uri" widget's `type="url"`) only ever *runs*
+             via a `<form>`'s `reportValidity()` - `submit`/`checkValidity` call it on this via
+             `resourceForm` before doing anything else, so a value like "Health-RI" typed into a
+             URI field is caught right here (with the browser's own accessible inline error)
+             instead of only surfacing as a confusing, unhelpful 400 once the server fails to
+             parse the resulting malformed IRI. `(submit)` still needs its own `preventDefault()` -
+             an Angular `(click)` handler on a plain `type="button"` never triggers the form's
+             native submit event, but pressing Enter inside a lone text input inside a real
+             `<form>` does, and with no `action` that would otherwise reload the page. -->
+        <form #resourceForm (submit)="$event.preventDefault()">
+          @if (useRawTurtle() || !formAvailable()) {
+            <textarea
+              uiTextField
+              class="resource-editor__turtle"
+              rows="20"
+              aria-label="Raw Turtle"
+              [value]="rawTurtleText()"
+              (input)="onRawTurtleInput($event)"
+            ></textarea>
+            @if (!isEditMode()) {
+              <mdp-multi-record-hint [turtle]="rawTurtleText()" />
+            }
+          } @else {
+            <p class="resource-editor__progress" role="status">
+              @if (missingRequiredCount() > 0) {
+                <span class="resource-editor__missing">
+                  {{ missingRequiredCount() }} required
+                  {{ missingRequiredCount() === 1 ? 'field' : 'fields' }} empty
+                </span>
+              } @else {
+                <span class="resource-editor__complete">All required fields are filled in</span>
+              }
+            </p>
+
+            @if (groups().required.length > 0) {
+              <section aria-labelledby="resource-editor-required">
+                <h2 id="resource-editor-required">Required ({{ groups().required.length }})</h2>
+                <ng-container
+                  [ngTemplateOutlet]="fieldList"
+                  [ngTemplateOutletContext]="{ $implicit: groups().required }"
+                />
+              </section>
+            }
+
+            @if (groups().optional.length > 0) {
+              <details
+                class="resource-editor__optional"
+                [open]="optionalOpen()"
+                (toggle)="onOptionalToggle($event)"
+              >
+                <summary>Optional fields ({{ groups().optional.length }})</summary>
+                <ng-container
+                  [ngTemplateOutlet]="fieldList"
+                  [ngTemplateOutletContext]="{ $implicit: groups().optional }"
+                />
+              </details>
+            }
+
+            <p>
+              <button uiButton variant="outline" type="button" (click)="switchToRawTurtle()">
+                Edit raw Turtle instead
+              </button>
+            </p>
+          }
+
+          <button
+            uiButton
+            variant="outline"
+            type="button"
+            [disabled]="isSubmitting() || isValidating() || !formAvailable()"
+            (click)="checkValidity()"
+          >
+            {{ isValidating() ? 'Checking…' : 'Check' }}
+          </button>
+          <button
+            uiButton
+            type="button"
+            [disabled]="isSubmitting() || isValidating()"
+            (click)="submit()"
+          >
+            {{ isEditMode() ? 'Save changes' : 'Create resource' }}
+          </button>
+          <a uiButton variant="outline" [routerLink]="cancelLink()">Cancel</a>
+        </form>
+      </div>
+
+      @if (validationReport(); as report) {
+        @if (!report.conforms) {
+          <aside class="resource-editor__error-sidebar" aria-label="Validation issues">
+            <h2>Issues ({{ issues().length }})</h2>
+            <ul>
+              @for (violation of issues(); track $index) {
+                <li>
+                  @if (canJumpTo(violation)) {
+                    <button type="button" (click)="jumpToViolation(violation)">
+                      <span>{{ violation.message }}</span>
+                    </button>
+                  } @else {
+                    <div class="resource-editor__error-sidebar-item">
+                      <span>{{ violation.message }}</span>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          </aside>
+        }
+      }
+    </div>
+  }
+}

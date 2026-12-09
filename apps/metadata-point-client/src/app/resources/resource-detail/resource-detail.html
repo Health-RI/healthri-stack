@@ -1,0 +1,144 @@
+@if (resource.error()) {
+  @if (notFound()) {
+    <mdp-error-state
+      heading="Resource not found"
+      message="There is no resource at this address. It may have been removed, or the link may be mistyped."
+    />
+  } @else {
+    <mdp-error-state
+      heading="This resource could not be loaded"
+      message="Something went wrong while loading it. Try again in a moment."
+      [canRetry]="true"
+      (retry)="resource.reload()"
+    />
+  }
+} @else if (resource.isLoading()) {
+  <p>Loading…</p>
+} @else if (resource.value(); as data) {
+  <mdp-breadcrumbs [items]="breadcrumbs()" />
+
+  <mdp-flash-message />
+
+  <header class="resource-detail__header">
+    <h1>{{ display.title(data) }}</h1>
+    @if (canEdit()) {
+      <a uiButton [routerLink]="['/resources', data.id, 'edit']">Edit</a>
+    }
+  </header>
+
+  <p class="resource-detail__tags">
+    @for (label of display.typeLabels(data); track label) {
+      <span class="resource-detail__type">{{ label }}</span>
+    }
+    @for (link of data.schema_links; track link.schema_id) {
+      <span class="badge">Conforms to {{ link.label }} v{{ link.version }}</span>
+      @if (link.outdated) {
+        <span class="badge badge--attention">a newer version is out</span>
+      }
+    } @empty {
+      <span class="resource-detail__no-schema">Not linked to a schema</span>
+    }
+  </p>
+
+  <mdp-other-records [resource]="data" />
+
+  <mdp-tabs
+    [tabs]="tabs()"
+    [active]="activeTab()"
+    [idPrefix]="tabIdPrefix"
+    (activeChange)="onTabChange($event)"
+  />
+
+  @switch (activeTab()) {
+    @case (ResourceTab.overview) {
+      <section role="tabpanel" [attr.aria-labelledby]="tabIdPrefix + '-' + ResourceTab.overview">
+        @if (rdfDocument.error()) {
+          <p>Unable to load this resource's content.</p>
+        } @else if (view(); as overview) {
+          <mdp-key-facts [view]="overview" />
+          <mdp-resource-overview [view]="overview" />
+        } @else if (view() === null) {
+          <p>
+            This resource's content could not be summarised. The RDF tab shows the document as
+            stored.
+          </p>
+        } @else {
+          <p>Loading…</p>
+        }
+      </section>
+    }
+    @case (ResourceTab.rdf) {
+      <section role="tabpanel" [attr.aria-labelledby]="tabIdPrefix + '-' + ResourceTab.rdf">
+        @if (rdfDocument.error()) {
+          <p>Unable to load the RDF document.</p>
+        } @else if (rdfDocument.isLoading()) {
+          <p>Loading RDF document…</p>
+        } @else {
+          <!-- Not "value(); as document" - an empty-but-successfully-loaded document is a valid,
+               real state (e.g. a resource submitted with no content), and an empty string is
+               falsy, which would otherwise misread as "still loading" forever. isLoading()/error()
+               above already establish loading has finished without error, so value() is safe to
+               read directly here regardless of what it is. -->
+          <pre class="code-block">{{ rdfDocument.value() }}</pre>
+        }
+      </section>
+    }
+    @case (ResourceTab.schemas) {
+      <section role="tabpanel" [attr.aria-labelledby]="tabIdPrefix + '-' + ResourceTab.schemas">
+        @if (data.schema_links.length === 0) {
+          <p>This resource isn't linked to any metadata schema.</p>
+        } @else {
+          <ul class="resource-detail__schema-links">
+            @for (link of data.schema_links; track link.schema_id) {
+              <mdp-resource-schema-link
+                [resourceId]="data.id"
+                [link]="link"
+                [rdfDocument]="rdfDocument.value()"
+                [canEdit]="canEdit()"
+                (unlink)="unlinkSchema($event)"
+                (upgraded)="resource.reload()"
+              />
+            }
+          </ul>
+        }
+
+        @if (canEdit()) {
+          <div class="resource-detail__link-form">
+            <mdp-schema-picker
+              label="Add schema"
+              [selectedIds]="linkSchemaId() ? [linkSchemaId()] : []"
+              [disabledIds]="linkedSchemaIds()"
+              (selectedIdsChange)="onLinkSchemaChange($event)"
+            />
+            <button
+              uiButton
+              variant="outline"
+              type="button"
+              [disabled]="isLinking() || !linkSchemaId()"
+              (click)="linkSchema()"
+            >
+              {{ isLinking() ? 'Checking…' : 'Link' }}
+            </button>
+          </div>
+          @if (linkError(); as message) {
+            <ui-banner>
+              <p>{{ message }}</p>
+              @if (linkReasons().length > 0) {
+                <ul>
+                  @for (reason of linkReasons(); track $index) {
+                    <li>{{ reason }}</li>
+                  }
+                </ul>
+              }
+            </ui-banner>
+          }
+        }
+      </section>
+    }
+  }
+
+  <p class="resource-detail__footer">
+    {{ display.ownerLabel(data) }} · Created {{ data.created_at | date: 'medium' }} · Updated
+    {{ data.updated_at | date: 'medium' }} · <code>{{ data.id }}</code>
+  </p>
+}

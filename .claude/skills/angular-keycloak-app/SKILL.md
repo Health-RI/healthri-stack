@@ -19,13 +19,13 @@ pnpm nx g @nx/angular:app apps/<name>-client --standalone=true --routing=true \
 ```
 
 After generating, copy the Keycloak wiring from an existing client app
-(`apps/fair-data-point-client` or `apps/federated-catalog-client`) rather than reinventing it:
+(`apps/metadata-point-client` or `apps/federated-catalog-client`) rather than reinventing it:
 
 - `src/environments/environment.ts` + `environment.development.ts` — set `keycloak.clientId`
   to the new app's Keycloak client ID and `apiBaseUrl` to its paired Rust server's URL.
-  (`fair-data-point-client` is the exception: it has no environment files and loads
+  (`metadata-point-client` is the exception: it has no environment files and loads
   `config.json` at start instead, so one container image serves every environment. See
-  `docs/fair-data-point-containers.md`.)
+  `docs/metadata-point-containers.md`.)
 - `public/silent-check-sso.html` — copy verbatim.
 - `src/app/app.config.ts` — copy the `provideKeycloak`/`includeBearerTokenInterceptor` block.
 - In `project.json`, add a `fileReplacements` entry under `build.configurations.development`
@@ -50,23 +50,23 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
 - `imports: [...]` lists only what's actually used (`RouterOutlet`, not `RouterModule`, if
   that's all the template needs).
 - Each `apps/*-client` project uses its own short, domain-specific selector prefix instead of
-  the generic Angular default `app` — e.g. `fdp` for `fair-data-point-client`, `fc` for
+  the generic Angular default `app` — e.g. `mdp` for `metadata-point-client`, `fc` for
   `federated-catalog-client`. `'app'` is never used by any app in this workspace. The shared
   `eslint.angular.config.mjs` exports a function, not a plain config array, taking an options
   object — each app's own `eslint.config.mjs` calls it with that app's prefix
-  (`...angularConfig({ prefix: 'fdp' })`), so a new app's prefix is scoped to that one call site, never
+  (`...angularConfig({ prefix: 'mdp' })`), so a new app's prefix is scoped to that one call site, never
   added to a shared list every other app's lint run would also see (see AGENTS.md's
   "Configuration scoping" note for why that distinction matters). Also set the same value in
   that project's `project.json` (`"prefix"`) so Nx's own generators default to it. Every one of
-  that app's component selectors then starts with it (`fdp-header`, not `app-header`) —
+  that app's component selectors then starts with it (`mdp-header`, not `app-header`) —
   including the root component and its tag in `index.html` (note that `index.html` is plain
   static HTML, not an Angular template, so its root tag needs a real closing tag,
-  `<fdp-root></fdp-root>`, not a self-closing one, even though every _Angular_ template should
+  `<mdp-root></mdp-root>`, not a self-closing one, even though every _Angular_ template should
   self-close a childless element the same as below).
 - `@if`/`@for` block syntax only; the legacy `*ngIf`/`*ngFor` structural directives are
   lint errors.
-- Self-closing tags for childless elements in Angular templates: `<fdp-header />`, not
-  `<fdp-header></fdp-header>`.
+- Self-closing tags for childless elements in Angular templates: `<mdp-header />`, not
+  `<mdp-header></mdp-header>`.
 - No `window.alert()`/`confirm()`/`prompt()` — surface errors and confirmations with
   `@health-ri/ui`'s `<ui-banner>` (`variant="danger"` is the default, `"success"` for a saved
   state), never an alert and never a per-app copy of a banner component. Its content is
@@ -95,7 +95,7 @@ Enforced by `eslint.angular.config.mjs` at the repo root (imported by every clie
   `.error()`, and `.isLoading()` signals for free instead of hand-rolled loading/error state,
   and its `params` callback re-runs the loader reactively (e.g. driven by a route-bound
   `input()`, via `provideRouter(routes, withComponentInputBinding())` — see `SchemaDetail` in
-  `fair-data-point-client` for the pattern of binding a route param straight to a component
+  `metadata-point-client` for the pattern of binding a route param straight to a component
   `input()` instead of injecting `ActivatedRoute`). Note `resource.value()` throws if the
   resource is in its error state, so always check `.error()` first in the same `@if`/`@else if`
   chain rather than after it.
@@ -168,7 +168,7 @@ copy-pasting the markup — don't wait for a third occurrence.
 The paired Rust server is the single source of truth for every JSON DTO — this client never
 hand-writes a TypeScript `interface` mirroring a Rust struct. See the `rust-axum-sqlx-service`
 skill's matching section for how the server side (`utoipa`/`utoipa-axum`) produces the
-`openapi.json` this all starts from. Both `fair-data-point-client` and `federated-catalog-client` already
+`openapi.json` this all starts from. Both `metadata-point-client` and `federated-catalog-client` already
 have this wired; a **new** client copies the same shape:
 
 - **`core/api-types.ts` is generated by `openapi-typescript`**, via each client's own
@@ -361,20 +361,20 @@ current path (see `docs/portal.md`). Two gotchas from building it:
 - An `<iframe src>` needs `bypassSecurityTrustResourceUrl`; only do that for a URL a service built
   from a validated host and id (`VideoEmbedService`), never for a URL taken from content as is.
 
-## Page structure in `fair-data-point-client`
+## Page structure in `metadata-point-client`
 
 Every page is built from the same few shared pieces, so a new one should reuse them instead of
 adding another way to do the same thing:
 
-- `shared/breadcrumbs` (`fdp-breadcrumbs`) says where the page sits; the last item is the page
+- `shared/breadcrumbs` (`mdp-breadcrumbs`) says where the page sits; the last item is the page
   itself and is not a link. Build the items from the route (and, when reached through a schema,
   that schema), not from browser history.
-- `shared/tabs` (`fdp-tabs`) owns only choosing a tab (ARIA tab pattern, arrow keys); the page
+- `shared/tabs` (`mdp-tabs`) owns only choosing a tab (ARIA tab pattern, arrow keys); the page
   shows the matching `role="tabpanel"` and loads a tab's data lazily (an `rxResource` whose
   `params` is `null` until its tab is open).
 - `resources/resource-display.service.ts` is the one place that decides how a resource is named
   (`title`, never the id), typed, owned (`You`) and highlighted for a search term. Highlight with
-  `fdp-highlighted-text` (text segments, never bound HTML).
+  `mdp-highlighted-text` (text segments, never bound HTML).
 - The catalogue (`/resources`) is the single place resources are browsed and searched. Its filters
   all live in the URL and are read by `SearchBuilderService`; `/search` redirects to it and a
   schema's resources are `/resources?schema=<id>`. Free-form SPARQL is `/resources/sparql`.
@@ -382,13 +382,13 @@ adding another way to do the same thing:
   optional are `@health-ri/shacl-form` functions (`buildResourceView`, `groupShapes`), not
   component code. A class's own node is found root-first (`rdf-document.ts`), because a document
   that merely mentions a licence node must not be mistaken for a licence.
-- A page that cannot be shown uses `shared/error-state` (`fdp-error-state`): a heading, one
+- A page that cannot be shown uses `shared/error-state` (`mdp-error-state`): a heading, one
   sentence, an optional "Try again" and a way out. Tell a missing thing from a failed load with
   `isNotFoundError` (`core/http-error.ts`); never leave a bare "Unable to load" with nowhere to go.
   An address that matches no route lands on `shared/not-found`.
 - A 401 from our own API marks the session ended (`core/session-expired.interceptor.ts`) and
-  `fdp-session-notice` offers "Sign in again"; do not handle 401 per page.
-- Say a save happened with `FlashMessageService` + `<fdp-flash-message />` (shown once to the next
+  `mdp-session-notice` offers "Sign in again"; do not handle 401 per page.
+- Say a save happened with `FlashMessageService` + `<mdp-flash-message />` (shown once to the next
   page), not a query parameter. Every editor has a Cancel link.
 - SHACL violations reach a person as sentences from `ViolationTextService`, never the validator's
   own wording; add a pattern there (with a spec) when the validator gains a new message form.
@@ -408,17 +408,17 @@ page_size }`; `SearchBuilderService` keeps them in the URL and holds only that o
   last page for one past the end) and `core/router-query.ts` the URL's query as a signal. The schema
   list is `SchemaListService` (text, order and page in the URL; the server narrows and pages), a
   schema's versions page through `SchemaService.listVersions`, and a choice among schemas is the
-  searchable `fdp-schema-picker` (`SchemaService.list({ text })` for matches, `find(ids)` to name
+  searchable `mdp-schema-picker` (`SchemaService.list({ text })` for matches, `find(ids)` to name
   the chosen) rather than a `<select>` of all of them. Schema drafts are paged the same way
   (`SchemaService.listDrafts`, curators only, at `/schemas/drafts`): a schema never released is in
   no public list, so that page and `SchemaDetail`'s "not released" state are the way back to it,
-  and releasing happens on the draft page (`fdp-schema-release`, with a confirmation step), not on
+  and releasing happens on the draft page (`mdp-schema-release`, with a confirmation step), not on
   the versions page. In an e2e spec choose a schema with
   `chooseSchema` (`e2e/support/schema-picker.ts`) and reach one in the list with `/schemas?q=<label>`.
 - Reading needs no sign-in: the front page, the catalogue, records, schemas and their versions and
   the SPARQL page have no `authGuard`, matching the server's open routes. Only pages that change
   something (create, edit, draft) carry it. The front page (`''`, `home/`) reads the public
-  `GET /api/about` (the FDP's own description, deployment config) and `GET /api/summary` (the
+  `GET /api/about` (the Metadata Point's own description, deployment config) and `GET /api/summary` (the
   commonest resource types with counts, and the schema count) and shows two doors, one to find data
   (a search into the catalogue, a link per type) and one to maintain it (log in; once signed in,
   New record, Your records, Schemas). `HomeService` builds every address and the developer `curl`
@@ -433,10 +433,10 @@ page_size }`; `SearchBuilderService` keeps them in the URL and holds only that o
   as a visitor (`test.use({ storageState: { cookies: [], origins: [] } })`), and `auth.setup.ts`
   logs in through a guarded page (`/resources/create`).
 - Wayfinding: every route has a
-  `title` and `PageTitleStrategy` turns it into `<page> · FAIR Data Point` for the tab, while a page
+  `title` and `PageTitleStrategy` turns it into `<page> · Metadata Point` for the tab, while a page
   about one thing (a record, a schema) names itself with `PageTitleService.set` once it has
   loaded. `app.html` starts with a skip link that moves focus to `main#main`. A record opens with
-  `fdp-key-facts` (`KeyFactsService`: licence, access, how to get it, publisher, contact, dates,
+  `mdp-key-facts` (`KeyFactsService`: licence, access, how to get it, publisher, contact, dates,
   read from the record's labelled view, "Not stated" for licence and access when missing), so a
   reader sees the answers before the full property list.
 - Targets and names: a control a finger must hit is at least 24px (`.field-checkbox`,

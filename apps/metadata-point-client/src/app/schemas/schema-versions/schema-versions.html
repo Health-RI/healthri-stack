@@ -1,0 +1,83 @@
+@if (versions.error()) {
+  <ui-banner>Unable to load this schema's versions.</ui-banner>
+} @else if (versions.isLoading()) {
+  <p>Loading…</p>
+} @else if (versions.value(); as versionList) {
+  <p><a [routerLink]="['/schemas', schemaId()]">&laquo; Schema</a></p>
+
+  <h1>Versions</h1>
+
+  <mdp-flash-message />
+
+  @if (versionList.total === 0) {
+    <p>No versions have been released yet.</p>
+  } @else {
+    @if (versionList.total > 1) {
+      <p>
+        <a [routerLink]="['/schemas', schemaId(), 'versions', 'compare']">Compare versions</a>
+      </p>
+    }
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Released versions">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Version</th>
+            <th scope="col">Label</th>
+            <th scope="col">Target classes</th>
+            <th scope="col">Released by</th>
+            <th scope="col">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (version of versionList.items; track version.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/schemas', schemaId(), 'versions', version.version]">{{
+                  version.version
+                }}</a>
+                @if (version.latest) {
+                  <span class="badge">latest</span>
+                }
+              </td>
+              <td>{{ version.label }}</td>
+              <td>
+                <mdp-target-class-pills [targetClasses]="version.target_classes" />
+              </td>
+              <td>{{ version.released_by ?? 'Unknown' }}</td>
+              <td>{{ version.created_at | date: 'medium' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <ui-pagination
+      ariaLabel="Pages of versions"
+      [labels]="paginationLabels"
+      [page]="versionList.page"
+      [pageSize]="pageSize()"
+      [total]="versionList.total"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+
+  @if (permissions.canChange()) {
+    <h2>Release a new version</h2>
+
+    @if (existingDraft.error()) {
+      <ui-banner>Unable to load this schema's draft.</ui-banner>
+    } @else if (existingDraft.isLoading()) {
+      <p>Loading…</p>
+    } @else if (existingDraft.value()) {
+      <p>
+        A draft is open for this schema.
+        <a [routerLink]="['/schemas', schemaId(), 'draft']">Review and release the draft</a>
+      </p>
+    } @else {
+      <p>
+        No draft is currently open for this schema.
+        <a [routerLink]="['/schemas', schemaId(), 'draft']">Start one</a> before releasing a new
+        version.
+      </p>
+    }
+  }
+}

@@ -1,0 +1,8 @@
+<a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to the content</a>
+
+<mdp-header />
+
+<main #main id="main" class="app-content" tabindex="-1">
+  <mdp-session-notice />
+  <router-outlet />
+</main>

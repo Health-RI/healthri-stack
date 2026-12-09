@@ -375,7 +375,7 @@ Decided:
 
 Open:
 
-- **Dataset reference.** Decided as an FDP IRI (below); how the source FDP is found is open.
+- **Dataset reference.** Decided as a Metadata Point IRI (below); how the source Metadata Point is found is open.
 - **Dataverse schema.** Needs the `gacheal_` column types and option values; see the appendix.
 
 #### Uploads
@@ -412,18 +412,18 @@ Proposal:
 3. The Case stores the identifier plus a snapshot of the title the server read, so a later
    change in the catalogue doesn't rewrite what was requested.
 
-Decided: the identifier is a **dataset IRI** as an FDP holds it, resolved through a
+Decided: the identifier is a **dataset IRI** as a Metadata Point holds it, resolved through a
 `DatasetCatalog` trait. (The live site uses a CKAN dataset id; this repo's catalogue is
-FDP-based, and a CKAN implementation would be one more impl behind the same trait if the live
+based on Metadata Points, and a CKAN implementation would be one more impl behind the same trait if the live
 catalogue ever has to send links here before it moves. Links from it won't resolve until then, so
 the cut-over order with the catalogue needs agreeing.)
 
-**An earlier version of this section assumed the IRI is a URL on the FDP that could be fetched,
-so its origin would say which FDP holds it. That is wrong.** An FDP's dataset IRIs are the
+**An earlier version of this section assumed the IRI is a URL on the Metadata Point that could be fetched,
+so its origin would say which Metadata Point holds it. That is wrong.** A Metadata Point's dataset IRIs are the
 publisher's own subject IRIs (the seed fixtures use `https://data.health-ri.example/datasets/...`),
-and an FDP's only public surface is its SPARQL endpoint. So the resolver asks the endpoints named
+and a Metadata Point's only public surface is its SPARQL endpoint. So the resolver asks the endpoints named
 in configuration (`DATASET_SPARQL_ENDPOINTS`), all of them, one query each, and the one listed
-first that knows the dataset supplies the title. Which FDP holds an IRI therefore needs no
+first that knows the dataset supplies the title. Which Metadata Point holds an IRI therefore needs no
 guessing, and the server never requests the identifier itself, which removes the SSRF risk
 instead of mitigating it.
 
@@ -488,7 +488,7 @@ New, because this app is the first to need them:
 Moved, because the second app now uses it (the repo's rule is not to wait for a third; decided
 to do it in this step):
 
-- **`Banner`** (component): `fair-data-point-client` and `federated-catalog-client` each have
+- **`Banner`** (component): `metadata-point-client` and `federated-catalog-client` each have
   their own `shared/error-banner`. Merge into one `ui-banner` (variants `danger`, `success`,
   plus `info`/`warning` if the theme gains them), and make both existing apps use it.
 
@@ -526,7 +526,7 @@ The original plan for this step follows.
   names in here; the server owns those.
 - **`tools/dataverse-mock`:** the same subset as an axum app, backed by an in-memory store (its
   data is disposable and restarts empty). Added to `docker-compose.yml`? No: Playwright starts
-  it like the extra FDPs in `federated-catalog-client`'s config, so a plain `docker compose up`
+  it like the extra Metadata Points in `federated-catalog-client`'s config, so a plain `docker compose up`
   stays Postgres + Keycloak. A contract test in `crates/dataverse` runs the same cases against the
   mock, and, only when its env vars are set, against a real environment.
 - `cargo deny check` for every new dependency.
@@ -639,15 +639,15 @@ As built: `POST /api/requests` takes only `dataset_identifier`; the server valid
 a SPARQL `<...>` reference), asks the catalog, answers 404 for a dataset no answering endpoint
 knows, 502 when no endpoint answers (so an outage is never reported as "no such dataset"), and
 stores the title the catalog gave. `GET /api/datasets/resolve?iri=` lets the client show the title
-first. `FdpSparqlCatalog` sends one `SELECT ?title` per configured endpoint (existence and title
+first. `MetadataPointSparqlCatalog` sends one `SELECT ?title` per configured endpoint (existence and title
 in one query: `dct:title`, `rdfs:label` or `skos:prefLabel`, whichever is found), refuses
 redirects, and bounds each answer in time and size.
 
 The title predicates are vocabulary knowledge this server holds so the federated catalog doesn't
 have to; a dataset with none of them is still found and shows by its identifier. The e2e specs use
-a small stand-in for an FDP's SPARQL endpoint (`e2e/support/fdp-stub.mjs`) rather than a real FDP.
-Unverified against a real FDP's endpoint: the response is read as SPARQL 1.1 JSON results, which
-the endpoint advertises, but no real FDP has been queried.
+a small stand-in for a Metadata Point's SPARQL endpoint (`e2e/support/metadata-point-stub.mjs`) rather than a real Metadata Point.
+Unverified against a real Metadata Point's endpoint: the response is read as SPARQL 1.1 JSON results, which
+the endpoint advertises, but no real Metadata Point has been queried.
 
 ### Step 6: uploads (done)
 
@@ -754,7 +754,7 @@ writes the wrong thing, against a real environment until checked:
 6. **Text length limits**: ours, not Dataverse's.
 7. **The write cases of `crates/dataverse`'s contract suite** (create, update, file column, lookup
    binding): the real-environment run is read-only, so these are confirmed against the mock only.
-8. **A real FAIR Data Point's SPARQL endpoint**: the dataset lookup has only met a stand-in.
+8. **A real Metadata Point's SPARQL endpoint**: the dataset lookup has only met a stand-in.
 
 Also undecided rather than unconfirmed: virus scanning of uploads, and whether staff, not only
 providers, should be able to write in the conversation from Dataverse's own app (they can; the

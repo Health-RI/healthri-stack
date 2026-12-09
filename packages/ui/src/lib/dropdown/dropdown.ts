@@ -4,7 +4,7 @@ export type DropdownInputType = 'text' | 'url';
 
 /**
  * A text/url input with an explicitly-styled suggestion list — the reusable version of the
- * combobox `apps/fair-data-point-client`'s `filter-row` first built for its value-suggestion
+ * combobox `apps/metadata-point-client`'s `filter-row` first built for its value-suggestion
  * autocomplete. Deliberately not a native `<datalist>`: no browser lets page CSS control a
  * datalist popup's own colors at all, which is what originally produced white-on-white text once
  * the OS preferred dark mode.

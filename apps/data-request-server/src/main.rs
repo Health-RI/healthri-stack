@@ -2,7 +2,7 @@ use std::{env, net::SocketAddr, sync::Arc, time::Duration};
 
 use anyhow::Context;
 use axum::middleware;
-use data_request_server::catalog::FdpSparqlCatalog;
+use data_request_server::catalog::MetadataPointSparqlCatalog;
 use data_request_server::store::{DataverseCaseStore, DataverseClient, DataverseContactDirectory};
 use data_request_server::{AppState, health_router, protected_router};
 use dataverse::{ClientCredentials, ClientCredentialsConfig};
@@ -68,7 +68,7 @@ async fn main() -> anyhow::Result<()> {
         !catalog_endpoints.is_empty(),
         "DATASET_SPARQL_ENDPOINTS must name at least one endpoint"
     );
-    let catalog = FdpSparqlCatalog::new(
+    let catalog = MetadataPointSparqlCatalog::new(
         catalog_http,
         catalog_endpoints,
         required("DATASET_MAX_RESPONSE_BYTES")?

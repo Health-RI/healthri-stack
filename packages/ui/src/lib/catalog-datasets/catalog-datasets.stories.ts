@@ -13,7 +13,7 @@ const LABELS: CatalogDatasetsLabels = {
   placeholder: 'The datasets in this catalog',
   open: (name) => `Open ${name}`,
   remove: (name) => `Remove ${name}`,
-  locked: 'In the FDP',
+  locked: 'In the Metadata Point',
   choose: 'Choose dataset',
   search: 'Search datasets',
   searchPlaceholder: 'Search…',
@@ -76,7 +76,7 @@ type Story = StoryObj<CatalogDatasetsStoryArgs>;
 export const Playground: Story = {};
 
 /**
- * Before the catalog exists, empty, a few datasets (one published in the FDP, so locked), many,
+ * Before the catalog exists, empty, a few datasets (one published in the Metadata Point, so locked), many,
  * nothing left to choose, disabled, and a narrow column where long names wrap.
  */
 export const AllStates: Story = {

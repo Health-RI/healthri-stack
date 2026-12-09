@@ -7,8 +7,8 @@ import { answer, fillEverything, saveAndContinue, startRequest } from './support
 // What the mock stands for in place of Dataverse is shared by every spec and never reset, so each
 // test names its own request.
 const unique = (label: string) => `${label} ${crypto.randomUUID().slice(0, 8)}`;
-// Known to the stand-in catalog in support/fdp-stub.mjs, which calls it "Cohort data".
-const DATASET = 'https://fdp.example/datasets/cohort-1';
+// Known to the stand-in catalog in support/metadata-point-stub.mjs, which calls it "Cohort data".
+const DATASET = 'https://metadata-point.example/datasets/cohort-1';
 
 test('lands on the start page, signed in', async ({ page }) => {
   await page.goto('/');
@@ -26,7 +26,7 @@ test('names the dataset from the catalog and does nothing until asked', async ({
 
 test('a dataset the catalog does not know cannot be requested', async ({ page }) => {
   await page.goto(
-    `/requests/new?dataset=${encodeURIComponent('https://fdp.example/datasets/nope')}`,
+    `/requests/new?dataset=${encodeURIComponent('https://metadata-point.example/datasets/nope')}`,
   );
   await expect(page.getByText('dataset not found in the catalog')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start request' })).toBeHidden();

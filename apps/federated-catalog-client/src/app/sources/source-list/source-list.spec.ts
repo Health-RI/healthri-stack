@@ -9,7 +9,7 @@ import { SourceList } from './source-list';
 const source = (overrides: Partial<Source> = {}): Source => ({
   id: 'abc',
   label: 'Alpha',
-  kind: 'fdp',
+  kind: 'metadata_point',
   base_url: 'https://alpha.example',
   endpoint_url: 'https://alpha.example/api/search/sparql',
   active: true,
@@ -68,7 +68,7 @@ describe('SourceList', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('Alpha');
-    expect(text).toContain('FAIR Data Point');
+    expect(text).toContain('Metadata Point');
     expect(text).toContain('Unreachable');
     expect(text).toContain('Nested');
     expect(text).toContain('Federated catalog');

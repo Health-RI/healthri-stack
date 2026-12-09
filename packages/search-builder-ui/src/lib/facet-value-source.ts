@@ -2,7 +2,7 @@ import type { FacetValues, FilterField, NumberBounds } from '@health-ri/search-b
 import type { Observable } from 'rxjs';
 
 /**
- * Where a facet's options come from - one FAIR Data Point's triple store, or a federated catalog
+ * Where a facet's options come from - one Metadata Point's triple store, or a federated catalog
  * across many - which only the app knows. The panel asks lazily: a values facet when it is first
  * opened (and again as the user types to narrow it), a number range when it is shown.
  */

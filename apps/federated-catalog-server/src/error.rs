@@ -32,7 +32,7 @@ pub enum AppError {
 }
 
 impl AppError {
-    /// Turns a failed `fdp_sources` write into a conflict when it broke the one-row-per-node
+    /// Turns a failed `metadata_point_sources` write into a conflict when it broke the one-row-per-node
     /// rule, and into a plain database error otherwise.
     #[must_use]
     pub fn from_source_write(error: sqlx::Error) -> Self {

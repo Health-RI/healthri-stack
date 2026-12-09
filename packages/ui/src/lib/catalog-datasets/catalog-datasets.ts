@@ -20,7 +20,7 @@ export interface CatalogDatasetRow {
   readonly name: string;
   /** Where the description opens; `null` when there is nowhere to open it. */
   readonly href: string | null;
-  /** The dataset is published in the FAIR Data Point and keeps its catalog: no remove. */
+  /** The dataset is published in the Metadata Point and keeps its catalog: no remove. */
   readonly locked: boolean;
 }
 
@@ -38,7 +38,7 @@ export interface CatalogDatasetsLabels {
   readonly open: (name: string) => string;
   /** The remove button's name, e.g. `(name) => \`Remove ${name}\``. */
   readonly remove: (name: string) => string;
-  /** The badge of a row that can't be removed, e.g. "In the FDP". */
+  /** The badge of a row that can't be removed, e.g. "In the Metadata Point". */
   readonly locked: string;
   /** The button that opens the chooser, e.g. "Choose dataset". */
   readonly choose: string;
@@ -59,7 +59,7 @@ export interface CatalogDatasetsLabels {
  * user's intent goes out: `remove` a row, `choose` a description, `searchChange` with what to look
  * for (`''` when the chooser opens, so the consumer can show the first results). Fetching, linking
  * and unlinking, and debouncing the search are the consumer's. A row that is `locked` (its dataset
- * is published in the FDP and keeps its catalog) shows a badge instead of a remove button.
+ * is published in the Metadata Point and keeps its catalog) shows a badge instead of a remove button.
  *
  * The original's typed IRIs of datasets elsewhere are a URL list entry (`_url_entry.html` with
  * `tag-input.js`), the same control as a reference's typed IRIs; that entry goes in the

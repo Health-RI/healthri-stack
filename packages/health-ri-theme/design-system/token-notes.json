@@ -55,7 +55,7 @@
           "step": "lg",
           "weight": "font-weight-bold",
           "usage": "App name in the navy header.",
-          "sample": "FAIR Data Point"
+          "sample": "Metadata Point"
         },
         {
           "name": "button",
@@ -98,6 +98,6 @@
     "MetaList": "packages/health-ri-theme/src/_content.scss",
     "DataTable": "packages/health-ri-theme/src/_content.scss",
     "Callout": "packages/health-ri-theme/src/_content.scss",
-    "Header": "apps/fair-data-point-client/src/app/layout/header/header.scss"
+    "Header": "apps/metadata-point-client/src/app/layout/header/header.scss"
   }
 }

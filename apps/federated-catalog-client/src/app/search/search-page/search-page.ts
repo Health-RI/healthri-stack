@@ -57,7 +57,7 @@ export class SearchPage {
     stream: ({ params }) => this.searchService.search(params),
   });
 
-  /** FAIR Data Points whose results are hidden, by base URL; every new search shows them all. */
+  /** Metadata Points whose results are hidden, by base URL; every new search shows them all. */
   protected readonly hiddenOrigins = linkedSignal<FacetSearch, ReadonlySet<string>>({
     source: this.facetSearch,
     computation: () => new Set(),

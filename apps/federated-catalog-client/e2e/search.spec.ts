@@ -9,7 +9,7 @@ import {
 
 /**
  * The search page, against the federation in playwright.config.mts (see support/topology.ts): a
- * dataset on each of two FAIR Data Points, one of them reached directly and through a nested
+ * dataset on each of two Metadata Points, one of them reached directly and through a nested
  * catalog, the other only through the nested catalog. The page is a facet panel beside the
  * results; the search lives in the URL.
  */
@@ -37,7 +37,7 @@ async function searchText(page: Page, text: string): Promise<void> {
   await textBox(page).press('Enter');
 }
 
-test('lists resources on arrival, and finds them by text across an FDP and a nested catalog', async ({
+test('lists resources on arrival, and finds them by text across a Metadata Point and a nested catalog', async ({
   page,
 }) => {
   await page.goto('/search');
@@ -49,7 +49,7 @@ test('lists resources on arrival, and finds them by text across an FDP and a nes
   await expect(page).toHaveURL(/[?&]q=Federation/);
   const alpha = page.getByRole('row').filter({ hasText: alphaDataset.iri });
   const beta = page.getByRole('row').filter({ hasText: betaDataset.iri });
-  // Each result shows the FDP that has it.
+  // Each result shows the Metadata Point that has it.
   await expect(alpha).toContainText('E2E alpha');
   await expect(beta).toContainText('E2E beta');
 });
@@ -112,7 +112,7 @@ test('opens a shared link with its search in place, and clears it', async ({ pag
   await expect(page.getByRole('button', { name: `Remove ${betaDataset.theme}` })).toBeHidden();
 });
 
-test('narrows the results to the FDPs ticked', async ({ page }) => {
+test('narrows the results to the Metadata Points ticked', async ({ page }) => {
   await page.goto('/search');
   await searchText(page, `Federation ${run}`);
   await expect(count(page)).toHaveText('2 resources');
@@ -124,7 +124,7 @@ test('narrows the results to the FDPs ticked', async ({ page }) => {
   await expect(page.getByText(betaDataset.iri)).toBeHidden();
 });
 
-test('shows how every source fared, including the FDPs behind a nested catalog', async ({
+test('shows how every source fared, including the Metadata Points behind a nested catalog', async ({
   page,
 }) => {
   await page.goto('/search');
@@ -144,7 +144,7 @@ test('warns that results may be incomplete when a source does not answer', async
   // Nothing listens on port 1.
   const unreachable = await registerSource(request, parentCatalog, 'E2E unreachable', {
     baseUrl: 'http://localhost:1',
-    kind: 'fdp',
+    kind: 'metadata_point',
   });
   registered.push({ catalog: parentCatalog, source: unreachable });
 

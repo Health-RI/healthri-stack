@@ -819,37 +819,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fair-data-point-server"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "auth-core",
- "axum",
- "chrono",
- "dotenvy",
- "keycloak-auth",
- "oxigraph",
- "rdf-negotiation",
- "semver",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "shacl-validation",
- "sparql-text",
- "sqlx",
- "thiserror",
- "tokio",
- "tower",
- "tower-http 0.7.1",
- "tracing",
- "tracing-subscriber",
- "triple-store",
- "utoipa",
- "utoipa-axum",
- "uuid",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1768,6 +1737,37 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "metadata-point-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "auth-core",
+ "axum",
+ "chrono",
+ "dotenvy",
+ "keycloak-auth",
+ "oxigraph",
+ "rdf-negotiation",
+ "semver",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "shacl-validation",
+ "sparql-text",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "tower",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-subscriber",
+ "triple-store",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
 
 [[package]]
 name = "mime"

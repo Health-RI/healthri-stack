@@ -20,7 +20,7 @@ cargo new --bin apps/<name>-server --name <name>-server
 Then:
 
 1. Add it to the root `Cargo.toml`'s `[workspace] members`.
-2. Copy `apps/fair-data-point-server/project.json`, replacing the crate name and picking an
+2. Copy `apps/metadata-point-server/project.json`, replacing the crate name and picking an
    unused `PORT` (8081–8085 are taken) — this gives you `build`/`serve`/`test`/`lint`/
    `format-check` Nx targets for free. Note `build` caches the whole shared `target/` directory
    (about 1.4 GB per build), which raced with other cargo tasks in CI, so CI runs it with
@@ -77,7 +77,7 @@ service:
   validator that fetches and caches the realm's JWKS from
   `<issuer_url>/protocol/openid-connect/certs`.
 - Mount `keycloak_auth::auth_middleware` via `middleware::from_fn_with_state` on whichever
-  `Router` you want protected — see `apps/fair-data-point-server/src/main.rs` for the pattern
+  `Router` you want protected — see `apps/metadata-point-server/src/main.rs` for the pattern
   of a public `/health` route plus an `/api` sub-router behind auth (the route _topology_ itself
   lives in `src/lib.rs`'s `protected_router()`/`health_router()` — see "Sharing DTOs with the
   Angular client" below for why).
@@ -96,7 +96,7 @@ Every JSON request/response struct is the single source of truth for its TypeScr
 the paired client — see the `angular-keycloak-app` skill's matching section for the client half.
 This is wired via `utoipa` + `utoipa-axum` (deriving an `OpenAPI` document straight from the
 existing handlers/structs) and `openapi-typescript` (turning that document into a generated
-`.ts` file the client imports from). Both `fair-data-point-server` and `federated-catalog-server` already
+`.ts` file the client imports from). Both `metadata-point-server` and `federated-catalog-server` already
 have this fully wired; a **new** server should copy the same shape from day one rather than
 retrofit it later:
 
@@ -161,7 +161,7 @@ apps/<name>-server/openapi.json`. Keep `"cache": true` on this one (its inputs a
 
 When a list needs something that lives inside a stored document (a resource's title, types,
 description, searchable text), derive it when the document is saved and store it in columns beside
-it, rather than parsing every document on every request. `fair-data-point-server`'s
+it, rather than parsing every document on every request. `metadata-point-server`'s
 `resource_summary.rs` is the example: pure functions from the document to the columns, written on
 create and update, with a one-time startup backfill (`resources::backfill_summaries`, driven by a
 `summary_derived` flag) for rows that predate the migration. The document stays the source of
@@ -264,7 +264,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:<port>/api/me
 
 ## A public endpoint must be bounded
 
-An endpoint anyone can call without a token (`fair-data-point-server`'s SPARQL endpoint) takes the
+An endpoint anyone can call without a token (`metadata-point-server`'s SPARQL endpoint) takes the
 cost of a request out of the caller's hands: it runs on a blocking thread (`spawn_blocking`, never
 on the async workers), and the work has a time limit and a result-size limit that come from
 configuration (`SPARQL_TIMEOUT_SECONDS`, `SPARQL_MAX_RESULTS`; required, no defaults, like every
@@ -281,19 +281,19 @@ its cause in the log (`AppError::into_response`): a driver's or evaluator's erro
 an anonymous caller.
 
 The other public endpoints (`/api/about`, `/api/summary`, for the front page) are cheap by
-construction: `about` is deployment configuration (`FDP_TITLE`, `FDP_DESCRIPTION`, `FDP_PUBLISHER`,
+construction: `about` is deployment configuration (`METADATA_POINT_TITLE`, `METADATA_POINT_DESCRIPTION`, `METADATA_POINT_PUBLISHER`,
 required) and `summary` is two `COUNT` queries with a bounded result.
 
 ## Three kinds of route: protected, open, public
 
-`fair-data-point-server` splits `/api` into three routers, each wrapped in its own layer in
+`metadata-point-server` splits `/api` into three routers, each wrapped in its own layer in
 `main.rs` before they are merged:
 
 - `protected_router`, behind `keycloak_auth::auth_middleware`: no valid token, no answer. Anything
   that changes something, runs a check on input the caller sends (`POST /resources/validate`,
   `POST /metadata-schemas/preview`), shows unreleased work (schema drafts) or is about the caller
   (`/me`).
-- `open_router`, behind `keycloak_auth::optional_auth_middleware`: what the FDP publishes, readable
+- `open_router`, behind `keycloak_auth::optional_auth_middleware`: what the Metadata Point publishes, readable
   by anyone. Handlers take `Option<Principal>` (`auth_core` implements `OptionalFromRequestParts`):
   `None` is a caller who sent no token. A token that is sent but invalid is still a 401, never
   served as a visitor. Only published records and released schemas, never a draft (a draft record

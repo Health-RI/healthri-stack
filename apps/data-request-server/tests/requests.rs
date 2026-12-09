@@ -15,7 +15,7 @@ use auth_core::Principal;
 use axum::extract::Request;
 use axum::middleware::{self, Next};
 use axum::response::Response;
-use data_request_server::catalog::FdpSparqlCatalog;
+use data_request_server::catalog::MetadataPointSparqlCatalog;
 use data_request_server::request::ContactId;
 use data_request_server::store::{
     ContactDirectory, DataverseCaseStore, DataverseClient, DataverseContactDirectory,
@@ -31,7 +31,7 @@ use uuid::Uuid;
 const SUBJECT_HEADER: &str = "x-test-subject";
 const CLIENT_ID: &str = "test-client";
 const CLIENT_SECRET: &str = "test-secret";
-const DATASET: &str = "https://fdp.example/dataset/1";
+const DATASET: &str = "https://metadata-point.example/dataset/1";
 const DATASET_TITLE: &str = "Cohort";
 const CATALOG_LIMIT: usize = 16 * 1024;
 
@@ -88,13 +88,13 @@ fn dataverse_client(api: &str, token_url: &str) -> Arc<DataverseClient> {
     ))
 }
 
-fn catalog(endpoints: Vec<Url>) -> FdpSparqlCatalog {
+fn catalog(endpoints: Vec<Url>) -> MetadataPointSparqlCatalog {
     let http = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(5))
         .build()
         .unwrap();
-    FdpSparqlCatalog::new(http, endpoints, CATALOG_LIMIT)
+    MetadataPointSparqlCatalog::new(http, endpoints, CATALOG_LIMIT)
 }
 
 async fn serve_api(dataverse: &Arc<DataverseClient>, endpoints: Vec<Url>) -> String {
@@ -121,9 +121,9 @@ async fn start() -> Harness {
         &format!("http://{mock_addr}/api/data/v9.2/"),
         &format!("http://{mock_addr}/tenant/oauth2/v2.0/token"),
     );
-    let fdp = support::StubFdp::start(&[(DATASET, Some(DATASET_TITLE))]).await;
+    let metadata_point = support::StubMetadataPoint::start(&[(DATASET, Some(DATASET_TITLE))]).await;
     Harness {
-        base: serve_api(&dataverse, vec![fdp.endpoint()]).await,
+        base: serve_api(&dataverse, vec![metadata_point.endpoint()]).await,
         http: reqwest::Client::new(),
         contacts: DataverseContactDirectory::new(Arc::clone(&dataverse)),
         dataverse,
@@ -469,7 +469,7 @@ async fn a_request_must_name_a_dataset_the_catalog_knows() {
         .post(
             "/requests",
             "alice",
-            Some(json!({ "dataset_identifier": "https://fdp.example/dataset/nope" })),
+            Some(json!({ "dataset_identifier": "https://metadata-point.example/dataset/nope" })),
         )
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
@@ -504,7 +504,7 @@ async fn a_dataset_can_be_looked_up_before_a_request_is_started() {
 
     let (status, _) = h
         .get(
-            "/datasets/resolve?iri=https%3A%2F%2Ffdp.example%2Fdataset%2Fnope",
+            "/datasets/resolve?iri=https%3A%2F%2Fmetadata-point.example%2Fdataset%2Fnope",
             "alice",
         )
         .await;

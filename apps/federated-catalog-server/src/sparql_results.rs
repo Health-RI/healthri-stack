@@ -1,4 +1,4 @@
-//! Reading what a FAIR Data Point answers a `SELECT` with: SPARQL query results in JSON.
+//! Reading what a Metadata Point answers a `SELECT` with: SPARQL query results in JSON.
 
 use oxigraph::model::Term;
 use oxigraph::sparql::results::{

@@ -1,0 +1,182 @@
+<!-- Finding comes first: the search box, then the type, and only then the controls for keeping
+     records in order, folded away unless one of them is on. "New resource" sits beside the heading
+     so it adds no height before the results. -->
+<header class="catalogue__header">
+  <h1>Catalogue</h1>
+  @if (signedIn) {
+    <a uiButton variant="outline" routerLink="/resources/create">New resource</a>
+  }
+</header>
+
+<form class="catalogue__search" role="search" (submit)="submitText($event)">
+  <label class="visually-hidden" for="catalogue-search">Search resources</label>
+  <input
+    uiTextField
+    id="catalogue-search"
+    type="search"
+    placeholder="Search titles, descriptions and values…"
+    [value]="textDraft()"
+    (input)="onTextInput($event)"
+  />
+  <button uiButton type="submit">Search</button>
+</form>
+
+<div class="catalogue__filters">
+  <div class="catalogue__filter">
+    <label for="catalogue-type">Type</label>
+    <select uiSelect id="catalogue-type" (change)="onTypeChange($event)">
+      <option value="" [selected]="service.resourceType() === null">All types</option>
+      @for (type of service.resourceTypes.value() ?? []; track type.iri) {
+        <option [value]="type.iri" [selected]="type.iri === service.resourceType()">
+          {{ typeLabels().get(type.iri) }} ({{ type.count }})
+        </option>
+      }
+    </select>
+  </div>
+  <a routerLink="/resources/sparql" queryParamsHandling="preserve">Advanced (SPARQL)</a>
+</div>
+
+<!-- Keeping records in order is for the people who keep them: a visitor reading the catalogue
+     does not see these controls. -->
+@if (signedIn) {
+  <details
+    class="catalogue__record-keeping"
+    [open]="recordKeepingOpen()"
+    (toggle)="onRecordKeepingToggle($event)"
+  >
+    <summary>Record keeping</summary>
+    <div class="catalogue__filters">
+      <label class="catalogue__filter">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [checked]="service.mineOnly()"
+          (change)="onMineChange($event)"
+        />
+        My resources
+      </label>
+      <label class="catalogue__filter">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [checked]="service.noSchemaOnly()"
+          (change)="onNoSchemaChange($event)"
+        />
+        Without a schema
+      </label>
+      <label class="catalogue__filter">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [checked]="service.noDescriptionOnly()"
+          (change)="onNoDescriptionChange($event)"
+        />
+        Without a description
+      </label>
+      <label class="catalogue__filter">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [checked]="service.outdatedSchemaOnly()"
+          [disabled]="service.noSchemaOnly()"
+          (change)="onOutdatedSchemaChange($event)"
+        />
+        On an older schema version
+      </label>
+      <div class="catalogue__filter">
+        <label for="catalogue-updated-before">Last updated before</label>
+        <input
+          uiTextField
+          id="catalogue-updated-before"
+          type="date"
+          [value]="service.updatedBefore() ?? ''"
+          (change)="onUpdatedBeforeChange($event)"
+        />
+      </div>
+    </div>
+  </details>
+}
+
+<div class="sidebar-layout">
+  <aside class="catalogue__sidebar">
+    <mdp-schema-picker
+      label="Schema(s)"
+      multiple
+      [selectedIds]="service.selectedSchemaIds()"
+      [disabled]="service.noSchemaOnly()"
+      (selectedIdsChange)="onSelectedSchemaIdsChange($event)"
+    />
+
+    <sb-facet-panel
+      [fields]="service.fields()"
+      [search]="service.facetSearch()"
+      [source]="service"
+      [showSearch]="false"
+      noFieldsMessage="Select a schema to filter by its fields."
+      (searchChange)="onSearchChange($event)"
+    />
+  </aside>
+
+  <div #results class="catalogue__results">
+    @if (service.results.error()) {
+      <ui-banner>Unable to load resources.</ui-banner>
+    } @else if (service.results.isLoading()) {
+      <p>Searching…</p>
+    } @else if (service.results.value(); as result) {
+      @let active = hasActiveFilters(service.filters());
+      <sb-search-summary
+        [count]="service.total()"
+        [noun]="resources"
+        [canClear]="active"
+        (cleared)="clearAll()"
+      />
+      @if (result.total === 0) {
+        @if (active) {
+          <p>No resources match these filters.</p>
+        } @else {
+          <p>
+            No resources have been submitted yet.
+            <a routerLink="/resources/create">Submit the first one.</a>
+          </p>
+        }
+      } @else {
+        <div class="catalogue__toolbar">
+          <div class="catalogue__filter">
+            <label for="catalogue-sort">Sort by</label>
+            <select uiSelect id="catalogue-sort" (change)="onSortChange($event)">
+              @for (option of sortOptions; track option.key) {
+                <option [value]="option.key" [selected]="option.key === service.sort().key">
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </div>
+          <ui-page-size
+            label="Per page"
+            [sizes]="pageSizes"
+            [size]="service.pageSize()"
+            (sizeChange)="onPageSizeChange($event)"
+          />
+          @if (service.total() > service.pageSize()) {
+            <p class="catalogue__range" role="status">
+              Showing {{ service.pageRange().first }}–{{ service.pageRange().last }} of
+              {{ service.total() }}
+            </p>
+          }
+        </div>
+        <mdp-resource-card-list
+          [resources]="service.pageResources()"
+          [searchTerm]="service.facetSearch().text"
+        />
+        <ui-pagination
+          ariaLabel="Pages of resources"
+          [labels]="paginationLabels"
+          [page]="service.page()"
+          [pageSize]="service.pageSize()"
+          [total]="service.total()"
+          (pageChange)="onPageChange($event)"
+        />
+      }
+    }
+  </div>
+</div>

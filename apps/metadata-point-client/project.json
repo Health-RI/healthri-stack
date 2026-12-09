@@ -1,0 +1,148 @@
+{
+  "name": "metadata-point-client",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "mdp",
+  "sourceRoot": "apps/metadata-point-client/src",
+  "tags": [],
+  "implicitDependencies": ["health-ri-theme"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/metadata-point-client",
+        "browser": "apps/metadata-point-client/src/main.ts",
+        "tsConfig": "apps/metadata-point-client/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "stylePreprocessorOptions": {
+          "includePaths": ["packages/health-ri-theme/src"]
+        },
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/metadata-point-client/public"
+          }
+        ],
+        "styles": ["apps/metadata-point-client/src/styles.scss"],
+        "allowedCommonJsDependencies": ["buffer", "readable-stream"]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "configurations": {
+        "production": {
+          "buildTarget": "metadata-point-client:build:production"
+        },
+        "development": {
+          "buildTarget": "metadata-point-client:build:development"
+        }
+      }
+    },
+    "lint": {
+      "dependsOn": ["ui-imports"]
+    },
+    "test": {
+      "options": {
+        "passWithNoTests": true
+      },
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverage": true
+        }
+      }
+    },
+    "serve-static": {
+      "continuous": true,
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "metadata-point-client:build",
+        "staticFilePath": "dist/apps/metadata-point-client/browser",
+        "spa": true
+      }
+    },
+    "generate-types": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["metadata-point-server:generate-openapi"],
+      "outputs": ["{projectRoot}/src/app/core/api-types.ts"],
+      "options": {
+        "command": "pnpm exec openapi-typescript apps/metadata-point-server/openapi.json -o apps/metadata-point-client/src/app/core/api-types.ts",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "stylelint": {},
+    "e2e-visual": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "playwright test --config playwright.visual.config.mts",
+        "cwd": "apps/metadata-point-client"
+      },
+      "cache": false
+    },
+    "ui-imports": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/src/**/*.html",
+        "{projectRoot}/src/**/*.ts",
+        "{workspaceRoot}/packages/ui/src/**/*.ts",
+        "{workspaceRoot}/scripts/check-ui-imports.mjs"
+      ],
+      "options": {
+        "command": "node scripts/check-ui-imports.mjs apps/metadata-point-client/src/app"
+      }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build -f apps/metadata-point-client/Dockerfile -t metadata-point-client .",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-tag": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-build"],
+      "options": {
+        "command": "docker tag metadata-point-client \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/metadata-point-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["docker-tag"],
+      "options": {
+        "command": "docker push \"${IMAGE_REGISTRY:?IMAGE_REGISTRY must be set}/metadata-point-client:${IMAGE_TAG:?IMAGE_TAG must be set}\"",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "image-key": {
+      "inputs": ["production", "^production", "js-image-root"]
+    }
+  }
+}

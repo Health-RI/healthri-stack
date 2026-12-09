@@ -4,7 +4,7 @@
 //! A search arrives as free text and facets, never as SPARQL. `federated-catalog-server` turns one
 //! into a query for each source it asks, and must embed values the same way every time: a value
 //! escaped as a string literal, an IRI only when it is safe to write between `<` and `>`, a range
-//! bound only when it is a date or a number. `fair-data-point-server` applies the same facets in SQL
+//! bound only when it is a date or a number. `metadata-point-server` applies the same facets in SQL
 //! and shares the date, number and IRI rules, so a catalogue and its sources agree on what a bound
 //! or a field is. Kept in one place so the two cannot drift apart, and so the one place that decides what
 //! is safe is small enough to read.

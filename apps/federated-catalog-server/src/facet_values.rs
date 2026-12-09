@@ -2,7 +2,7 @@
 //! field, its smallest and largest value), so a user picks among values that really exist.
 //!
 //! Like a search, the request names a field the sources declare and never carries SPARQL: it is
-//! checked and compiled in [`crate::compile`], sent to every active FAIR Data Point, and a nested
+//! checked and compiled in [`crate::compile`], sent to every active Metadata Point, and a nested
 //! catalog is sent the same request instead, at its own `facet-values` operation. The answers are
 //! merged as text, so a value two sources share is offered once, and the response says how every
 //! source fared.
@@ -23,7 +23,7 @@ use crate::federation::{
     CatalogOperation, FederationContext, OutboundRequest, SourceOutcome, SourceReport, SourceStatus,
 };
 use crate::search_fields::collect_fields;
-use crate::sources::{FdpSource, SourceKind};
+use crate::sources::{MetadataPointSource, SourceKind};
 use crate::sparql_results::{read_column, solutions, term_text};
 
 /// How many values a facet is offered when the request doesn't say.
@@ -90,7 +90,7 @@ impl Merged {
 /// An answer that isn't SPARQL results.
 struct Unreadable;
 
-/// Reads a FAIR Data Point's `?min`/`?max` row: `None` when it has no number for the field.
+/// Reads a Metadata Point's `?min`/`?max` row: `None` when it has no number for the field.
 fn read_bounds(body: &[u8]) -> Result<Option<NumberBounds>, Unreadable> {
     let number = |term: Option<&Term>| term.and_then(|term| term_text(term).parse::<f64>().ok());
     for solution in solutions(body).ok_or(Unreadable)? {
@@ -102,19 +102,19 @@ fn read_bounds(body: &[u8]) -> Result<Option<NumberBounds>, Unreadable> {
     Ok(None)
 }
 
-/// Adds one answered source to `merged`. Returns how its own sources fared (empty for a FAIR Data
+/// Adds one answered source to `merged`. Returns how its own sources fared (empty for a Metadata
 /// Point), or `None` if the answer can't be read; nothing is added in that case.
 fn answer_from(
-    source: &FdpSource,
+    source: &MetadataPointSource,
     body: &[u8],
     query: &FacetValuesQuery,
     limit: u32,
     merged: &mut Merged,
 ) -> Option<Vec<SourceReport>> {
     match (source.kind, query) {
-        (SourceKind::Fdp, FacetValuesQuery::Values(_)) => {
+        (SourceKind::MetadataPoint, FacetValuesQuery::Values(_)) => {
             let values = read_column(body, "value")?;
-            // Each FAIR Data Point is asked for one more than the limit, to tell whether it has
+            // Each Metadata Point is asked for one more than the limit, to tell whether it has
             // more.
             if values.len() > usize::try_from(limit).unwrap_or(usize::MAX) {
                 merged.complete = false;
@@ -122,7 +122,7 @@ fn answer_from(
             merged.values.extend(values);
             Some(Vec::new())
         }
-        (SourceKind::Fdp, FacetValuesQuery::Bounds(_)) => {
+        (SourceKind::MetadataPoint, FacetValuesQuery::Bounds(_)) => {
             merged.add_bounds(read_bounds(body).ok()?);
             Some(Vec::new())
         }
@@ -138,7 +138,7 @@ fn answer_from(
 
 /// Merges what every source answered with, keeping at most `limit` values.
 fn build_response(
-    outcomes: &[(FdpSource, SourceOutcome)],
+    outcomes: &[(MetadataPointSource, SourceOutcome)],
     query: &FacetValuesQuery,
     limit: u32,
 ) -> FacetValuesResponse {
@@ -221,7 +221,7 @@ pub async fn run_facet_values(
         .fan_out_per_source(&sources, &state.public_base_url, context, |source| {
             Some(match (source.kind, &query) {
                 (
-                    SourceKind::Fdp,
+                    SourceKind::MetadataPoint,
                     FacetValuesQuery::Values(sparql) | FacetValuesQuery::Bounds(sparql),
                 ) => OutboundRequest::sparql(sparql.clone()),
                 (SourceKind::FederatedCatalog, _) => {
@@ -259,7 +259,7 @@ pub async fn facet_values(
 /// `POST /api/federation/facet-values` - the same, for another catalog that has this one as a
 /// source.
 ///
-/// Public like a FAIR Data Point's SPARQL endpoint, since that catalog has no user token to send;
+/// Public like a Metadata Point's SPARQL endpoint, since that catalog has no user token to send;
 /// the request is validated and bounded exactly like a user's, and the hop budget and path on it
 /// keep catalogs registered with each other from looping.
 ///
@@ -283,8 +283,8 @@ mod tests {
 
     use super::*;
 
-    fn source(label: &str, kind: SourceKind) -> FdpSource {
-        FdpSource {
+    fn source(label: &str, kind: SourceKind) -> MetadataPointSource {
+        MetadataPointSource {
             id: Uuid::new_v4(),
             label: label.to_owned(),
             kind,
@@ -345,11 +345,11 @@ mod tests {
         let response = build_response(
             &[
                 (
-                    source("alpha", SourceKind::Fdp),
+                    source("alpha", SourceKind::MetadataPoint),
                     values_answer(&["urn:b", "urn:a"]),
                 ),
                 (
-                    source("beta", SourceKind::Fdp),
+                    source("beta", SourceKind::MetadataPoint),
                     values_answer(&["urn:a", "urn:c"]),
                 ),
             ],
@@ -366,8 +366,14 @@ mod tests {
     fn more_values_than_the_limit_are_cut_and_flagged_incomplete() {
         let merged_over = build_response(
             &[
-                (source("alpha", SourceKind::Fdp), values_answer(&["a", "b"])),
-                (source("beta", SourceKind::Fdp), values_answer(&["c"])),
+                (
+                    source("alpha", SourceKind::MetadataPoint),
+                    values_answer(&["a", "b"]),
+                ),
+                (
+                    source("beta", SourceKind::MetadataPoint),
+                    values_answer(&["c"]),
+                ),
             ],
             &values_query(),
             2,
@@ -377,7 +383,7 @@ mod tests {
 
         let one_over = build_response(
             &[(
-                source("alpha", SourceKind::Fdp),
+                source("alpha", SourceKind::MetadataPoint),
                 values_answer(&["a", "b", "c"]),
             )],
             &values_query(),
@@ -394,14 +400,17 @@ mod tests {
         let response = build_response(
             &[
                 (
-                    source("alpha", SourceKind::Fdp),
+                    source("alpha", SourceKind::MetadataPoint),
                     sparql_answer(&[&[("min", "16"), ("max", "200")]]),
                 ),
                 (
-                    source("beta", SourceKind::Fdp),
+                    source("beta", SourceKind::MetadataPoint),
                     sparql_answer(&[&[("min", "40.5"), ("max", "72359")]]),
                 ),
-                (source("empty", SourceKind::Fdp), sparql_answer(&[&[]])),
+                (
+                    source("empty", SourceKind::MetadataPoint),
+                    sparql_answer(&[&[]]),
+                ),
             ],
             &bounds_query(),
             10,
@@ -424,14 +433,23 @@ mod tests {
             complete: false,
             bounds: None,
             sources: vec![
-                SourceReport::new(&source("gamma", SourceKind::Fdp), SourceStatus::Answered),
-                SourceReport::new(&source("down", SourceKind::Fdp), SourceStatus::TimedOut),
+                SourceReport::new(
+                    &source("gamma", SourceKind::MetadataPoint),
+                    SourceStatus::Answered,
+                ),
+                SourceReport::new(
+                    &source("down", SourceKind::MetadataPoint),
+                    SourceStatus::TimedOut,
+                ),
             ],
         };
 
         let response = build_response(
             &[
-                (source("alpha", SourceKind::Fdp), values_answer(&["urn:a"])),
+                (
+                    source("alpha", SourceKind::MetadataPoint),
+                    values_answer(&["urn:a"]),
+                ),
                 (
                     source("nested", SourceKind::FederatedCatalog),
                     catalog_answer(&nested),
@@ -461,14 +479,17 @@ mod tests {
         let response = build_response(
             &[
                 (
-                    source("alpha", SourceKind::Fdp),
+                    source("alpha", SourceKind::MetadataPoint),
                     SourceOutcome::Answered(b"not sparql results".to_vec()),
                 ),
                 (
                     source("nested", SourceKind::FederatedCatalog),
                     SourceOutcome::Answered(b"{}".to_vec()),
                 ),
-                (source("beta", SourceKind::Fdp), SourceOutcome::TimedOut),
+                (
+                    source("beta", SourceKind::MetadataPoint),
+                    SourceOutcome::TimedOut,
+                ),
             ],
             &values_query(),
             10,

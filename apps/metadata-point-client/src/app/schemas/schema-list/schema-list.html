@@ -1,0 +1,107 @@
+<h1>Metadata schemas</h1>
+
+<mdp-flash-message />
+
+@if (permissions.canChange()) {
+  <p>
+    <a uiButton routerLink="/schemas/create">New schema</a>
+    <a uiButton variant="outline" routerLink="/schemas/drafts">Drafts</a>
+  </p>
+}
+
+<form class="schema-list__search" role="search" (submit)="submitText($event)">
+  <label class="visually-hidden" for="schema-list-search">Search schemas</label>
+  <input
+    uiTextField
+    id="schema-list-search"
+    type="search"
+    placeholder="Search by name or class…"
+    [value]="textDraft()"
+    (input)="onTextInput($event)"
+  />
+  <button uiButton type="submit">Search</button>
+</form>
+
+@if (service.results.error()) {
+  <ui-banner>Unable to load metadata schemas.</ui-banner>
+} @else if (service.results.hasValue()) {
+  @if (service.total() === 0) {
+    @if (service.text() === '') {
+      <p>No metadata schemas have been registered yet.</p>
+    } @else {
+      <p>No schemas match your search.</p>
+    }
+  } @else {
+    <div class="schema-list__toolbar">
+      <div class="schema-list__control">
+        <label for="schema-list-sort">Sort by</label>
+        <select uiSelect id="schema-list-sort" (change)="onSortChange($event)">
+          @for (option of sortOptions; track option.key) {
+            <option [value]="option.key" [selected]="option.key === service.sort().key">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </div>
+      <ui-page-size
+        label="Per page"
+        [sizes]="pageSizes"
+        [size]="service.pageSize()"
+        (sizeChange)="onPageSizeChange($event)"
+      />
+      @if (service.total() > service.pageSize()) {
+        <p class="schema-list__range" role="status">
+          Showing {{ service.pageRange().first }}–{{ service.pageRange().last }} of
+          {{ service.total() }}
+        </p>
+      }
+    </div>
+
+    <div #table class="table-scroll" tabindex="0" role="region" aria-label="Metadata schemas">
+      <table class="data-table schema-list">
+        <thead>
+          <tr>
+            <th scope="col">Label</th>
+            <th scope="col">Version</th>
+            <th scope="col">Target classes</th>
+            <th scope="col">Resources</th>
+            <th scope="col">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (schema of service.schemas(); track schema.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/schemas', schema.id]">{{ schema.label }}</a>
+                @if (schema.abstract_schema) {
+                  <span class="badge">abstract</span>
+                }
+              </td>
+              <td>{{ schema.version }}</td>
+              <td>
+                <mdp-target-class-pills [targetClasses]="schema.target_classes" />
+              </td>
+              <td>
+                <a routerLink="/resources" [queryParams]="{ schema: schema.id }">{{
+                  schema.resource_count
+                }}</a>
+              </td>
+              <td>{{ schema.created_at | date: 'medium' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <ui-pagination
+      ariaLabel="Pages of schemas"
+      [labels]="paginationLabels"
+      [page]="service.page()"
+      [pageSize]="service.pageSize()"
+      [total]="service.total()"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+} @else {
+  <p>Loading…</p>
+}

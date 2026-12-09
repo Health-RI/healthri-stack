@@ -79,7 +79,7 @@ describe('mergeFilterFields', () => {
   describe('the table shared with the server', () => {
     /**
      * The cases in `fixtures/shape-merge.json` are also run by `federated-catalog-server`'s
-     * `fields.rs`, which merges a catalog's sources' declarations by the same rule; the FAIR Data
+     * `fields.rs`, which merges a catalog's sources' declarations by the same rule; the Metadata
      * Point merges its own schemas here. Both must turn the same declarations into the same field.
      */
     interface FixtureShape {

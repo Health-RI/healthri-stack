@@ -5,10 +5,13 @@ import type { components } from '../../src/app/core/api-types';
 // config" role as that one, not application code, so the ports and credentials are inlined.
 const KEYCLOAK_TOKEN_URL = 'http://localhost:8080/realms/healthri/protocol/openid-connect/token';
 const CATALOG_CLIENT_ID = 'federated-catalog-client';
-const FDP_CLIENT_ID = 'fair-data-point-client';
+const METADATA_POINT_CLIENT_ID = 'metadata-point-client';
 
 // Where each kind of node serves what a catalog sends it, matching the sources form's suggestion.
-const ENDPOINT_PATHS = { fdp: '/api/search/sparql', federated_catalog: '/api/federation/search' };
+const ENDPOINT_PATHS = {
+  metadata_point: '/api/search/sparql',
+  federated_catalog: '/api/federation/search',
+};
 const HTTP_CONFLICT = 409;
 
 export interface Node {
@@ -20,12 +23,15 @@ export interface Node {
 
 export const parentCatalog: Node = { baseUrl: 'http://localhost:8082', kind: 'federated_catalog' };
 export const nestedCatalog: Node = { baseUrl: 'http://localhost:8093', kind: 'federated_catalog' };
-export const alphaFdp: Node = { baseUrl: 'http://localhost:8091', kind: 'fdp' };
-export const betaFdp: Node = { baseUrl: 'http://localhost:8092', kind: 'fdp' };
+export const alphaMetadataPoint: Node = {
+  baseUrl: 'http://localhost:8091',
+  kind: 'metadata_point',
+};
+export const betaMetadataPoint: Node = { baseUrl: 'http://localhost:8092', kind: 'metadata_point' };
 
 export type SearchResponse = components['schemas']['SearchResponse'];
 export type SourceStatus = components['schemas']['SourceStatus'];
-export type Source = components['schemas']['FdpSource'];
+export type Source = components['schemas']['MetadataPointSource'];
 export type SearchFieldsResponse = components['schemas']['SearchFieldsResponse'];
 export type SearchRequest = components['schemas']['SearchRequest'];
 export type SearchFacet = components['schemas']['FacetFilter'];
@@ -86,20 +92,20 @@ const datasetTurtle = (datasetIri: string, title: string, facts: DatasetFacts): 
 `;
 
 /**
- * Publishes one `dcat:Dataset` on the given FAIR Data Point, through its real API: a throwaway
+ * Publishes one `dcat:Dataset` on the given Metadata Point, through its real API: a throwaway
  * schema with a `dcat:Dataset` target, released, then a conforming resource. The catalog knows no
  * vocabulary; DCAT is just what such metadata usually looks like. The schema gives the facet panel
  * one field of each kind: free text (the title), IRIs (the theme), a date and a number.
  */
 export async function publishDataset(
   request: APIRequestContext,
-  fdp: Node,
+  metadata_point: Node,
   datasetIri: string,
   title: string,
   facts: DatasetFacts,
 ): Promise<void> {
-  const api = `${fdp.baseUrl}/api`;
-  const headers = await bearer(request, FDP_CLIENT_ID, 'testuser');
+  const api = `${metadataPoint.baseUrl}/api`;
+  const headers = await bearer(request, METADATA_POINT_CLIENT_ID, 'testuser');
 
   const schema = await request.post(`${api}/metadata-schemas`, {
     headers,
@@ -120,7 +126,9 @@ export async function publishDataset(
     data: datasetTurtle(datasetIri, title, facts),
   });
   if (!resource.ok()) {
-    throw new Error(`publishing ${datasetIri} on ${fdp.baseUrl} failed: ${resource.status()}`);
+    throw new Error(
+      `publishing ${datasetIri} on ${metadataPoint.baseUrl} failed: ${resource.status()}`,
+    );
   }
 }
 

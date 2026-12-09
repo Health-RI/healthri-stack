@@ -85,7 +85,7 @@ function parseOnePropertyShape(
  * Parses a SHACL Turtle document into a flat list of property shapes: the `sh:property` blocks
  * of every `sh:NodeShape` whose `sh:targetClass` is in `targetClasses` (a schema's own
  * `target_classes`, already known to the caller — see `SchemaService`/`MetadataSchemaSummary` in
- * `fair-data-point-client`). Sorted by `sh:order` (properties without one sort last, in document
+ * `metadata-point-client`). Sorted by `sh:order` (properties without one sort last, in document
  * order among themselves).
  */
 export function parsePropertyShapes(

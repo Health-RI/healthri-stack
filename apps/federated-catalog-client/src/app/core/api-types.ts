@@ -244,22 +244,6 @@ export interface components {
             /** @description The distinct values, as text, sorted; empty for a number field. */
             values: string[];
         };
-        FdpSource: {
-            active: boolean;
-            base_url: string;
-            /** Format: date-time */
-            created_at: string;
-            endpoint_url: string;
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["SourceKind"];
-            label: string;
-            /** Format: date-time */
-            last_health_check_at?: string | null;
-            last_health_status?: null | components["schemas"]["SourceHealth"];
-            /** Format: date-time */
-            updated_at: string;
-        };
         /** @description One source's declaration of a field. */
         FieldOrigin: {
             base_url: string;
@@ -286,6 +270,22 @@ export interface components {
             roles: string[];
             sub: string;
         };
+        MetadataPointSource: {
+            active: boolean;
+            base_url: string;
+            /** Format: date-time */
+            created_at: string;
+            endpoint_url: string;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["SourceKind"];
+            label: string;
+            /** Format: date-time */
+            last_health_check_at?: string | null;
+            last_health_status?: null | components["schemas"]["SourceHealth"];
+            /** Format: date-time */
+            updated_at: string;
+        };
         /** @description The smallest and largest value a number field has. */
         NumberBounds: {
             /** Format: double */
@@ -294,7 +294,7 @@ export interface components {
             min: number;
         };
         /**
-         * @description Where a resource was found: a FAIR Data Point, by the label and base URL its catalog knows it
+         * @description Where a resource was found: a Metadata Point, by the label and base URL its catalog knows it
          *     by. The base URL is what identifies it across catalogs.
          */
         Origin: {
@@ -383,7 +383,7 @@ export interface components {
          * @description What a source is, which decides what sits behind its SPARQL endpoint.
          * @enum {string}
          */
-        SourceKind: "fdp" | "federated_catalog";
+        SourceKind: "metadata_point" | "federated_catalog";
         SourcePayload: {
             active?: boolean;
             base_url: string;
@@ -393,7 +393,7 @@ export interface components {
         };
         /** @description How one connected source fared in a search, as reported to the caller. */
         SourceReport: {
-            /** @description For a nested catalog, how its own sources fared; empty for a FAIR Data Point. */
+            /** @description For a nested catalog, how its own sources fared; empty for a Metadata Point. */
             children: components["schemas"]["SourceReport"][];
             /** Format: uuid */
             id: string;
@@ -533,7 +533,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FdpSource"][];
+                    "application/json": components["schemas"]["MetadataPointSource"][];
                 };
             };
         };
@@ -556,7 +556,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FdpSource"];
+                    "application/json": components["schemas"]["MetadataPointSource"];
                 };
             };
         };
@@ -575,7 +575,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FdpSource"][];
+                    "application/json": components["schemas"]["MetadataPointSource"][];
                 };
             };
         };
@@ -632,7 +632,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FdpSource"];
+                    "application/json": components["schemas"]["MetadataPointSource"];
                 };
             };
         };

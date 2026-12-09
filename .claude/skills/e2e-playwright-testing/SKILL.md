@@ -14,7 +14,7 @@ under that app's `e2e/` directory, separate from the Jest unit specs under `src/
 for** (see AGENTS.md's "E2E coverage ships with the feature" note) — a change that adds a new
 route, page, or user-visible flow isn't done until there's a spec here exercising it, same as
 it isn't done without unit tests. Two real bugs (`rdf_negotiation`'s and
-`fair-data-point-server`'s `sparql.rs`'s content-negotiation, both about a browser's default
+`metadata-point-server`'s `sparql.rs`'s content-negotiation, both about a browser's default
 `Accept` header behaving differently from anything a unit test or `curl` sends) only ever
 surfaced in a real Playwright browser session — that's not a coincidence, it's the reason this
 matters more here than "more tests are generally good."
@@ -23,7 +23,7 @@ matters more here than "more tests are generally good."
 list, a detail view) often ships before the UI that would create its own data. Don't skip
 coverage for that reason, and don't rely on incidentally-present data from `seed-data` or
 another test either — arrange the fixture directly against the real API instead, the same way
-`fair-data-point-client/e2e/support/api-client.ts` does: fetch a token via the password grant
+`metadata-point-client/e2e/support/api-client.ts` does: fetch a token via the password grant
 (same flow as this doc's own "Local Keycloak" note below), then `POST` whatever the test needs
 directly. Give arranged data a value unique to that test run (e.g. a label or subject IRI
 suffixed with `Date.now()`) and assert by searching for it specifically — never assume a list
@@ -70,12 +70,12 @@ same role `.env.example` plays for a human) and the Angular dev server, both wit
 
 **Multi-instance topologies.** `federated-catalog-client` tests federation, which needs several
 servers at once. Its `playwright.config.mts` starts the same Rust binaries several times with
-different env (`PORT`, `DATABASE_URL`, `PUBLIC_BASE_URL`, and `TRIPLE_STORE_DIR`, `SPARQL_TIMEOUT_SECONDS`, `SPARQL_MAX_RESULTS` and the `FDP_TITLE`/`FDP_DESCRIPTION`/`FDP_PUBLISHER` self-description for FDPs) and
+different env (`PORT`, `DATABASE_URL`, `PUBLIC_BASE_URL`, and `TRIPLE_STORE_DIR`, `SPARQL_TIMEOUT_SECONDS`, `SPARQL_MAX_RESULTS` and the `METADATA_POINT_TITLE`/`METADATA_POINT_DESCRIPTION`/`METADATA_POINT_PUBLISHER` self-description for Metadata Points) and
 documents the topology in a comment at the top. Each extra instance needs its own database, added to
 `tools/docker/postgres-init/01-create-databases.sql`; Postgres only runs that on a fresh volume, so
 an existing local one needs `docker compose down -v` once. `e2e/support/federation-api.ts` has the
-fixture helpers (publish a dataset on an FDP, register or remove a source, run a search), and
-`e2e/support/topology.ts` arranges the whole federation (two FDPs with a dataset each, the parent
+fixture helpers (publish a dataset on a Metadata Point, register or remove a source, run a search), and
+`e2e/support/topology.ts` arranges the whole federation (two Metadata Points with a dataset each, the parent
 connected to one and to a nested catalog) for any spec that needs it. Specs
 remove the sources they register in `afterAll`, so a dev catalog isn't left pointing at e2e-only
 instances. The config sets `workers: 1` because every spec file shares the parent catalog's
@@ -112,7 +112,7 @@ Then, since the generator can only wire up one `webServer` command automatically
 1. Edit `playwright.config.mts`: fix `baseURL`/the Angular `webServer` entry's `url` to the
    app's actual dev-server port (the generator defaults to `3000`, which is never right in this
    repo), and add a second `webServer` array entry for the paired Rust API (copy the pattern
-   from `fair-data-point-client/playwright.config.mts`).
+   from `metadata-point-client/playwright.config.mts`).
 2. Copy `auth.setup.ts` and `app.spec.ts` from an existing client app's `e2e/` directory,
    adjusting the client ID.
 3. Fix the generated `eslint.config.mjs`: the generator adds
@@ -172,11 +172,11 @@ For a visual change, check it at 1280×900 in both palettes (`colorScheme: 'dark
 
 ## Screenshot regression suite
 
-`apps/fair-data-point-client/visual/` holds full-page screenshot tests of key signed-in pages
+`apps/metadata-point-client/visual/` holds full-page screenshot tests of key signed-in pages
 (schemas, resources, search) in both palettes, against committed baselines in
 `visual/__screenshots__/` (`<page>-<light|dark>.png`). Its own config,
 `playwright.visual.config.mts`, is separate from the e2e config and never picked up by `nx e2e`.
-Run it with `pnpm nx e2e-visual fair-data-point-client`, **only inside the pinned Playwright
+Run it with `pnpm nx e2e-visual metadata-point-client`, **only inside the pinned Playwright
 image**: baselines are only comparable from the exact same browser build and fonts, so running it
 on a laptop or bare runner produces font-rendering diffs, not real ones.
 
@@ -200,14 +200,14 @@ and generate its baselines.
 
 A deliberate visual change regenerates its baselines **in that image**, committed with the change
 so the PR diff shows before and after. From the workspace root, with the dev server already
-running on the host (`pnpm nx serve fair-data-point-client`; `--network host` lets the container
+running on the host (`pnpm nx serve metadata-point-client`; `--network host` lets the container
 reach it):
 
 ```sh
 docker run --rm --network host -v "$PWD:/work" -w /work \
   mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27 \
   node node_modules/@playwright/test/cli.js test \
-  --config apps/fair-data-point-client/playwright.visual.config.mts --update-snapshots
+  --config apps/metadata-point-client/playwright.visual.config.mts --update-snapshots
 ```
 
 Look at every changed baseline before committing: an unexpected change on a page the PR didn't

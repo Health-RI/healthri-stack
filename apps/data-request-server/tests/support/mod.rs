@@ -1,6 +1,6 @@
-//! A stand-in for a FAIR Data Point's public SPARQL endpoint, for tests of the dataset lookup.
+//! A stand-in for a Metadata Point's public SPARQL endpoint, for tests of the dataset lookup.
 //!
-//! It answers the one query shape `FdpSparqlCatalog` sends, from a fixed list of datasets, in the
+//! It answers the one query shape `MetadataPointSparqlCatalog` sends, from a fixed list of datasets, in the
 //! SPARQL 1.1 JSON results format a real endpoint uses. Two more routes misbehave on purpose: one
 //! redirects and one answers with far too much.
 
@@ -24,11 +24,11 @@ pub const SPARQL_JSON: &str = "application/sparql-results+json";
 
 type Datasets = Arc<HashMap<String, Option<String>>>;
 
-pub struct StubFdp {
+pub struct StubMetadataPoint {
     pub addr: SocketAddr,
 }
 
-impl StubFdp {
+impl StubMetadataPoint {
     /// `datasets` maps an IRI to its title, if it has one.
     pub async fn start(datasets: &[(&str, Option<&str>)]) -> Self {
         let known: Datasets = Arc::new(

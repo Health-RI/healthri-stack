@@ -97,7 +97,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
 /// so `main.rs` never wraps them in the Keycloak middleware.
 ///
 /// These are what another catalog calls when this one is its source: it has no user token to
-/// send, exactly as this catalog has none for a FAIR Data Point's public SPARQL endpoint. They are
+/// send, exactly as this catalog has none for a Metadata Point's public SPARQL endpoint. They are
 /// a private protocol between catalogs, so they stay out of the `OpenAPI` document. Each request
 /// is validated and bounded like a user's (see [`compile`]), and the hop budget and path it
 /// carries keep catalogs registered with each other from looping.

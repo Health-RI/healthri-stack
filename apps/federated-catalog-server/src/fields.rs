@@ -254,7 +254,7 @@ fn is_numeric(datatype: &str) -> bool {
 pub struct SourceShapes {
     pub source_id: Uuid,
     pub label: String,
-    /// What identifies the source across catalogs: the same FAIR Data Point reached through two
+    /// What identifies the source across catalogs: the same Metadata Point reached through two
     /// catalogs has two ids, but one base URL.
     pub base_url: String,
     pub shapes: Vec<PropertyShape>,

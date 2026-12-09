@@ -1,4 +1,4 @@
-Health-RI's interface system for the FAIR Data Point and federated catalog apps: health-data infrastructure that should read as calm, trustworthy and precise. A deep navy frame, one blue for action, an amber accent used sparingly, Lato throughout, and pill-shaped buttons.
+Health-RI's interface system for the Metadata Point and federated catalog apps: health-data infrastructure that should read as calm, trustworthy and precise. A deep navy frame, one blue for action, an amber accent used sparingly, Lato throughout, and pill-shaped buttons.
 
 ## Content fundamentals
 
