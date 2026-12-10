@@ -89,6 +89,7 @@ mod tests {
             id: "d".to_owned(),
             ticket_type: TicketType::Bug,
             title: "t".to_owned(),
+            to_be_refined: false,
             fields: vec![
                 DraftField {
                     key: "context".to_owned(),
@@ -116,6 +117,7 @@ mod tests {
             id: "d".to_owned(),
             ticket_type: TicketType::Story,
             title: "t".to_owned(),
+            to_be_refined: false,
             fields: vec![
                 DraftField {
                     key: "context".to_owned(),

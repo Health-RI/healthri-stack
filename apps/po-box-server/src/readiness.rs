@@ -125,6 +125,7 @@ mod tests {
             id: id.to_owned(),
             ticket_type: TicketType::Task,
             title: "Move the catalogue".to_owned(),
+            to_be_refined: false,
             fields: vec![
                 field("context", context, &[]),
                 field("todo", "", &["Do it"]),

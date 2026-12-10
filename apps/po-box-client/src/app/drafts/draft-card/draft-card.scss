@@ -75,6 +75,13 @@
     justify-self: start;
   }
 
+  /* "To be refined": a checkbox beside its label, between the fields and the readiness check. */
+  &__flag {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   &__readiness {
     display: grid;
     gap: 0.25rem;

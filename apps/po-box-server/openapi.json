@@ -834,6 +834,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "to_be_refined": {
+            "type": "boolean",
+            "description": "Whether the person flagged the draft as still to be refined: the Jira issue then gets the\n`ToBeRefined` label. Only the person sets it; the assistant's answers never change it.\nIt defaults to unchecked so a draft stored in the browser before this field existed still\nloads."
           }
         }
       },
@@ -1272,7 +1276,8 @@
         "required": [
           "ready",
           "problems",
-          "project_key"
+          "project_key",
+          "labels"
         ],
         "properties": {
           "epic": {
@@ -1291,6 +1296,13 @@
               "null"
             ],
             "description": "The Jira issue type the ticket will have."
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The labels the Jira issue will carry, so the client shows them without knowing which ones\nexist."
           },
           "problems": {
             "type": "array",

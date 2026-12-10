@@ -29,6 +29,7 @@ const ready: TicketPreview = {
   issue_type: 'Task',
   reporter: 'Olivia Owner',
   epic,
+  labels: ['po-box'],
 };
 
 describe('TicketCreation', () => {
@@ -127,6 +128,18 @@ describe('TicketCreation', () => {
     expect(button(fixture, 'Create ticket')?.disabled).toBe(false);
     // Accepting a suggestion is not creating.
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('names the labels the server says the issue will carry, including ToBeRefined', async () => {
+    const fixture = render();
+    preview.mockImplementation(() => of({ ...ready, labels: ['po-box', 'ToBeRefined'] }));
+    await open(fixture);
+    button(fixture, 'Use IMPL-2')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(host(fixture).textContent).toContain('Labels: po-box, ToBeRefined');
   });
 
   it('creates with the chosen epic and emits the ticket', async () => {

@@ -107,6 +107,38 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
   await expect(page.getByRole('button', { name: 'Create in Jira…' })).toBeHidden();
 });
 
+test('a draft flagged "To be refined" keeps the flag through an edit and a reload, and reaches Jira with the ToBeRefined label', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  const flag = draft.getByRole('checkbox', { name: 'To be refined' });
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+
+  // Unchecked by default, and visible before anything is created.
+  await expect(flag).not.toBeChecked();
+  await flag.check();
+
+  // Saving an edit does not clear it, and the flag is part of the draft the browser keeps.
+  await draft.getByRole('button', { name: /^Edit / }).click();
+  await draft.getByRole('button', { name: 'Save' }).click();
+  await expect(flag).toBeChecked();
+  await page.reload();
+  await expect(flag).toBeChecked();
+
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
+  await draft.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
+  await expect(draft.getByText('Labels: po-box, ToBeRefined')).toBeVisible();
+  await draft.getByRole('button', { name: 'Create ticket' }).click();
+
+  const link = draft.getByRole('link', { name: /^IMG-\d+$/ });
+  await expect(link).toBeVisible();
+  const key = (await link.textContent()) ?? '';
+  const issue = (await createdIssues()).find((candidate) => candidate.key === key);
+  expect(issue).toMatchObject({ labels: ['po-box', 'ToBeRefined'] });
+});
+
 test('creates several tickets from one conversation, each as its own ticket', async ({ page }) => {
   await openProduct(page, 'img2catalog');
   await say(page, 'Move the catalogue to the new hosting');

@@ -96,6 +96,45 @@ describe('DraftCard', () => {
     expect(text).toContain('Discard this draft');
   });
 
+  describe('to be refined', () => {
+    const flag = (host: HTMLElement) =>
+      host.querySelector<HTMLInputElement>('.draft__flag input[type=checkbox]');
+
+    it('shows an unchecked checkbox on a draft that was never flagged', () => {
+      const host = render();
+
+      expect(host.querySelector('.draft__flag label')?.textContent).toContain('To be refined');
+      expect(flag(host)?.checked).toBe(false);
+    });
+
+    it('shows it checked on a flagged draft', () => {
+      const fixture = renderFixture();
+      fixture.componentRef.setInput('draft', { ...draft, to_be_refined: true });
+      fixture.detectChanges();
+
+      expect(flag(fixture.nativeElement as HTMLElement)?.checked).toBe(true);
+    });
+
+    it('hands the new state over when it is ticked, without opening the editor', () => {
+      const fixture = renderFixture();
+      const flagged: boolean[] = [];
+      const editing: boolean[] = [];
+      fixture.componentInstance.toBeRefinedChanged.subscribe((value) => flagged.push(value));
+      fixture.componentInstance.editingChanged.subscribe((value) => editing.push(value));
+
+      flag(fixture.nativeElement as HTMLElement)?.click();
+
+      expect(flagged).toEqual([true]);
+      expect(editing).toEqual([]);
+    });
+
+    it('is not offered once the draft is in Jira, where it can no longer change anything', () => {
+      const host = render({ key: 'IMPL-100', url: 'https://jira.example/browse/IMPL-100' });
+
+      expect(flag(host)).toBeNull();
+    });
+  });
+
   it('links to the Jira ticket once created, and offers no second creation', () => {
     const host = render({ key: 'IMPL-100', url: 'https://jira.example/browse/IMPL-100' });
     const link = host.querySelector('a');

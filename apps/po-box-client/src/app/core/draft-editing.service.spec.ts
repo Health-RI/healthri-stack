@@ -63,6 +63,14 @@ describe('DraftEditing', () => {
       });
     });
 
+    it('keeps the to-be-refined flag set on the card, which the form does not edit', () => {
+      const flagged = { ...draft, to_be_refined: true };
+
+      const result = editing.draftFrom(flagged, template, editing.formOf(flagged, template));
+
+      expect(result.to_be_refined).toBe(true);
+    });
+
     it('turns lines into items, dropping blank lines and surrounding spaces', () => {
       const form = {
         title: 'T',

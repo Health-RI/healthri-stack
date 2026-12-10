@@ -230,7 +230,8 @@ or API token.
    No email lookup, so Atlassian's privacy settings on emails cannot get in the way. The preview
    shows the name the ticket will be reported by. No session: `401`. A session whose
    Atlassian sign-in has ended (a token that cannot be renewed runs out after an hour): `412`, and the
-   client shows a sign-in step instead of the epic picker. The ticket gets the label `po-box`.
+   client shows a sign-in step instead of the epic picker. The ticket gets the label `po-box`, and
+   `ToBeRefined` as well when the person flagged the draft (see "Flagging a draft as to be refined").
 4. **Tokens live in server memory**, one connection per Atlassian account; nothing is at rest. Atlassian's
    refresh tokens rotate (scope `offline_access`), so each person's refresh runs behind its own lock.
    A refresh Atlassian refuses, or a `401` from Jira, forgets the connection (`412`, sign in again).
@@ -503,6 +504,27 @@ rules keep it honest:
   the message (`in_message`), which drafts (`draft_ids`, their ids only, never their text) or both.
   "Send anyway" confirms both. When only drafts are flagged, the warning's "Edit the draft" button
   opens those drafts for editing, so the person lands in the field to fix.
+
+## Flagging a draft as to be refined
+
+A Product Owner who is not sure a ticket is ready can tick **To be refined** on its draft card; the
+Jira issue then carries the label `ToBeRefined` (next to `po-box`), so the team finds it at
+refinement. Unchecked is the default, and no label is added then.
+
+- **It is part of the draft** (`Draft.to_be_refined`, `#[serde(default)]`), so it travels with the
+  draft like every other field: it is kept in the browser, sent with each chat turn and with
+  `/tickets/preview` and `/tickets`. A draft stored before the field existed loads unchecked.
+- **Only the person sets it.** The assistant's schema has no such field, and `apply_turn` keeps the
+  person's choice when the assistant updates a draft; a new ticket starts unchecked.
+- **It is set on the card, not in the editor.** It is a decision about the ticket made at a glance,
+  so one click on the card does it (`ConversationService.setToBeRefined`), without Edit and Save.
+  Saving an edit keeps it, because `DraftEditing.draftFrom` starts from the original draft. It is
+  not shown once the draft is in Jira, where it can no longer change anything.
+- **The server owns the label.** `tickets.rs` builds the label list from constants on every
+  attempt (`labels_for`), so a retry after a failed create carries each label exactly once, and
+  `POST /tickets/preview` returns `labels` so the create step shows them without the client knowing
+  which labels exist.
+- Out of scope: other labels, and flagging issues that already exist in Jira.
 
 ## Discarding a draft
 

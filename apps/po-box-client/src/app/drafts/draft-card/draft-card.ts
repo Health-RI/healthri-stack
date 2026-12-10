@@ -1,5 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
-import { Banner, Button } from '@health-ri/ui';
+import { Banner, Button, Checkbox } from '@health-ri/ui';
 import type {
   CreatedTicket,
   Draft,
@@ -31,7 +31,7 @@ interface Row {
 /** One draft, laid out by its template, with what it takes to make it a Jira ticket. */
 @Component({
   selector: 'pob-draft-card',
-  imports: [Banner, Button, DraftEditor, TicketCreation],
+  imports: [Banner, Button, Checkbox, DraftEditor, TicketCreation],
   templateUrl: './draft-card.html',
   styleUrl: './draft-card.scss',
 })
@@ -64,6 +64,8 @@ export class DraftCard {
   readonly recheck = output();
   /** The person saved their own version of the draft. */
   readonly edited = output<Draft>();
+  /** The person ticked or cleared "To be refined"; not an edit, so it needs no Save. */
+  readonly toBeRefinedChanged = output<boolean>();
   /** The editor was opened (`true`) or closed, by saving or cancelling (`false`). */
   readonly editingChanged = output<boolean>();
 
@@ -90,6 +92,13 @@ export class DraftCard {
 
   protected stopEditing(): void {
     this.editingChanged.emit(false);
+  }
+
+  /** Ties the checkbox to its label; unique per draft, as several cards share the page. */
+  protected readonly flagId = computed(() => `to-be-refined-${this.draft().id}`);
+
+  protected toggleToBeRefined(event: Event): void {
+    this.toBeRefinedChanged.emit((event.target as HTMLInputElement).checked);
   }
 
   protected save(draft: Draft): void {

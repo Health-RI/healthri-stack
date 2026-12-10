@@ -100,6 +100,18 @@
         >.
       </ui-banner>
     } @else {
+      <!-- Set here, not in the editor: it is a decision about the ticket, made at a glance, and it
+           stays visible whether it is ticked or not. -->
+      <div class="draft__flag">
+        <input
+          uiCheckbox
+          type="checkbox"
+          [id]="flagId()"
+          [checked]="draft().to_be_refined === true"
+          (change)="toggleToBeRefined($event)"
+        />
+        <label [for]="flagId()">To be refined</label>
+      </div>
       <div
         class="draft__readiness"
         [class.draft__readiness--stale]="readinessState() === 'rechecking'"

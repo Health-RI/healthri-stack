@@ -560,6 +560,36 @@ describe('ConversationService', () => {
       expect(storage.load('alpha')?.drafts[0].title).toBe('Move it to the new host');
     });
 
+    it('flags and unflags a draft as to be refined, and remembers it across a reload', () => {
+      service.drafts.update((drafts) => [...drafts, draft('draft-2', 'Other')]);
+
+      service.setToBeRefined('draft-1', true);
+
+      expect(service.drafts().map((d) => d.to_be_refined === true)).toEqual([true, false]);
+      expect(storage.load('alpha')?.drafts[0].to_be_refined).toBe(true);
+
+      service.setToBeRefined('draft-1', false);
+
+      expect(service.drafts()[0].to_be_refined).toBe(false);
+    });
+
+    it('does not close an open editor when the flag is set', () => {
+      service.setEditing('draft-1', true);
+
+      service.setToBeRefined('draft-1', true);
+
+      expect(service.editing().has('draft-1')).toBe(true);
+    });
+
+    it('sends the flag with the next message, so the assistant does not lose it', async () => {
+      service.setToBeRefined('draft-1', true);
+      answer = () => of({ reply: 'Noted.', drafts: [], questions: [] });
+
+      await service.send('and add a note');
+
+      expect(sent[1].drafts[0].to_be_refined).toBe(true);
+    });
+
     it('sends the edited draft with the next message, so the assistant continues from it', async () => {
       service.updateDraft(draft('draft-1', 'Move it to the new host'));
       answer = () => of({ reply: 'Noted.', drafts: [], questions: [] });

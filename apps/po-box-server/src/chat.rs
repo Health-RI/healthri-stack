@@ -195,12 +195,19 @@ pub fn apply_turn(
             id,
             ticket_type: ticket.ticket_type,
             title: ticket.title,
+            // The assistant never sets the flag: a new ticket starts unchecked, and an update
+            // keeps the person's choice (below).
+            to_be_refined: false,
             fields: ticket.fields,
         }
         .normalized();
         match position {
             Some(index) => {
-                let updated = draft.keeping_content_of(&drafts[index]);
+                let flagged = drafts[index].to_be_refined;
+                let updated = Draft {
+                    to_be_refined: flagged,
+                    ..draft.keeping_content_of(&drafts[index])
+                };
                 drafts[index] = updated;
             }
             None if draft.has_no_field_content() => {
@@ -351,6 +358,7 @@ mod tests {
             id: id.to_owned(),
             ticket_type: TicketType::Task,
             title: title.to_owned(),
+            to_be_refined: false,
             fields: vec![],
         }
         .normalized()
@@ -370,6 +378,7 @@ mod tests {
             id: id.to_owned(),
             ticket_type: TicketType::Task,
             title: "Move the catalogue".to_owned(),
+            to_be_refined: false,
             fields: vec![
                 text_field("context", "Needed before release."),
                 DraftField {
@@ -443,6 +452,40 @@ mod tests {
         assert_eq!(result[0].ticket_type, TicketType::Bug);
         assert_eq!(result[0].title, "one, as a bug");
         assert_eq!(result[1].title, "two");
+    }
+
+    #[test]
+    fn an_update_by_the_assistant_keeps_the_persons_to_be_refined_flag() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let flagged = Draft {
+            to_be_refined: true,
+            ..draft("draft-1", "one")
+        };
+        let result = apply_turn(
+            product,
+            vec![flagged],
+            turn(
+                vec![ticket("draft-1", TicketType::Task, "one, reworded")],
+                &[],
+            ),
+        )
+        .expect("the turn applies");
+        assert_eq!(result[0].title, "one, reworded");
+        assert!(result[0].to_be_refined);
+    }
+
+    #[test]
+    fn a_new_ticket_from_the_assistant_starts_unflagged() {
+        let catalog = catalog();
+        let product = catalog.get("a").expect("exists");
+        let result = apply_turn(
+            product,
+            vec![],
+            turn(vec![ticket(NEW_DRAFT_ID, TicketType::Task, "new")], &[]),
+        )
+        .expect("the turn applies");
+        assert!(!result[0].to_be_refined);
     }
 
     #[test]

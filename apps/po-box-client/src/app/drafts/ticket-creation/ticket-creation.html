@@ -62,6 +62,10 @@
           >, reported by <strong>{{ checked.reporter }}</strong
           >.
         </p>
+        <p class="creation__summary">
+          Labels: <strong>{{ checked.labels.join(', ') }}</strong
+          >.
+        </p>
       }
     } @else {
       <p class="creation__note">Checking…</p>

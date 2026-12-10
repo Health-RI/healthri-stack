@@ -47,6 +47,12 @@ pub struct Draft {
     pub id: String,
     pub ticket_type: TicketType,
     pub title: String,
+    /// Whether the person flagged the draft as still to be refined: the Jira issue then gets the
+    /// `ToBeRefined` label. Only the person sets it; the assistant's answers never change it.
+    /// It defaults to unchecked so a draft stored in the browser before this field existed still
+    /// loads.
+    #[serde(default)]
+    pub to_be_refined: bool,
     pub fields: Vec<DraftField>,
 }
 
@@ -230,6 +236,7 @@ mod tests {
             id: "draft-1".to_owned(),
             ticket_type: TicketType::Task,
             title: "Move the catalogue".to_owned(),
+            to_be_refined: false,
             fields,
         }
         .normalized()
@@ -249,6 +256,7 @@ mod tests {
             id: "draft-2".to_owned(),
             ticket_type: TicketType::Story,
             title: "See my draft records".to_owned(),
+            to_be_refined: false,
             fields: vec![
                 field(
                     "story",
@@ -286,6 +294,22 @@ mod tests {
 
     fn with_repositories() -> ProductCatalog {
         ProductCatalog::from_json(WITH_REPOSITORIES).expect("valid")
+    }
+
+    #[test]
+    fn a_draft_stored_before_the_flag_existed_loads_unchecked() {
+        let stored = r#"{"id":"draft-1","ticket_type":"task","title":"Old","fields":[]}"#;
+        let draft: Draft = serde_json::from_str(stored).expect("an old draft still loads");
+        assert!(!draft.to_be_refined);
+    }
+
+    #[test]
+    fn normalising_a_draft_keeps_its_to_be_refined_flag() {
+        let flagged = Draft {
+            to_be_refined: true,
+            ..task(vec![])
+        };
+        assert!(flagged.normalized().to_be_refined);
     }
 
     #[test]
@@ -546,6 +570,7 @@ mod tests {
             id: "d".to_owned(),
             ticket_type: TicketType::Bug,
             title: "Count is wrong".to_owned(),
+            to_be_refined: false,
             fields: vec![
                 field("context", "c", &[]),
                 field("reproduction_steps", "", &["open", "look"]),

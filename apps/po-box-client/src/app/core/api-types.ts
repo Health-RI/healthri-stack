@@ -357,6 +357,13 @@ export interface components {
             id: string;
             ticket_type: components["schemas"]["TicketType"];
             title: string;
+            /**
+             * @description Whether the person flagged the draft as still to be refined: the Jira issue then gets the
+             *     `ToBeRefined` label. Only the person sets it; the assistant's answers never change it.
+             *     It defaults to unchecked so a draft stored in the browser before this field existed still
+             *     loads.
+             */
+            to_be_refined?: boolean;
         };
         /**
          * @description One field's value. `text` holds the value of a text or line field, `items` that of a list or
@@ -518,6 +525,11 @@ export interface components {
             epic?: null | components["schemas"]["EpicView"];
             /** @description The Jira issue type the ticket will have. */
             issue_type?: string | null;
+            /**
+             * @description The labels the Jira issue will carry, so the client shows them without knowing which ones
+             *     exist.
+             */
+            labels: string[];
             /** @description Everything that would stop it, each in words a person can act on. */
             problems: string[];
             project_key: string;

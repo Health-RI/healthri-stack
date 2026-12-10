@@ -425,6 +425,20 @@ export class ConversationService {
     this.persist();
   }
 
+  /**
+   * Flags a draft as to be refined, or clears the flag. Not an edit: the draft stays as it is
+   * otherwise, so an open editor and the highlight of the reply that changed the draft are left
+   * alone. The flag is kept with the draft and goes to the server with it.
+   */
+  setToBeRefined(draftId: string, toBeRefined: boolean): void {
+    this.drafts.update((drafts) =>
+      drafts.map((draft) =>
+        draft.id === draftId ? { ...draft, to_be_refined: toBeRefined } : draft,
+      ),
+    );
+    this.persist();
+  }
+
   removeDraft(draftId: string): void {
     const index = this.drafts().findIndex((draft) => draft.id === draftId);
     const draft = this.drafts().at(index);
