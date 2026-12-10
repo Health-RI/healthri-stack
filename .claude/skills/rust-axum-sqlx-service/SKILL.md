@@ -247,7 +247,11 @@ pnpm nx serve <name>-server    # or: cargo run -p <name>-server
 ```
 
 `sqlx::migrate!("./migrations")` runs automatically on startup against `DATABASE_URL` — there
-is no separate migrate step in dev. Note: bumping Postgres's _major_ version in
+is no separate migrate step in dev. A migration that has been merged is never edited again, not even
+a comment: sqlx stores a checksum of each applied file and refuses to start ("migration N was
+previously applied but has been modified") when the file no longer matches. Change the schema with
+a new migration, and leave old names in old migrations' comments (a repo-wide rename once broke
+every database this way). Note: bumping Postgres's _major_ version in
 `docker-compose.yml` requires `docker compose down -v` first — its on-disk data format isn't
 compatible across majors, and this repo has no production data to migrate, so a clean volume is
 the right move locally (a real production upgrade would use `pg_upgrade` instead).

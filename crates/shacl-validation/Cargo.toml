@@ -12,7 +12,7 @@ oxigraph = { version = "=0.5.11", default-features = false }
 # through `oxigraph::model`, so it's pulled in directly here instead.
 oxrdf = { version = "=0.3.4", features = ["rdfc-10"] }
 rudof_rdf = { version = "=0.3.16", default-features = false }
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 shacl = { version = "=0.3.16", default-features = false }
 sha2 = "=0.10.9"
 thiserror = "=2.0.20"
