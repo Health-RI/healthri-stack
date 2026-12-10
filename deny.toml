@@ -82,13 +82,6 @@ ignore = [
     # path is never exercised; revisit once rudof_rdf/oxrdfxml upgrade past quick-xml 0.41.
     { id = "RUSTSEC-2026-0194", reason = "unused RDF/XML parser code path; we only parse Turtle" },
     { id = "RUSTSEC-2026-0195", reason = "unused RDF/XML parser code path; we only parse Turtle" },
-    # Unmaintained-crate notices (not vulnerabilities) pulled in transitively by
-    # shacl-validation's rudof_rdf dependency, with no maintained drop-in replacement
-    # released upstream yet: `paste` (proc-macro helper, no unsafe/network/parsing
-    # surface) and `proc-macro-error2` (build-time only, via tabled_derive -> tabled,
-    # used by rudof_rdf's unrelated CLI table-printing support).
-    { id = "RUSTSEC-2024-0436", reason = "unmaintained transitive proc-macro helper (paste), no unsafe or runtime attack surface" },
-    { id = "RUSTSEC-2026-0173", reason = "unmaintained transitive build-time proc-macro crate (proc-macro-error2), unrelated unused CLI support code" },
     { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, not vulnerable, and has no replacement version. sqlx-core depends on it too, so replacing it in our own code would not remove it; revisit when sqlx moves off chrono or when we migrate to jiff or time" },
 ]
 # If this is true, then cargo deny will use the git executable to fetch advisory database.
