@@ -22,7 +22,7 @@ dotenvy = "=0.15.7"
 # Reads the .tar.gz of a repository that GitHub's codeload serves; decompression only, in pure Rust.
 flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
 reqwest = { version = "=0.13.4", default-features = false, features = ["rustls", "http2", "json", "query"] }
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 # Unpacks that archive. No extended attributes or permissions are restored (default features off).
 tar = { version = "=0.4.46", default-features = false }

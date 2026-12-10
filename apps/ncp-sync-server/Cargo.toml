@@ -14,7 +14,7 @@ oxigraph = { version = "=0.5.11", default-features = false }
 # Canonicalization, for the content hash) isn't re-exported through `oxigraph::model`.
 oxrdf = { version = "=0.3.4", features = ["rdfc-10"] }
 reqwest = { version = "=0.13.4", default-features = false, features = ["rustls", "http2", "json"] }
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 sha2 = "=0.10.9"
 sqlx = { version = "=0.9.0", features = ["postgres", "runtime-tokio", "tls-rustls", "macros", "migrate", "uuid", "chrono"] }
 thiserror = "=2.0.20"
