@@ -41,14 +41,14 @@ describe('DifficultyMatrixService', () => {
   });
 
   it('labels a level with its points and the time they stand for, one point in the singular', () => {
-    expect(service.label(levels[0])).toBe('1 point (2 hours)');
-    expect(service.label(levels[1])).toBe('3 points (1 day)');
+    expect(service.label(levels[0])).toBe('1');
+    expect(service.label(levels[1])).toBe('3');
   });
 
   it('offers one option per level and nothing else when the draft has none or one of them', () => {
     const labels = (current: number | undefined) =>
       service.options(levels, current).map((option) => option.label);
-    const expected = ['1 point (2 hours)', '3 points (1 day)', '7 points (4 days)'];
+    const expected = ['1', '3', '7'];
 
     expect(labels(undefined)).toEqual(expected);
     expect(labels(3)).toEqual(expected);
@@ -58,6 +58,6 @@ describe('DifficultyMatrixService', () => {
     const options = service.options(levels, 4);
 
     expect(options.map((option) => option.value)).toEqual([1, 3, 7, 4]);
-    expect(options[3].label).toBe('4 points (not in the difficulty matrix)');
+    expect(options[3].label).toBe('4 (not in the difficulty matrix)');
   });
 });

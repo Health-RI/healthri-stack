@@ -129,12 +129,12 @@ describe('DraftCard', () => {
     const picker = (host: HTMLElement) =>
       host.querySelector<HTMLSelectElement>('.draft__points select');
 
-    it('offers every level with its time, selects the draft’s points and shows the reason', () => {
+    it('offers every level by its points, selects the draft’s points and shows the reason', () => {
       const host = renderStory().nativeElement as HTMLElement;
 
       expect(host.querySelector('.draft__points label')?.textContent).toContain('Story points');
       const options = [...(picker(host)?.options ?? [])].map((option) => option.textContent.trim());
-      expect(options).toEqual(['1 point (2 hours)', '3 points (1 day)', '7 points (4 days)']);
+      expect(options).toEqual(['1', '3', '7']);
       expect(picker(host)?.value).toBe('3');
       expect(host.querySelector('.draft__points-reason')?.textContent).toContain(
         'It touches two services.',
@@ -186,9 +186,7 @@ describe('DraftCard', () => {
       fixture.detectChanges();
 
       expect(picker(host)).toBeNull();
-      expect(host.querySelector('.draft__points-sent')?.textContent).toContain(
-        'Story points: 3 points (1 day)',
-      );
+      expect(host.querySelector('.draft__points-sent')?.textContent).toContain('Story points: 3');
     });
   });
 

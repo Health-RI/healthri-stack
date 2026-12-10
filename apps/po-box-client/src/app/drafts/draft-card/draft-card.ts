@@ -73,7 +73,7 @@ export class DraftCard {
   protected readonly pointsOptions = computed(() =>
     this.matrix.options(this.difficulty(), this.currentPoints()),
   );
-  /** The points as they read in Jira once the draft is created, such as "3 points (1 day)". */
+  /** The points as they read in Jira once the draft is created, such as "3". */
   protected readonly pointsText = computed(
     () => this.pointsOptions().find((option) => option.value === this.currentPoints())?.label,
   );

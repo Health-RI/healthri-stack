@@ -157,11 +157,11 @@ test('suggests story points for a story, lets the person change them, and sends 
   const story = page.getByRole('article', { name: /^User story:/ });
   const points = story.getByLabel('Story points');
   await expect(points).toHaveValue('5');
-  await expect(points.locator('option:checked')).toHaveText('5 points (2 days)');
+  await expect(points.locator('option:checked')).toHaveText('5');
   await expect(story.getByText('It touches the list page and the record store.')).toBeVisible();
 
   // The person's choice replaces the suggestion, and survives a reload.
-  await points.selectOption({ label: '7 points (4 days)' });
+  await points.selectOption({ label: '7' });
   await expect(points).toHaveValue('7');
   await expect(story.getByText('It touches the list page and the record store.')).toBeHidden();
   await page.reload();

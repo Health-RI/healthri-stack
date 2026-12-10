@@ -25,9 +25,9 @@ export class DifficultyMatrixService {
     return this.http.get<DifficultyLevel[]>(`${this.config.apiBaseUrl}/api/difficulty-matrix`);
   }
 
-  /** How a level reads: the points and the time they stand for, such as "3 points (1 day)". */
+  /** How a level reads in the picker: just its points, such as "3". */
   label(level: DifficultyLevel): string {
-    return `${pointsText(level.points)} (${level.effort})`;
+    return String(level.points);
   }
 
   /**
@@ -40,13 +40,6 @@ export class DifficultyMatrixService {
     if (current === undefined || levels.some((level) => level.points === current)) {
       return options;
     }
-    return [
-      ...options,
-      { value: current, label: `${pointsText(current)} (not in the difficulty matrix)` },
-    ];
+    return [...options, { value: current, label: `${current} (not in the difficulty matrix)` }];
   }
-}
-
-function pointsText(points: number): string {
-  return `${points} ${points === 1 ? 'point' : 'points'}`;
 }

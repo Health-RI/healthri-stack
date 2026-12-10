@@ -557,7 +557,7 @@ Out of scope: points on issues already in Jira, editing the matrix in PO Box, an
   choose another", which covers a matrix that changed after the draft was made. The card still
   offers that value, labelled "not in the difficulty matrix", so the person sees what is wrong.
 - **The client only picks.** The card shows a `Story points` select (`DifficultyMatrixService`
-  builds the options, "3 points (1 day)") and the assistant's reason; choosing a value calls
+  builds the options, each just its number, "3") and the assistant's reason; choosing a value calls
   `ConversationService.setStoryPoints` without opening the editor. The create step says "Story
   points: N" from the preview, and a created story shows them as plain text.
 - **Known gap.** `sameContent` ignores points, so a reply that changes only the points does not
