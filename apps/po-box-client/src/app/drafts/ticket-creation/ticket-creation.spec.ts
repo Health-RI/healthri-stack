@@ -130,6 +130,65 @@ describe('TicketCreation', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  describe('to be refined with Implementation Team', () => {
+    const flag = (fixture: ReturnType<typeof render>) =>
+      host(fixture).querySelector<HTMLInputElement>('.creation__flag input[type=checkbox]');
+
+    it('is offered at the top of the open step, before the epic, and not before it is opened', async () => {
+      const fixture = render();
+      expect(flag(fixture)).toBeNull();
+
+      await open(fixture);
+
+      const checkbox = flag(fixture);
+      expect(checkbox?.checked).toBe(false);
+      expect(host(fixture).querySelector('.creation__flag label')?.textContent).toContain(
+        'To be refined with Implementation Team',
+      );
+      const parts = [...host(fixture).querySelectorAll('.creation > *')];
+      const flagAt = parts.findIndex((part) => part.classList.contains('creation__flag'));
+      const epicAt = parts.findIndex((part) => part.textContent.includes('1. Epic'));
+      expect(flagAt).toBe(0);
+      expect(epicAt).toBeGreaterThan(flagAt);
+    });
+
+    it('is shown checked for a draft that was flagged', async () => {
+      const fixture = render();
+      fixture.componentRef.setInput('draft', { ...draft, to_be_refined: true });
+      await open(fixture);
+
+      expect(flag(fixture)?.checked).toBe(true);
+    });
+
+    it('hands the new state over when it is ticked, and creates nothing', async () => {
+      const fixture = render();
+      const flagged: boolean[] = [];
+      fixture.componentInstance.toBeRefinedChanged.subscribe((value) => flagged.push(value));
+      await open(fixture);
+
+      flag(fixture)?.click();
+
+      expect(flagged).toEqual([true]);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('does not ask the assistant for another epic when only the flag changes, but does when the content does', async () => {
+      const fixture = render();
+      await open(fixture);
+      expect(suggest).toHaveBeenCalledTimes(1);
+
+      fixture.componentRef.setInput('draft', { ...draft, to_be_refined: true });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(suggest).toHaveBeenCalledTimes(1);
+
+      fixture.componentRef.setInput('draft', { ...draft, to_be_refined: true, title: 'Moved' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(suggest).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('names the labels the server says the issue will carry, including ToBeRefined', async () => {
     const fixture = render();
     preview.mockImplementation(() => of({ ...ready, labels: ['po-box', 'ToBeRefined'] }));

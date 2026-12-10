@@ -507,19 +507,22 @@ rules keep it honest:
 
 ## Flagging a draft as to be refined
 
-A Product Owner who is not sure a ticket is ready can tick **To be refined** on its draft card; the
-Jira issue then carries the label `ToBeRefined` (next to `po-box`), so the team finds it at
-refinement. Unchecked is the default, and no label is added then.
+A Product Owner who wants the Implementation Team to refine a ticket ticks **To be refined with
+Implementation Team** in the create step; the Jira issue then carries the label `ToBeRefined` (next
+to `po-box`), so the team finds it at refinement. Unchecked is the default, and no label is added
+then.
 
 - **It is part of the draft** (`Draft.to_be_refined`, `#[serde(default)]`), so it travels with the
   draft like every other field: it is kept in the browser, sent with each chat turn and with
   `/tickets/preview` and `/tickets`. A draft stored before the field existed loads unchecked.
 - **Only the person sets it.** The assistant's schema has no such field, and `apply_turn` keeps the
   person's choice when the assistant updates a draft; a new ticket starts unchecked.
-- **It is set on the card, not in the editor.** It is a decision about the ticket made at a glance,
-  so one click on the card does it (`ConversationService.setToBeRefined`), without Edit and Save.
-  Saving an edit keeps it, because `DraftEditing.draftFrom` starts from the original draft. It is
-  not shown once the draft is in Jira, where it can no longer change anything.
+- **It is set in the create step, not in the editor.** The checkbox sits at the top of the step
+  (`ticket-creation`), above the epic, and the Labels line below shows what it does. One click
+  sets it (`ConversationService.setToBeRefined`, reached through the card), without Edit and Save.
+  Saving an edit keeps it, because `DraftEditing.draftFrom` starts from the original draft. The
+  epic suggestion ignores it (`TicketCreation.suggestionDraft`), so ticking it does not ask the
+  assistant again. The step is only open before a draft is in Jira, so the flag cannot change after.
 - **The server owns the label.** `tickets.rs` builds the label list from constants on every
   attempt (`labels_for`), so a retry after a failed create carries each label exactly once, and
   `POST /tickets/preview` returns `labels` so the create step shows them without the client knowing

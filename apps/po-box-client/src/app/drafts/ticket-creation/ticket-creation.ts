@@ -11,9 +11,10 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { Banner, Button } from '@health-ri/ui';
+import { Banner, Button, Checkbox } from '@health-ri/ui';
 import { errorMessage, isJiraNotConnected } from '../../core/api-error';
 import type { CreatedTicket, Draft, EpicView } from '../../core/chat.model';
+import { sameContent } from '../../core/draft-changes';
 import { EpicService } from '../../core/epic.service';
 import { JiraConnectionService } from '../../core/jira-connection.service';
 import { SessionService } from '../../core/session.service';
@@ -30,7 +31,7 @@ import { EpicPicker } from '../epic-picker/epic-picker';
  */
 @Component({
   selector: 'pob-ticket-creation',
-  imports: [Banner, Button, EpicPicker],
+  imports: [Banner, Button, Checkbox, EpicPicker],
   templateUrl: './ticket-creation.html',
   styleUrl: './ticket-creation.scss',
 })
@@ -45,6 +46,8 @@ export class TicketCreation {
   readonly draft = input.required<Draft>();
 
   readonly created = output<CreatedTicket>();
+  /** The person ticked or cleared "To be refined with Implementation Team". */
+  readonly toBeRefinedChanged = output<boolean>();
 
   /**
    * Whether the create step is open, or only its "Create in Jira…" button shows. A model, so the
@@ -59,12 +62,22 @@ export class TicketCreation {
   /** Reused across retries of one attempt, so a repeat request cannot make a second ticket. */
   private attemptKey: string | null = null;
 
-  // Asked only once the person opens this and is signed in to Jira, and again if the draft changes
-  // under them.
+  /** Ties the checkbox to its label; unique per draft, as several cards share the page. */
+  protected readonly flagId = computed(() => `to-be-refined-${this.draft().id}`);
+
+  /**
+   * The draft as the epic suggestion sees it. Ticking "To be refined" does not change what the
+   * assistant would pick, so it must not ask again (it is a model call, and it would drop the
+   * suggestion the person is looking at): the signal only changes when the content does.
+   */
+  private readonly suggestionDraft = computed(() => this.draft(), { equal: sameContent });
+
+  // Asked only once the person opens this and is signed in to Jira, and again if the draft's
+  // content changes under them.
   protected readonly suggestion = rxResource({
     params: () =>
       this.open() && this.jira.connected()
-        ? { productId: this.product().id, draft: this.draft() }
+        ? { productId: this.product().id, draft: this.suggestionDraft() }
         : undefined,
     stream: ({ params }) => this.epicService.suggest(params.productId, params.draft),
   });
@@ -109,6 +122,10 @@ export class TicketCreation {
     this.open.set(false);
     this.epic.set(null);
     this.error.set(null);
+  }
+
+  protected toggleToBeRefined(event: Event): void {
+    this.toBeRefinedChanged.emit((event.target as HTMLInputElement).checked);
   }
 
   protected signIn(): void {

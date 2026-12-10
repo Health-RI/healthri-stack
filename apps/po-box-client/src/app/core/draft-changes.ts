@@ -48,7 +48,7 @@ export class DraftChanges {
  * a draft the person edited by hand may hold the same values with its keys in another order, or an
  * empty `text` where the server leaves it out, and that is not a change the reply made.
  */
-function sameContent(a: Draft, b: Draft): boolean {
+export function sameContent(a: Draft, b: Draft): boolean {
   if (
     a.ticket_type !== b.ticket_type ||
     a.title !== b.title ||

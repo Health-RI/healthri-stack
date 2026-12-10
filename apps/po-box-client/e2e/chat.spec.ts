@@ -107,16 +107,18 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
   await expect(page.getByRole('button', { name: 'Create in Jira…' })).toBeHidden();
 });
 
-test('a draft flagged "To be refined" keeps the flag through an edit and a reload, and reaches Jira with the ToBeRefined label', async ({
+test('a draft flagged "To be refined with Implementation Team" keeps the flag through an edit and a reload, and reaches Jira with the ToBeRefined label', async ({
   page,
 }) => {
   await openProduct(page, 'img2catalog');
   await say(page, 'Move the catalogue to the new hosting');
   const draft = page.getByRole('article');
-  const flag = draft.getByRole('checkbox', { name: 'To be refined' });
+  const flag = draft.getByRole('checkbox', { name: 'To be refined with Implementation Team' });
   await expect(draft.getByText('Agree the approach')).toBeVisible();
 
-  // Unchecked by default, and visible before anything is created.
+  // It sits in the create step, above the epic, unchecked by default.
+  await expect(flag).toBeHidden();
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
   await expect(flag).not.toBeChecked();
   await flag.check();
 
@@ -125,9 +127,9 @@ test('a draft flagged "To be refined" keeps the flag through an edit and a reloa
   await draft.getByRole('button', { name: 'Save' }).click();
   await expect(flag).toBeChecked();
   await page.reload();
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
   await expect(flag).toBeChecked();
 
-  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
   await draft.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
   await expect(draft.getByText('Labels: po-box, ToBeRefined')).toBeVisible();
   await draft.getByRole('button', { name: 'Create ticket' }).click();

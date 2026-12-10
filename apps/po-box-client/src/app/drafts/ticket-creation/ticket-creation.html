@@ -13,6 +13,18 @@
   </section>
 } @else {
   <section class="creation" aria-label="Create in Jira">
+    <!-- Set here, at the top of the create step and before the epic: it is a decision about the
+         ticket, and the Labels line below shows what it does. -->
+    <div class="creation__flag">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [id]="flagId()"
+        [checked]="draft().to_be_refined === true"
+        (change)="toggleToBeRefined($event)"
+      />
+      <label [for]="flagId()">To be refined with Implementation Team</label>
+    </div>
     <h4 class="creation__heading">1. Epic</h4>
     @if (epic(); as chosen) {
       <p class="creation__chosen">
