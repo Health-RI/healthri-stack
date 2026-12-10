@@ -87,6 +87,7 @@
             <p class="draft__points-sent">Story points: {{ pointsText() }}</p>
           } @else {
             <label class="draft__points-label" [for]="pointsId()">Story points</label>
+            <pob-points-info [levels]="difficulty()" [panelId]="pointsId() + '-info'" />
             <select uiSelect [id]="pointsId()" (change)="pickPoints($event)">
               @if (currentPoints() === undefined) {
                 <option value="" selected disabled>Not estimated yet</option>

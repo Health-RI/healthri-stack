@@ -141,6 +141,23 @@ describe('DraftCard', () => {
       );
     });
 
+    it('has an info icon beside the label', () => {
+      const host = renderStory().nativeElement as HTMLElement;
+
+      expect(
+        host.querySelector('.draft__points button[aria-label="What the story points mean"]'),
+      ).not.toBeNull();
+    });
+
+    it('has no info icon once the story is in Jira, as the picker is gone too', () => {
+      const host = renderStory({}, levels, {
+        key: 'IMPL-100',
+        url: 'https://jira.example/IMPL-100',
+      }).nativeElement as HTMLElement;
+
+      expect(host.querySelector('pob-points-info')).toBeNull();
+    });
+
     it('says a story is not estimated yet when it has no points, and shows no reason', () => {
       const host = renderStory({ story_points: undefined }).nativeElement as HTMLElement;
 

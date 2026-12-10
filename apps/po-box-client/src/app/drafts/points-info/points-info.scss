@@ -1,0 +1,75 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+.points-info {
+  &__toggle {
+    display: inline-flex;
+    padding: 0.125rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-link);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-link-hover);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--shadow-focus);
+    }
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
+  /*
+   * Opens over what follows the row it is in, so the card does not jump when it is opened. It is
+   * placed against the nearest positioned ancestor, which the host must provide: the row, not the
+   * small icon, so the panel stays inside the card's width at any screen size.
+   */
+  &__panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1;
+    display: grid;
+    gap: 0.5rem;
+    width: 18rem;
+    max-width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-popover);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  &__caption {
+    margin-bottom: 0.25rem;
+    font-weight: var(--font-weight-bold);
+    text-align: left;
+  }
+
+  &__table {
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 0.125rem 0.5rem 0.125rem 0;
+      text-align: left;
+    }
+  }
+
+  &__note {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+}

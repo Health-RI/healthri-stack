@@ -77,6 +77,8 @@
 
   /* A story's points: the picker beside its label, and the assistant's reason on a line below. */
   &__points {
+    /* The info panel opens against this row (see `pob-points-info`). */
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

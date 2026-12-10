@@ -151,21 +151,30 @@ test('suggests story points for a story, lets the person change them, and sends 
 
   // A task carries no points, so it has no picker.
   const task = page.getByRole('article', { name: /^Task:/ });
-  await expect(task.getByLabel('Story points')).toBeHidden();
+  await expect(task.getByLabel('Story points', { exact: true })).toBeHidden();
 
   // The assistant suggests a value from the matrix, with its reason, and the picker shows both.
   const story = page.getByRole('article', { name: /^User story:/ });
-  const points = story.getByLabel('Story points');
+  const points = story.getByLabel('Story points', { exact: true });
   await expect(points).toHaveValue('5');
   await expect(points.locator('option:checked')).toHaveText('5');
   await expect(story.getByText('It touches the list page and the record store.')).toBeVisible();
+
+  // The picker shows only numbers; the info icon says what each stands for, and that the times
+  // take AI usage into account.
+  await story.getByRole('button', { name: 'What the story points mean' }).click();
+  const info = story.getByRole('table', { name: 'What a story point stands for' });
+  await expect(info.getByRole('row', { name: '5 2 days' })).toBeVisible();
+  await expect(story.getByText('takes the use of AI into account')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(info).toBeHidden();
 
   // The person's choice replaces the suggestion, and survives a reload.
   await points.selectOption({ label: '7' });
   await expect(points).toHaveValue('7');
   await expect(story.getByText('It touches the list page and the record store.')).toBeHidden();
   await page.reload();
-  await expect(story.getByLabel('Story points')).toHaveValue('7');
+  await expect(story.getByLabel('Story points', { exact: true })).toHaveValue('7');
 
   await story.getByRole('button', { name: 'Create in Jira…' }).click();
   await story.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
