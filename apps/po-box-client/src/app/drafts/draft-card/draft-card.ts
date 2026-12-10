@@ -1,12 +1,15 @@
-import { Component, computed, input, output, signal } from '@angular/core';
-import { Banner, Button } from '@health-ri/ui';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Banner, Button, Select } from '@health-ri/ui';
+import { STORY_TICKET_TYPE } from '../../core/chat.model';
 import type {
   CreatedTicket,
+  DifficultyLevel,
   Draft,
   DraftReadiness,
   FieldSpec,
   Template,
 } from '../../core/chat.model';
+import { DifficultyMatrixService } from '../../core/difficulty-matrix.service';
 import { DRAFT_CHANGE_LABELS, type DraftHighlight } from '../../core/draft-changes';
 import type { ReadinessState } from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
@@ -31,7 +34,7 @@ interface Row {
 /** One draft, laid out by its template, with what it takes to make it a Jira ticket. */
 @Component({
   selector: 'pob-draft-card',
-  imports: [Banner, Button, DraftEditor, TicketCreation],
+  imports: [Banner, Button, DraftEditor, Select, TicketCreation],
   templateUrl: './draft-card.html',
   styleUrl: './draft-card.scss',
 })
@@ -57,6 +60,25 @@ export class DraftCard {
    */
   readonly highlight = input<DraftHighlight>();
   protected readonly changeLabels = DRAFT_CHANGE_LABELS;
+  /** The levels of the difficulty matrix, for a story's points; empty until they have loaded. */
+  readonly difficulty = input<readonly DifficultyLevel[]>([]);
+
+  private readonly matrix = inject(DifficultyMatrixService);
+
+  /** Whether this is a story, and the matrix is here: only then are story points shown. */
+  protected readonly hasPoints = computed(
+    () => this.draft().ticket_type === STORY_TICKET_TYPE && this.difficulty().length > 0,
+  );
+  protected readonly currentPoints = computed(() => this.draft().story_points?.value);
+  protected readonly pointsOptions = computed(() =>
+    this.matrix.options(this.difficulty(), this.currentPoints()),
+  );
+  /** The points as they read in Jira once the draft is created, such as "3 points (1 day)". */
+  protected readonly pointsText = computed(
+    () => this.pointsOptions().find((option) => option.value === this.currentPoints())?.label,
+  );
+  /** Ties the picker to its label; unique per draft, as several cards share the page. */
+  protected readonly pointsId = computed(() => `story-points-${this.draft().id}`);
 
   readonly ticketCreated = output<CreatedTicket>();
   readonly removed = output();
@@ -69,6 +91,8 @@ export class DraftCard {
    * an edit, so it needs no Save.
    */
   readonly toBeRefinedChanged = output<boolean>();
+  /** The person picked another value for a story's points; not an edit, so it needs no Save. */
+  readonly storyPointsChanged = output<number>();
   /** The editor was opened (`true`) or closed, by saving or cancelling (`false`). */
   readonly editingChanged = output<boolean>();
 
@@ -95,6 +119,10 @@ export class DraftCard {
 
   protected stopEditing(): void {
     this.editingChanged.emit(false);
+  }
+
+  protected pickPoints(event: Event): void {
+    this.storyPointsChanged.emit(Number((event.target as HTMLSelectElement).value));
   }
 
   protected save(draft: Draft): void {

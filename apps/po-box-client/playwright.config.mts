@@ -9,6 +9,9 @@ const githubMockUrl = 'http://localhost:8097';
 // The OAuth app the Atlassian mock accepts and the server signs in with: both sides must match.
 const atlassianClientId = 'po-box-mock-client';
 const atlassianClientSecret = 'mock-secret-not-a-secret';
+// The Jira custom field the server writes story points to; the e2e tests read the same field of
+// the issue the Jira mock keeps (`e2e/support/mocks.ts`).
+const storyPointsField = 'customfield_10016';
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -74,6 +77,8 @@ export default defineConfig({
       env: {
         PORT: '8094',
         PRODUCTS_FILE: 'apps/po-box-server/products.json',
+        DIFFICULTY_MATRIX_FILE: 'apps/po-box-server/difficulty-matrix.json',
+        JIRA_STORY_POINTS_FIELD: storyPointsField,
         GITHUB_API_BASE_URL: githubMockUrl,
         GITHUB_ARCHIVE_BASE_URL: githubMockUrl,
         PRODUCT_CONTEXT_DIR: 'apps/po-box-server/.product-context-e2e',

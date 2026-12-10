@@ -573,6 +573,41 @@ describe('ConversationService', () => {
       expect(service.drafts()[0].to_be_refined).toBe(false);
     });
 
+    describe('story points', () => {
+      beforeEach(() => {
+        service.drafts.update((drafts) => [
+          { ...drafts[0], ticket_type: 'story', story_points: { value: 3, reason: 'A day.' } },
+          draft('draft-2', 'A task'),
+        ]);
+      });
+
+      it('sets the value the person picked, drops the assistant’s reason, and remembers it', () => {
+        service.setStoryPoints('draft-1', 7);
+
+        expect(service.drafts()[0].story_points).toEqual({ value: 7 });
+        expect(storage.load('alpha')?.drafts[0].story_points).toEqual({ value: 7 });
+      });
+
+      it('gives a task no points, and leaves the other drafts as they were', () => {
+        service.setStoryPoints('draft-2', 7);
+
+        expect(service.drafts()[1].story_points).toBeUndefined();
+        expect(service.drafts()[0].story_points).toEqual({ value: 3, reason: 'A day.' });
+      });
+
+      it('does not close an open editor, and goes to the assistant with the next message', async () => {
+        service.setEditing('draft-1', true);
+
+        service.setStoryPoints('draft-1', 7);
+        expect(service.editing().has('draft-1')).toBe(true);
+
+        service.setEditing('draft-1', false);
+        answer = () => of({ reply: 'Noted.', drafts: [], questions: [] });
+        await service.send('and add a note');
+        expect(sent[1].drafts[0].story_points).toEqual({ value: 7 });
+      });
+    });
+
     it('does not close an open editor when the flag is set', () => {
       service.setEditing('draft-1', true);
 

@@ -41,6 +41,7 @@
           [product]="product()"
           [draft]="draft"
           [template]="template"
+          [difficulty]="levels()"
           [highlight]="highlightOf(draft)"
           [created]="conversation.created()[draft.id]"
           [readiness]="readinessOf(draft)"
@@ -50,6 +51,7 @@
           (ticketCreated)="onCreated(draft, $event)"
           (edited)="conversation.updateDraft($event)"
           (toBeRefinedChanged)="conversation.setToBeRefined(draft.id, $event)"
+          (storyPointsChanged)="conversation.setStoryPoints(draft.id, $event)"
           (editingChanged)="conversation.setEditing(draft.id, $event)"
           (removed)="conversation.removeDraft(draft.id)"
         />

@@ -78,6 +78,12 @@
           Labels: <strong>{{ checked.labels.join(', ') }}</strong
           >.
         </p>
+        @if (checked.story_points; as points) {
+          <p class="creation__summary">
+            Story points: <strong>{{ points }}</strong
+            >.
+          </p>
+        }
       }
     } @else {
       <p class="creation__note">Checking…</p>

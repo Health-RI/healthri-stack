@@ -9,6 +9,7 @@ import type {
   PersonalDataKind,
   Question,
 } from './chat.model';
+import { STORY_TICKET_TYPE } from './chat.model';
 import { ChatService } from './chat.service';
 import { type Answer, Clarification } from './clarification.service';
 import { ContextService } from './context.service';
@@ -434,6 +435,23 @@ export class ConversationService {
     this.drafts.update((drafts) =>
       drafts.map((draft) =>
         draft.id === draftId ? { ...draft, to_be_refined: toBeRefined } : draft,
+      ),
+    );
+    this.persist();
+  }
+
+  /**
+   * Sets a story's points to a value the person picked. The assistant's reason goes: it justified
+   * the value the assistant chose, not this one, and a draft without a reason is how the server
+   * knows the assistant must leave the points alone. Not an edit, like the flag above, and only a
+   * story has points.
+   */
+  setStoryPoints(draftId: string, value: number): void {
+    this.drafts.update((drafts) =>
+      drafts.map((draft) =>
+        draft.id === draftId && draft.ticket_type === STORY_TICKET_TYPE
+          ? { ...draft, story_points: { value } }
+          : draft,
       ),
     );
     this.persist();

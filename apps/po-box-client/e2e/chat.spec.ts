@@ -141,6 +141,44 @@ test('a draft flagged "To be refined with Implementation Team" keeps the flag th
   expect(issue).toMatchObject({ labels: ['po-box', 'ToBeRefined'] });
 });
 
+test('suggests story points for a story, lets the person change them, and sends them to the Jira story-points field', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  await say(page, 'As a data steward I want to see my draft records so that I know what to finish');
+  await expect(page.getByRole('article')).toHaveCount(2);
+
+  // A task carries no points, so it has no picker.
+  const task = page.getByRole('article', { name: /^Task:/ });
+  await expect(task.getByLabel('Story points')).toBeHidden();
+
+  // The assistant suggests a value from the matrix, with its reason, and the picker shows both.
+  const story = page.getByRole('article', { name: /^User story:/ });
+  const points = story.getByLabel('Story points');
+  await expect(points).toHaveValue('5');
+  await expect(points.locator('option:checked')).toHaveText('5 points (2 days)');
+  await expect(story.getByText('It touches the list page and the record store.')).toBeVisible();
+
+  // The person's choice replaces the suggestion, and survives a reload.
+  await points.selectOption({ label: '7 points (4 days)' });
+  await expect(points).toHaveValue('7');
+  await expect(story.getByText('It touches the list page and the record store.')).toBeHidden();
+  await page.reload();
+  await expect(story.getByLabel('Story points')).toHaveValue('7');
+
+  await story.getByRole('button', { name: 'Create in Jira…' }).click();
+  await story.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
+  await expect(story.getByText('Story points: 7')).toBeVisible();
+  await story.getByRole('button', { name: 'Create ticket' }).click();
+  const link = story.getByRole('link', { name: /^IMG-\d+$/ });
+  await expect(link).toBeVisible();
+  const key = (await link.textContent()) ?? '';
+
+  const issue = (await createdIssues()).find((candidate) => candidate.key === key);
+  expect(issue).toMatchObject({ issue_type: 'Story', custom_fields: { customfield_10016: 7 } });
+});
+
 test('creates several tickets from one conversation, each as its own ticket', async ({ page }) => {
   await openProduct(page, 'img2catalog');
   await say(page, 'Move the catalogue to the new hosting');

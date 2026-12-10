@@ -15,6 +15,8 @@ export interface MockIssue {
   parent: string | null;
   /** The description Jira got, in Atlassian Document Format. */
   description: unknown;
+  /** The custom fields Jira got, by field id (`customfield_10016` is story points). */
+  custom_fields: Record<string, unknown>;
 }
 
 /** The issues the Jira stand-in has been asked to create, oldest first. */

@@ -529,6 +529,40 @@ then.
   which labels exist.
 - Out of scope: other labels, and flagging issues that already exist in Jira.
 
+## Story points for a story
+
+The assistant suggests story points for each **story** from a difficulty matrix, the Product Owner
+can change them, and Jira gets them when the story is created. Tasks, bugs and spikes carry none.
+Out of scope: points on issues already in Jira, editing the matrix in PO Box, and t-shirt sizes.
+
+- **The matrix is configuration, not code.** `apps/po-box-server/difficulty-matrix.json` (1 point =
+  2 hours, 2 = 4 hours, 3 = 1 day, 5 = 2 days, 7 = 4 days) is loaded at start from
+  `DIFFICULTY_MATRIX_FILE` (`difficulty.rs`). It must be non-empty with no zero or duplicate points
+  and no blank effort; a file that is not stops the server with an error naming the problem. The
+  server publishes it as `GET /difficulty-matrix` so the client shows the same list.
+- **The Jira field is configuration too.** `JIRA_STORY_POINTS_FIELD` is the id of the site's
+  story-points custom field (`customfield_` and digits, checked at start). It differs per Jira
+  site, so it has no default, and the field has to be on the project's create screen: when it is
+  not, Jira refuses the issue and PO Box shows Jira's answer (`JiraError::Rejected`).
+- **One value per story, with a reason.** The prompt lists the matrix (`prompt.rs`) and the output
+  schema limits `story_points.points` to its values. `story_points` is optional in the schema, so
+  the assistant can leave it out.
+- **`StoryPoints { value, reason? }` says who chose.** A `reason` means the assistant suggested the
+  value; no reason means the person chose it. `apply_turn` lets the assistant revise its own
+  suggestion but never replaces the person's choice, as with the epic and the to-be-refined flag.
+  A suggestion outside the matrix or without a reason is dropped, and `Draft::normalized` clears
+  points on anything that is not a story.
+- **A value outside the matrix blocks creating.** `points_problems` (used by `/drafts/check`,
+  `/tickets/preview` and `/tickets`) says "N story points is not a value of the difficulty matrix:
+  choose another", which covers a matrix that changed after the draft was made. The card still
+  offers that value, labelled "not in the difficulty matrix", so the person sees what is wrong.
+- **The client only picks.** The card shows a `Story points` select (`DifficultyMatrixService`
+  builds the options, "3 points (1 day)") and the assistant's reason; choosing a value calls
+  `ConversationService.setStoryPoints` without opening the editor. The create step says "Story
+  points: N" from the preview, and a created story shows them as plain text.
+- **Known gap.** `sameContent` ignores points, so a reply that changes only the points does not
+  mark the draft as updated.
+
 ## Discarding a draft
 
 "Discard this draft" removes it at once, sits small and to the side of the card, and the drafts
@@ -551,6 +585,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | `GET /me`                             | who is signed in (`401` without a session)                                                                                                                                          |
 | `GET /products`                       | the configured products (bounded, not paged)                                                                                                                                        |
 | `GET /templates`                      | the ticket type templates                                                                                                                                                           |
+| `GET /difficulty-matrix`              | the difficulty matrix: each story-points value and the effort it stands for (bounded, not paged)                                                                                    |
 | `POST /products/{id}/context/prepare` | when a chat opens: checks the repository (once a day) and, if it changed, builds the text in the background; `{state: "ready" \| "building"}` at once, `404` for an unknown product |
 | `POST /chat`                          | `{product_id, messages, drafts}` to `{reply, drafts, questions}`: one turn; the server keeps nothing between turns                                                                  |
 | `GET /products/{id}/epics`            | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                                                           |
