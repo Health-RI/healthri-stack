@@ -14,6 +14,7 @@ pub mod chat;
 pub mod config;
 pub mod connect;
 pub mod context;
+pub mod difficulty;
 pub mod digest;
 pub mod draft;
 pub mod epics;
@@ -43,6 +44,10 @@ use error::ApiErrorBody;
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub products: Arc<products::ProductCatalog>,
+    /// The story-point values a story can have, and what each stands for.
+    pub difficulty: Arc<difficulty::DifficultyMatrix>,
+    /// The id of the Jira custom field story points are written to.
+    pub story_points_field: Arc<str>,
     pub anthropic: Arc<anthropic::AnthropicClient>,
     /// What is known about each product from its repository, for the assistant to read.
     pub context: Arc<context::ProductContext>,
@@ -70,12 +75,15 @@ impl AppState {
     /// When a client cannot be built from the configuration.
     pub fn new(
         products: products::ProductCatalog,
+        difficulty: difficulty::DifficultyMatrix,
         config: &config::Config,
     ) -> anyhow::Result<Self> {
         let jira = Arc::new(jira::JiraClient::new(&config.atlassian)?);
         let atlassian = Arc::new(atlassian_oauth::AtlassianClient::new(&config.atlassian)?);
         Ok(Self {
             products: Arc::new(products),
+            difficulty: Arc::new(difficulty),
+            story_points_field: Arc::from(config.story_points_field.as_str()),
             anthropic: Arc::new(anthropic::AnthropicClient::new(&config.anthropic)?),
             context: Arc::new(context::ProductContext::new(&config.context)?),
             connections: Arc::new(atlassian_oauth::Connections::new(atlassian)),
@@ -140,6 +148,7 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(connect::logout))
         .routes(routes!(api::list_products))
         .routes(routes!(api::list_templates))
+        .routes(routes!(api::list_difficulty_matrix))
         .routes(routes!(api::prepare_context))
         .routes(routes!(chat::chat))
         .routes(routes!(epics::list_epics))

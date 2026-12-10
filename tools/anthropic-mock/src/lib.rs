@@ -91,6 +91,10 @@ const NOT_NEEDED: &str = "Not needed.";
 pub const BUG_WORDS: &[&str] = &["bug", "wrong", "fout", "klopt niet", "werkt niet", "kapot"];
 /// Words that make a spike.
 pub const SPIKE_WORDS: &[&str] = &["spike", "investigate", "uitzoeken", "onderzoek", "timebox"];
+/// The story points a story draft is suggested, one of the values of the difficulty matrix that
+/// ships with `po-box-server`.
+pub const STORY_POINTS: u32 = 5;
+
 /// Words that make a story.
 pub const STORY_WORDS: &[&str] = &["story", "as a ", "als data", "als een", "wil ik", "zodat"];
 /// Words that name a task outright (a task is also what anything without a keyword becomes).
@@ -498,7 +502,15 @@ fn canned_draft(words: &str) -> (Value, &'static str) {
             "I drafted a task.",
         ),
     };
-    let ticket = json!({"id": "new", "ticket_type": kind.as_str(), "title": title_of(words), "fields": fields});
+    let mut ticket = json!({"id": "new", "ticket_type": kind.as_str(), "title": title_of(words), "fields": fields});
+    if matches!(kind, Kind::Story) {
+        // A story comes with a suggestion of story points, as the real assistant gives one. 5 is
+        // one of the values of the shipped difficulty matrix.
+        ticket["story_points"] = json!({
+            "points": STORY_POINTS,
+            "reason": "It touches the list page and the record store.",
+        });
+    }
     (ticket, reply)
 }
 

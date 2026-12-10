@@ -110,6 +110,38 @@
         }
       }
     },
+    "/api/difficulty-matrix": {
+      "get": {
+        "summary": "`GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest\npoints to the most. A short fixed list, so it is not paged.",
+        "description": "Needs a session, which the middleware in front of every `/api` route checks.",
+        "operationId": "list_difficulty_matrix",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DifficultyLevel"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/drafts/check": {
       "post": {
         "summary": "`POST /api/drafts/check`: whether each draft is ready to create, and what is missing.",
@@ -811,6 +843,27 @@
           }
         }
       },
+      "DifficultyLevel": {
+        "type": "object",
+        "description": "One point value and the amount of work it stands for.",
+        "required": [
+          "points",
+          "effort"
+        ],
+        "properties": {
+          "effort": {
+            "type": "string",
+            "description": "What they stand for, as the team says it (for example `1 day`). Shown as written."
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The story points.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "Draft": {
         "type": "object",
         "required": [
@@ -828,6 +881,17 @@
           },
           "id": {
             "type": "string"
+          },
+          "story_points": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StoryPoints",
+                "description": "The story points, for a story only: a task, bug or spike never has any. Absent until the\nassistant suggests some or the person picks a value, and then written to Jira when the\nticket is created."
+              }
+            ]
           },
           "ticket_type": {
             "$ref": "#/components/schemas/TicketType"
@@ -1232,6 +1296,28 @@
           "ok"
         ]
       },
+      "StoryPoints": {
+        "type": "object",
+        "description": "The story points of a story, and whether the assistant or the person chose them.",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the assistant suggested this value, in a sentence. Absent when the person chose the\nvalue: the reason justified the value the assistant picked, not another one, and the\nassistant never changes points the person chose."
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32",
+            "description": "One of the difficulty matrix's values.",
+            "minimum": 0
+          }
+        }
+      },
       "SuggestEpicRequest": {
         "type": "object",
         "required": [
@@ -1324,6 +1410,15 @@
               "null"
             ],
             "description": "The Jira name of the person the ticket will be reported by."
+          },
+          "story_points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The story points the issue will carry: set for a story that has some.",
+            "minimum": 0
           }
         }
       },

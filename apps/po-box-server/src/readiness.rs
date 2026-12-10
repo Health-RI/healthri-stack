@@ -13,6 +13,7 @@ use utoipa::ToSchema;
 use crate::{
     AppState,
     chat::{MAX_DRAFTS, MAX_DRAFTS_CHARS},
+    difficulty::DifficultyMatrix,
     draft::Draft,
     error::{ApiErrorBody, AppError},
     products::Product,
@@ -44,12 +45,18 @@ pub struct DraftsCheck {
 
 /// The readiness of each draft for `product`, in order.
 #[must_use]
-pub fn check_all(product: &Product, drafts: Vec<Draft>) -> Vec<DraftReadiness> {
+pub fn check_all(
+    product: &Product,
+    matrix: &DifficultyMatrix,
+    drafts: Vec<Draft>,
+) -> Vec<DraftReadiness> {
     drafts
         .into_iter()
         .map(|draft| {
             let id = draft.id.clone();
-            let problems = draft.normalized().problems(product);
+            let draft = draft.normalized();
+            let mut problems = draft.problems(product);
+            problems.extend(draft.points_problems(matrix));
             DraftReadiness {
                 id,
                 ready: problems.is_empty(),
@@ -97,7 +104,7 @@ pub async fn check_drafts(
         ));
     }
     Ok(Json(DraftsCheck {
-        drafts: check_all(product, request.drafts),
+        drafts: check_all(product, &state.difficulty, request.drafts),
     }))
 }
 
@@ -120,12 +127,20 @@ mod tests {
         }
     }
 
+    fn matrix() -> DifficultyMatrix {
+        DifficultyMatrix::from_json(
+            r#"{"levels": [{"points": 3, "effort": "1 day"}, {"points": 5, "effort": "2 days"}]}"#,
+        )
+        .expect("valid")
+    }
+
     fn task(id: &str, context: &str) -> Draft {
         Draft {
             id: id.to_owned(),
             ticket_type: TicketType::Task,
             title: "Move the catalogue".to_owned(),
             to_be_refined: false,
+            story_points: None,
             fields: vec![
                 field("context", context, &[]),
                 field("todo", "", &["Do it"]),
@@ -141,6 +156,7 @@ mod tests {
         let product = catalog.get("a").expect("exists");
         let checks = check_all(
             product,
+            &matrix(),
             vec![
                 task("d1", "Before the release."),
                 task("d2", "TBC: which release"),
@@ -162,7 +178,7 @@ mod tests {
         let mut spike = task("d1", "Before the release.");
         spike.ticket_type = TicketType::Spike;
 
-        let checks = check_all(product, vec![spike]);
+        let checks = check_all(product, &matrix(), vec![spike]);
 
         assert!(!checks[0].ready);
         assert!(
@@ -171,5 +187,32 @@ mod tests {
                 .iter()
                 .any(|p| p.contains("no spike issue type"))
         );
+    }
+
+    #[test]
+    fn story_points_that_are_not_in_the_matrix_make_a_story_not_ready() {
+        use crate::draft::StoryPoints;
+        let catalog = ProductCatalog::from_json(PRODUCTS).expect("valid");
+        let product = catalog.get("a").expect("exists");
+        let story = |value| {
+            let mut draft = task("d1", "Before the release.");
+            draft.ticket_type = TicketType::Story;
+            draft.story_points = Some(StoryPoints {
+                value,
+                reason: None,
+            });
+            draft
+        };
+
+        // Whether the story is otherwise ready is not the point: the points are named when wrong.
+        let wrong = check_all(product, &matrix(), vec![story(4)]);
+        assert!(
+            wrong[0]
+                .problems
+                .iter()
+                .any(|p| p.contains("4 story points"))
+        );
+        let fine = check_all(product, &matrix(), vec![story(5)]);
+        assert!(!fine[0].problems.iter().any(|p| p.contains("story points")));
     }
 }

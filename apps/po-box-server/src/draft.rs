@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::{
+    difficulty::DifficultyMatrix,
     products::Product,
     templates::{AFFECTED_REPOSITORIES, FieldKind, TicketType, template_for},
 };
@@ -42,6 +43,29 @@ impl DraftField {
     }
 }
 
+/// The story points of a story, and whether the assistant or the person chose them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct StoryPoints {
+    /// One of the difficulty matrix's values.
+    pub value: u32,
+    /// Why the assistant suggested this value, in a sentence. Absent when the person chose the
+    /// value: the reason justified the value the assistant picked, not another one, and the
+    /// assistant never changes points the person chose.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+impl StoryPoints {
+    /// The points with a reason that is only white space taken for no reason.
+    fn normalized(self) -> Self {
+        let reason = self
+            .reason
+            .map(|reason| reason.trim().to_owned())
+            .filter(|reason| !reason.is_empty());
+        Self { reason, ..self }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct Draft {
     pub id: String,
@@ -53,6 +77,11 @@ pub struct Draft {
     /// loads.
     #[serde(default)]
     pub to_be_refined: bool,
+    /// The story points, for a story only: a task, bug or spike never has any. Absent until the
+    /// assistant suggests some or the person picks a value, and then written to Jira when the
+    /// ticket is created.
+    #[serde(default)]
+    pub story_points: Option<StoryPoints>,
     pub fields: Vec<DraftField>,
 }
 
@@ -88,10 +117,32 @@ impl Draft {
                 }
             })
             .collect();
+        // Only a story has points: whatever else carries some (a story turned into a task, a
+        // client that sends them anyway) loses them here, so none can reach Jira.
+        let story_points = match self.ticket_type {
+            TicketType::Story => self.story_points.map(StoryPoints::normalized),
+            TicketType::Spike | TicketType::Task | TicketType::Bug => None,
+        };
         Self {
             title: self.title.trim().to_owned(),
             fields,
+            story_points,
             ..self
+        }
+    }
+
+    /// What is wrong with the draft's story points against `matrix`, in words a person can act on.
+    /// Empty when it has none or they are one of the matrix's values. The matrix is configuration,
+    /// so a value the browser kept from before it changed can stop being one. Expects a
+    /// [normalised](Self::normalized) draft.
+    #[must_use]
+    pub fn points_problems(&self, matrix: &DifficultyMatrix) -> Vec<String> {
+        match &self.story_points {
+            Some(points) if !matrix.contains(points.value) => vec![format!(
+                "{} story points is not a value of the difficulty matrix: choose another",
+                points.value
+            )],
+            _ => Vec::new(),
         }
     }
 
@@ -237,6 +288,7 @@ mod tests {
             ticket_type: TicketType::Task,
             title: "Move the catalogue".to_owned(),
             to_be_refined: false,
+            story_points: None,
             fields,
         }
         .normalized()
@@ -257,6 +309,7 @@ mod tests {
             ticket_type: TicketType::Story,
             title: "See my draft records".to_owned(),
             to_be_refined: false,
+            story_points: None,
             fields: vec![
                 field(
                     "story",
@@ -301,6 +354,72 @@ mod tests {
         let stored = r#"{"id":"draft-1","ticket_type":"task","title":"Old","fields":[]}"#;
         let draft: Draft = serde_json::from_str(stored).expect("an old draft still loads");
         assert!(!draft.to_be_refined);
+    }
+
+    fn points(value: u32, reason: Option<&str>) -> StoryPoints {
+        StoryPoints {
+            value,
+            reason: reason.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn a_draft_stored_before_story_points_existed_loads_without_any() {
+        let stored = r#"{"id":"draft-1","ticket_type":"story","title":"Old","fields":[]}"#;
+        let draft: Draft = serde_json::from_str(stored).expect("an old draft still loads");
+        assert_eq!(draft.story_points, None);
+    }
+
+    #[test]
+    fn a_story_keeps_its_points_and_a_blank_reason_counts_as_none() {
+        let suggested = Draft {
+            story_points: Some(points(5, Some("  Touches two services.  "))),
+            ..story(&[])
+        };
+        assert_eq!(
+            suggested.normalized().story_points,
+            Some(points(5, Some("Touches two services.")))
+        );
+
+        let chosen = Draft {
+            story_points: Some(points(3, Some("   "))),
+            ..story(&[])
+        };
+        assert_eq!(chosen.normalized().story_points, Some(points(3, None)));
+    }
+
+    #[test]
+    fn a_task_a_bug_and_a_spike_never_keep_points() {
+        for ticket_type in [TicketType::Task, TicketType::Bug, TicketType::Spike] {
+            let draft = Draft {
+                ticket_type,
+                story_points: Some(points(3, None)),
+                ..task(vec![])
+            };
+            assert_eq!(draft.normalized().story_points, None, "{ticket_type:?}");
+        }
+    }
+
+    #[test]
+    fn points_that_are_not_in_the_matrix_are_a_problem_and_missing_points_are_not() {
+        let matrix = DifficultyMatrix::from_json(
+            r#"{"levels": [{"points": 3, "effort": "1 day"}, {"points": 5, "effort": "2 days"}]}"#,
+        )
+        .expect("valid");
+        let with = |value| {
+            Draft {
+                story_points: Some(points(value, None)),
+                ..story(&[])
+            }
+            .normalized()
+        };
+
+        assert!(with(5).points_problems(&matrix).is_empty());
+        assert!(story(&[]).points_problems(&matrix).is_empty());
+        assert_eq!(
+            with(4).points_problems(&matrix),
+            ["4 story points is not a value of the difficulty matrix: choose another"]
+        );
     }
 
     #[test]
@@ -571,6 +690,7 @@ mod tests {
             ticket_type: TicketType::Bug,
             title: "Count is wrong".to_owned(),
             to_be_refined: false,
+            story_points: None,
             fields: vec![
                 field("context", "c", &[]),
                 field("reproduction_steps", "", &["open", "look"]),

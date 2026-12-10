@@ -24,7 +24,7 @@ use crate::{
     draft::Draft,
     epics::EpicView,
     error::{ApiErrorBody, AppError},
-    jira::NewIssue,
+    jira::{NewIssue, StoryPointsField},
     products::Product,
 };
 
@@ -105,6 +105,8 @@ pub struct TicketPreview {
     /// The labels the Jira issue will carry, so the client shows them without knowing which ones
     /// exist.
     pub labels: Vec<String>,
+    /// The story points the issue will carry: set for a story that has some.
+    pub story_points: Option<u32>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -141,6 +143,7 @@ async fn check(
         .ok_or(AppError::JiraNotConnected)?;
     let draft = draft.normalized();
     let mut problems = draft.problems(product);
+    problems.extend(draft.points_problems(&state.difficulty));
     let issue_type = product
         .jira
         .issue_types
@@ -220,6 +223,11 @@ pub async fn preview_ticket(
             .into_iter()
             .map(str::to_owned)
             .collect(),
+        story_points: checked
+            .draft
+            .story_points
+            .as_ref()
+            .map(|points| points.value),
         ready: checked.problems.is_empty(),
         problems: checked.problems,
         project_key: checked.project_key,
@@ -300,6 +308,13 @@ pub async fn create_ticket(
                         description: adf::description(&checked.draft),
                         epic_key: &epic.key,
                         labels: &labels,
+                        // `normalized` left points on a story only.
+                        story_points: checked.draft.story_points.as_ref().map(|points| {
+                            StoryPointsField {
+                                field_id: &state.story_points_field,
+                                points: points.value,
+                            }
+                        }),
                     },
                 )
                 .await

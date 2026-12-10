@@ -40,6 +40,14 @@ pub struct Epic {
     pub summary: String,
 }
 
+/// Story points to write, and the Jira custom field they go in. The field's id differs per Jira
+/// site, so the caller gets it from configuration.
+#[derive(Debug, Clone, Copy)]
+pub struct StoryPointsField<'a> {
+    pub field_id: &'a str,
+    pub points: u32,
+}
+
 /// What `create_issue` needs; the caller has already validated all of it.
 #[derive(Debug)]
 pub struct NewIssue<'a> {
@@ -50,6 +58,8 @@ pub struct NewIssue<'a> {
     pub description: Value,
     pub epic_key: &'a str,
     pub labels: &'a [&'a str],
+    /// Set for a story that has points, and for nothing else.
+    pub story_points: Option<StoryPointsField<'a>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -180,7 +190,7 @@ impl JiraClient {
         session: &Session,
         issue: &NewIssue<'_>,
     ) -> Result<String, JiraError> {
-        let body = json!({"fields": {
+        let mut body = json!({"fields": {
             "project": {"key": issue.project_key},
             "issuetype": {"name": issue.issue_type},
             "summary": issue.summary,
@@ -188,6 +198,10 @@ impl JiraClient {
             "parent": {"key": issue.epic_key},
             "labels": issue.labels,
         }});
+        if let Some(story_points) = issue.story_points {
+            // Jira's story-points field is a number.
+            body["fields"][story_points.field_id] = json!(story_points.points);
+        }
         let response = Self::authorized(session, self.http.post(self.url(session, ISSUE_PATH)?))
             .json(&body)
             .send()
