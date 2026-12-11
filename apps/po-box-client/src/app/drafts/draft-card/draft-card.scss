@@ -75,6 +75,30 @@
     justify-self: start;
   }
 
+  /* A story's points: the picker beside its label, and the assistant's reason on a line below. */
+  &__points {
+    /* The info panel opens against this row (see `pob-points-info`). */
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__points-label {
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__points-sent,
+  &__points-reason {
+    margin: 0;
+  }
+
+  &__points-reason {
+    flex-basis: 100%;
+    color: var(--color-text-muted);
+  }
+
   &__readiness {
     display: grid;
     gap: 0.25rem;

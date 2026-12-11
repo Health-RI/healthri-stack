@@ -1,7 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { CreatedTicket, Draft, DraftReadiness, Template } from '../../core/chat.model';
+import type {
+  CreatedTicket,
+  DifficultyLevel,
+  Draft,
+  DraftReadiness,
+  Template,
+} from '../../core/chat.model';
 import type { ReadinessState } from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
 import { DraftCard } from './draft-card';
@@ -94,6 +100,111 @@ describe('DraftCard', () => {
     const text = render().textContent;
     expect(text).toContain('Create in Jira');
     expect(text).toContain('Discard this draft');
+  });
+
+  describe('story points', () => {
+    const levels: DifficultyLevel[] = [
+      { points: 1, effort: '2 hours' },
+      { points: 3, effort: '1 day' },
+      { points: 7, effort: '4 days' },
+    ];
+    const story: Draft = {
+      ...draft,
+      ticket_type: 'story',
+      story_points: { value: 3, reason: 'It touches two services.' },
+    };
+
+    function renderStory(
+      overrides: Partial<Draft> = {},
+      difficulty: DifficultyLevel[] = levels,
+      created?: CreatedTicket,
+    ) {
+      const fixture = renderFixture(created);
+      fixture.componentRef.setInput('draft', { ...story, ...overrides });
+      fixture.componentRef.setInput('difficulty', difficulty);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    const picker = (host: HTMLElement) =>
+      host.querySelector<HTMLSelectElement>('.draft__points select');
+
+    it('offers every level by its points, selects the draft’s points and shows the reason', () => {
+      const host = renderStory().nativeElement as HTMLElement;
+
+      expect(host.querySelector('.draft__points label')?.textContent).toContain('Story points');
+      const options = [...(picker(host)?.options ?? [])].map((option) => option.textContent.trim());
+      expect(options).toEqual(['1', '3', '7']);
+      expect(picker(host)?.value).toBe('3');
+      expect(host.querySelector('.draft__points-reason')?.textContent).toContain(
+        'It touches two services.',
+      );
+    });
+
+    it('has an info icon beside the label', () => {
+      const host = renderStory().nativeElement as HTMLElement;
+
+      expect(
+        host.querySelector('.draft__points button[aria-label="What the story points mean"]'),
+      ).not.toBeNull();
+    });
+
+    it('has no info icon once the story is in Jira, as the picker is gone too', () => {
+      const host = renderStory({}, levels, {
+        key: 'IMPL-100',
+        url: 'https://jira.example/IMPL-100',
+      }).nativeElement as HTMLElement;
+
+      expect(host.querySelector('pob-points-info')).toBeNull();
+    });
+
+    it('says a story is not estimated yet when it has no points, and shows no reason', () => {
+      const host = renderStory({ story_points: undefined }).nativeElement as HTMLElement;
+
+      expect(picker(host)?.selectedOptions[0].textContent).toContain('Not estimated yet');
+      expect(host.querySelector('.draft__points-reason')).toBeNull();
+    });
+
+    it('shows no points picker for a task', () => {
+      expect(picker(renderStory({ ticket_type: 'task' }).nativeElement as HTMLElement)).toBeNull();
+    });
+
+    it('shows no points picker before the matrix has loaded', () => {
+      expect(picker(renderStory({}, []).nativeElement as HTMLElement)).toBeNull();
+    });
+
+    it('hands the picked value over, without opening the editor', () => {
+      const fixture = renderStory();
+      const picked: number[] = [];
+      const editing: boolean[] = [];
+      fixture.componentInstance.storyPointsChanged.subscribe((value) => picked.push(value));
+      fixture.componentInstance.editingChanged.subscribe((value) => editing.push(value));
+
+      const select = picker(fixture.nativeElement as HTMLElement);
+      if (select === null) {
+        throw new Error('the story has no points picker');
+      }
+      select.value = '7';
+      select.dispatchEvent(new Event('change'));
+
+      expect(picked).toEqual([7]);
+      expect(editing).toEqual([]);
+    });
+
+    it('shows the points as plain text, not a picker, once the story is in Jira', () => {
+      const fixture = renderStory({}, levels, {
+        key: 'IMPL-100',
+        url: 'https://jira.example/IMPL-100',
+      });
+      const host = fixture.nativeElement as HTMLElement;
+      [...host.querySelectorAll('button')]
+        .find((b) => b.textContent.includes('Show what was sent'))
+        ?.click();
+      fixture.detectChanges();
+
+      expect(picker(host)).toBeNull();
+      expect(host.querySelector('.draft__points-sent')?.textContent).toContain('Story points: 3');
+    });
   });
 
   it('links to the Jira ticket once created, and offers no second creation', () => {

@@ -55,6 +55,22 @@ pub struct Config {
     /// The address of the PO Box client, where the browser is sent back to after signing in. It is
     /// also the only origin the server's CORS allows.
     pub client_url: Url,
+    /// The id of the Jira custom field that holds story points (`customfield_10016`). It differs
+    /// per Jira site, so it is configuration.
+    pub story_points_field: String,
+}
+
+/// The prefix of every Jira custom field id.
+const CUSTOM_FIELD_PREFIX: &str = "customfield_";
+
+/// A Jira custom field id: `customfield_` and the digits of its number.
+fn parse_custom_field(name: &str, value: &str) -> anyhow::Result<String> {
+    let value = value.trim();
+    let number = value.strip_prefix(CUSTOM_FIELD_PREFIX).unwrap_or_default();
+    if number.is_empty() || !number.chars().all(|c| c.is_ascii_digit()) {
+        bail!("{name} must be a Jira custom field id such as {CUSTOM_FIELD_PREFIX}10016");
+    }
+    Ok(value.to_owned())
 }
 
 fn required(name: &str) -> anyhow::Result<String> {
@@ -122,6 +138,43 @@ impl Config {
                 scopes: parse_scopes("ATLASSIAN_SCOPES", &required("ATLASSIAN_SCOPES")?)?,
             },
             client_url: required_url("PO_BOX_CLIENT_URL")?,
+            story_points_field: parse_custom_field(
+                "JIRA_STORY_POINTS_FIELD",
+                &required("JIRA_STORY_POINTS_FIELD")?,
+            )?,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_custom_field;
+
+    #[test]
+    fn a_jira_custom_field_id_is_accepted_and_trimmed() {
+        assert_eq!(
+            parse_custom_field("X", " customfield_10016 ").unwrap_or_default(),
+            "customfield_10016"
+        );
+    }
+
+    #[test]
+    fn anything_else_is_refused_naming_the_variable() {
+        for bad in [
+            "",
+            "10016",
+            "customfield_",
+            "customfield_10a",
+            "story_points",
+        ] {
+            let message = parse_custom_field("JIRA_STORY_POINTS_FIELD", bad)
+                .err()
+                .map(|error| error.to_string())
+                .unwrap_or_default();
+            assert!(
+                message.contains("JIRA_STORY_POINTS_FIELD"),
+                "{bad:?}: {message}"
+            );
+        }
     }
 }

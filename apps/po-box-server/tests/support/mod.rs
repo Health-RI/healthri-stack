@@ -26,6 +26,7 @@ use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
     AppState,
     config::{AnthropicConfig, Config, ContextConfig, GitHubConfig},
+    difficulty::DifficultyMatrix,
     products::ProductCatalog,
     protected_router, public_router,
     session::require_session,
@@ -54,6 +55,9 @@ pub const PRODUCTS: &str = r#"{"projects": [
      "jira": {"project_key": "FDP", "board_id": 176,
               "issue_types": {"task": "Task", "story": "Story", "bug": "Bug"}}}
 ]}"#;
+
+/// The Jira custom field the server is told story points go to.
+pub const STORY_POINTS_FIELD: &str = "customfield_10016";
 
 /// What the invented repository of the product `alpha` says in its README.
 pub const ALPHA_README: &str = "Alpha keeps the ledger of widgets.";
@@ -360,8 +364,19 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
             scopes: "read:jira-work write:jira-work read:jira-user offline_access".to_owned(),
         },
         client_url: Url::parse(CLIENT_URL).unwrap(),
+        story_points_field: STORY_POINTS_FIELD.to_owned(),
     };
-    let state = AppState::new(ProductCatalog::from_json(PRODUCTS).unwrap(), &config).unwrap();
+    // The matrix that ships with the server, so these tests run on what a deployment has.
+    let difficulty = DifficultyMatrix::load(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("difficulty-matrix.json"),
+    )
+    .unwrap();
+    let state = AppState::new(
+        ProductCatalog::from_json(PRODUCTS).unwrap(),
+        difficulty,
+        &config,
+    )
+    .unwrap();
     let (protected, _) = protected_router().split_for_parts();
     let (public, _) = public_router().split_for_parts();
     let protected = match auth {

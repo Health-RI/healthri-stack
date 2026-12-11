@@ -8,7 +8,7 @@ use axum::{
 use po_box_server::{
     AppState, health_router, protected_router, public_router, session::require_session,
 };
-use po_box_server::{config::Config, products::ProductCatalog};
+use po_box_server::{config::Config, difficulty::DifficultyMatrix, products::ProductCatalog};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 #[tokio::main]
@@ -24,8 +24,18 @@ async fn main() -> anyhow::Result<()> {
         ProductCatalog::load(&products_file).context("failed to load the products file")?;
     tracing::info!(products = products.all().len(), "products loaded");
 
+    let difficulty_file = PathBuf::from(
+        env::var("DIFFICULTY_MATRIX_FILE").context("DIFFICULTY_MATRIX_FILE must be set")?,
+    );
+    let difficulty = DifficultyMatrix::load(&difficulty_file)
+        .context("failed to load the difficulty matrix file")?;
+    tracing::info!(
+        levels = difficulty.levels().len(),
+        "difficulty matrix loaded"
+    );
+
     let config = Config::from_env()?;
-    let state = AppState::new(products, &config)?;
+    let state = AppState::new(products, difficulty, &config)?;
 
     // What an earlier run built is there at once. Nothing is fetched now and nothing on a timer:
     // the repository is looked at when someone opens a chat for the product (see `context`).

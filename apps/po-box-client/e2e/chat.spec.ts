@@ -107,6 +107,87 @@ test('creates a complete ticket in Jira as the Product Owner, under the epic the
   await expect(page.getByRole('button', { name: 'Create in Jira…' })).toBeHidden();
 });
 
+test('a draft flagged "To be refined with Implementation Team" keeps the flag through an edit and a reload, and reaches Jira with the ToBeRefined label', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  const flag = draft.getByRole('checkbox', { name: 'To be refined with Implementation Team' });
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+
+  // It sits in the create step, above the epic, unchecked by default.
+  await expect(flag).toBeHidden();
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
+  await expect(flag).not.toBeChecked();
+  await flag.check();
+
+  // Saving an edit does not clear it, and the flag is part of the draft the browser keeps.
+  await draft.getByRole('button', { name: /^Edit / }).click();
+  await draft.getByRole('button', { name: 'Save' }).click();
+  await expect(flag).toBeChecked();
+  await page.reload();
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
+  await expect(flag).toBeChecked();
+
+  await draft.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
+  await expect(draft.getByText('Labels: po-box, ToBeRefined')).toBeVisible();
+  await draft.getByRole('button', { name: 'Create ticket' }).click();
+
+  const link = draft.getByRole('link', { name: /^IMG-\d+$/ });
+  await expect(link).toBeVisible();
+  const key = (await link.textContent()) ?? '';
+  const issue = (await createdIssues()).find((candidate) => candidate.key === key);
+  expect(issue).toMatchObject({ labels: ['po-box', 'ToBeRefined'] });
+});
+
+test('suggests story points for a story, lets the person change them, and sends them to the Jira story-points field', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  await say(page, 'As a data steward I want to see my draft records so that I know what to finish');
+  await expect(page.getByRole('article')).toHaveCount(2);
+
+  // A task carries no points, so it has no picker.
+  const task = page.getByRole('article', { name: /^Task:/ });
+  await expect(task.getByLabel('Story points', { exact: true })).toBeHidden();
+
+  // The assistant suggests a value from the matrix, with its reason, and the picker shows both.
+  const story = page.getByRole('article', { name: /^User story:/ });
+  const points = story.getByLabel('Story points', { exact: true });
+  await expect(points).toHaveValue('5');
+  await expect(points.locator('option:checked')).toHaveText('5');
+  await expect(story.getByText('It touches the list page and the record store.')).toBeVisible();
+
+  // The picker shows only numbers; the info icon says what each stands for, and that the times
+  // take AI usage into account.
+  await story.getByRole('button', { name: 'What the story points mean' }).click();
+  const info = story.getByRole('table', { name: 'What a story point stands for' });
+  await expect(info.getByRole('row', { name: '5 2 days' })).toBeVisible();
+  await expect(story.getByText('takes the use of AI into account')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(info).toBeHidden();
+
+  // The person's choice replaces the suggestion, and survives a reload.
+  await points.selectOption({ label: '7' });
+  await expect(points).toHaveValue('7');
+  await expect(story.getByText('It touches the list page and the record store.')).toBeHidden();
+  await page.reload();
+  await expect(story.getByLabel('Story points', { exact: true })).toHaveValue('7');
+
+  await story.getByRole('button', { name: 'Create in Jira…' }).click();
+  await story.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
+  await expect(story.getByText('Story points: 7')).toBeVisible();
+  await story.getByRole('button', { name: 'Create ticket' }).click();
+  const link = story.getByRole('link', { name: /^IMG-\d+$/ });
+  await expect(link).toBeVisible();
+  const key = (await link.textContent()) ?? '';
+
+  const issue = (await createdIssues()).find((candidate) => candidate.key === key);
+  expect(issue).toMatchObject({ issue_type: 'Story', custom_fields: { customfield_10016: 7 } });
+});
+
 test('creates several tickets from one conversation, each as its own ticket', async ({ page }) => {
   await openProduct(page, 'img2catalog');
   await say(page, 'Move the catalogue to the new hosting');

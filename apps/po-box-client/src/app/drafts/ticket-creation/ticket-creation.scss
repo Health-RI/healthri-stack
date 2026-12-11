@@ -13,6 +13,13 @@
     gap: 0.5rem;
   }
 
+  /* "To be refined with Implementation Team": a checkbox beside its label, above the epic step. */
+  &__flag {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   &__heading {
     margin: 0;
   }

@@ -9,8 +9,8 @@ mod support;
 
 use serde_json::{Value, json};
 use support::{
-    ALPHA_README, ALPHA_SEEN, API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OWNER_NAME, start,
-    start_connected, start_with_site,
+    ALPHA_README, ALPHA_SEEN, API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OWNER_NAME,
+    STORY_POINTS_FIELD, start, start_connected, start_with_site,
 };
 
 /// The route that gets `alpha`'s background text ready for a chat.
@@ -667,6 +667,43 @@ async fn a_ready_ticket_is_created_in_jira_as_the_product_owner_under_the_chosen
 }
 
 #[tokio::test]
+async fn a_draft_flagged_to_be_refined_gets_the_label_and_an_unflagged_one_does_not() {
+    let h = start_connected().await;
+    let mut flagged = complete_task();
+    flagged["to_be_refined"] = json!(true);
+
+    let (status, _) = create(&h, &flagged, Some("IMPL-2"), "flagged").await;
+    assert_eq!(status, 200);
+    // No `to_be_refined` at all, as a draft from before the flag existed.
+    let (status, _) = create(&h, &complete_task(), Some("IMPL-2"), "plain").await;
+    assert_eq!(status, 200);
+
+    let issues = h.jira.issues();
+    assert_eq!(issues[0].labels, ["po-box", "ToBeRefined"]);
+    assert_eq!(issues[1].labels, ["po-box"]);
+}
+
+#[tokio::test]
+async fn retrying_a_failed_create_of_a_flagged_draft_labels_the_issue_once() {
+    let h = start_connected().await;
+    let mut flagged = complete_task();
+    flagged["to_be_refined"] = json!(true);
+
+    h.jira.fail_create_with(Some(503));
+    let (down, _) = create(&h, &flagged, Some("IMPL-1"), "retry").await;
+    assert_eq!(down, 502);
+    assert!(h.jira.issues().is_empty());
+
+    h.jira.fail_create_with(None);
+    let (retry, _) = create(&h, &flagged, Some("IMPL-1"), "retry").await;
+    assert_eq!(retry, 200);
+
+    let issues = h.jira.issues();
+    assert_eq!(issues.len(), 1);
+    assert_eq!(issues[0].labels, ["po-box", "ToBeRefined"]);
+}
+
+#[tokio::test]
 async fn creating_twice_with_the_same_key_makes_one_ticket() {
     let h = start_connected().await;
     let (_, first) = create(&h, &complete_task(), Some("IMPL-1"), "same").await;
@@ -749,6 +786,28 @@ async fn the_preview_lists_what_is_missing_without_creating_anything() {
         .await;
     assert_eq!(ready["ready"], true);
     assert_eq!(ready["epic"]["summary"], "Metadata automation");
+}
+
+#[tokio::test]
+async fn the_preview_lists_the_labels_the_issue_will_carry() {
+    let h = start_connected().await;
+    let mut flagged = complete_task();
+    flagged["to_be_refined"] = json!(true);
+
+    let mut labels = Vec::new();
+    for draft in [complete_task(), flagged] {
+        let (_, preview) = h
+            .post(
+                "/tickets/preview",
+                &json!({"product_id": "alpha", "draft": draft, "epic_key": "IMPL-1"}),
+            )
+            .await;
+        labels.push(preview["labels"].clone());
+    }
+
+    assert_eq!(labels[0], json!(["po-box"]));
+    assert_eq!(labels[1], json!(["po-box", "ToBeRefined"]));
+    assert!(h.jira.issues().is_empty());
 }
 
 /// A complete user story, with the given affected repositories.
@@ -969,6 +1028,150 @@ async fn the_story_template_is_served_with_the_affected_repositories_field() {
     assert_eq!(field["label"], "Affected Repositories");
     assert_eq!(field["kind"], "list");
     assert_eq!(field["optional"], false);
+}
+
+#[tokio::test]
+async fn the_difficulty_matrix_is_served_from_the_fewest_points_to_the_most() {
+    let h = start_connected().await;
+    let (status, levels) = h.get("/difficulty-matrix").await;
+
+    assert_eq!(status, 200);
+    assert_eq!(
+        levels,
+        json!([
+            {"points": 1, "effort": "2 hours"},
+            {"points": 2, "effort": "4 hours"},
+            {"points": 3, "effort": "1 day"},
+            {"points": 5, "effort": "2 days"},
+            {"points": 7, "effort": "4 days"},
+        ])
+    );
+}
+
+#[tokio::test]
+async fn a_story_the_assistant_drafts_has_suggested_points_with_a_reason_and_other_types_have_none()
+{
+    let h = start().await;
+
+    let (status, story) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "A user story about my drafts", &json!([])),
+        )
+        .await;
+    assert_eq!(status, 200, "{story}");
+    assert_eq!(story["drafts"][0]["ticket_type"], "story");
+    assert_eq!(
+        story["drafts"][0]["story_points"],
+        json!({"value": 5, "reason": "It touches the list page and the record store."})
+    );
+
+    let (_, bug) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "There is a bug in the dataset count", &json!([])),
+        )
+        .await;
+    assert_eq!(bug["drafts"][0]["ticket_type"], "bug");
+    assert!(bug["drafts"][0]["story_points"].is_null());
+
+    // The assistant was told the matrix from the configuration, not from a list in the code.
+    let system = system_prompt(&h);
+    assert!(system.contains("- 1 point: 2 hours\n- 2 points: 4 hours\n- 3 points: 1 day\n"));
+    assert!(system.contains("- 7 points: 4 days"));
+}
+
+/// A complete story for `alpha` with story points that came with the given `reason`.
+fn story_with_points(value: u32, reason: Option<&str>) -> Value {
+    let mut draft = story(&["acme/alpha"]);
+    draft["story_points"] = json!({"value": value, "reason": reason});
+    draft
+}
+
+#[tokio::test]
+async fn a_story_with_points_reaches_jira_in_the_configured_field_and_nothing_else_gets_any() {
+    let h = start_connected().await;
+
+    let (status, _) = create(&h, &story_with_points(3, None), Some("IMPL-1"), "story").await;
+    assert_eq!(status, 200);
+    // A client that sends points with a task anyway: they never reach Jira.
+    let mut task = complete_task();
+    task["story_points"] = json!({"value": 3, "reason": null});
+    let (status, _) = create(&h, &task, Some("IMPL-1"), "task").await;
+    assert_eq!(status, 200);
+    // A story that has none.
+    let (status, _) = create(&h, &story(&["acme/alpha"]), Some("IMPL-1"), "plain").await;
+    assert_eq!(status, 200);
+
+    let issues = h.jira.issues();
+    assert_eq!(issues.len(), 3);
+    assert_eq!(issues[0].issue_type, "Story");
+    assert_eq!(
+        issues[0].custom_fields.get(STORY_POINTS_FIELD),
+        Some(&json!(3))
+    );
+    assert_eq!(issues[0].custom_fields.len(), 1);
+    assert!(issues[1].custom_fields.is_empty(), "a task has no points");
+    assert!(issues[2].custom_fields.is_empty(), "no points were chosen");
+}
+
+#[tokio::test]
+async fn story_points_outside_the_matrix_are_refused_and_named_and_nothing_is_created() {
+    let h = start_connected().await;
+    let draft = story_with_points(4, None);
+
+    let (status, body) = create(&h, &draft, Some("IMPL-1"), "k-points").await;
+    assert_eq!(status, 422);
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("4 story points is not a value of the difficulty matrix")
+    );
+    assert!(h.jira.issues().is_empty());
+
+    // The same rule is shown before anyone presses create, by both checks.
+    let (_, preview) = h
+        .post(
+            "/tickets/preview",
+            &json!({"product_id": "alpha", "draft": draft, "epic_key": "IMPL-1"}),
+        )
+        .await;
+    assert_eq!(preview["ready"], false);
+    assert!(preview["problems"].to_string().contains("4 story points"));
+    let (_, checks) = h
+        .post(
+            "/drafts/check",
+            &json!({"product_id": "alpha", "drafts": [draft]}),
+        )
+        .await;
+    assert!(
+        checks["drafts"][0]["problems"]
+            .to_string()
+            .contains("4 story points")
+    );
+}
+
+#[tokio::test]
+async fn the_preview_says_which_story_points_the_issue_will_carry() {
+    let h = start_connected().await;
+    let mut points = Vec::new();
+    for draft in [
+        story_with_points(7, None),
+        story(&["acme/alpha"]),
+        complete_task(),
+    ] {
+        let (_, preview) = h
+            .post(
+                "/tickets/preview",
+                &json!({"product_id": "alpha", "draft": draft, "epic_key": "IMPL-1"}),
+            )
+            .await;
+        points.push(preview["story_points"].clone());
+    }
+
+    assert_eq!(points, [json!(7), Value::Null, Value::Null]);
+    assert!(h.jira.issues().is_empty());
 }
 
 #[tokio::test]

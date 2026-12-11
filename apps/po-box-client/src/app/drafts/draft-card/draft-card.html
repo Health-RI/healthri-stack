@@ -79,6 +79,31 @@
           </div>
         }
       </dl>
+      @if (hasPoints()) {
+        <!-- A story's points: the assistant's suggestion with its reason, which the person can
+             change here at once, as with the flag in the create step. -->
+        <div class="draft__points">
+          @if (created()) {
+            <p class="draft__points-sent">Story points: {{ pointsText() }}</p>
+          } @else {
+            <label class="draft__points-label" [for]="pointsId()">Story points</label>
+            <pob-points-info [levels]="difficulty()" [panelId]="pointsId() + '-info'" />
+            <select uiSelect [id]="pointsId()" (change)="pickPoints($event)">
+              @if (currentPoints() === undefined) {
+                <option value="" selected disabled>Not estimated yet</option>
+              }
+              @for (option of pointsOptions(); track option.value) {
+                <option [value]="option.value" [selected]="option.value === currentPoints()">
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+            @if (draft().story_points?.reason; as reason) {
+              <p class="draft__points-reason">{{ reason }}</p>
+            }
+          }
+        </div>
+      }
       @if (created()) {
         <button
           uiButton
@@ -146,6 +171,7 @@
           [draft]="draft()"
           [(open)]="creationOpen"
           (created)="ticketCreated.emit($event)"
+          (toBeRefinedChanged)="toBeRefinedChanged.emit($event)"
         />
         <button
           uiButton

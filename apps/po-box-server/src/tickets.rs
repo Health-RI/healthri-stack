@@ -24,16 +24,29 @@ use crate::{
     draft::Draft,
     epics::EpicView,
     error::{ApiErrorBody, AppError},
-    jira::NewIssue,
+    jira::{NewIssue, StoryPointsField},
     products::Product,
 };
 
 /// Tickets made through PO Box carry this label, so they can be found in Jira.
 const PO_BOX_LABEL: &str = "po-box";
+/// Added when the person flagged the draft as to be refined. It is a label of the Implementation
+/// Team's Jira, so its spelling is theirs.
+const TO_BE_REFINED_LABEL: &str = "ToBeRefined";
 const MAX_IDEMPOTENCY_KEY_CHARS: usize = 100;
 /// Created tickets remembered for repeated requests. A restart forgets them; so does reaching
 /// this, which only costs a duplicate being possible again, never a lost ticket.
 const MAX_REMEMBERED: usize = 1_000;
+
+/// The labels the Jira issue gets: always [`PO_BOX_LABEL`], and [`TO_BE_REFINED_LABEL`] when the
+/// person flagged the draft.
+fn labels_for(draft: &Draft) -> Vec<&'static str> {
+    let mut labels = vec![PO_BOX_LABEL];
+    if draft.to_be_refined {
+        labels.push(TO_BE_REFINED_LABEL);
+    }
+    labels
+}
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct CreatedTicket {
@@ -89,6 +102,11 @@ pub struct TicketPreview {
     /// The Jira name of the person the ticket will be reported by.
     pub reporter: Option<String>,
     pub epic: Option<EpicView>,
+    /// The labels the Jira issue will carry, so the client shows them without knowing which ones
+    /// exist.
+    pub labels: Vec<String>,
+    /// The story points the issue will carry: set for a story that has some.
+    pub story_points: Option<u32>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -125,6 +143,7 @@ async fn check(
         .ok_or(AppError::JiraNotConnected)?;
     let draft = draft.normalized();
     let mut problems = draft.problems(product);
+    problems.extend(draft.points_problems(&state.difficulty));
     let issue_type = product
         .jira
         .issue_types
@@ -200,6 +219,15 @@ pub async fn preview_ticket(
     )
     .await?;
     Ok(Json(TicketPreview {
+        labels: labels_for(&checked.draft)
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
+        story_points: checked
+            .draft
+            .story_points
+            .as_ref()
+            .map(|points| points.value),
         ready: checked.problems.is_empty(),
         problems: checked.problems,
         project_key: checked.project_key,
@@ -265,6 +293,9 @@ pub async fn create_ticket(
                 return Err(AppError::InvalidRequest(checked.problems.join("; ")));
             }
             let session = state.jira_session(&principal.subject).await?;
+            // Built from the draft on every attempt, from constants, so a retry after a failed
+            // attempt carries each label exactly once.
+            let labels = labels_for(&checked.draft);
             // The issue is created with the person's own token, so they are its reporter.
             let issue_key = match state
                 .jira
@@ -276,7 +307,14 @@ pub async fn create_ticket(
                         summary: &checked.draft.title,
                         description: adf::description(&checked.draft),
                         epic_key: &epic.key,
-                        labels: &[PO_BOX_LABEL],
+                        labels: &labels,
+                        // `normalized` left points on a story only.
+                        story_points: checked.draft.story_points.as_ref().map(|points| {
+                            StoryPointsField {
+                                field_id: &state.story_points_field,
+                                points: points.value,
+                            }
+                        }),
                     },
                 )
                 .await

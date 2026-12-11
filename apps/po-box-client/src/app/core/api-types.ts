@@ -51,6 +51,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/difficulty-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest
+         *     points to the most. A short fixed list, so it is not paged.
+         * @description Needs a session, which the middleware in front of every `/api` route checks.
+         */
+        get: operations["list_difficulty_matrix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drafts/check": {
         parameters: {
             query?: never;
@@ -352,11 +373,29 @@ export interface components {
             /** @description Where to open it in Jira. */
             url: string;
         };
+        /** @description One point value and the amount of work it stands for. */
+        DifficultyLevel: {
+            /** @description What they stand for, as the team says it (for example `1 day`). Shown as written. */
+            effort: string;
+            /**
+             * Format: int32
+             * @description The story points.
+             */
+            points: number;
+        };
         Draft: {
             fields: components["schemas"]["DraftField"][];
             id: string;
+            story_points?: null | components["schemas"]["StoryPoints"];
             ticket_type: components["schemas"]["TicketType"];
             title: string;
+            /**
+             * @description Whether the person flagged the draft as still to be refined: the Jira issue then gets the
+             *     `ToBeRefined` label. Only the person sets it; the assistant's answers never change it.
+             *     It defaults to unchecked so a draft stored in the browser before this field existed still
+             *     loads.
+             */
+            to_be_refined?: boolean;
         };
         /**
          * @description One field's value. `text` holds the value of a text or line field, `items` that of a list or
@@ -503,6 +542,20 @@ export interface components {
          * @enum {string}
          */
         Status: "ok";
+        /** @description The story points of a story, and whether the assistant or the person chose them. */
+        StoryPoints: {
+            /**
+             * @description Why the assistant suggested this value, in a sentence. Absent when the person chose the
+             *     value: the reason justified the value the assistant picked, not another one, and the
+             *     assistant never changes points the person chose.
+             */
+            reason?: string | null;
+            /**
+             * Format: int32
+             * @description One of the difficulty matrix's values.
+             */
+            value: number;
+        };
         SuggestEpicRequest: {
             draft: components["schemas"]["Draft"];
         };
@@ -518,6 +571,11 @@ export interface components {
             epic?: null | components["schemas"]["EpicView"];
             /** @description The Jira issue type the ticket will have. */
             issue_type?: string | null;
+            /**
+             * @description The labels the Jira issue will carry, so the client shows them without knowing which ones
+             *     exist.
+             */
+            labels: string[];
             /** @description Everything that would stop it, each in words a person can act on. */
             problems: string[];
             project_key: string;
@@ -525,6 +583,11 @@ export interface components {
             ready: boolean;
             /** @description The Jira name of the person the ticket will be reported by. */
             reporter?: string | null;
+            /**
+             * Format: int32
+             * @description The story points the issue will carry: set for a story that has some.
+             */
+            story_points?: number | null;
         };
         /**
          * @description The four kinds of ticket the team writes.
@@ -619,6 +682,33 @@ export interface operations {
                 };
             };
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    list_difficulty_matrix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DifficultyLevel"][];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

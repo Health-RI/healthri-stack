@@ -230,7 +230,8 @@ or API token.
    No email lookup, so Atlassian's privacy settings on emails cannot get in the way. The preview
    shows the name the ticket will be reported by. No session: `401`. A session whose
    Atlassian sign-in has ended (a token that cannot be renewed runs out after an hour): `412`, and the
-   client shows a sign-in step instead of the epic picker. The ticket gets the label `po-box`.
+   client shows a sign-in step instead of the epic picker. The ticket gets the label `po-box`, and
+   `ToBeRefined` as well when the person flagged the draft (see "Flagging a draft as to be refined").
 4. **Tokens live in server memory**, one connection per Atlassian account; nothing is at rest. Atlassian's
    refresh tokens rotate (scope `offline_access`), so each person's refresh runs behind its own lock.
    A refresh Atlassian refuses, or a `401` from Jira, forgets the connection (`412`, sign in again).
@@ -504,6 +505,66 @@ rules keep it honest:
   "Send anyway" confirms both. When only drafts are flagged, the warning's "Edit the draft" button
   opens those drafts for editing, so the person lands in the field to fix.
 
+## Flagging a draft as to be refined
+
+A Product Owner who wants the Implementation Team to refine a ticket ticks **To be refined with
+Implementation Team** in the create step; the Jira issue then carries the label `ToBeRefined` (next
+to `po-box`), so the team finds it at refinement. Unchecked is the default, and no label is added
+then.
+
+- **It is part of the draft** (`Draft.to_be_refined`, `#[serde(default)]`), so it travels with the
+  draft like every other field: it is kept in the browser, sent with each chat turn and with
+  `/tickets/preview` and `/tickets`. A draft stored before the field existed loads unchecked.
+- **Only the person sets it.** The assistant's schema has no such field, and `apply_turn` keeps the
+  person's choice when the assistant updates a draft; a new ticket starts unchecked.
+- **It is set in the create step, not in the editor.** The checkbox sits at the top of the step
+  (`ticket-creation`), above the epic, and the Labels line below shows what it does. One click
+  sets it (`ConversationService.setToBeRefined`, reached through the card), without Edit and Save.
+  Saving an edit keeps it, because `DraftEditing.draftFrom` starts from the original draft. The
+  epic suggestion ignores it (`TicketCreation.suggestionDraft`), so ticking it does not ask the
+  assistant again. The step is only open before a draft is in Jira, so the flag cannot change after.
+- **The server owns the label.** `tickets.rs` builds the label list from constants on every
+  attempt (`labels_for`), so a retry after a failed create carries each label exactly once, and
+  `POST /tickets/preview` returns `labels` so the create step shows them without the client knowing
+  which labels exist.
+- Out of scope: other labels, and flagging issues that already exist in Jira.
+
+## Story points for a story
+
+The assistant suggests story points for each **story** from a difficulty matrix, the Product Owner
+can change them, and Jira gets them when the story is created. Tasks, bugs and spikes carry none.
+Out of scope: points on issues already in Jira, editing the matrix in PO Box, and t-shirt sizes.
+
+- **The matrix is configuration, not code.** `apps/po-box-server/difficulty-matrix.json` (1 point =
+  2 hours, 2 = 4 hours, 3 = 1 day, 5 = 2 days, 7 = 4 days) is loaded at start from
+  `DIFFICULTY_MATRIX_FILE` (`difficulty.rs`). It must be non-empty with no zero or duplicate points
+  and no blank effort; a file that is not stops the server with an error naming the problem. The
+  server publishes it as `GET /difficulty-matrix` so the client shows the same list.
+- **The Jira field is configuration too.** `JIRA_STORY_POINTS_FIELD` is the id of the site's
+  story-points custom field (`customfield_` and digits, checked at start). It differs per Jira
+  site, so it has no default, and the field has to be on the project's create screen: when it is
+  not, Jira refuses the issue and PO Box shows Jira's answer (`JiraError::Rejected`).
+- **One value per story, with a reason.** The prompt lists the matrix (`prompt.rs`) and the output
+  schema limits `story_points.points` to its values. `story_points` is optional in the schema, so
+  the assistant can leave it out.
+- **`StoryPoints { value, reason? }` says who chose.** A `reason` means the assistant suggested the
+  value; no reason means the person chose it. `apply_turn` lets the assistant revise its own
+  suggestion but never replaces the person's choice, as with the epic and the to-be-refined flag.
+  A suggestion outside the matrix or without a reason is dropped, and `Draft::normalized` clears
+  points on anything that is not a story.
+- **A value outside the matrix blocks creating.** `points_problems` (used by `/drafts/check`,
+  `/tickets/preview` and `/tickets`) says "N story points is not a value of the difficulty matrix:
+  choose another", which covers a matrix that changed after the draft was made. The card still
+  offers that value, labelled "not in the difficulty matrix", so the person sees what is wrong.
+- **The client only picks.** The card shows a `Story points` select (`DifficultyMatrixService`
+  builds the options, each just its number, "3"), an info icon beside the label that opens what
+  each value stands for (`PointsInfo`: the matrix's efforts, and a line saying the times take the
+  use of AI into account) and the assistant's reason; choosing a value calls
+  `ConversationService.setStoryPoints` without opening the editor. The create step says "Story
+  points: N" from the preview, and a created story shows them as plain text.
+- **Known gap.** `sameContent` ignores points, so a reply that changes only the points does not
+  mark the draft as updated.
+
 ## Discarding a draft
 
 "Discard this draft" removes it at once, sits small and to the side of the card, and the drafts
@@ -526,6 +587,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | `GET /me`                             | who is signed in (`401` without a session)                                                                                                                                          |
 | `GET /products`                       | the configured products (bounded, not paged)                                                                                                                                        |
 | `GET /templates`                      | the ticket type templates                                                                                                                                                           |
+| `GET /difficulty-matrix`              | the difficulty matrix: each story-points value and the effort it stands for (bounded, not paged)                                                                                    |
 | `POST /products/{id}/context/prepare` | when a chat opens: checks the repository (once a day) and, if it changed, builds the text in the background; `{state: "ready" \| "building"}` at once, `404` for an unknown product |
 | `POST /chat`                          | `{product_id, messages, drafts}` to `{reply, drafts, questions}`: one turn; the server keeps nothing between turns                                                                  |
 | `GET /products/{id}/epics`            | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                                                           |

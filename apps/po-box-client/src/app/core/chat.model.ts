@@ -23,6 +23,11 @@ export type CreatedTicket = Schemas['CreatedTicket'];
 export type Template = Schemas['Template'];
 export type FieldSpec = Schemas['FieldSpec'];
 export type TicketType = Schemas['TicketType'];
+export type StoryPoints = Schemas['StoryPoints'];
+export type DifficultyLevel = Schemas['DifficultyLevel'];
+
+/** The ticket type that has story points; a task, bug or spike has none. */
+export const STORY_TICKET_TYPE: TicketType = 'story';
 export type JiraConnection = Schemas['JiraConnection'];
 export type ContextStatus = Schemas['ContextStatus'];
 export type Question = Schemas['Question'];

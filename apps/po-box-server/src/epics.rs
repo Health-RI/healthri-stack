@@ -376,6 +376,8 @@ mod tests {
             id: "d".to_owned(),
             ticket_type: crate::templates::TicketType::Task,
             title: "Move it".to_owned(),
+            to_be_refined: false,
+            story_points: None,
             fields: vec![],
         }
         .normalized();

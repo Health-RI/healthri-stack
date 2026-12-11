@@ -62,6 +62,8 @@ const DEFAULT_PAGE_SIZE: usize = 50;
 const MAX_PAGE_SIZE: usize = 100;
 const FIRST_ISSUE_NUMBER: u64 = 100;
 const EPIC_ISSUE_TYPE: &str = "Epic";
+/// What every Jira custom field id starts with.
+const CUSTOM_FIELD_PREFIX: &str = "customfield_";
 const AUDIENCE: &str = "api.atlassian.com";
 const OFFLINE_ACCESS: &str = "offline_access";
 const DEFAULT_TOKEN_LIFETIME_SECS: u64 = 3600;
@@ -114,6 +116,10 @@ pub struct Issue {
     pub reporter_account_id: String,
     pub labels: Vec<String>,
     pub parent: Option<String>,
+    /// The custom fields (`customfield_10016`, …) the issue was created with, by field id. Jira
+    /// takes any custom field that is on the project's screen; the mock takes any, and keeps its
+    /// value, so a test can see what was written to which field.
+    pub custom_fields: BTreeMap<String, Value>,
 }
 
 #[derive(Debug)]
@@ -664,6 +670,13 @@ async fn create_issue(
                 .collect()
         })
         .unwrap_or_default();
+    let custom_fields: BTreeMap<String, Value> = fields
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(name, _)| name.starts_with(CUSTOM_FIELD_PREFIX))
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
     let parent = fields["parent"]["key"].as_str().map(str::to_owned);
     if let Some(parent_key) = &parent {
         let open_epic = inner
@@ -695,6 +708,7 @@ async fn create_issue(
         reporter_account_id: reporter.account_id,
         labels,
         parent,
+        custom_fields,
     });
     (
         StatusCode::CREATED,
@@ -718,6 +732,7 @@ async fn list_issues(State(mock): State<Mock>) -> Json<Value> {
                 "reporter_account_id": issue.reporter_account_id,
                 "labels": issue.labels,
                 "parent": issue.parent,
+                "custom_fields": issue.custom_fields,
             })
         })
         .collect();

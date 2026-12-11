@@ -14,7 +14,7 @@ oxigraph = { version = "=0.5.11", default-features = false }
 # Canonicalization, for the content hash) isn't re-exported through `oxigraph::model`.
 oxrdf = { version = "=0.3.4", features = ["rdfc-10"] }
 reqwest = { version = "=0.13.4", default-features = false, features = ["rustls", "http2", "json"] }
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 sha2 = "=0.10.9"
 sqlx = { version = "=0.9.0", features = ["postgres", "runtime-tokio", "tls-rustls", "macros", "migrate", "uuid", "chrono"] }
 thiserror = "=2.0.20"
@@ -29,7 +29,7 @@ uuid = { version = "=1.26.0", features = ["serde"] }
 ckan-mock = { version = "=0.1.0", path = "../../tools/ckan-mock" }
 ncp-dispatcher-mock = { version = "=0.1.0", path = "../../tools/ncp-dispatcher-mock" }
 piveau-mock = { version = "=0.1.0", path = "../../tools/piveau-mock" }
-serde_json = "=1.0.151"
+serde_json = "=1.0.157"
 url = "=2.5.9"
 uuid = { version = "=1.26.0", features = ["serde", "v4"] }
 

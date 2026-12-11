@@ -6,7 +6,7 @@ publish = false
 
 [dependencies]
 axum = "=0.8.9"
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 shacl-validation = { version = "=0.1.0", path = "../shacl-validation" }
 
 [lints]

@@ -1,7 +1,13 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Banner, Button } from '@health-ri/ui';
-import type { CreatedTicket, Draft, DraftReadiness, Template } from '../../core/chat.model';
+import type {
+  CreatedTicket,
+  DifficultyLevel,
+  Draft,
+  DraftReadiness,
+  Template,
+} from '../../core/chat.model';
 import { ConversationService } from '../../core/conversation.service';
 import { DRAFTS_SECTION_ID, draftCardId } from '../../core/draft-anchor';
 import type { DraftHighlight } from '../../core/draft-changes';
@@ -13,6 +19,7 @@ import {
   type ReadinessState,
 } from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
+import { DifficultyMatrixService } from '../../core/difficulty-matrix.service';
 import { TemplateService } from '../../core/template.service';
 import { DraftCard } from '../draft-card/draft-card';
 import { DraftsOverview } from '../drafts-overview/drafts-overview';
@@ -38,6 +45,14 @@ export class DraftsPanel {
   readonly product = input.required<Product>();
 
   protected readonly templates = rxResource({ stream: () => this.templateService.list() });
+
+  private readonly matrixService = inject(DifficultyMatrixService);
+  protected readonly matrix = rxResource({ stream: () => this.matrixService.list() });
+
+  /** The difficulty matrix's levels; empty until loaded, and while it cannot be (no points shown). */
+  protected readonly levels = computed<DifficultyLevel[]>(() =>
+    this.matrix.hasValue() ? this.matrix.value() : [],
+  );
 
   /** The templates this product's Jira project can take. */
   protected readonly available = computed<Template[]>(() =>

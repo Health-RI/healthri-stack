@@ -11,6 +11,7 @@ use utoipa::ToSchema;
 use crate::{
     AppState,
     context::Readiness,
+    difficulty::DifficultyLevel,
     error::{ApiErrorBody, AppError},
     products::{Product, ProductKind},
     templates::{TEMPLATES, Template, TicketType},
@@ -76,6 +77,23 @@ pub async fn list_products(State(state): State<AppState>) -> Json<Vec<ProductVie
 )]
 pub async fn list_templates() -> Json<&'static [Template]> {
     Json(&TEMPLATES)
+}
+
+/// `GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest
+/// points to the most. A short fixed list, so it is not paged.
+///
+/// Needs a session, which the middleware in front of every `/api` route checks.
+#[utoipa::path(
+    get,
+    path = "/difficulty-matrix",
+    operation_id = "list_difficulty_matrix",
+    responses(
+        (status = axum::http::StatusCode::OK, body = Vec<DifficultyLevel>),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
+    )
+)]
+pub async fn list_difficulty_matrix(State(state): State<AppState>) -> Json<Vec<DifficultyLevel>> {
+    Json(state.difficulty.levels().to_vec())
 }
 
 /// Whether a product's background text is ready to chat with.
@@ -173,8 +191,28 @@ mod tests {
                 scopes: "read:jira-work".to_owned(),
             },
             client_url: nowhere,
+            story_points_field: "customfield_10016".to_owned(),
         };
-        AppState::new(ProductCatalog::from_json(PRODUCTS).expect("valid"), &config).expect("builds")
+        let difficulty = crate::difficulty::DifficultyMatrix::from_json(
+            r#"{"levels": [{"points": 3, "effort": "1 day"}, {"points": 1, "effort": "2 hours"}]}"#,
+        )
+        .expect("valid");
+        AppState::new(
+            ProductCatalog::from_json(PRODUCTS).expect("valid"),
+            difficulty,
+            &config,
+        )
+        .expect("builds")
+    }
+
+    #[tokio::test]
+    async fn lists_the_difficulty_matrix_from_the_fewest_points_to_the_most() {
+        let Json(levels) = list_difficulty_matrix(State(state())).await;
+        let listed: Vec<(u32, &str)> = levels
+            .iter()
+            .map(|level| (level.points, level.effort.as_str()))
+            .collect();
+        assert_eq!(listed, [(1, "2 hours"), (3, "1 day")]);
     }
 
     #[tokio::test]
