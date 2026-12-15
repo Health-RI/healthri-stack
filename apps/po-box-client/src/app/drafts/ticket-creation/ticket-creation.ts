@@ -15,6 +15,7 @@ import { Banner, Button, Checkbox } from '@health-ri/ui';
 import { BoardsPipe } from '../../core/boards.pipe';
 import { errorMessage, isJiraNotConnected } from '../../core/api-error';
 import type { CreatedTicket, Draft, EpicView } from '../../core/chat.model';
+import { ConversationService } from '../../core/conversation.service';
 import { sameContent } from '../../core/draft-changes';
 import { EpicService } from '../../core/epic.service';
 import { JiraConnectionService } from '../../core/jira-connection.service';
@@ -42,6 +43,7 @@ export class TicketCreation {
   protected readonly jira = inject(JiraConnectionService);
   private readonly session = inject(SessionService);
   private readonly recentEpics = inject(RecentEpics);
+  private readonly conversation = inject(ConversationService);
 
   readonly product = input.required<Product>();
   readonly draft = input.required<Draft>();
@@ -93,6 +95,16 @@ export class TicketCreation {
   });
 
   constructor() {
+    // What the epic suggestion cost counts towards this draft's ticket, as the chat replies do.
+    effect(() => {
+      // Read only when there is a value: a resource that failed throws when its value is read.
+      const usage = this.suggestion.hasValue() ? this.suggestion.value().usage : undefined;
+      if (usage !== undefined) {
+        untracked(() => {
+          this.conversation.spendOnDraft(this.draft().id, usage);
+        });
+      }
+    });
     // A sign-in that ended while this was open: ask again, which brings the sign-in step back.
     effect(() => {
       if (isJiraNotConnected(this.preview.error()) || isJiraNotConnected(this.suggestion.error())) {
@@ -151,7 +163,13 @@ export class TicketCreation {
     this.attemptKey ??= this.ticketService.newAttemptKey();
     try {
       const ticket = await firstValueFrom(
-        this.ticketService.create(this.product().id, this.draft(), epic.key, this.attemptKey),
+        this.ticketService.create(
+          this.product().id,
+          this.draft(),
+          epic.key,
+          this.attemptKey,
+          this.conversation.usageOf(this.draft().id),
+        ),
       );
       this.recentEpics.remember(this.product().id, epic);
       this.created.emit(ticket);

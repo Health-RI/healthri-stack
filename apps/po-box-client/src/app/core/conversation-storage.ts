@@ -1,6 +1,7 @@
 import { inject, Service } from '@angular/core';
 import type { ChatMessage, CreatedTicket, Draft, MessageSource, Question } from './chat.model';
 import { LocalStorageService } from './local-storage.service';
+import type { TokenTally } from './token-usage.service';
 
 /**
  * A message on its way to the assistant. It is stored before it is sent and dropped only once the
@@ -25,6 +26,11 @@ export interface StoredConversation {
   /** The Jira tickets already made from drafts, by draft id, so a draft is never created twice. */
   created: Record<string, CreatedTicket>;
   /**
+   * What the conversation has cost in model tokens, per draft, to send along when a ticket is
+   * created. Optional, because a conversation stored before PO Box counted tokens has none.
+   */
+  usage?: TokenTally;
+  /**
    * The message sent whose answer has not come back. It is in the same record as the messages,
    * so one write both adds the answered message to the conversation and drops it from here: a
    * message is never in both, which is what keeps a resend from adding it twice.
@@ -35,6 +41,14 @@ export interface StoredConversation {
 const KEY_PREFIX = 'pob.conversation.';
 /** The message box's text, apart from the conversation: it changes on every key press. */
 const COMPOSER_PREFIX = 'pob.composer.';
+
+/** The counts a stored tally holds for each draft, named as the API names them. */
+const TOKEN_KINDS = [
+  'input_tokens',
+  'output_tokens',
+  'cache_creation_input_tokens',
+  'cache_read_input_tokens',
+] as const;
 
 const MESSAGE_SOURCES: readonly string[] = ['box', 'answers'] satisfies MessageSource[];
 
@@ -66,6 +80,32 @@ function isQuestion(value: unknown): value is Question {
   );
 }
 
+/** Whether `value` is a count of tokens: a stored one may be from anywhere. */
+function isTokens(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const counts = new Map(Object.entries(value));
+  return TOKEN_KINDS.every((kind) => {
+    const count = counts.get(kind);
+    return typeof count === 'number' && Number.isFinite(count) && count >= 0;
+  });
+}
+
+/** Whether `value` is a stored tally of tokens per draft. */
+function isTally(value: unknown): value is TokenTally {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Partial<TokenTally>;
+  return (
+    isTokens(candidate.unassigned) &&
+    typeof candidate.drafts === 'object' &&
+    candidate.drafts !== null &&
+    Object.values(candidate.drafts).every(isTokens)
+  );
+}
+
 /**
  * Whether `value` is a stored conversation. A record that fails is ignored as a whole rather than
  * half-loaded: a malformed question would otherwise break the chat panel on every reload.
@@ -81,6 +121,7 @@ function isStored(value: unknown): value is StoredConversation {
     (candidate.questions === undefined ||
       (Array.isArray(candidate.questions) && candidate.questions.every(isQuestion))) &&
     (candidate.outbox === undefined || isOutgoing(candidate.outbox)) &&
+    (candidate.usage === undefined || isTally(candidate.usage)) &&
     typeof candidate.created === 'object' &&
     candidate.created !== null
   );

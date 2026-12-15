@@ -461,6 +461,11 @@ export interface components {
              */
             questions: components["schemas"]["Question"][];
             reply: string;
+            /**
+             * @description What this turn cost in tokens. The browser adds it up per draft and sends the sum back when
+             *     the ticket is created, so the ticket log can say roughly what a ticket cost.
+             */
+            usage: components["schemas"]["TokenUsage"];
         };
         /** @description Whether a product's background text is ready to chat with. */
         ContextStatus: {
@@ -473,6 +478,7 @@ export interface components {
             /** @description A fresh random value per attempt to create this ticket; a repeat returns the same ticket. */
             idempotency_key: string;
             product_id: string;
+            usage?: null | components["schemas"]["TokenUsage"];
         };
         CreatedTicket: {
             /** @description The Jira key, e.g. `IMPL-123`. */
@@ -544,6 +550,8 @@ export interface components {
         };
         EpicSuggestion: {
             epic?: null | components["schemas"]["EpicView"];
+            /** @description What the suggestion cost in tokens: nothing when no call was made. */
+            usage: components["schemas"]["TokenUsage"];
         };
         EpicView: {
             key: string;
@@ -797,6 +805,29 @@ export interface components {
          * @enum {string}
          */
         TicketType: "spike" | "task" | "story" | "bug";
+        /** @description Token counts of one kind each, named as the Anthropic API names them where the API has a name. */
+        TokenUsage: {
+            /**
+             * Format: int64
+             * @description Input tokens written to the prompt cache.
+             */
+            cache_creation_input_tokens?: number;
+            /**
+             * Format: int64
+             * @description Input tokens read back from the prompt cache.
+             */
+            cache_read_input_tokens?: number;
+            /**
+             * Format: int64
+             * @description Tokens read from the request, that were not read from the cache.
+             */
+            input_tokens?: number;
+            /**
+             * Format: int64
+             * @description Tokens the model wrote, thinking included.
+             */
+            output_tokens?: number;
+        };
     };
     responses: never;
     parameters: never;
