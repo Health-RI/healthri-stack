@@ -19,9 +19,14 @@ const products: Product[] = [
     name: 'Alpha',
     summary: 's',
     kind: 'product',
-    project_key: 'IMPL',
-    board_id: 41,
-    ticket_types: ['task'],
+    boards: ['IMPL'],
+  },
+  {
+    id: 'gamma',
+    name: 'Gamma',
+    summary: 's',
+    kind: 'project',
+    boards: ['IMG', 'IMPL'],
   },
 ];
 
@@ -64,9 +69,19 @@ describe('ChatPage', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('Alpha');
-    expect(text).toContain('Jira project IMPL, board 41');
+    expect(text).toContain('Tickets go to the IMPL board.');
     expect(text).toContain('Your message');
     expect(TestBed.inject(ConversationService)).toBeTruthy();
+  });
+
+  it('names every board the tickets can go to, and says the epic decides, when there is more than one', async () => {
+    const fixture = render('gamma');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Tickets go to the IMG or IMPL board, depending on the epic you choose.',
+    );
   });
 
   it('stops waiting for the product text when the person leaves the page', async () => {

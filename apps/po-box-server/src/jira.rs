@@ -36,6 +36,8 @@ pub enum JiraError {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Epic {
+    /// The key of the Jira project the epic belongs to, which is where a ticket under it is made.
+    pub project_key: String,
     pub key: String,
     pub summary: String,
 }
@@ -168,6 +170,7 @@ impl JiraClient {
             .await?;
             let page: SearchPage = read_json(response).await?;
             epics.extend(page.issues.into_iter().map(|issue| Epic {
+                project_key: project_key.to_owned(),
                 key: issue.key,
                 summary: issue.fields.summary,
             }));

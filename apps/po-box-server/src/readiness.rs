@@ -116,8 +116,7 @@ mod tests {
     use crate::{draft::DraftField, products::ProductCatalog, templates::TicketType};
 
     const PRODUCTS: &str = r#"{"products": [{"id": "a", "name": "Alpha", "summary": "s", "description": "Does alpha things.",
-        "jira": {"project_key": "IMPL", "board_id": 41,
-                 "issue_types": {"task": "Task", "bug": "Bug"}}}]}"#;
+        "jira_projects": [{"project_key": "IMPL"}]}]}"#;
 
     fn field(key: &str, text: &str, items: &[&str]) -> DraftField {
         DraftField {
@@ -169,24 +168,6 @@ mod tests {
         assert_eq!(checks[1].id, "d2");
         assert!(!checks[1].ready);
         assert!(checks[1].problems[0].contains("Context still has a TBC"));
-    }
-
-    #[test]
-    fn a_type_the_project_cannot_take_is_not_ready() {
-        let catalog = ProductCatalog::from_json(PRODUCTS).expect("valid");
-        let product = catalog.get("a").expect("exists");
-        let mut spike = task("d1", "Before the release.");
-        spike.ticket_type = TicketType::Spike;
-
-        let checks = check_all(product, &matrix(), vec![spike]);
-
-        assert!(!checks[0].ready);
-        assert!(
-            checks[0]
-                .problems
-                .iter()
-                .any(|p| p.contains("no spike issue type"))
-        );
     }
 
     #[test]

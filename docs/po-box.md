@@ -29,21 +29,32 @@ on logout). The server is stateless apart from in-memory rate limits and a short
 record of a created ticket is the ticket in Jira. Server logs carry metadata only (see "Logging").
 
 **Products are a committed config file**, read at startup through a path in an env var. It is not
-Rust constants and not an endpoint: the Jira project and board can differ between a sandbox and
+Rust constants and not an endpoint: the Jira projects can differ between a sandbox and
 production, and the repo forbids hardcoded environment-specific values. A change is a pull
 request. The apps in this repo are deliberately not in the list.
 
-| Product                | Repo (context source)          | Jira project | Board |
-| ---------------------- | ------------------------------ | ------------ | ----- |
-| `img2catalog`          | Health-RI/img2catalog          | IMPL         | 41    |
-| `metadata-automation`  | Health-RI/metadata-automation  | IMPL         | 41    |
-| `fairdatapoint-client` | Health-RI/fairdatapoint-client | FDP          | 176   |
+| Product                | Repo (context source)          | Boards (Jira projects) |
+| ---------------------- | ------------------------------ | ---------------------- |
+| `img2catalog`          | Health-RI/img2catalog          | IMG or IMPL            |
+| `metadata-automation`  | Health-RI/metadata-automation  | IMPL                   |
+| `fairdatapoint-client` | Health-RI/fairdatapoint-client | FDP                    |
 
-Boards are mapped by **id, never by name**: two boards are both called "Health-RI Implementation
-Team" (41 belongs to IMPL, 5 lives under SRP). Each entry also names the Jira issue types it
-accepts. IMPL and FDP both have Task, Story, Bug, Spike and Epic. Several Jira projects have no
-Spike (DC, TDT, RQ, RQST, SB, DAT, DSKOPS, SERVM, SPE), so a draft whose type the target project
-lacks is **blocked**, with a message that suggests a Task. It is never silently converted.
+**A board is a Jira project.** The company's word for a Jira project is _board_, so the client says
+`CAT board` or `IMG or IMPL board`, never a project key with a board number. The API and the file say
+`jira_projects` because that is what Jira calls them. An entry lists **one or more**, each by its key (no
+repeat): img2catalog's tickets fall under the IMG project or the IMPL project. **The epic decides which one**: an epic belongs to one Jira project, the epic picker
+offers the open epics of every board of the entry (each key starts with its board), and the ticket
+is created in the chosen epic's project. The draft offers no board choice and a created ticket does
+not show one afterwards. **Issue types are not configured.** Every Jira project the Implementation Team and its partners use
+has the same four issue types under the same names (Task, Story, Spike, Bug; the same ids too),
+which was checked in Jira on 2026-12-15 for CAT, IMPL, IMG, FDP, GDIWP3, WP4 (GDI WP4), HDAB, PID,
+EUCAIM, AAI and ARCH. The server therefore maps a ticket type to Jira's name for it in one place
+(`TicketType::jira_issue_type`) and every board takes every type. A board of a Jira project that
+lacks one is not checked: Jira refuses the ticket when it is created, and the person is told it
+failed. An earlier
+version listed each board's issue type names in the file; they are gone, and a file that
+still carries `issue_types` is refused. (An earlier version listed numeric Jira board ids per entry, informational only;
+they are gone: in the company's words the board is the project.)
 
 **Templates are hardcoded in Rust**, one constant per ticket type: fields, kinds (text, line,
 list, numbered steps), which are optional, and a hint. The prompt, the draft validation and the
@@ -69,15 +80,15 @@ language for the reply or the questions.
 two columns on a wide screen, _Projects_ and _Repositories_, each entry with a short line saying what
 it is (the config's `summary`, plain words for the person choosing; the assistant never reads it, and
 the longer `description` stays on the server). A **product**, listed as a repository, is one GitHub repository with its own Jira
-project and board (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
-one or more repositories that share one Jira project and board (the catalogue is five; PO Box is
+projects (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
+one or more repositories that share their Jira projects (the catalogue is five; PO Box is
 one, in a monorepo shared with other applications). Tickets are written for the project, never for
-one of its repositories. In the config (`products.json`, `PRODUCTS_FILE`) a project has a `jira`
-target and its repositories as nested `products`, each with an `id`, `name`, `description` and a
-`context`; a product has its `context` and `jira` directly. A project and a product also have a
+one of its repositories. In the config (`products.json`, `PRODUCTS_FILE`) a project has its `jira_projects`
+and its repositories as nested `products`, each with an `id`, `name`, `description` and a
+`context`; a product has its `context` and `jira_projects` directly. A project and a product also have a
 required `summary`; a repository inside a project is not in the menu and has none. Ids are one namespace, and a project's
 repositories are not listed on their own (`/products/<repository id>` is a 404). A project with no
-Jira board, no repositories, a repository that is not `owner/name`, the same repository twice, or
+board, a board listed twice, no repositories, a repository that is not `owner/name`, the same repository twice, or
 more than eight repositories is refused when the file is read.
 
 _Why one word in the API._ Both kinds are `product` in the routes, the `product_id` field, the
@@ -608,7 +619,7 @@ disables the button after a successful create.
 ## Safety
 
 - The model has **no tools**. Jira is written only when the Product Owner confirms, and the server
-  re-validates the draft against the template, the project's issue types and the epic.
+  re-validates the draft against the template and the epic.
 - The model's reply is constrained to a fixed JSON schema (structured outputs) and parsed against
   it again on the server; malformed replies are rejected. Forced tool calls are not used, because
   Sonnet 5.5 rejects them.

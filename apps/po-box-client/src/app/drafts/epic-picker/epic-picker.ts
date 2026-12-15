@@ -54,6 +54,17 @@ export class EpicPicker {
     () => this.searchText() !== this.settledText() || this.matches.isLoading(),
   );
 
+  /**
+   * Whether the epics on screen belong to more than one board. Then each says which, because the
+   * epic chosen decides the board the ticket is created on; with one board it would only repeat
+   * what the page already says.
+   */
+  protected readonly showsBoards = computed(
+    () =>
+      this.matches.hasValue() &&
+      new Set(this.matches.value().items.map((epic) => epic.project_key)).size > 1,
+  );
+
   protected onSearchInput(event: Event): void {
     this.searchText.set((event.target as HTMLInputElement).value);
   }

@@ -16,9 +16,7 @@ const product: Product = {
   name: 'Alpha',
   summary: 's',
   kind: 'product',
-  project_key: 'IMPL',
-  board_id: 41,
-  ticket_types: ['task'],
+  boards: ['IMPL'],
 };
 
 const taskTemplate: Template = {

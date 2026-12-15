@@ -15,9 +15,7 @@ const product: Product = {
   name: 'Alpha',
   summary: 's',
   kind: 'product',
-  project_key: 'IMPL',
-  board_id: 41,
-  ticket_types: ['task'],
+  boards: ['IMPL'],
 };
 const draft: Draft = { id: 'draft-1', ticket_type: 'task', title: 'Move it', fields: [] };
 const epic = { key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' };
@@ -121,7 +119,7 @@ describe('TicketCreation', () => {
     fixture.detectChanges();
 
     const text = host(fixture).textContent;
-    expect(text).toContain('This creates a Task in Jira project IMPL under');
+    expect(text).toContain('This creates a Task on the IMPL board under');
     expect(text).toContain('IMPL-2');
     expect(text).toContain('reported by');
     expect(text).toContain('Olivia Owner');

@@ -16,7 +16,6 @@ use crate::{
     draft::{Draft, DraftField, StoryPoints},
     error::{ApiErrorBody, AppError, PersonalDataFound, PersonalDataWarning},
     pii,
-    products::Product,
     prompt::{NEW_DRAFT_ID, chat_schema, system_prompt, turn_message},
     questions::{self, Question},
     templates::TicketType,
@@ -181,17 +180,12 @@ fn next_id<'a>(ids: impl Iterator<Item = &'a str>) -> String {
 /// would leave a reply about a draft that does not exist; failing the turn lets the person
 /// resend instead (the client keeps their message when a turn fails).
 pub fn apply_turn(
-    product: &Product,
     matrix: &DifficultyMatrix,
     existing: Vec<Draft>,
     turn: ModelTurn,
 ) -> Result<Vec<Draft>, AppError> {
-    let supported = product.jira.issue_types.supported();
     let mut drafts = existing;
     for ticket in turn.tickets {
-        if !supported.contains(&ticket.ticket_type) {
-            continue;
-        }
         let position = drafts.iter().position(|draft| draft.id == ticket.id);
         let is_new = position.is_none();
         if is_new && drafts.len() >= MAX_DRAFTS {
@@ -344,7 +338,7 @@ pub async fn chat(
         .complete(
             &system_prompt(product, background.as_deref(), &state.difficulty),
             &messages,
-            &chat_schema(product, &state.difficulty),
+            &chat_schema(&state.difficulty),
         )
         .await?;
     let mut turn: ModelTurn = serde_json::from_str(&text)
@@ -360,7 +354,7 @@ pub async fn chat(
     }
     let asked = !turn.questions.is_empty();
     let questions = questions::sanitize(std::mem::take(&mut turn.questions));
-    let drafts = apply_turn(product, &state.difficulty, drafts, turn)?;
+    let drafts = apply_turn(&state.difficulty, drafts, turn)?;
     if asked && questions.is_empty() && drafts.is_empty() {
         // The reply announces questions, but none survived and there is no draft either: the
         // person would be left with nothing to answer or read. Fail the turn so they can resend.
@@ -379,14 +373,6 @@ pub async fn chat(
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::products::ProductCatalog;
-
-    const PRODUCTS: &str = r#"{"products": [
-        {"id": "a", "name": "A", "summary": "s", "description": "d",
-         "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task", "bug": "Bug"}}},
-        {"id": "s", "name": "S", "summary": "s", "description": "d",
-         "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task", "story": "Story"}}}
-    ]}"#;
 
     const MATRIX: &str = r#"{"levels": [
         {"points": 1, "effort": "2 hours"},
@@ -399,16 +385,8 @@ mod tests {
     }
 
     /// `apply_turn` with the test matrix.
-    fn apply(
-        product: &Product,
-        existing: Vec<Draft>,
-        turn: ModelTurn,
-    ) -> Result<Vec<Draft>, AppError> {
-        apply_turn(product, &matrix(), existing, turn)
-    }
-
-    fn catalog() -> ProductCatalog {
-        ProductCatalog::from_json(PRODUCTS).expect("valid")
+    fn apply(existing: Vec<Draft>, turn: ModelTurn) -> Result<Vec<Draft>, AppError> {
+        apply_turn(&matrix(), existing, turn)
     }
 
     fn draft(id: &str, title: &str) -> Draft {
@@ -482,11 +460,8 @@ mod tests {
 
     #[test]
     fn a_new_ticket_gets_the_next_free_id() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let existing = vec![draft("draft-1", "one"), draft("draft-4", "four")];
         let result = apply(
-            product,
             existing,
             turn(vec![ticket(NEW_DRAFT_ID, TicketType::Task, "five")], &[]),
         )
@@ -497,11 +472,8 @@ mod tests {
 
     #[test]
     fn a_ticket_with_an_existing_id_replaces_that_draft_in_place() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let existing = vec![draft("draft-1", "one"), draft("draft-2", "two")];
         let result = apply(
-            product,
             existing,
             turn(
                 vec![ticket("draft-1", TicketType::Bug, "one, as a bug")],
@@ -517,14 +489,11 @@ mod tests {
 
     #[test]
     fn an_update_by_the_assistant_keeps_the_persons_to_be_refined_flag() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let flagged = Draft {
             to_be_refined: true,
             ..draft("draft-1", "one")
         };
         let result = apply(
-            product,
             vec![flagged],
             turn(
                 vec![ticket("draft-1", TicketType::Task, "one, reworded")],
@@ -538,10 +507,7 @@ mod tests {
 
     #[test]
     fn a_new_ticket_from_the_assistant_starts_unflagged() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let result = apply(
-            product,
             vec![],
             turn(vec![ticket(NEW_DRAFT_ID, TicketType::Task, "new")], &[]),
         )
@@ -551,10 +517,7 @@ mod tests {
 
     #[test]
     fn an_id_the_model_made_up_is_replaced_by_a_fresh_one() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let result = apply(
-            product,
             vec![],
             turn(vec![ticket("whatever", TicketType::Task, "t")], &[]),
         )
@@ -564,11 +527,8 @@ mod tests {
 
     #[test]
     fn remove_deletes_and_wins_over_an_update_of_the_same_draft() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let existing = vec![draft("draft-1", "one"), draft("draft-2", "two")];
         let result = apply(
-            product,
             existing,
             turn(
                 vec![ticket("draft-1", TicketType::Task, "changed")],
@@ -581,30 +541,11 @@ mod tests {
     }
 
     #[test]
-    fn a_type_the_project_cannot_take_is_dropped() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
-        let result = apply(
-            product,
-            vec![],
-            turn(
-                vec![ticket(NEW_DRAFT_ID, TicketType::Spike, "no spikes here")],
-                &[],
-            ),
-        )
-        .expect("the turn applies");
-        assert!(result.is_empty());
-    }
-
-    #[test]
     fn new_tickets_past_the_cap_are_dropped() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let existing: Vec<Draft> = (1..=MAX_DRAFTS)
             .map(|n| draft(&format!("draft-{n}"), "t"))
             .collect();
         let result = apply(
-            product,
             existing,
             turn(
                 vec![ticket(NEW_DRAFT_ID, TicketType::Task, "one too many")],
@@ -617,10 +558,7 @@ mod tests {
 
     #[test]
     fn an_answer_with_only_the_changed_field_does_not_wipe_the_others() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let result = apply(
-            product,
             vec![written_draft("draft-1")],
             turn(
                 vec![ticket_with(
@@ -650,10 +588,7 @@ mod tests {
 
     #[test]
     fn an_answer_cannot_erase_a_field_by_returning_it_empty() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let result = apply(
-            product,
             vec![written_draft("draft-1")],
             turn(
                 vec![ticket_with(
@@ -672,10 +607,7 @@ mod tests {
 
     #[test]
     fn a_new_ticket_with_nothing_in_any_field_fails_the_turn() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let result = apply(
-            product,
             vec![written_draft("draft-1")],
             turn(
                 vec![ticket_with(NEW_DRAFT_ID, TicketType::Task, "Empty", vec![])],
@@ -686,27 +618,8 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_ticket_of_a_type_the_project_cannot_take_is_dropped_not_an_error() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
-        let result = apply(
-            product,
-            vec![],
-            turn(
-                vec![ticket_with(NEW_DRAFT_ID, TicketType::Spike, "No", vec![])],
-                &[],
-            ),
-        )
-        .expect("the turn applies");
-        assert!(result.is_empty());
-    }
-
-    #[test]
     fn updating_a_draft_that_is_still_empty_with_nothing_new_is_not_an_error() {
-        let catalog = catalog();
-        let product = catalog.get("a").expect("exists");
         let result = apply(
-            product,
             vec![draft("draft-1", "one")],
             turn(
                 vec![ticket_with(
@@ -783,10 +696,6 @@ mod tests {
         }
     }
 
-    fn story_product() -> Product {
-        catalog().get("s").expect("exists").clone()
-    }
-
     fn points(value: u32, reason: Option<&str>) -> StoryPoints {
         StoryPoints {
             value,
@@ -803,7 +712,6 @@ mod tests {
     fn a_new_story_takes_the_assistants_suggested_points_with_its_reason_and_can_be_a_7() {
         for value in [3, 7] {
             let result = apply(
-                &story_product(),
                 vec![],
                 turn(
                     vec![story_ticket(
@@ -825,7 +733,6 @@ mod tests {
     fn a_suggestion_outside_the_matrix_or_without_a_reason_is_dropped() {
         for suggestion in [Some((5, "Not in the matrix.")), Some((3, "  ")), None] {
             let result = apply(
-                &story_product(),
                 vec![],
                 turn(vec![story_ticket(NEW_DRAFT_ID, suggestion)], &[]),
             )
@@ -843,14 +750,12 @@ mod tests {
             }),
             ..ticket("whatever", TicketType::Task, "t")
         };
-        let result =
-            apply(&story_product(), vec![], turn(vec![task], &[])).expect("the turn applies");
+        let result = apply(vec![], turn(vec![task], &[])).expect("the turn applies");
         assert_eq!(only_draft(&result).story_points, None);
     }
 
     #[test]
     fn the_assistant_may_revise_its_own_suggestion_but_never_the_persons_points() {
-        let product = story_product();
         let suggested = Draft {
             ticket_type: TicketType::Story,
             story_points: Some(points(3, Some("A day."))),
@@ -862,19 +767,18 @@ mod tests {
         };
         let revision = || turn(vec![story_ticket("draft-1", Some((7, "It grew.")))], &[]);
 
-        let revised = apply(&product, vec![suggested], revision()).expect("applies");
+        let revised = apply(vec![suggested], revision()).expect("applies");
         assert_eq!(
             only_draft(&revised).story_points,
             Some(points(7, Some("It grew.")))
         );
 
-        let kept = apply(&product, vec![chosen], revision()).expect("applies");
+        let kept = apply(vec![chosen], revision()).expect("applies");
         assert_eq!(only_draft(&kept).story_points, Some(points(1, None)));
     }
 
     #[test]
     fn an_update_that_brings_no_points_keeps_the_points_the_draft_has() {
-        let product = story_product();
         for before in [Some(points(3, Some("A day."))), Some(points(1, None))] {
             let existing = Draft {
                 ticket_type: TicketType::Story,
@@ -882,7 +786,6 @@ mod tests {
                 ..draft("draft-1", "See my drafts")
             };
             let result = apply(
-                &product,
                 vec![existing],
                 turn(vec![story_ticket("draft-1", None)], &[]),
             )
@@ -899,7 +802,6 @@ mod tests {
             ..draft("draft-1", "See my drafts")
         };
         let result = apply(
-            &story_product(),
             vec![existing],
             turn(vec![ticket("draft-1", TicketType::Task, "Now a task")], &[]),
         )

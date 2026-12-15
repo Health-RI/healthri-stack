@@ -105,6 +105,8 @@ impl EpicCache {
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct EpicView {
+    /// The Jira project (board) the epic belongs to: a ticket under it is created there.
+    pub project_key: String,
     pub key: String,
     pub summary: String,
 }
@@ -112,6 +114,7 @@ pub struct EpicView {
 impl From<&Epic> for EpicView {
     fn from(epic: &Epic) -> Self {
         Self {
+            project_key: epic.project_key.clone(),
             key: epic.key.clone(),
             summary: epic.summary.clone(),
         }
@@ -207,7 +210,7 @@ pub async fn list_epics(
 ) -> Result<Json<EpicPage>, AppError> {
     let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
     let epics = state
-        .open_epics(&principal.subject, &product.jira.project_key)
+        .open_product_epics(&principal.subject, product)
         .await?;
     Ok(Json(page_of(&epics, &query)?))
 }
@@ -282,7 +285,7 @@ pub async fn suggest_epic(
 ) -> Result<Json<EpicSuggestion>, AppError> {
     let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
     let epics = state
-        .open_epics(&principal.subject, &product.jira.project_key)
+        .open_product_epics(&principal.subject, product)
         .await?;
     if epics.is_empty() {
         return Ok(Json(EpicSuggestion { epic: None }));
@@ -323,6 +326,7 @@ mod tests {
     fn epics(count: usize) -> Vec<Epic> {
         (1..=count)
             .map(|n| Epic {
+                project_key: "IMPL".to_owned(),
                 key: format!("IMPL-{n}"),
                 summary: format!("Epic number {n}"),
             })

@@ -1036,12 +1036,17 @@
       "EpicView": {
         "type": "object",
         "required": [
+          "project_key",
           "key",
           "summary"
         ],
         "properties": {
           "key": {
             "type": "string"
+          },
+          "project_key": {
+            "type": "string",
+            "description": "The Jira project (board) the epic belongs to: a ticket under it is created there."
           },
           "summary": {
             "type": "string"
@@ -1212,15 +1217,15 @@
           "name",
           "summary",
           "kind",
-          "project_key",
-          "board_id",
-          "ticket_types"
+          "boards"
         ],
         "properties": {
-          "board_id": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
+          "boards": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The Jira projects its tickets can go to, which the company calls boards, as their keys\n(`IMG`, `IMPL`). At least one; the epic chosen for a ticket decides which it goes to."
           },
           "id": {
             "type": "string"
@@ -1232,19 +1237,9 @@
           "name": {
             "type": "string"
           },
-          "project_key": {
-            "type": "string"
-          },
           "summary": {
             "type": "string",
             "description": "One plain line saying what it is, for the menu."
-          },
-          "ticket_types": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TicketType"
-            },
-            "description": "The ticket types this product's Jira project can take."
           }
         }
       },
@@ -1362,7 +1357,7 @@
         "required": [
           "ready",
           "problems",
-          "project_key",
+          "issue_type",
           "labels"
         ],
         "properties": {
@@ -1377,11 +1372,8 @@
             ]
           },
           "issue_type": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The Jira issue type the ticket will have."
+            "type": "string",
+            "description": "The Jira issue type the ticket will have: Jira's own name for its type."
           },
           "labels": {
             "type": "array",
@@ -1398,7 +1390,11 @@
             "description": "Everything that would stop it, each in words a person can act on."
           },
           "project_key": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Jira project (board) the ticket will be created in: its epic's. Empty until an epic is\nchosen, unless the product has only one."
           },
           "ready": {
             "type": "boolean",

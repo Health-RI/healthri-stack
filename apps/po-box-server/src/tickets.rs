@@ -96,9 +96,11 @@ pub struct TicketPreview {
     pub ready: bool,
     /// Everything that would stop it, each in words a person can act on.
     pub problems: Vec<String>,
-    pub project_key: String,
-    /// The Jira issue type the ticket will have.
-    pub issue_type: Option<String>,
+    /// The Jira project (board) the ticket will be created in: its epic's. Empty until an epic is
+    /// chosen, unless the product has only one.
+    pub project_key: Option<String>,
+    /// The Jira issue type the ticket will have: Jira's own name for its type.
+    pub issue_type: String,
     /// The Jira name of the person the ticket will be reported by.
     pub reporter: Option<String>,
     pub epic: Option<EpicView>,
@@ -120,8 +122,9 @@ pub struct CreateRequest {
 
 struct Checked {
     draft: Draft,
-    project_key: String,
-    issue_type: Option<String>,
+    project_key: Option<String>,
+    /// Jira's name for the ticket's type, the same in every Jira project.
+    issue_type: &'static str,
     /// The name the person is signed in to Atlassian as: who the ticket will be reported by.
     reporter: String,
     epic: Option<EpicView>,
@@ -144,12 +147,6 @@ async fn check(
     let draft = draft.normalized();
     let mut problems = draft.problems(product);
     problems.extend(draft.points_problems(&state.difficulty));
-    let issue_type = product
-        .jira
-        .issue_types
-        .for_type(draft.ticket_type)
-        .map(str::to_owned);
-
     let epic = match epic_key.map(str::trim).filter(|key| !key.is_empty()) {
         None => {
             problems.push("Choose the epic this ticket belongs under".to_owned());
@@ -157,7 +154,7 @@ async fn check(
         }
         Some(key) => {
             let epics = state
-                .open_epics(&principal.subject, &product.jira.project_key)
+                .open_product_epics(&principal.subject, product)
                 .await?;
             let found = epics
                 .iter()
@@ -166,17 +163,24 @@ async fn check(
             if found.is_none() {
                 problems.push(format!(
                     "{key} is not an open epic of {}: choose another",
-                    product.jira.project_key
+                    product.boards_label()
                 ));
             }
             found
         }
     };
 
+    // The epic decides which of the product's Jira projects the ticket goes to. Without one the
+    // project is only known when there is no choice to make.
+    let target = epic.as_ref().map_or_else(
+        || product.sole_jira_project(),
+        |epic| product.jira_project(&epic.project_key),
+    );
+
     Ok(Checked {
+        project_key: target.map(|target| target.project_key.clone()),
+        issue_type: draft.ticket_type.jira_issue_type(),
         draft,
-        project_key: product.jira.project_key.clone(),
-        issue_type,
         reporter,
         epic,
         problems,
@@ -231,7 +235,7 @@ pub async fn preview_ticket(
         ready: checked.problems.is_empty(),
         problems: checked.problems,
         project_key: checked.project_key,
-        issue_type: checked.issue_type,
+        issue_type: checked.issue_type.to_owned(),
         reporter: Some(checked.reporter),
         epic: checked.epic,
     }))
@@ -284,8 +288,8 @@ pub async fn create_ticket(
                 request.epic_key.as_deref(),
             )
             .await?;
-            let (Some(issue_type), Some(epic)) =
-                (checked.issue_type.as_deref(), checked.epic.as_ref())
+            let (Some(epic), Some(project_key)) =
+                (checked.epic.as_ref(), checked.project_key.as_deref())
             else {
                 return Err(AppError::InvalidRequest(checked.problems.join("; ")));
             };
@@ -302,8 +306,8 @@ pub async fn create_ticket(
                 .create_issue(
                     &session,
                     &NewIssue {
-                        project_key: &checked.project_key,
-                        issue_type,
+                        project_key,
+                        issue_type: checked.issue_type,
                         summary: &checked.draft.title,
                         description: adf::description(&checked.draft),
                         epic_key: &epic.key,

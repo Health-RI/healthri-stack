@@ -2,6 +2,6 @@
   <strong class="product-link__name">{{ product().name }}</strong>
   <span class="product-link__summary">{{ product().summary }}</span>
   <span class="product-link__target">
-    Jira project {{ product().project_key }}, board {{ product().board_id }}
+    {{ product().boards | boards }}
   </span>
 </a>

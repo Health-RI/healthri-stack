@@ -2,27 +2,28 @@
 //! committed config file (`PRODUCTS_FILE`).
 //!
 //! Two kinds are configured, and everywhere else they are one thing, a [`Product`]: what a ticket
-//! is written for. A *product* is one GitHub repository with its own Jira project and board. A
-//! *project* is one or more repositories that share one Jira project and board (the catalogue is
-//! five): it holds its repositories as nested `products`, each with its own description and
-//! context, and tickets go to the project, never to one of them. A story then says which of the
-//! repositories it affects (`Affected Repositories`), and only those can be named.
+//! is written for. A *product* is one GitHub repository with its own Jira projects. A
+//! *project* is one or more repositories that share their Jira projects (the
+//! catalogue is five): it holds its repositories as nested `products`, each with its own
+//! description and context, and tickets go to the project, never to one of them. A story then says
+//! which of the repositories it affects (`Affected Repositories`), and only those can be named.
 //!
-//! Either names the Jira project its tickets go to, the board that project is shown on, and which
-//! Jira issue type each ticket type maps to. A ticket type a project has no issue type for
-//! (several projects have no Spike) is simply absent, and a draft of that type is refused. A
-//! project with no board is refused when the file is read, not when the first ticket is made.
+//! Either names the Jira projects its tickets can go to (one or more: img2catalog's tickets fall
+//! under the IMG project or the IMPL project). The company calls a Jira project a *board*, and so
+//! does the client; the file and the API say `jira_projects` because that is what Jira calls it. Which of the projects a ticket
+//! goes to is decided by its epic: an epic belongs to one Jira project, and the ticket is created
+//! there. The issue types are not configured: every Jira project in use has Jira's same four
+//! (see [`crate::templates::TicketType::jira_issue_type`]). An entry with no
+//! Jira project is refused when the file is read, not when the first ticket is made.
 //!
 //! The file is a reviewed, committed part of the repository rather than an endpoint or Rust
-//! constants: the Jira project and board differ between a sandbox and production, so they are
+//! constants: the Jira projects differ between a sandbox and production, so they are
 //! configuration, and a change goes through a pull request.
 
 use std::{collections::HashSet, fs, path::Path};
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
-
-use crate::templates::TicketType;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProductsError {
@@ -43,14 +44,17 @@ pub enum ProductsError {
     EmptyName(String),
     #[error("product {0:?} has an empty summary")]
     EmptySummary(String),
-    #[error("product {0:?} has a Jira project key that is not upper-case letters and digits")]
-    BadProjectKey(String),
-    #[error("product {0:?} has a Jira board id of zero")]
-    BadBoardId(String),
-    #[error("product {0:?} maps no ticket type to a Jira issue type")]
-    NoIssueTypes(String),
-    #[error("product {0:?} names an empty Jira issue type")]
-    EmptyIssueType(String),
+    #[error(
+        "product {product:?} has a Jira project key (number {index}) that is not upper-case letters and digits"
+    )]
+    BadProjectKey { product: String, index: usize },
+    #[error("product {0:?} lists no Jira projects")]
+    NoJiraProjects(String),
+    #[error("product {product:?} lists the Jira project {project_key} more than once")]
+    DuplicateProjectKey {
+        product: String,
+        project_key: String,
+    },
     #[error("product {0:?} lists no context paths")]
     NoContextPaths(String),
     #[error("project {0:?} lists no repositories")]
@@ -88,7 +92,7 @@ struct ProductConfig {
     description: String,
     #[serde(default)]
     context: Option<ContextSource>,
-    jira: JiraTarget,
+    jira_projects: Vec<JiraTarget>,
 }
 
 /// A project as written in the file: a Jira target and the repositories it covers.
@@ -99,7 +103,7 @@ struct ProjectConfig {
     name: String,
     summary: String,
     description: String,
-    jira: JiraTarget,
+    jira_projects: Vec<JiraTarget>,
     products: Vec<RepositoryConfig>,
 }
 
@@ -117,9 +121,9 @@ struct RepositoryConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ProductKind {
-    /// One repository, its own Jira project and board.
+    /// One repository, its own Jira projects.
     Product,
-    /// One or more repositories under one Jira project and board.
+    /// One or more repositories sharing their Jira projects.
     Project,
 }
 
@@ -136,7 +140,44 @@ pub struct Product {
     /// The repositories the assistant reads about, and the only ones a story can name as affected.
     /// A product with no `context` has none.
     pub repositories: Vec<Repository>,
-    pub jira: JiraTarget,
+    /// The Jira projects its tickets can go to, at least one, each key at most once.
+    pub jira_projects: Vec<JiraTarget>,
+}
+
+impl Product {
+    /// The Jira project with this key, if the product's tickets can go there.
+    #[must_use]
+    pub fn jira_project(&self, project_key: &str) -> Option<&JiraTarget> {
+        self.jira_projects
+            .iter()
+            .find(|target| target.project_key == project_key)
+    }
+
+    /// Its only Jira project, or `None` when it has several (the epic then decides).
+    #[must_use]
+    pub const fn sole_jira_project(&self) -> Option<&JiraTarget> {
+        match self.jira_projects.as_slice() {
+            [only] => Some(only),
+            _ => None,
+        }
+    }
+
+    /// How the Jira projects are named to a person, who calls them boards: `CAT board`, or
+    /// `IMG or IMPL board`.
+    #[must_use]
+    pub fn boards_label(&self) -> String {
+        format!(
+            "{} board",
+            self.project_keys().collect::<Vec<_>>().join(" or ")
+        )
+    }
+
+    /// The keys of its Jira projects, in the order configured.
+    pub fn project_keys(&self) -> impl Iterator<Item = &str> {
+        self.jira_projects
+            .iter()
+            .map(|target| target.project_key.as_str())
+    }
 }
 
 /// One repository a product or project is made of.
@@ -255,46 +296,11 @@ const fn reads_by_default() -> bool {
     true
 }
 
-/// Where a product's tickets go in Jira.
+/// One Jira project a product's tickets can go to (the company calls it a board).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct JiraTarget {
     pub project_key: String,
-    /// The board is identified by id, never by name: two boards can share one.
-    pub board_id: u64,
-    pub issue_types: IssueTypeNames,
-}
-
-/// The Jira issue type name for each ticket type, where the project has one.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct IssueTypeNames {
-    spike: Option<String>,
-    task: Option<String>,
-    story: Option<String>,
-    bug: Option<String>,
-}
-
-impl IssueTypeNames {
-    /// The Jira issue type for a ticket type, or `None` when the project has no such type.
-    #[must_use]
-    pub fn for_type(&self, ticket_type: TicketType) -> Option<&str> {
-        match ticket_type {
-            TicketType::Spike => self.spike.as_deref(),
-            TicketType::Task => self.task.as_deref(),
-            TicketType::Story => self.story.as_deref(),
-            TicketType::Bug => self.bug.as_deref(),
-        }
-    }
-
-    /// The ticket types this project can take.
-    #[must_use]
-    pub fn supported(&self) -> Vec<TicketType> {
-        TicketType::ALL
-            .into_iter()
-            .filter(|ticket_type| self.for_type(*ticket_type).is_some())
-            .collect()
-    }
 }
 
 /// Every configured product, validated.
@@ -367,7 +373,7 @@ impl From<ProductConfig> for Product {
             description: config.description,
             kind: ProductKind::Product,
             repositories,
-            jira: config.jira,
+            jira_projects: config.jira_projects,
         }
     }
 }
@@ -392,7 +398,7 @@ impl From<ProjectConfig> for Product {
             description: config.description,
             kind: ProductKind::Project,
             repositories,
-            jira: config.jira,
+            jira_projects: config.jira_projects,
         }
     }
 }
@@ -481,6 +487,29 @@ fn validate_repositories(product: &Product) -> Result<(), ProductsError> {
     Ok(())
 }
 
+/// Every Jira project of `product`: a valid key and no key twice.
+fn validate_jira_projects(product: &Product) -> Result<(), ProductsError> {
+    if product.jira_projects.is_empty() {
+        return Err(ProductsError::NoJiraProjects(product.id.clone()));
+    }
+    let mut seen = HashSet::new();
+    for (index, target) in product.jira_projects.iter().enumerate() {
+        if !is_project_key(&target.project_key) {
+            return Err(ProductsError::BadProjectKey {
+                product: product.id.clone(),
+                index,
+            });
+        }
+        if !seen.insert(target.project_key.as_str()) {
+            return Err(ProductsError::DuplicateProjectKey {
+                product: product.id.clone(),
+                project_key: target.project_key.clone(),
+            });
+        }
+    }
+    Ok(())
+}
+
 fn validate(products: &[Product]) -> Result<(), ProductsError> {
     if products.is_empty() {
         return Err(ProductsError::Empty);
@@ -499,23 +528,7 @@ fn validate(products: &[Product]) -> Result<(), ProductsError> {
         if product.summary.trim().is_empty() {
             return Err(ProductsError::EmptySummary(product.id.clone()));
         }
-        if !is_project_key(&product.jira.project_key) {
-            return Err(ProductsError::BadProjectKey(product.id.clone()));
-        }
-        if product.jira.board_id == 0 {
-            return Err(ProductsError::BadBoardId(product.id.clone()));
-        }
-        let types = &product.jira.issue_types;
-        if types.supported().is_empty() {
-            return Err(ProductsError::NoIssueTypes(product.id.clone()));
-        }
-        let names = [&types.spike, &types.task, &types.story, &types.bug];
-        if names
-            .iter()
-            .any(|name| name.as_deref().is_some_and(|n| n.trim().is_empty()))
-        {
-            return Err(ProductsError::EmptyIssueType(product.id.clone()));
-        }
+        validate_jira_projects(product)?;
         validate_repositories(product)?;
     }
     Ok(())
@@ -529,8 +542,7 @@ mod tests {
 
     const VALID: &str = r#"{"products": [{
         "id": "img2catalog", "name": "img2catalog", "summary": "s", "description": "d",
-        "jira": {"project_key": "IMPL", "board_id": 41,
-                 "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}}
+        "jira_projects": [{"project_key": "IMPL"}]
     }]}"#;
 
     fn with(edit: impl Fn(&str) -> String) -> Result<ProductCatalog, ProductsError> {
@@ -541,12 +553,7 @@ mod tests {
     fn reads_a_valid_file() {
         let catalog = ProductCatalog::from_json(VALID).expect("valid");
         let product = catalog.get("img2catalog").expect("found");
-        assert_eq!(product.jira.project_key, "IMPL");
-        assert_eq!(product.jira.board_id, 41);
-        assert_eq!(
-            product.jira.issue_types.for_type(TicketType::Spike),
-            Some("Spike")
-        );
+        assert_eq!(product.project_keys().collect::<Vec<_>>(), ["IMPL"]);
         assert!(catalog.get("other").is_none());
     }
 
@@ -557,17 +564,6 @@ mod tests {
 
         assert!(matches!(missing, Err(ProductsError::Parse(_))));
         assert!(matches!(blank, Err(ProductsError::EmptySummary(_))));
-    }
-
-    #[test]
-    fn a_missing_issue_type_means_that_ticket_type_is_unsupported() {
-        let catalog = with(|v| v.replace(r#""spike": "Spike", "#, "")).expect("valid");
-        let types = &catalog.all()[0].jira.issue_types;
-        assert_eq!(types.for_type(TicketType::Spike), None);
-        assert_eq!(
-            types.supported(),
-            vec![TicketType::Task, TicketType::Story, TicketType::Bug]
-        );
     }
 
     #[test]
@@ -596,8 +592,8 @@ mod tests {
     #[test]
     fn refuses_a_duplicate_id() {
         let both = r#"{"products": [
-            {"id": "a", "name": "A", "summary": "s", "description": "d", "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
-            {"id": "a", "name": "B", "summary": "s", "description": "d", "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task"}}}
+            {"id": "a", "name": "A", "summary": "s", "description": "d", "jira_projects": [{"project_key": "IMPL"}]},
+            {"id": "a", "name": "B", "summary": "s", "description": "d", "jira_projects": [{"project_key": "FDP"}]}
         ]}"#;
         assert!(matches!(
             ProductCatalog::from_json(both),
@@ -606,25 +602,24 @@ mod tests {
     }
 
     #[test]
-    fn refuses_a_bad_project_key_board_or_issue_types() {
+    fn refuses_a_bad_project_key_a_repeated_one_or_none() {
         assert!(matches!(
             with(|v| v.replace("IMPL", "impl")),
-            Err(ProductsError::BadProjectKey(_))
-        ));
-        assert!(matches!(
-            with(|v| v.replace(r#""board_id": 41"#, r#""board_id": 0"#)),
-            Err(ProductsError::BadBoardId(_))
+            Err(ProductsError::BadProjectKey { index: 0, .. })
         ));
         assert!(matches!(
             with(|v| v.replace(
-                r#""spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug""#,
-                ""
+                r#""jira_projects": [{"#,
+                r#""jira_projects": [{"project_key": "IMPL"}, {"#
             )),
-            Err(ProductsError::NoIssueTypes(_))
+            Err(ProductsError::DuplicateProjectKey { .. })
         ));
         assert!(matches!(
-            with(|v| v.replace(r#""bug": "Bug""#, r#""bug": " ""#)),
-            Err(ProductsError::EmptyIssueType(_))
+            with(|v| {
+                v.replace(r#""jira_projects": [{"#, r#""jira_projects": []"#)
+                    .replace(r#""project_key": "IMPL"}]"#, "")
+            }),
+            Err(ProductsError::NoJiraProjects(_))
         ));
     }
 
@@ -702,8 +697,7 @@ mod tests {
 
     const PROJECTS: &str = r#"{"projects": [{
         "id": "catalogue", "name": "Catalogue", "summary": "s", "description": "The data catalogue.",
-        "jira": {"project_key": "CAT", "board_id": 110,
-                 "issue_types": {"task": "Task", "story": "Story"}},
+        "jira_projects": [{"project_key": "CAT"}],
         "products": [
             {"id": "frontend", "name": "Frontend", "description": "The web interface.",
              "context": {"repo": "Org/catalogue-frontend", "paths": ["README.md"]}},
@@ -713,7 +707,7 @@ mod tests {
     }], "products": [{
         "id": "tool", "name": "Tool", "summary": "s", "description": "A tool.",
         "context": {"repo": "Org/tool", "paths": ["README.md"]},
-        "jira": {"project_key": "IMG", "board_id": 209, "issue_types": {"task": "Task"}}
+        "jira_projects": [{"project_key": "IMG"}]
     }]}"#;
 
     fn with_projects(edit: impl Fn(&str) -> String) -> Result<ProductCatalog, ProductsError> {
@@ -721,15 +715,15 @@ mod tests {
     }
 
     #[test]
-    fn a_project_holds_several_repositories_under_one_jira_board_and_is_listed_before_products() {
+    fn a_project_holds_several_repositories_under_its_jira_projects_and_is_listed_before_products()
+    {
         let catalog = ProductCatalog::from_json(PROJECTS).expect("valid");
 
         let ids: Vec<&str> = catalog.all().iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, ["catalogue", "tool"]);
         let project = catalog.get("catalogue").expect("found");
         assert_eq!(project.kind, ProductKind::Project);
-        assert_eq!(project.jira.project_key, "CAT");
-        assert_eq!(project.jira.board_id, 110);
+        assert_eq!(project.project_keys().collect::<Vec<_>>(), ["CAT"]);
         let names: Vec<&str> = project
             .repositories
             .iter()
@@ -774,21 +768,36 @@ mod tests {
     }
 
     #[test]
-    fn refuses_a_project_with_no_jira_board() {
-        // Without a board the project's tickets have nowhere to be shown; it is refused when the
-        // file is read, not when the first ticket is made.
-        let no_board = with_projects(|v| v.replace(r#""board_id": 110,"#, ""));
-        let zero = with_projects(|v| v.replace(r#""board_id": 110"#, r#""board_id": 0"#));
+    fn refuses_a_project_with_no_jira_project() {
+        // Without one the project's tickets have nowhere to go; it is refused when the file is
+        // read, not when the first ticket is made.
         let no_jira = r#"{"projects": [{"id": "p", "name": "P", "summary": "s", "description": "d",
             "products": [{"id": "r", "name": "R", "description": "d",
                           "context": {"repo": "o/r", "paths": ["README.md"]}}]}]}"#;
+        let empty = with_projects(|v| v.replace(r#"[{"project_key": "CAT"}]"#, "[]"));
 
-        assert!(matches!(no_board, Err(ProductsError::Parse(_))));
-        assert!(matches!(zero, Err(ProductsError::BadBoardId(_))));
+        assert!(matches!(empty, Err(ProductsError::NoJiraProjects(_))));
         assert!(matches!(
             ProductCatalog::from_json(no_jira),
             Err(ProductsError::Parse(_))
         ));
+    }
+
+    #[test]
+    fn an_entry_can_list_several_jira_projects() {
+        let several = with_projects(|v| {
+            v.replace(
+                r#""project_key": "IMG"}]"#,
+                r#""project_key": "IMG"},
+                   {"project_key": "IMPL"}]"#,
+            )
+        })
+        .expect("valid");
+        let tool = several.get("tool").expect("found");
+
+        assert_eq!(tool.project_keys().collect::<Vec<_>>(), ["IMG", "IMPL"]);
+        assert!(tool.jira_project("IMPL").is_some());
+        assert!(tool.jira_project("CAT").is_none());
     }
 
     #[test]
@@ -847,7 +856,7 @@ mod tests {
             .collect();
         let file = format!(
             r#"{{"projects": [{{"id": "p", "name": "P", "summary": "s", "description": "d",
-                "jira": {{"project_key": "CAT", "board_id": 1, "issue_types": {{"task": "Task"}}}},
+                "jira_projects": [{{"project_key": "CAT"}}],
                 "products": [{}]}}]}}"#,
             repositories.join(",")
         );

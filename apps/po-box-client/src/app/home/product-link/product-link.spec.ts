@@ -8,13 +8,11 @@ const product: Product = {
   name: 'Catalogue',
   summary: 'The data catalogue.',
   kind: 'project',
-  project_key: 'CAT',
-  board_id: 110,
-  ticket_types: ['task'],
+  boards: ['CAT'],
 };
 
 describe('ProductLink', () => {
-  it('links to the chat for the product and says where its tickets go in Jira', async () => {
+  it('links to the chat for the product and says which board its tickets go to', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(ProductLink);
     fixture.componentRef.setInput('product', product);
@@ -25,6 +23,15 @@ describe('ProductLink', () => {
     expect(link?.getAttribute('href')).toBe('/products/cat');
     expect(element.textContent).toContain('Catalogue');
     expect(element.textContent).toContain('The data catalogue.');
-    expect(element.textContent).toContain('Jira project CAT, board 110');
+    expect(element.textContent).toContain('CAT board');
+  });
+
+  it('names every board its tickets can go to, joined with "or"', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ProductLink);
+    fixture.componentRef.setInput('product', { ...product, boards: ['IMG', 'IMPL'] });
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('IMG or IMPL board');
   });
 });

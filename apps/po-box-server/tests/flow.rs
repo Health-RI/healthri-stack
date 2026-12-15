@@ -508,7 +508,7 @@ async fn a_new_ticket_with_nothing_in_it_fails_the_turn_instead_of_showing_an_em
 }
 
 #[tokio::test]
-async fn a_product_without_a_spike_type_never_gets_a_spike_draft() {
+async fn every_product_can_get_a_spike_draft() {
     let h = start().await;
     let (status, body) = h
         .post(
@@ -517,8 +517,8 @@ async fn a_product_without_a_spike_type_never_gets_a_spike_draft() {
         )
         .await;
     assert_eq!(status, 200);
-    // The mock answers a spike for "investigate"; beta's Jira project has no Spike type.
-    assert_eq!(body["drafts"], json!([]));
+    // The mock answers a spike for "investigate"; no product holds a ticket type back.
+    assert_eq!(body["drafts"][0]["ticket_type"], "spike", "{body}");
 }
 
 #[tokio::test]
@@ -583,9 +583,109 @@ async fn epics_are_open_only_searchable_and_paged() {
     let (bad, _) = h.get("/products/alpha/epics?page=0").await;
     assert_eq!(bad, 422);
 
-    // Epics are per project: beta's list is FDP's.
+    // Epics are per board: beta's list is FDP's.
     let (_, beta) = h.get("/products/beta/epics").await;
     assert_eq!(beta["items"][0]["key"], "FDP-1");
+}
+
+#[tokio::test]
+async fn a_product_with_several_boards_offers_the_epics_of_all_of_them_each_naming_its_board() {
+    let h = start_connected().await;
+
+    let (status, all) = h.get("/products/gamma/epics").await;
+
+    assert_eq!(status, 200, "{all}");
+    let listed: Vec<(&str, &str)> = all["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            (
+                e["key"].as_str().unwrap(),
+                e["project_key"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    // Ordered by summary, then key, across both boards; the closed epics of both are left out.
+    assert_eq!(
+        listed,
+        [
+            ("IMG-1", "IMG"),
+            ("IMPL-1", "IMPL"),
+            ("IMG-2", "IMG"),
+            ("IMPL-2", "IMPL")
+        ]
+    );
+}
+
+#[tokio::test]
+async fn the_epic_chosen_decides_which_board_the_ticket_is_created_in() {
+    let h = start_connected().await;
+
+    let (first, _) = create_in(&h, "gamma", &complete_task(), Some("IMG-2"), "in-img").await;
+    let (second, _) = create_in(&h, "gamma", &complete_task(), Some("IMPL-2"), "in-impl").await;
+
+    assert_eq!((first, second), (200, 200));
+    let issues = h.jira.issues();
+    assert_eq!(
+        issues
+            .iter()
+            .map(|issue| (issue.project.as_str(), issue.parent.as_deref()))
+            .collect::<Vec<_>>(),
+        [("IMG", Some("IMG-2")), ("IMPL", Some("IMPL-2"))]
+    );
+}
+
+#[tokio::test]
+async fn every_ticket_type_is_taken_by_every_board_with_jiras_own_name_for_it() {
+    let h = start_connected().await;
+    for (ticket_type, jira_name) in [
+        ("spike", "Spike"),
+        ("task", "Task"),
+        ("story", "Story"),
+        ("bug", "Bug"),
+    ] {
+        for (epic, board) in [("IMG-1", "IMG"), ("IMPL-1", "IMPL")] {
+            let mut draft = complete_task();
+            draft["ticket_type"] = json!(ticket_type);
+
+            let (status, body) = h
+                .post(
+                    "/tickets/preview",
+                    &json!({"product_id": "gamma", "draft": draft, "epic_key": epic}),
+                )
+                .await;
+
+            assert_eq!(status, 200, "{body}");
+            assert_eq!(body["issue_type"], jira_name, "{body}");
+            assert_eq!(body["project_key"], board, "{body}");
+            // Whatever else stops a spike or story draft, it is not the board's issue types.
+            assert!(
+                !body["problems"].to_string().contains("issue type"),
+                "{ticket_type} on {board}: {body}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_preview_names_the_board_only_when_the_product_has_one_or_an_epic_is_chosen() {
+    let h = start_connected().await;
+    let preview = |product: &'static str, epic: Option<&'static str>| {
+        let h = &h;
+        async move {
+            h.post(
+                "/tickets/preview",
+                &json!({"product_id": product, "draft": complete_task(), "epic_key": epic}),
+            )
+            .await
+            .1
+        }
+    };
+
+    assert_eq!(preview("alpha", None).await["project_key"], "IMPL");
+    assert_eq!(preview("gamma", None).await["project_key"], Value::Null);
+    assert_eq!(preview("gamma", Some("IMG-1")).await["project_key"], "IMG");
 }
 
 #[tokio::test]
@@ -735,26 +835,6 @@ async fn no_epic_or_a_closed_or_foreign_one_blocks_creation() {
         assert_eq!(status, 422, "{epic:?}: {body}");
     }
     assert!(h.jira.issues().is_empty());
-}
-
-#[tokio::test]
-async fn a_type_the_project_has_no_issue_type_for_blocks_creation() {
-    let h = start_connected().await;
-    let mut spike = complete_task();
-    spike["ticket_type"] = json!("spike");
-    let (status, body) = h
-        .post(
-            "/tickets",
-            &json!({"product_id": "beta", "draft": spike, "epic_key": "FDP-1", "idempotency_key": "k"}),
-        )
-        .await;
-    assert_eq!(status, 422);
-    assert!(
-        body["error"]
-            .as_str()
-            .unwrap()
-            .contains("no spike issue type")
-    );
 }
 
 #[tokio::test]
@@ -915,13 +995,13 @@ async fn the_drafts_overview_says_a_story_with_a_foreign_repository_is_not_ready
 }
 
 #[tokio::test]
-async fn products_lists_projects_first_each_with_its_kind_and_jira_board() {
+async fn products_lists_projects_first_each_with_its_kind_and_every_jira_board() {
     let h = start().await;
 
     let (status, body) = h.get("/products").await;
 
     assert_eq!(status, 200);
-    let listed: Vec<(&str, &str, u64)> = body
+    let listed: Vec<(&str, &str, Vec<&str>)> = body
         .as_array()
         .unwrap()
         .iter()
@@ -929,16 +1009,21 @@ async fn products_lists_projects_first_each_with_its_kind_and_jira_board() {
             (
                 p["id"].as_str().unwrap(),
                 p["kind"].as_str().unwrap(),
-                p["board_id"].as_u64().unwrap(),
+                p["boards"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|board| board.as_str().unwrap())
+                    .collect(),
             )
         })
         .collect();
     assert_eq!(
         listed,
         [
-            ("gamma", "project", 41),
-            ("alpha", "product", 41),
-            ("beta", "product", 176)
+            ("gamma", "project", vec!["IMPL", "IMG"]),
+            ("alpha", "product", vec!["IMPL"]),
+            ("beta", "product", vec!["FDP"])
         ]
     );
     // What a ticket points at is the project; its repositories are not listed as products.

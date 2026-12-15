@@ -37,8 +37,9 @@ use url::Url;
 
 pub const PRODUCTS: &str = r#"{"projects": [
     {"id": "gamma", "name": "Gamma", "summary": "s", "description": "The gamma project, two repositories.",
-     "jira": {"project_key": "IMPL", "board_id": 41,
-              "issue_types": {"task": "Task", "story": "Story", "bug": "Bug"}},
+     "jira_projects": [
+        {"project_key": "IMPL"},
+        {"project_key": "IMG"}],
      "products": [
         {"id": "web", "name": "Gamma web", "description": "The gamma web interface.",
          "context": {"repo": "acme/gamma-web", "paths": ["README.md"]}},
@@ -49,11 +50,9 @@ pub const PRODUCTS: &str = r#"{"projects": [
 ], "products": [
     {"id": "alpha", "name": "Alpha", "summary": "s", "description": "The alpha product.",
      "context": {"repo": "acme/alpha", "paths": ["README.md", "CHANGELOG.md"], "source_digest": true},
-     "jira": {"project_key": "IMPL", "board_id": 41,
-              "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}} },
+     "jira_projects": [{"project_key": "IMPL"}] },
     {"id": "beta", "name": "Beta", "summary": "s", "description": "The beta product.",
-     "jira": {"project_key": "FDP", "board_id": 176,
-              "issue_types": {"task": "Task", "story": "Story", "bug": "Bug"}}}
+     "jira_projects": [{"project_key": "FDP"}]}
 ]}"#;
 
 /// The Jira custom field the server is told story points go to.
@@ -296,6 +295,20 @@ pub async fn start_with_sessions_at(site: &str) -> Harness {
     start_inner(Auth::Sessions, Some(site)).await
 }
 
+/// The Jira projects the products point at, and the epics each of them has open or closed.
+fn seed_projects_and_epics(jira: &JiraMock) {
+    jira.add_project("IMPL", &["Task", "Story", "Bug", "Epic", "Spike"]);
+    jira.add_project("FDP", &["Task", "Story", "Bug", "Epic"]);
+    jira.add_project("IMG", &["Task", "Bug", "Epic"]);
+    jira.add_epic("IMPL-1", "IMPL", "Metadata automation", false);
+    jira.add_epic("IMPL-2", "IMPL", "XNAT to FAIR Data Point", false);
+    jira.add_epic("IMPL-3", "IMPL", "Retired epic", true);
+    jira.add_epic("FDP-1", "FDP", "FAIR Data Point client", false);
+    jira.add_epic("IMG-1", "IMG", "Metadata automation", false);
+    jira.add_epic("IMG-2", "IMG", "XNAT to FAIR Data Point", false);
+    jira.add_epic("IMG-3", "IMG", "Retired epic", true);
+}
+
 async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     let (anthropic_router, anthropic) = anthropic_mock::app();
     anthropic.expect_api_key(API_KEY);
@@ -315,12 +328,7 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         });
     }
     jira.set_consent_user(OWNER_ACCOUNT);
-    jira.add_project("IMPL", &["Task", "Story", "Bug", "Epic", "Spike"]);
-    jira.add_project("FDP", &["Task", "Story", "Bug", "Epic"]);
-    jira.add_epic("IMPL-1", "IMPL", "Metadata automation", false);
-    jira.add_epic("IMPL-2", "IMPL", "XNAT to FAIR Data Point", false);
-    jira.add_epic("IMPL-3", "IMPL", "Retired epic", true);
-    jira.add_epic("FDP-1", "FDP", "FAIR Data Point client", false);
+    seed_projects_and_epics(&jira);
 
     let (jira_listener, jira_url) = bind().await;
     spawn(jira_listener, jira_router);

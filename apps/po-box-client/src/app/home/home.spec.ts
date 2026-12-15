@@ -13,18 +13,14 @@ const products: Product[] = [
     name: 'Catalogue',
     summary: 'The data catalogue.',
     kind: 'project',
-    project_key: 'CAT',
-    board_id: 110,
-    ticket_types: ['task'],
+    boards: ['CAT'],
   },
   {
     id: 'a',
     name: 'img2catalog',
     summary: 'Turns imaging data into catalog entries.',
     kind: 'product',
-    project_key: 'IMG',
-    board_id: 209,
-    ticket_types: ['task'],
+    boards: ['IMG'],
   },
 ];
 
@@ -69,7 +65,7 @@ describe('Home', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('img2catalog');
-    expect(text(fixture)).toContain('Jira project IMG, board 209');
+    expect(text(fixture)).toContain('IMG board');
   });
 
   it('lists the projects and the repositories, each under its own heading, projects first', async () => {

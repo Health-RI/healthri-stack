@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, input } from '@angular
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Banner } from '@health-ri/ui';
+import { BoardsPipe } from '../../core/boards.pipe';
 import { ConversationService } from '../../core/conversation.service';
 import { ProductService } from '../../core/product.service';
 import { JiraStatus } from '../jira-status/jira-status';
@@ -11,7 +12,7 @@ import { ChatPanel } from '../chat-panel/chat-panel';
 /** One product's workspace: talk on the left, drafts on the right. */
 @Component({
   selector: 'pob-chat-page',
-  imports: [Banner, RouterLink, ChatPanel, DraftsPanel, JiraStatus],
+  imports: [Banner, RouterLink, BoardsPipe, ChatPanel, DraftsPanel, JiraStatus],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.scss',
   host: { '(window:beforeunload)': 'warnOfOpenEdits($event)' },

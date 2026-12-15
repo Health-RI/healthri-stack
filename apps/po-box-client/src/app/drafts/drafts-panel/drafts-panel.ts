@@ -54,11 +54,9 @@ export class DraftsPanel {
     this.matrix.hasValue() ? this.matrix.value() : [],
   );
 
-  /** The templates this product's Jira project can take. */
+  /** Every template: each Jira project takes all four ticket types. */
   protected readonly available = computed<Template[]>(() =>
-    (this.templates.hasValue() ? this.templates.value() : []).filter((template) =>
-      this.product().ticket_types.includes(template.ticket_type),
-    ),
+    this.templates.hasValue() ? this.templates.value() : [],
   );
 
   /** Asked again whenever a draft changes: by the assistant, by hand, or by being discarded. */

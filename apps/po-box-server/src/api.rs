@@ -14,7 +14,7 @@ use crate::{
     difficulty::DifficultyLevel,
     error::{ApiErrorBody, AppError},
     products::{Product, ProductKind},
-    templates::{TEMPLATES, Template, TicketType},
+    templates::{TEMPLATES, Template},
 };
 
 /// A product or project as the client sees it. Its description is background for the assistant
@@ -27,10 +27,9 @@ pub struct ProductView {
     pub summary: String,
     /// Whether this is one repository or a project of several; the client lists the two apart.
     pub kind: ProductKind,
-    pub project_key: String,
-    pub board_id: u64,
-    /// The ticket types this product's Jira project can take.
-    pub ticket_types: Vec<TicketType>,
+    /// The Jira projects its tickets can go to, which the company calls boards, as their keys
+    /// (`IMG`, `IMPL`). At least one; the epic chosen for a ticket decides which it goes to.
+    pub boards: Vec<String>,
 }
 
 impl From<&Product> for ProductView {
@@ -40,9 +39,7 @@ impl From<&Product> for ProductView {
             name: product.name.clone(),
             summary: product.summary.clone(),
             kind: product.kind,
-            project_key: product.jira.project_key.clone(),
-            board_id: product.jira.board_id,
-            ticket_types: product.jira.issue_types.supported(),
+            boards: product.project_keys().map(str::to_owned).collect(),
         }
     }
 }
@@ -152,7 +149,7 @@ mod tests {
 
     const PRODUCTS: &str = r#"{"products": [{
         "id": "a", "name": "A", "summary": "s", "description": "private background",
-        "jira": {"project_key": "IMPL", "board_id": 41, "issue_types": {"task": "Task", "bug": "Bug"}}
+        "jira_projects": [{"project_key": "IMPL"}]
     }]}"#;
 
     // These routes never call out, so the clients point at an address nothing listens on.
@@ -216,17 +213,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn lists_products_with_the_ticket_types_their_project_supports() {
+    async fn lists_the_products_with_their_boards() {
         let Json(products) = list_products(State(state())).await;
         assert_eq!(products.len(), 1);
-        assert_eq!(products[0].project_key, "IMPL");
-        assert_eq!(products[0].board_id, 41);
+        assert_eq!(products[0].boards, ["IMPL"]);
         assert_eq!(products[0].kind, ProductKind::Product);
         assert_eq!(products[0].summary, "s");
-        assert_eq!(
-            products[0].ticket_types,
-            vec![TicketType::Task, TicketType::Bug]
-        );
     }
 
     #[tokio::test]

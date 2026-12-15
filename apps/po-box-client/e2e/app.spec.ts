@@ -17,7 +17,7 @@ test('shows who signed in and the products they can write for', async ({ page })
   // API's origin to the client's calls.
   await expect(page.getByText('img2catalog', { exact: true })).toBeVisible();
   await expect(page.getByText('fairdatapoint-client', { exact: true })).toBeVisible();
-  await expect(page.getByText('Jira project FDP, board 176')).toBeVisible();
+  await expect(page.getByText('FDP board', { exact: true })).toBeVisible();
 });
 
 test('lists the projects and the repositories side by side, each with a line saying what it is', async ({
@@ -29,17 +29,17 @@ test('lists the projects and the repositories side by side, each with a line say
   const repositories = page.getByRole('heading', { name: 'Repositories' });
   await expect(projects).toBeVisible();
   await expect(repositories).toBeVisible();
-  // PO Box is a project (the Jira board is the project's, whatever repositories it is made of).
+  // PO Box is a project (the board is the project's, whatever repositories it is made of).
   const projectList = page
     .getByRole('list')
     .filter({ has: page.getByRole('link', { name: /PO Box/ }) });
-  await expect(projectList.getByText('Jira project IMPL, board 41')).toBeVisible();
+  await expect(projectList.getByText('IMPL board', { exact: true })).toBeVisible();
   await expect(projectList.getByText(/the chat that drafts Jira tickets/)).toBeVisible();
-  // img2catalog is a repository with a Jira project of its own.
+  // img2catalog is a repository whose tickets go to the IMG board or the IMPL board, by epic.
   const repositoryList = page
     .getByRole('list')
     .filter({ has: page.getByRole('link', { name: /img2catalog/ }) });
-  await expect(repositoryList.getByText('Jira project IMG, board 209')).toBeVisible();
+  await expect(repositoryList.getByText('IMG or IMPL board', { exact: true })).toBeVisible();
   await expect(repositoryList.getByText(/imaging data in XNAT/)).toBeVisible();
   // At desktop width the two groups are two columns, projects on the left, level with each other.
   const [projectsBox, repositoriesBox] = await Promise.all([

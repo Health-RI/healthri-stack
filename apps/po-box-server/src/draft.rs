@@ -188,18 +188,6 @@ impl Draft {
     pub fn problems(&self, product: &Product) -> Vec<String> {
         let template = template_for(self.ticket_type);
         let mut problems = Vec::new();
-        if product
-            .jira
-            .issue_types
-            .for_type(self.ticket_type)
-            .is_none()
-        {
-            problems.push(format!(
-                "{} has no {} issue type in Jira, so this ticket cannot be created there",
-                product.name,
-                template.label.to_lowercase()
-            ));
-        }
         if self.title.is_empty() {
             problems.push("The ticket needs a title".to_owned());
         } else if self.title.chars().count() > MAX_TITLE_CHARS {
@@ -264,10 +252,9 @@ mod tests {
 
     const PRODUCTS: &str = r#"{"products": [
         {"id": "a", "name": "A", "summary": "s", "description": "d",
-         "jira": {"project_key": "IMPL", "board_id": 1,
-                  "issue_types": {"spike": "Spike", "task": "Task", "story": "Story", "bug": "Bug"}}},
+         "jira_projects": [{"project_key": "IMPL"}]},
         {"id": "b", "name": "B", "summary": "s", "description": "d",
-         "jira": {"project_key": "FDP", "board_id": 2, "issue_types": {"task": "Task"}}}
+         "jira_projects": [{"project_key": "FDP"}]}
     ]}"#;
 
     fn catalog() -> ProductCatalog {
@@ -333,7 +320,7 @@ mod tests {
     /// A project of two repositories, and a product of one.
     const WITH_REPOSITORIES: &str = r#"{"projects": [{
         "id": "cat", "name": "Catalogue", "summary": "s", "description": "d",
-        "jira": {"project_key": "CAT", "board_id": 110, "issue_types": {"story": "Story"}},
+        "jira_projects": [{"project_key": "CAT"}],
         "products": [
             {"id": "web", "name": "Web", "description": "d",
              "context": {"repo": "Org/cat-web", "paths": ["README.md"]}},
@@ -342,7 +329,7 @@ mod tests {
     }], "products": [{
         "id": "tool", "name": "Tool", "summary": "s", "description": "d",
         "context": {"repo": "Org/tool", "paths": ["README.md"]},
-        "jira": {"project_key": "IMG", "board_id": 209, "issue_types": {"story": "Story"}}
+        "jira_projects": [{"project_key": "IMG"}]
     }]}"#;
 
     fn with_repositories() -> ProductCatalog {
@@ -669,16 +656,6 @@ mod tests {
         assert!(draft.problems(product).iter().any(|p| p.contains("title")));
         draft.title = "x".repeat(MAX_TITLE_CHARS + 1);
         assert!(draft.problems(product).iter().any(|p| p.contains("longer")));
-    }
-
-    #[test]
-    fn a_type_the_project_has_no_issue_type_for_is_blocked() {
-        let catalog = catalog();
-        let product = catalog.get("b").expect("exists");
-        let mut spike = complete_task();
-        spike.ticket_type = TicketType::Spike;
-        let problems = spike.normalized().problems(product);
-        assert!(problems.iter().any(|p| p.contains("no spike issue type")));
     }
 
     #[test]

@@ -710,14 +710,14 @@ mod tests {
     /// The products the tests read. `PATHS` is what product `a` lists.
     const PRODUCTS: &str = r#"{"projects": [
         {"id": "proj", "name": "Proj", "summary": "s", "description": "A project of two repositories.",
-         "jira": {"project_key": "CAT", "board_id": 2, "issue_types": {"task": "Task"}},
+         "jira_projects": [{"project_key": "CAT"}],
          "products": [
             {"id": "one", "name": "One", "description": "The first part.",
              "context": {"repo": "o/one", "paths": ["README.md"]}},
             {"id": "two", "name": "Two", "description": "The second part.",
              "context": {"repo": "o/two", "paths": ["README.md"]}}]},
         {"id": "mixed", "name": "Mixed", "summary": "s", "description": "One repository read, one only named.",
-         "jira": {"project_key": "CAT", "board_id": 2, "issue_types": {"task": "Task"}},
+         "jira_projects": [{"project_key": "CAT"}],
          "products": [
             {"id": "one", "name": "One", "description": "The first part.",
              "context": {"repo": "o/one", "paths": ["README.md"]}},
@@ -726,12 +726,12 @@ mod tests {
     ], "products": [
         {"id": "a", "name": "A", "summary": "s", "description": "d",
          "context": {"repo": "o/a", "paths": [PATHS], "source_digest": true},
-         "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
+         "jira_projects": [{"project_key": "IMPL"}]},
         {"id": "plain", "name": "Plain", "summary": "s", "description": "d",
          "context": {"repo": "o/plain", "paths": ["README.md"]},
-         "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}},
+         "jira_projects": [{"project_key": "IMPL"}]},
         {"id": "none", "name": "None", "summary": "s", "description": "d",
-         "jira": {"project_key": "IMPL", "board_id": 1, "issue_types": {"task": "Task"}}}
+         "jira_projects": [{"project_key": "IMPL"}]}
     ]}"#;
     const BOTH_FILES: &str = r#""README.md", "CHANGELOG.md""#;
 

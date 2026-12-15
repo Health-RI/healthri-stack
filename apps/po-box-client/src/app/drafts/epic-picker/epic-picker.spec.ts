@@ -6,8 +6,8 @@ import { EpicPicker } from './epic-picker';
 
 const page: EpicPage = {
   items: [
-    { key: 'IMPL-1', summary: 'Metadata automation' },
-    { key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' },
+    { project_key: 'IMPL', key: 'IMPL-1', summary: 'Metadata automation' },
+    { project_key: 'IMPL', key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' },
   ],
   total: 14,
   page: 1,
@@ -38,6 +38,34 @@ describe('EpicPicker', () => {
     expect(list).toHaveBeenCalledWith('alpha', { text: '', pageSize: 10 });
   });
 
+  it('names no board while every epic is on the same one', async () => {
+    const fixture = render();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('board');
+  });
+
+  it('names the board of each epic when they are on more than one, since the epic decides it', async () => {
+    const fixture = render(() => ({
+      ...page,
+      items: [
+        { project_key: 'IMG', key: 'IMG-1', summary: 'Metadata automation' },
+        { project_key: 'IMPL', key: 'IMPL-1', summary: 'Metadata automation' },
+      ],
+    }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const options = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map(
+      (button) => button.textContent.replace(/\s+/g, ' ').trim(),
+    );
+    expect(options).toEqual([
+      'IMG-1 Metadata automation IMG board',
+      'IMPL-1 Metadata automation IMPL board',
+    ]);
+  });
+
   it('emits the epic the person clicks', async () => {
     const fixture = render();
     await fixture.whenStable();
@@ -48,7 +76,7 @@ describe('EpicPicker', () => {
     const second = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')][1];
     second.click();
 
-    expect(chosen).toEqual([{ key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' }]);
+    expect(chosen).toEqual([page.items[1]]);
   });
 
   describe('typing a search', () => {

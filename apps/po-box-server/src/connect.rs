@@ -305,6 +305,25 @@ impl AppState {
         error.into()
     }
 
+    /// The open epics of every Jira project of `product` (its boards), as `subject` may see them,
+    /// ordered by summary then key. Each epic says which Jira project it belongs to.
+    ///
+    /// # Errors
+    ///
+    /// As [`AppState::open_epics`], for the first project that cannot be read.
+    pub async fn open_product_epics(
+        &self,
+        subject: &str,
+        product: &crate::products::Product,
+    ) -> Result<Vec<Epic>, AppError> {
+        let mut all = Vec::new();
+        for project_key in product.project_keys() {
+            all.extend(self.open_epics(subject, project_key).await?.iter().cloned());
+        }
+        all.sort_by(|a, b| a.summary.cmp(&b.summary).then_with(|| a.key.cmp(&b.key)));
+        Ok(all)
+    }
+
     /// The open epics of a project, as `subject` may see them.
     ///
     /// # Errors
