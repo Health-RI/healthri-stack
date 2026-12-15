@@ -1,4 +1,4 @@
-use std::{env, net::SocketAddr, path::PathBuf};
+use std::{env, net::SocketAddr, path::PathBuf, sync::Arc};
 
 use anyhow::Context;
 use axum::{
@@ -6,13 +6,17 @@ use axum::{
     middleware,
 };
 use po_box_server::{
-    AppState, health_router, protected_router, public_router, session::require_session,
-};
-use po_box_server::{
+    AppState,
     catalog_loader::load_catalog,
     catalog_postgres::{self, PgCatalogRepository},
     config::{CatalogConfig, Config},
     difficulty::DifficultyMatrix,
+    health_router,
+    product_admin::ROLE_PRODUCT_EDITOR,
+    product_store::ProductStore,
+    protected_router, public_router,
+    role_grants::{PgRoleGrants, RoleGrants},
+    session::require_session,
 };
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
@@ -24,13 +28,31 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let config = Config::from_env()?;
-    let catalog = CatalogConfig::from_env()?;
+    let catalog_config = CatalogConfig::from_env()?;
 
-    let database = catalog_postgres::connect(&catalog.database_url).await?;
-    let products = load_catalog(&PgCatalogRepository::new(database), &catalog.seed_file)
+    let database = catalog_postgres::connect(&catalog_config.database_url).await?;
+    let repository = Arc::new(PgCatalogRepository::new(database.clone()));
+    let catalog = load_catalog(repository.as_ref(), &catalog_config.seed_file)
         .await
         .context("failed to load the products and projects")?;
-    tracing::info!(products = products.all().len(), "products loaded");
+    // Checked against the allowed GitHub organisations as well: what is stored must hold to the
+    // rules a change is held to, so a hand edit of the database cannot get past them.
+    let products = ProductStore::new(
+        catalog,
+        repository,
+        config.product_editing.github_owners.clone(),
+    )
+    .context("the stored products and projects break a rule")?;
+    tracing::info!(products = products.entries().len(), "products loaded");
+
+    // Who may edit is kept in the database. The first editors come from the settings, once, when
+    // nobody holds the role yet; after that the settings change nothing.
+    let roles = Arc::new(PgRoleGrants::new(database));
+    let granted = roles
+        .grant_if_unheld(ROLE_PRODUCT_EDITOR, &config.product_editing.initial_editors)
+        .await
+        .context("could not give the first editors their role")?;
+    tracing::info!(granted, "first product editors");
 
     let difficulty_file = PathBuf::from(
         env::var("DIFFICULTY_MATRIX_FILE").context("DIFFICULTY_MATRIX_FILE must be set")?,
@@ -42,11 +64,11 @@ async fn main() -> anyhow::Result<()> {
         "difficulty matrix loaded"
     );
 
-    let state = AppState::new(products, difficulty, &config)?;
+    let state = AppState::new(products, roles, difficulty, &config)?;
 
     // What an earlier run built is there at once. Nothing is fetched now and nothing on a timer:
     // the repository is looked at when someone opens a chat for the product (see `context`).
-    state.context.load(&state.products).await;
+    state.context.load(&state.products.snapshot()).await;
 
     // The session check wraps the protected routes alone; `/health` and the sign-in routes stay
     // public.
@@ -59,7 +81,7 @@ async fn main() -> anyhow::Result<()> {
     let cors = CorsLayer::new()
         .allow_origin(HeaderValue::from_str(&state.client_origin())?)
         .allow_credentials(true)
-        .allow_methods([Method::GET, Method::POST])
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
         .allow_headers([CONTENT_TYPE]);
 
     let (router, _openapi) = health_router()

@@ -6,7 +6,9 @@ use axum::{
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::{anthropic::AnthropicError, jira::JiraError, pii::PersonalDataKind};
+use crate::{
+    anthropic::AnthropicError, jira::JiraError, pii::PersonalDataKind, product_entry::FieldProblem,
+};
 
 /// Every non-2xx JSON response from this server uses this shape.
 #[derive(Debug, Serialize, ToSchema)]
@@ -47,6 +49,14 @@ impl PersonalDataWarning {
     }
 }
 
+/// The `422` answer to a change of the products and projects that breaks a rule: which inputs, and
+/// what to do about each, so the client can show every message beside its input.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ProductProblems {
+    pub error: String,
+    pub problems: Vec<FieldProblem>,
+}
+
 /// What the personal-data check found, and where.
 #[derive(Debug)]
 pub struct PersonalDataFound {
@@ -64,6 +74,16 @@ pub enum AppError {
     ForeignOrigin,
     #[error("there is no such product")]
     UnknownProduct,
+    #[error("your account may not change the products and projects")]
+    NotAProductEditor,
+    #[error("the change breaks the rules of the products file")]
+    InvalidProduct(Vec<FieldProblem>),
+    #[error("the change could not be saved, so nothing was changed")]
+    ProductsNotSaved,
+    #[error("the record of changes could not be read")]
+    ChangesNotRead,
+    #[error("your permissions could not be read, try again in a moment")]
+    RolesNotRead,
     #[error("{0}")]
     InvalidRequest(String),
     #[error("the message or a draft may contain personal data")]
@@ -116,9 +136,21 @@ impl IntoResponse for AppError {
             let body = PersonalDataWarning::new(found);
             return (StatusCode::CONFLICT, Json(body)).into_response();
         }
+        if let Self::InvalidProduct(problems) = self {
+            let body = ProductProblems {
+                error: "Some of what you filled in needs another look.".to_owned(),
+                problems,
+            };
+            return (StatusCode::UNPROCESSABLE_ENTITY, Json(body)).into_response();
+        }
         let status = match &self {
             Self::Unauthenticated => StatusCode::UNAUTHORIZED,
-            Self::ForeignOrigin => StatusCode::FORBIDDEN,
+            Self::ForeignOrigin | Self::NotAProductEditor => StatusCode::FORBIDDEN,
+            Self::ProductsNotSaved | Self::ChangesNotRead | Self::RolesNotRead => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+            // Answered above, with a body of its own.
+            Self::InvalidProduct(_) => StatusCode::UNPROCESSABLE_ENTITY,
             // Answered above, with a body of its own.
             Self::PersonalDataSuspected(_) => StatusCode::CONFLICT,
             Self::UnknownProduct => StatusCode::NOT_FOUND,

@@ -7,6 +7,8 @@ use anyhow::{Context, bail};
 use atlassian_oauth::{AtlassianConfig, Secret, parse_base_url, parse_callback_url, parse_scopes};
 use url::Url;
 
+use crate::products::AllowedOwners;
+
 /// The values of `ANTHROPIC_EFFORT` the API accepts for the structured-output effort setting.
 const EFFORTS: [&str; 3] = ["low", "medium", "high"];
 
@@ -47,8 +49,20 @@ pub struct ContextConfig {
     pub repomix_entry: PathBuf,
 }
 
+/// Who may change the products and projects, and which GitHub organisations they may name.
+#[derive(Debug, Clone)]
+pub struct ProductEditingConfig {
+    /// The Atlassian account ids that are given the editor role the first time the server starts,
+    /// when nobody holds it yet. Empty when none are named. After that who may edit is in the
+    /// database, and this changes nothing.
+    pub initial_editors: Vec<String>,
+    /// The only GitHub owners a repository may belong to.
+    pub github_owners: AllowedOwners,
+}
+
 #[derive(Debug, Clone)]
 pub struct Config {
+    pub product_editing: ProductEditingConfig,
     pub anthropic: AnthropicConfig,
     pub context: ContextConfig,
     pub atlassian: AtlassianConfig,
@@ -97,6 +111,33 @@ fn parse_custom_field(name: &str, value: &str) -> anyhow::Result<String> {
     Ok(value.to_owned())
 }
 
+/// A comma-separated list, with no empty item (so at least one item, since the text is not empty).
+fn parse_list(name: &str, value: &str) -> anyhow::Result<Vec<String>> {
+    let items: Vec<String> = value
+        .split(',')
+        .map(|item| item.trim().to_owned())
+        .collect();
+    if items.iter().any(String::is_empty) {
+        bail!("{name} must be a comma-separated list with no empty item");
+    }
+    Ok(items)
+}
+
+fn required_list(name: &str) -> anyhow::Result<Vec<String>> {
+    parse_list(name, &required(name)?)
+}
+
+/// A list that may be left out: no variable, or an empty one, is no items. Anything else is held
+/// to the rules of [`parse_list`].
+fn optional_list(name: &str) -> anyhow::Result<Vec<String>> {
+    match env::var(name) {
+        Err(env::VarError::NotPresent) => Ok(Vec::new()),
+        Err(error) => Err(error).with_context(|| format!("{name} must be valid text")),
+        Ok(value) if value.trim().is_empty() => Ok(Vec::new()),
+        Ok(value) => parse_list(name, &value),
+    }
+}
+
 fn required(name: &str) -> anyhow::Result<String> {
     let value = env::var(name).with_context(|| format!("{name} must be set"))?;
     if value.trim().is_empty() {
@@ -132,6 +173,11 @@ impl Config {
             bail!("PRODUCT_CONTEXT_CHECK_SECS must be above zero");
         }
         Ok(Self {
+            product_editing: ProductEditingConfig {
+                initial_editors: optional_list("INITIAL_PRODUCT_EDITORS")?,
+                github_owners: AllowedOwners::new(required_list("ALLOWED_GITHUB_ORGS")?)
+                    .map_err(|reason| anyhow::anyhow!("ALLOWED_GITHUB_ORGS: {reason}"))?,
+            },
             context: ContextConfig {
                 github: GitHubConfig {
                     api_base_url: required_url("GITHUB_API_BASE_URL")?,
@@ -172,7 +218,29 @@ impl Config {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_custom_field;
+    use super::{parse_custom_field, parse_list};
+
+    #[test]
+    fn a_list_is_split_on_commas_and_each_item_trimmed() {
+        assert_eq!(
+            parse_list("X", " 712020:a , 712020:b ").unwrap_or_default(),
+            ["712020:a", "712020:b"]
+        );
+    }
+
+    #[test]
+    fn a_list_with_an_empty_item_is_refused_naming_the_variable() {
+        for bad in ["", " ", "a,", ",a", "a,,b"] {
+            let message = parse_list("INITIAL_PRODUCT_EDITORS", bad)
+                .err()
+                .map(|e| e.to_string())
+                .unwrap_or_default();
+            assert!(
+                message.contains("INITIAL_PRODUCT_EDITORS"),
+                "{bad:?}: {message}"
+            );
+        }
+    }
 
     #[test]
     fn a_jira_custom_field_id_is_accepted_and_trimmed() {

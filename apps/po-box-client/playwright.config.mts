@@ -72,6 +72,10 @@ export default defineConfig({
       command:
         'pnpm nx run po-box-server:install-repomix && ' +
         `node -e "require('node:fs').rmSync('apps/po-box-server/.product-context-e2e', { recursive: true, force: true })" && ` +
+        // The products are edited in the app and kept in the database, so the run starts from an
+        // empty e2e database: the server creates the tables and seeds the committed file again.
+        'docker compose exec -T postgres psql -U postgres -d po_box_e2e -v ON_ERROR_STOP=1 ' +
+        '-c "DROP SCHEMA public CASCADE" -c "CREATE SCHEMA public AUTHORIZATION po_box" && ' +
         'cargo run -p po-box-server',
       url: 'http://localhost:8094/health',
       reuseExistingServer: true,
@@ -80,6 +84,9 @@ export default defineConfig({
         PORT: '8094',
         DATABASE_URL: 'postgres://po_box:po_box@localhost:5432/po_box_e2e',
         PRODUCTS_SEED_FILE: 'apps/po-box-server/products.json',
+        // The jira-mock's signed-in user, who may therefore edit the products in the e2e run.
+        INITIAL_PRODUCT_EDITORS: 'acc-testuser',
+        ALLOWED_GITHUB_ORGS: 'Health-RI,FairDataTeam,GenomicDataInfrastructure',
         DIFFICULTY_MATRIX_FILE: 'apps/po-box-server/difficulty-matrix.json',
         JIRA_STORY_POINTS_FIELD: storyPointsField,
         GITHUB_API_BASE_URL: githubMockUrl,

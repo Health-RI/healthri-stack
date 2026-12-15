@@ -52,6 +52,7 @@ use utoipa::ToSchema;
 
 use crate::{
     archive::{self, ArchiveError},
+    atomic_file::write_atomically,
     config::ContextConfig,
     digest::{self, SEPARATOR},
     github::{CommitSha, GitHub, GitHubError},
@@ -102,8 +103,6 @@ const MAX_RETRY_WAIT: Duration = Duration::from_secs(3600);
 const FORMAT_VERSION: u32 = 2;
 const FILE_EXTENSION: &str = "md";
 const BUILD_RECORD_EXTENSION: &str = "build.json";
-/// Appended to a file's name for the copy that is written first and then renamed into place.
-const TEMP_SUFFIX: &str = ".tmp";
 /// A file made and removed again at start-up to find out whether the folder can be written.
 const PROBE_FILE: &str = ".write-test";
 const ARCHIVE_FILE: &str = "source.tar.gz";
@@ -357,24 +356,6 @@ async fn read_listed_files(
     Ok(sections)
 }
 
-/// Writes `text` to `target` whole or not at all: a half-written file is never what the next start
-/// reads. It goes to a copy beside it first, which is removed again when the write does not end.
-async fn write_atomically(target: &Path, text: &str) -> std::io::Result<()> {
-    let mut name = target.file_name().unwrap_or_default().to_os_string();
-    name.push(TEMP_SUFFIX);
-    let temp = target.with_file_name(name);
-    let written = async {
-        tokio::fs::write(&temp, text).await?;
-        tokio::fs::rename(&temp, target).await
-    }
-    .await;
-    if written.is_err() {
-        // Best effort: the write already failed, and this only keeps its leftover from piling up.
-        tokio::fs::remove_file(&temp).await.ok();
-    }
-    written
-}
-
 impl ProductContext {
     /// # Errors
     ///
@@ -399,6 +380,31 @@ impl ProductContext {
                 .entry(product_id.to_owned())
                 .or_default(),
         )
+    }
+
+    /// Drops the text built for the repositories stored under `keys` (see [`Repository::key`]),
+    /// from memory and from disk, so a repository that was removed or renamed leaves no stale
+    /// text behind. A key with nothing held is skipped. A file that cannot be removed is logged:
+    /// the repository is already gone from the list, so nothing reads it any more.
+    pub async fn forget(&self, keys: &[String]) {
+        {
+            let mut slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
+            for key in keys {
+                slots.remove(key);
+            }
+        }
+        for key in keys {
+            for extension in [FILE_EXTENSION, BUILD_RECORD_EXTENSION] {
+                let path = self.file_path(key, extension);
+                match tokio::fs::remove_file(&path).await {
+                    Ok(()) => {}
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(error) => {
+                        tracing::warn!(%error, path = %path.display(), "stale product text could not be removed");
+                    }
+                }
+            }
+        }
     }
 
     /// The background text held for a product, when there is any.
@@ -943,6 +949,27 @@ fi
     }
 
     #[tokio::test]
+    async fn forgetting_a_repository_drops_its_text_from_memory_and_disk_and_leaves_the_others() {
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.mock.put("o/plain/README.md", "Plain text");
+        let context = fx.context(Duration::ZERO);
+        context.wait_until_ready(fx.product("a")).await;
+        context.wait_until_ready(fx.product("plain")).await;
+        assert!(fx.kept().join("a.md").exists() && fx.kept().join("a.build.json").exists());
+
+        context
+            .forget(&["a".to_owned(), "never-built".to_owned()])
+            .await;
+
+        assert!(context.get("a").is_none());
+        assert!(!fx.kept().join("a.md").exists());
+        assert!(!fx.kept().join("a.build.json").exists());
+        assert!(text(&context, "plain").contains("Plain text"));
+        assert!(fx.kept().join("plain.md").exists());
+    }
+
+    #[tokio::test]
     async fn a_failed_download_keeps_the_earlier_text_whole() {
         let fx = Fixture::new().await;
         fx.mock.put("o/a/README.md", "Alpha");
@@ -1214,31 +1241,6 @@ fi
         context.wait_until_ready(fx.product("a")).await;
 
         assert!(text(&context, "a").contains("Alpha"));
-    }
-
-    #[tokio::test]
-    async fn a_write_that_fails_leaves_no_temporary_file_behind() {
-        let dir = tempfile::tempdir().unwrap();
-        // A folder where the file should go, so the rename at the end fails.
-        let target = dir.path().join("a.md");
-        fs::create_dir(&target).unwrap();
-
-        let result = write_atomically(&target, "text").await;
-
-        assert!(result.is_err());
-        assert!(!dir.path().join("a.md.tmp").exists());
-    }
-
-    #[tokio::test]
-    async fn a_write_replaces_the_file_whole_and_leaves_no_temporary_file() {
-        let dir = tempfile::tempdir().unwrap();
-        let target = dir.path().join("a.build.json");
-        fs::write(&target, "old").unwrap();
-
-        write_atomically(&target, "new").await.unwrap();
-
-        assert_eq!(fs::read_to_string(&target).unwrap(), "new");
-        assert!(!dir.path().join("a.build.json.tmp").exists());
     }
 
     #[tokio::test]

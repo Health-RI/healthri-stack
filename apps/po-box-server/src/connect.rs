@@ -29,6 +29,7 @@ use crate::{
     AppState,
     error::{ApiErrorBody, AppError},
     jira::{Epic, JiraError},
+    product_admin,
     session::{
         LOGIN_COOKIE, SessionId, SessionInfo, clear_cookie, cookie_value, login_cookie_ttl,
         session_cookie, set_cookie,
@@ -58,6 +59,9 @@ pub struct JiraConnection {
 pub struct Me {
     /// The name the person's Atlassian account goes by.
     pub name: String,
+    /// Whether the person may change the products and projects, so the client knows whether to
+    /// offer the screen. The server checks again on every request that changes them.
+    pub can_edit_products: bool,
 }
 
 /// A path in the client is the only thing a sign-in may send the browser back to: no authority or
@@ -97,6 +101,7 @@ fn back_to_client(client_url: &Url, return_to: &str, outcome: &str) -> String {
 )]
 pub async fn me(principal: Principal) -> Json<Me> {
     Json(Me {
+        can_edit_products: product_admin::is_editor(&principal),
         name: principal.display_name.unwrap_or_default(),
     })
 }

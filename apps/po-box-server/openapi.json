@@ -31,6 +31,328 @@
         }
       }
     },
+    "/api/catalog": {
+      "get": {
+        "summary": "`GET /api/catalog`: every project, then every product, with all their settings.",
+        "description": "# Errors\n\n401 without a session, 403 for an account that may not edit.",
+        "operationId": "list_catalog",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductEntry"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "`POST /api/catalog`: adds a product or project.",
+        "description": "# Errors\n\n401 without a session, 403 for an account that may not edit, 422 with the inputs to fix when it\nbreaks a rule (nothing is stored then), 500 when the change cannot be stored.",
+        "operationId": "add_catalog_entry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductProblems"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/changes": {
+      "get": {
+        "summary": "`GET /api/catalog/changes`: the latest changes to the products and projects, newest first.",
+        "description": "# Errors\n\n401 without a session, 403 for an account that may not edit, 500 when the record cannot be read.",
+        "operationId": "list_catalog_changes",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductChange"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/{id}": {
+      "put": {
+        "summary": "`PUT /api/catalog/{id}`: replaces a product or project, which may be given another id.",
+        "description": "# Errors\n\nAs `POST /api/catalog`, and 404 when there is no `id`.",
+        "operationId": "replace_catalog_entry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id the product or project has now",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductProblems"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "`DELETE /api/catalog/{id}`: removes a product or project. Tickets already created in Jira are\nnot affected; conversations stored in people's browsers for it stop opening.",
+        "description": "# Errors\n\n401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 422\nwhen it is the only one left, 500 when the change cannot be stored.",
+        "operationId": "remove_catalog_entry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the product or project to remove",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat": {
       "post": {
         "summary": "`POST /api/chat`: the assistant's reply to the latest message, and the updated drafts.",
@@ -714,6 +1036,14 @@
           }
         }
       },
+      "ChangeAction": {
+        "type": "string",
+        "enum": [
+          "added",
+          "changed",
+          "removed"
+        ]
+      },
       "ChatMessage": {
         "type": "object",
         "required": [
@@ -1063,6 +1393,24 @@
           "steps"
         ]
       },
+      "FieldProblem": {
+        "type": "object",
+        "description": "One input that has to change, and why.",
+        "required": [
+          "field",
+          "message"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The input: one of the names in [`field`]."
+          },
+          "message": {
+            "type": "string",
+            "description": "What is wrong and what to fill in instead."
+          }
+        }
+      },
       "FieldSpec": {
         "type": "object",
         "description": "One field of a template.",
@@ -1124,13 +1472,32 @@
           }
         }
       },
+      "JiraEntry": {
+        "type": "object",
+        "description": "One Jira project the tickets can go to. Which one a ticket goes to is decided by its epic.",
+        "required": [
+          "project_key"
+        ],
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "description": "The short upper-case code of the Jira project, such as `IMPL`."
+          }
+        },
+        "additionalProperties": false
+      },
       "Me": {
         "type": "object",
         "description": "`GET /api/me`'s response shape.",
         "required": [
-          "name"
+          "name",
+          "can_edit_products"
         ],
         "properties": {
+          "can_edit_products": {
+            "type": "boolean",
+            "description": "Whether the person may change the products and projects, so the client knows whether to\noffer the screen. The server checks again on every request that changes them."
+          },
           "name": {
             "type": "string",
             "description": "The name the person's Atlassian account goes by."
@@ -1201,6 +1568,104 @@
           }
         }
       },
+      "ProductChange": {
+        "type": "object",
+        "description": "One saved change.",
+        "required": [
+          "at",
+          "editor",
+          "action",
+          "product_id",
+          "product_name",
+          "fields"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ChangeAction"
+          },
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When it was saved, in seconds since 1 January 1970 (UTC).",
+            "minimum": 0
+          },
+          "editor": {
+            "type": "string",
+            "description": "The Atlassian account id of the editor."
+          },
+          "editor_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The editor's name in Atlassian, when it was known."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The inputs that changed, by name (`name`, `jira_projects`, ...). Empty for an addition or\na removal, which change the entry as a whole."
+          },
+          "product_id": {
+            "type": "string",
+            "description": "The id of the product or project, as it was after the change (before it, for a removal)."
+          },
+          "product_name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductEntry": {
+        "type": "object",
+        "description": "A product or a project, as the edit screen reads and saves it.",
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "description",
+          "kind",
+          "jira_projects",
+          "repositories"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "The background the assistant reads for every draft."
+          },
+          "id": {
+            "type": "string",
+            "description": "A short lowercase name without spaces, unique among all products and projects."
+          },
+          "jira_projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JiraEntry"
+            },
+            "description": "The Jira projects its tickets can go to, at least one. The company calls them boards."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProductKind",
+            "description": "One repository, or a project of one or more."
+          },
+          "name": {
+            "type": "string"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryEntry"
+            },
+            "description": "The GitHub repositories it covers. A product has at most one."
+          },
+          "summary": {
+            "type": "string",
+            "description": "One plain line saying what it is, for the menu."
+          }
+        },
+        "additionalProperties": false
+      },
       "ProductKind": {
         "type": "string",
         "description": "Whether tickets are written for one repository or for several that share a Jira project.",
@@ -1208,6 +1673,25 @@
           "product",
           "project"
         ]
+      },
+      "ProductProblems": {
+        "type": "object",
+        "description": "The `422` answer to a change of the products and projects that breaks a rule: which inputs, and\nwhat to do about each, so the client can show every message beside its input.",
+        "required": [
+          "error",
+          "problems"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProblem"
+            }
+          }
+        }
       },
       "ProductView": {
         "type": "object",
@@ -1276,6 +1760,59 @@
           "ready",
           "building"
         ]
+      },
+      "RepositoryEntry": {
+        "type": "object",
+        "description": "One GitHub repository and what is read from it.",
+        "required": [
+          "repo",
+          "paths",
+          "source_digest",
+          "read"
+        ],
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the assistant is told about it. Only a project's repositories have one."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its short lowercase name within the project. Only a project's repositories have one; a\nproduct is its one repository and shares the product's own id, name and description."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What it is called. Only a project's repositories have one."
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The files read from it, in the order the assistant gets them."
+          },
+          "read": {
+            "type": "boolean",
+            "description": "Whether it is read at all. Off only names it."
+          },
+          "repo": {
+            "type": "string",
+            "description": "`owner/name` on GitHub."
+          },
+          "source_digest": {
+            "type": "boolean",
+            "description": "Whether to add a compressed outline of its source code."
+          }
+        },
+        "additionalProperties": false
       },
       "Role": {
         "type": "string",

@@ -33,6 +33,22 @@ pnpm nx docker-build po-box-client
   runs and the file is not opened (a different file, even one that is missing, changes nothing).
   The variable itself must stay set: the server refuses to start without it, whether or not the
   database is filled already. The image sets neither variable.
+- **Editing:** people who hold the role `product-editor` change the products and projects in PO Box,
+  and the server stores each change, and a record of who made it, in the database in one
+  transaction. Who holds the role is a row in `role_grants`, not a setting: give someone the role with
+  `INSERT INTO role_grants (account_id, role) VALUES ('<Atlassian account id>', 'product-editor')`
+  and take it away with a `DELETE`; it applies at their next request. The first time the server
+  starts, `INITIAL_PRODUCT_EDITORS` (Atlassian account ids, comma separated; optional) gives the role
+  to those people, but only when nobody holds it yet, so after that it changes nothing and can be
+  left out. `ALLOWED_GITHUB_ORGS` (comma separated; the image sets
+  `Health-RI,FairDataTeam,GenomicDataInfrastructure`) lists the only GitHub organisations a
+  repository may belong to; stored entries naming another one stop the server at start-up and so
+  does a change. Changes are applied one at a time, by a lock in the process and a table lock in the
+  database; the list in use is the process's own copy of the table, one more reason for **exactly
+  one replica** (below). The record of changes is the table `catalog_changes` (who, when, what, and
+  the names of the inputs that changed, never their content). The server never trims it: it is kept
+  24 months, and someone with access to the database deletes older rows. There is no `.bak` copy: to
+  undo a change, restore the database to a point in time or edit the row.
 - **Difficulty matrix:** `difficulty-matrix.json` is committed and ships in the image at
   `/etc/po-box/difficulty-matrix.json`. Set `DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json`,
   or mount another file and point at that; the server refuses to start on an empty matrix or one

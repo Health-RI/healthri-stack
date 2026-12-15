@@ -14,7 +14,7 @@
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
-    sync::Mutex,
+    sync::{Arc, Mutex},
 };
 
 use anthropic_mock::Mock as AnthropicMock;
@@ -25,10 +25,15 @@ use github_mock::Mock as GithubMock;
 use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
     AppState,
-    config::{AnthropicConfig, Config, ContextConfig, GitHubConfig},
+    catalog_loader::{catalog_from_rows, seed_rows},
+    catalog_repository::{CatalogRepository, CatalogRow, MemoryCatalogRepository},
+    config::{AnthropicConfig, Config, ContextConfig, GitHubConfig, ProductEditingConfig},
     difficulty::DifficultyMatrix,
-    products::ProductCatalog,
+    product_admin::ROLE_PRODUCT_EDITOR,
+    product_store::ProductStore,
+    products::{AllowedOwners, ProductCatalog},
     protected_router, public_router,
+    role_grants::MemoryRoleGrants,
     session::require_session,
 };
 use reqwest::{Method, RequestBuilder, Response, redirect::Policy};
@@ -71,6 +76,8 @@ pub const OWNER_ACCOUNT: &str = "acc-owner";
 pub const OWNER_NAME: &str = "Olivia Owner";
 pub const OTHER_ACCOUNT: &str = "acc-other";
 pub const OTHER_NAME: &str = "Otto Other";
+/// The one GitHub organisation the harness's products may belong to.
+pub const ALLOWED_ORG: &str = "acme";
 
 async fn bind() -> (tokio::net::TcpListener, Url) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -98,8 +105,12 @@ pub struct Harness {
     pub anthropic: AnthropicMock,
     pub github: GithubMock,
     pub jira: JiraMock,
-    /// Keeps the product text folder until the harness is dropped.
-    _context_dir: tempfile::TempDir,
+    /// The product text folder, kept until the harness is dropped.
+    context_dir: tempfile::TempDir,
+    /// Where the server stores the products when they are edited: what a restart would read.
+    products: Arc<MemoryCatalogRepository>,
+    /// Who holds which role. A test gives or takes a role as whoever runs the database would.
+    pub roles: Arc<MemoryRoleGrants>,
     /// The cookies this "browser" holds for the server, by name.
     jar: Mutex<HashMap<String, String>>,
     /// Every `Set-Cookie` the server has sent, as sent.
@@ -211,6 +222,42 @@ impl Harness {
         )
     }
 
+    /// `PUT` with a JSON body.
+    pub async fn put(&self, path: &str, body: &Value) -> (u16, Value) {
+        let request = self.builder(&self.client, Method::PUT, path).json(body);
+        let response = self.send(request).await;
+        (
+            response.status().as_u16(),
+            response.json().await.unwrap_or(Value::Null),
+        )
+    }
+
+    /// `DELETE`, answering with the status and the body when there is one.
+    pub async fn delete(&self, path: &str) -> (u16, Value) {
+        let response = self
+            .send(self.builder(&self.client, Method::DELETE, path))
+            .await;
+        (
+            response.status().as_u16(),
+            response.json().await.unwrap_or(Value::Null),
+        )
+    }
+
+    /// The folder the text built from each repository is kept in.
+    pub fn context_dir(&self) -> &std::path::Path {
+        self.context_dir.path()
+    }
+
+    /// The products and projects as they are stored now, in order.
+    pub fn stored(&self) -> Vec<CatalogRow> {
+        self.products.stored_rows()
+    }
+
+    /// The catalog a restart would serve: built from what is stored now.
+    pub fn restarted(&self) -> ProductCatalog {
+        catalog_from_rows(&self.stored()).unwrap()
+    }
+
     pub async fn get(&self, path: &str) -> (u16, Value) {
         let response = self
             .send(self.builder(&self.client, Method::GET, path))
@@ -295,6 +342,20 @@ pub async fn start_with_sessions_at(site: &str) -> Harness {
     start_inner(Auth::Sessions, Some(site)).await
 }
 
+/// The harness's products, stored in a repository of their own so that editing them stores
+/// somewhere real, and that repository.
+async fn products_store(config: &Config) -> (ProductStore, Arc<MemoryCatalogRepository>) {
+    let repository = Arc::new(MemoryCatalogRepository::default());
+    repository.seed(seed_rows(PRODUCTS).unwrap()).await.unwrap();
+    let store = ProductStore::new(
+        ProductCatalog::from_json(PRODUCTS).unwrap(),
+        Arc::clone(&repository) as Arc<dyn CatalogRepository>,
+        config.product_editing.github_owners.clone(),
+    )
+    .unwrap();
+    (store, repository)
+}
+
 /// The Jira projects the products point at, and the epics each of them has open or closed.
 fn seed_projects_and_epics(jira: &JiraMock) {
     jira.add_project("IMPL", &["Task", "Story", "Bug", "Epic", "Spike"]);
@@ -307,6 +368,34 @@ fn seed_projects_and_epics(jira: &JiraMock) {
     jira.add_epic("IMG-1", "IMG", "Metadata automation", false);
     jira.add_epic("IMG-2", "IMG", "XNAT to FAIR Data Point", false);
     jira.add_epic("IMG-3", "IMG", "Retired epic", true);
+}
+
+/// The server's state: its products in a repository of their own (returned, so a test can look at
+/// what is stored) and the roles in a table of their own (returned, so a test can give or take one).
+async fn app_state(
+    config: &Config,
+) -> (
+    AppState,
+    Arc<MemoryCatalogRepository>,
+    Arc<MemoryRoleGrants>,
+) {
+    // The matrix that ships with the server, so these tests run on what a deployment has.
+    let difficulty = DifficultyMatrix::load(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("difficulty-matrix.json"),
+    )
+    .unwrap();
+    let (products, repository) = products_store(config).await;
+    // Only the owner holds the editor role, so the sign-in tests can show another account refused.
+    let roles = Arc::new(MemoryRoleGrants::default());
+    roles.grant(OWNER_ACCOUNT, ROLE_PRODUCT_EDITOR);
+    let state = AppState::new(
+        products,
+        Arc::clone(&roles) as Arc<dyn po_box_server::role_grants::RoleGrants>,
+        difficulty,
+        config,
+    )
+    .unwrap();
+    (state, repository, roles)
 }
 
 async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
@@ -343,6 +432,10 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     // The folder the server keeps its product text in, removed with the harness.
     let context_dir = tempfile::tempdir().unwrap();
     let config = Config {
+        product_editing: ProductEditingConfig {
+            initial_editors: vec![],
+            github_owners: AllowedOwners::new([ALLOWED_ORG.to_owned()]).unwrap(),
+        },
         context: ContextConfig {
             github: GitHubConfig {
                 api_base_url: github_url.clone(),
@@ -374,17 +467,7 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         client_url: Url::parse(CLIENT_URL).unwrap(),
         story_points_field: STORY_POINTS_FIELD.to_owned(),
     };
-    // The matrix that ships with the server, so these tests run on what a deployment has.
-    let difficulty = DifficultyMatrix::load(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("difficulty-matrix.json"),
-    )
-    .unwrap();
-    let state = AppState::new(
-        ProductCatalog::from_json(PRODUCTS).unwrap(),
-        difficulty,
-        &config,
-    )
-    .unwrap();
+    let (state, repository, roles) = app_state(&config).await;
     let (protected, _) = protected_router().split_for_parts();
     let (public, _) = public_router().split_for_parts();
     let protected = match auth {
@@ -407,7 +490,9 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         anthropic,
         github,
         jira,
-        _context_dir: context_dir,
+        context_dir,
+        products: repository,
+        roles,
         jar: Mutex::new(HashMap::new()),
         set_cookies: Mutex::new(Vec::new()),
     }
@@ -428,6 +513,6 @@ pub fn owner() -> Principal {
         subject: OWNER_ACCOUNT.to_owned(),
         email: None,
         display_name: Some(OWNER_NAME.to_owned()),
-        roles: HashSet::new(),
+        roles: HashSet::from([ROLE_PRODUCT_EDITOR.to_owned()]),
     }
 }

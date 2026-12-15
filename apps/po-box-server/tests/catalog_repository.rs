@@ -5,26 +5,27 @@
 //! The Postgres half needs a Postgres it may create a database on: set `DATABASE_URL` (an account
 //! that can create databases, such as the local `postgres` one) and run
 //! `cargo test -p po-box-server --test catalog_repository -- --ignored`
-//! (`pnpm nx run po-box-server:test-postgres`). Each test makes a database of its own and drops it
+//! (`pnpm nx run po-box-server:test-postgres`, which also runs `role_grants`). Each test makes a database of its own and drops it
 //! again, so nothing is left behind.
 
 // A failed expectation is how a test fails.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use std::{str::FromStr, sync::Arc};
+mod test_database;
+
+use std::sync::Arc;
 
 use po_box_server::{
     catalog_loader::{CatalogLoadError, catalog_from_rows, load_catalog, seed_rows},
     catalog_postgres::PgCatalogRepository,
-    catalog_repository::{CatalogRepository, CatalogRow, MemoryCatalogRepository},
+    catalog_repository::{
+        CatalogRepository, CatalogRow, MemoryCatalogRepository, NewRow, RepositoryError, RowChange,
+    },
+    product_changes::{ChangeAction, ProductChange},
     products::{ProductCatalog, ProductKind},
 };
 use serde_json::json;
-use sqlx::{
-    PgPool,
-    postgres::{PgConnectOptions, PgPoolOptions},
-};
-use uuid::Uuid;
+use test_database::TestDatabase;
 
 fn row(id: &str, kind: ProductKind, position: i32) -> CatalogRow {
     let entry = match kind {
@@ -226,6 +227,209 @@ async fn a_seed_with_one_id_twice_is_refused_and_stores_no_row_at_all(
     assert!(repository.rows().await.unwrap().is_empty());
 }
 
+fn new_row(id: &str) -> NewRow {
+    let row = row(id, ProductKind::Product, 0);
+    NewRow {
+        id: row.id,
+        kind: row.kind,
+        entry: row.entry,
+    }
+}
+
+fn record(action: ChangeAction, id: &str, at: u64) -> ProductChange {
+    ProductChange {
+        at,
+        editor: "acc-1".to_owned(),
+        editor_name: Some("Ed Editor".to_owned()),
+        action,
+        product_id: id.to_owned(),
+        product_name: id.to_owned(),
+        fields: vec!["name".to_owned(), "description".to_owned()],
+    }
+}
+
+async fn an_inserted_entry_goes_after_the_others_and_its_record_is_kept(
+    repository: &dyn CatalogRepository,
+) {
+    repository.seed(three_rows()).await.unwrap();
+
+    repository
+        .apply(
+            RowChange::Insert(new_row("delta")),
+            record(ChangeAction::Added, "delta", 10),
+        )
+        .await
+        .unwrap();
+
+    let rows = repository.rows().await.unwrap();
+    assert_eq!(
+        rows.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+        ["gamma", "alpha", "beta", "delta"]
+    );
+    assert_eq!(rows[3].position, 3);
+    assert_eq!(repository.recent_changes(10).await.unwrap().len(), 1);
+}
+
+async fn a_replaced_entry_keeps_its_position_and_may_take_another_id(
+    repository: &dyn CatalogRepository,
+) {
+    repository.seed(three_rows()).await.unwrap();
+    let mut replacement = new_row("alpha-two");
+    replacement.entry["name"] = json!("Renamed");
+
+    repository
+        .apply(
+            RowChange::Replace {
+                id: "alpha".to_owned(),
+                with: replacement,
+            },
+            record(ChangeAction::Changed, "alpha-two", 10),
+        )
+        .await
+        .unwrap();
+
+    let rows = repository.rows().await.unwrap();
+    let renamed = rows.iter().find(|r| r.id == "alpha-two").unwrap();
+    assert_eq!(renamed.position, 1);
+    assert_eq!(renamed.entry["name"], "Renamed");
+    assert!(rows.iter().all(|r| r.id != "alpha"));
+}
+
+async fn a_deleted_entry_is_gone_and_the_others_keep_their_positions(
+    repository: &dyn CatalogRepository,
+) {
+    repository.seed(three_rows()).await.unwrap();
+
+    repository
+        .apply(
+            RowChange::Delete {
+                id: "alpha".to_owned(),
+            },
+            record(ChangeAction::Removed, "alpha", 10),
+        )
+        .await
+        .unwrap();
+
+    let rows = repository.rows().await.unwrap();
+    assert_eq!(
+        rows.iter()
+            .map(|r| (r.id.as_str(), r.position))
+            .collect::<Vec<_>>(),
+        [("gamma", 0), ("beta", 2)]
+    );
+}
+
+async fn a_change_to_an_entry_that_is_not_stored_is_refused_and_not_recorded(
+    repository: &dyn CatalogRepository,
+) {
+    repository.seed(three_rows()).await.unwrap();
+
+    let replace = repository
+        .apply(
+            RowChange::Replace {
+                id: "nope".to_owned(),
+                with: new_row("nope-two"),
+            },
+            record(ChangeAction::Changed, "nope-two", 10),
+        )
+        .await;
+    let delete = repository
+        .apply(
+            RowChange::Delete {
+                id: "nope".to_owned(),
+            },
+            record(ChangeAction::Removed, "nope", 11),
+        )
+        .await;
+
+    assert!(matches!(replace, Err(RepositoryError::Missing(id)) if id == "nope"));
+    assert!(matches!(delete, Err(RepositoryError::Missing(id)) if id == "nope"));
+    assert_eq!(repository.rows().await.unwrap(), three_rows());
+    assert!(repository.recent_changes(10).await.unwrap().is_empty());
+}
+
+async fn an_id_that_is_stored_already_is_refused_and_neither_stored_nor_recorded(
+    repository: &dyn CatalogRepository,
+) {
+    repository.seed(three_rows()).await.unwrap();
+
+    let insert = repository
+        .apply(
+            RowChange::Insert(new_row("alpha")),
+            record(ChangeAction::Added, "alpha", 10),
+        )
+        .await;
+    let rename = repository
+        .apply(
+            RowChange::Replace {
+                id: "beta".to_owned(),
+                with: new_row("alpha"),
+            },
+            record(ChangeAction::Changed, "alpha", 11),
+        )
+        .await;
+
+    assert!(matches!(insert, Err(RepositoryError::Conflict(id)) if id == "alpha"));
+    assert!(matches!(rename, Err(RepositoryError::Conflict(id)) if id == "alpha"));
+    assert_eq!(repository.rows().await.unwrap(), three_rows());
+    assert!(repository.recent_changes(10).await.unwrap().is_empty());
+}
+
+async fn recent_changes_come_newest_first_and_no_more_than_asked_for(
+    repository: &dyn CatalogRepository,
+) {
+    repository.seed(three_rows()).await.unwrap();
+    for n in 0..5_u64 {
+        repository
+            .apply(
+                RowChange::Insert(new_row(&format!("extra-{n}"))),
+                record(ChangeAction::Added, &format!("extra-{n}"), 100 + n),
+            )
+            .await
+            .unwrap();
+    }
+
+    let recent = repository.recent_changes(3).await.unwrap();
+
+    assert_eq!(
+        recent
+            .iter()
+            .map(|c| c.product_id.as_str())
+            .collect::<Vec<_>>(),
+        ["extra-4", "extra-3", "extra-2"]
+    );
+}
+
+async fn a_recorded_change_comes_back_exactly_as_it_was_recorded(
+    repository: &dyn CatalogRepository,
+) {
+    repository.seed(three_rows()).await.unwrap();
+    let mut anonymous = record(ChangeAction::Added, "delta", 1_700_000_000);
+    anonymous.editor_name = None;
+    anonymous.fields = vec![];
+
+    repository
+        .apply(RowChange::Insert(new_row("delta")), anonymous.clone())
+        .await
+        .unwrap();
+    repository
+        .apply(
+            RowChange::Delete {
+                id: "delta".to_owned(),
+            },
+            record(ChangeAction::Removed, "delta", 1_700_000_001),
+        )
+        .await
+        .unwrap();
+
+    let recent = repository.recent_changes(10).await.unwrap();
+    assert_eq!(recent[1], anonymous);
+    assert_eq!(
+        recent[0],
+        record(ChangeAction::Removed, "delta", 1_700_000_001)
+    );
+}
+
 /// Runs each check against the in-memory repository (always) and against Postgres (ignored unless
 /// `DATABASE_URL` is set and `--ignored` is given).
 macro_rules! contract {
@@ -268,6 +472,13 @@ contract!(
     a_project_and_a_product_may_use_the_same_position,
     a_seed_with_two_rows_at_one_position_is_refused_and_stores_no_row_at_all,
     a_seed_with_one_id_twice_is_refused_and_stores_no_row_at_all,
+    an_inserted_entry_goes_after_the_others_and_its_record_is_kept,
+    a_replaced_entry_keeps_its_position_and_may_take_another_id,
+    a_deleted_entry_is_gone_and_the_others_keep_their_positions,
+    a_change_to_an_entry_that_is_not_stored_is_refused_and_not_recorded,
+    an_id_that_is_stored_already_is_refused_and_neither_stored_nor_recorded,
+    recent_changes_come_newest_first_and_no_more_than_asked_for,
+    a_recorded_change_comes_back_exactly_as_it_was_recorded,
 );
 
 #[tokio::test]
@@ -284,66 +495,4 @@ async fn two_seeds_at_once_store_exactly_one_in_postgres() {
         two_seeds_at_once_store_exactly_one(Arc::new(PgCatalogRepository::new(pool))).await;
     })
     .await;
-}
-
-/// A database made for one test, with the server's migrations applied, and dropped again after.
-struct TestDatabase {
-    pool: PgPool,
-    admin: PgPool,
-    name: String,
-}
-
-impl TestDatabase {
-    /// Runs `check` against a fresh database and drops the database afterwards, also when the
-    /// check fails: it runs in its own task so that its panic is caught, the database is dropped,
-    /// and only then is the panic raised again for the test to fail with. Otherwise every red run
-    /// would leave a `po_box_test_*` database behind on the shared server.
-    async fn run<F, Fut>(check: F)
-    where
-        F: FnOnce(PgPool) -> Fut,
-        Fut: std::future::Future<Output = ()> + Send + 'static,
-    {
-        let database = Self::create().await;
-        let outcome = tokio::spawn(check(database.pool.clone())).await;
-        database.drop().await;
-        if let Err(error) = outcome {
-            std::panic::resume_unwind(error.into_panic());
-        }
-    }
-
-    async fn create() -> Self {
-        let url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set for this test");
-        let options = PgConnectOptions::from_str(&url).expect("a valid DATABASE_URL");
-        let admin = PgPoolOptions::new()
-            .max_connections(1)
-            .connect_with(options.clone())
-            .await
-            .expect("connect to Postgres");
-        let name = format!("po_box_test_{}", Uuid::new_v4().simple());
-        sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {name}")))
-            .execute(&admin)
-            .await
-            .expect("create a database");
-        let pool = PgPoolOptions::new()
-            .max_connections(5)
-            .connect_with(options.database(&name))
-            .await
-            .expect("connect to the new database");
-        sqlx::migrate!("./migrations")
-            .run(&pool)
-            .await
-            .expect("apply the migrations");
-        Self { pool, admin, name }
-    }
-
-    async fn drop(self) {
-        self.pool.close().await;
-        sqlx::query(sqlx::AssertSqlSafe(format!(
-            "DROP DATABASE {} WITH (FORCE)",
-            self.name
-        )))
-        .execute(&self.admin)
-        .await
-        .expect("drop the database");
-    }
 }

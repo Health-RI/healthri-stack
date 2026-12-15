@@ -222,8 +222,8 @@ pub async fn preview_ticket(
     principal: Principal,
     Json(request): Json<PreviewRequest>,
 ) -> Result<Json<TicketPreview>, AppError> {
-    let product = state
-        .products
+    let catalog = state.products.snapshot();
+    let product = catalog
         .get(&request.product_id)
         .ok_or(AppError::UnknownProduct)?;
     let checked = check(
@@ -281,8 +281,8 @@ pub async fn create_ticket(
     principal: Principal,
     Json(request): Json<CreateRequest>,
 ) -> Result<Json<CreatedTicket>, AppError> {
-    let product = state
-        .products
+    let catalog = state.products.snapshot();
+    let product = catalog
         .get(&request.product_id)
         .ok_or(AppError::UnknownProduct)?;
     let key = request.idempotency_key.trim();

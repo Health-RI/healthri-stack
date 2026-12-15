@@ -27,6 +27,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/catalog`: every project, then every product, with all their settings.
+         * @description # Errors
+         *
+         *     401 without a session, 403 for an account that may not edit.
+         */
+        get: operations["list_catalog"];
+        put?: never;
+        /**
+         * `POST /api/catalog`: adds a product or project.
+         * @description # Errors
+         *
+         *     401 without a session, 403 for an account that may not edit, 422 with the inputs to fix when it
+         *     breaks a rule (nothing is stored then), 500 when the change cannot be stored.
+         */
+        post: operations["add_catalog_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /api/catalog/changes`: the latest changes to the products and projects, newest first.
+         * @description # Errors
+         *
+         *     401 without a session, 403 for an account that may not edit, 500 when the record cannot be read.
+         */
+        get: operations["list_catalog_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * `PUT /api/catalog/{id}`: replaces a product or project, which may be given another id.
+         * @description # Errors
+         *
+         *     As `POST /api/catalog`, and 404 when there is no `id`.
+         */
+        put: operations["replace_catalog_entry"];
+        post?: never;
+        /**
+         * `DELETE /api/catalog/{id}`: removes a product or project. Tickets already created in Jira are
+         *     not affected; conversations stored in people's browsers for it stop opening.
+         * @description # Errors
+         *
+         *     401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 422
+         *     when it is the only one left, 500 when the change cannot be stored.
+         */
+        delete: operations["remove_catalog_entry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat": {
         parameters: {
             query?: never;
@@ -328,6 +409,8 @@ export interface components {
         ApiErrorBody: {
             error: string;
         };
+        /** @enum {string} */
+        ChangeAction: "added" | "changed" | "removed";
         ChatMessage: {
             content: string;
             role: components["schemas"]["Role"];
@@ -449,6 +532,13 @@ export interface components {
          * @enum {string}
          */
         FieldKind: "text" | "line" | "list" | "steps";
+        /** @description One input that has to change, and why. */
+        FieldProblem: {
+            /** @description The input: one of the names in [`field`]. */
+            field: string;
+            /** @description What is wrong and what to fill in instead. */
+            message: string;
+        };
         /** @description One field of a template. */
         FieldSpec: {
             /** @description What goes in the field, for the person and for the model. */
@@ -469,8 +559,18 @@ export interface components {
             /** @description The name Atlassian knows them by, when connected. */
             name?: string | null;
         };
+        /** @description One Jira project the tickets can go to. Which one a ticket goes to is decided by its epic. */
+        JiraEntry: {
+            /** @description The short upper-case code of the Jira project, such as `IMPL`. */
+            project_key: string;
+        };
         /** @description `GET /api/me`'s response shape. */
         Me: {
+            /**
+             * @description Whether the person may change the products and projects, so the client knows whether to
+             *     offer the screen. The server checks again on every request that changes them.
+             */
+            can_edit_products: boolean;
             /** @description The name the person's Atlassian account goes by. */
             name: string;
         };
@@ -501,11 +601,56 @@ export interface components {
             epic_key?: string | null;
             product_id: string;
         };
+        /** @description One saved change. */
+        ProductChange: {
+            action: components["schemas"]["ChangeAction"];
+            /**
+             * Format: int64
+             * @description When it was saved, in seconds since 1 January 1970 (UTC).
+             */
+            at: number;
+            /** @description The Atlassian account id of the editor. */
+            editor: string;
+            /** @description The editor's name in Atlassian, when it was known. */
+            editor_name?: string | null;
+            /**
+             * @description The inputs that changed, by name (`name`, `jira_projects`, ...). Empty for an addition or
+             *     a removal, which change the entry as a whole.
+             */
+            fields: string[];
+            /** @description The id of the product or project, as it was after the change (before it, for a removal). */
+            product_id: string;
+            product_name: string;
+        };
+        /** @description A product or a project, as the edit screen reads and saves it. */
+        ProductEntry: {
+            /** @description The background the assistant reads for every draft. */
+            description: string;
+            /** @description A short lowercase name without spaces, unique among all products and projects. */
+            id: string;
+            /** @description The Jira projects its tickets can go to, at least one. The company calls them boards. */
+            jira_projects: components["schemas"]["JiraEntry"][];
+            /** @description One repository, or a project of one or more. */
+            kind: components["schemas"]["ProductKind"];
+            name: string;
+            /** @description The GitHub repositories it covers. A product has at most one. */
+            repositories: components["schemas"]["RepositoryEntry"][];
+            /** @description One plain line saying what it is, for the menu. */
+            summary: string;
+        };
         /**
          * @description Whether tickets are written for one repository or for several that share a Jira project.
          * @enum {string}
          */
         ProductKind: "product" | "project";
+        /**
+         * @description The `422` answer to a change of the products and projects that breaks a rule: which inputs, and
+         *     what to do about each, so the client can show every message beside its input.
+         */
+        ProductProblems: {
+            error: string;
+            problems: components["schemas"]["FieldProblem"][];
+        };
         /**
          * @description A product or project as the client sees it. Its description is background for the assistant
          *     and stays on the server.
@@ -537,6 +682,26 @@ export interface components {
          * @enum {string}
          */
         Readiness: "ready" | "building";
+        /** @description One GitHub repository and what is read from it. */
+        RepositoryEntry: {
+            /** @description What the assistant is told about it. Only a project's repositories have one. */
+            description?: string | null;
+            /**
+             * @description Its short lowercase name within the project. Only a project's repositories have one; a
+             *     product is its one repository and shares the product's own id, name and description.
+             */
+            id?: string | null;
+            /** @description What it is called. Only a project's repositories have one. */
+            name?: string | null;
+            /** @description The files read from it, in the order the assistant gets them. */
+            paths: string[];
+            /** @description Whether it is read at all. Off only names it. */
+            read: boolean;
+            /** @description `owner/name` on GitHub. */
+            repo: string;
+            /** @description Whether to add a compressed outline of its source code. */
+            source_digest: boolean;
+        };
         /** @enum {string} */
         Role: "user" | "assistant";
         /**
@@ -625,6 +790,265 @@ export interface operations {
                 content?: never;
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    list_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductEntry"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    add_catalog_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductEntry"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductEntry"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductProblems"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    list_catalog_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductChange"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    replace_catalog_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id the product or project has now */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductEntry"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductEntry"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductProblems"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    remove_catalog_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the product or project to remove */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

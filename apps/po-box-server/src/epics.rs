@@ -221,7 +221,8 @@ pub async fn list_epics(
     Path(id): Path<String>,
     Query(query): Query<EpicQuery>,
 ) -> Result<Json<EpicPage>, AppError> {
-    let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
+    let catalog = state.products.snapshot();
+    let product = catalog.get(&id).ok_or(AppError::UnknownProduct)?;
     let epics = state
         .open_product_epics(&principal.subject, product)
         .await?;
@@ -296,7 +297,8 @@ pub async fn suggest_epic(
     Path(id): Path<String>,
     Json(request): Json<SuggestEpicRequest>,
 ) -> Result<Json<EpicSuggestion>, AppError> {
-    let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
+    let catalog = state.products.snapshot();
+    let product = catalog.get(&id).ok_or(AppError::UnknownProduct)?;
     let epics = state
         .open_product_epics(&principal.subject, product)
         .await?;
