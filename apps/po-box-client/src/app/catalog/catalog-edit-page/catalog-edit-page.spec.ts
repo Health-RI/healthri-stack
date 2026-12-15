@@ -1,0 +1,344 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import type { CatalogEntry } from '../../core/catalog.model';
+import { ConfigService } from '../../core/config.service';
+import { CatalogEditPage } from './catalog-edit-page';
+
+const tool: CatalogEntry = {
+  id: 'tool',
+  name: 'Tool',
+  summary: 'A tool.',
+  description: 'It does things.',
+  kind: 'product',
+  jira_projects: [{ project_key: 'IMG' }],
+  repositories: [
+    {
+      id: null,
+      name: null,
+      description: null,
+      repo: 'Health-RI/tool',
+      paths: ['README.md'],
+      source_digest: false,
+      read: true,
+    },
+  ],
+};
+
+/**
+ * Lets what a click or a response started run to its end (the save is async), then draws the page.
+ * Not `whenStable`: that waits for an HTTP request the test has not yet answered.
+ */
+async function settle(fixture: ComponentFixture<CatalogEditPage>): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  fixture.detectChanges();
+}
+
+describe('CatalogEditPage', () => {
+  let http: HttpTestingController;
+  let router: Router;
+  let catalog: string;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    catalog = `${TestBed.inject(ConfigService).apiBaseUrl}/api/catalog`;
+  });
+
+  afterEach(() => {
+    http.verify();
+  });
+
+  const root = (fixture: ComponentFixture<CatalogEditPage>) => fixture.nativeElement as HTMLElement;
+
+  async function open(inputs: {
+    id?: string;
+    kind?: string;
+  }): Promise<ComponentFixture<CatalogEditPage>> {
+    const fixture = TestBed.createComponent(CatalogEditPage);
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function fill(fixture: ComponentFixture<CatalogEditPage>, label: string, value: string): void {
+    const found = Array.from(root(fixture).querySelectorAll('label')).find(
+      (candidate) => candidate.textContent.replace('*', '').trim() === label,
+    );
+    const input = root(fixture).querySelector<HTMLInputElement>(
+      `[id="${found?.getAttribute('for') ?? ''}"]`,
+    );
+    if (!input) {
+      throw new Error(`no input labelled ${label}`);
+    }
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  function press(fixture: ComponentFixture<CatalogEditPage>, name: RegExp): void {
+    Array.from(root(fixture).querySelectorAll('button'))
+      .find((candidate) => name.test(candidate.textContent))
+      ?.click();
+  }
+
+  describe('adding', () => {
+    it('opens a blank form for a project, and asks the server for nothing', async () => {
+      const fixture = await open({ kind: 'project' });
+
+      expect(root(fixture).querySelector('h1')?.textContent).toBe('Add a project');
+      expect(root(fixture).textContent).toContain('Add a repository to this project');
+      http.expectNone(catalog);
+    });
+
+    it('opens a blank form for a repository when no kind is given', async () => {
+      const fixture = await open({});
+
+      expect(root(fixture).querySelector('h1')?.textContent).toBe('Add a repository');
+    });
+
+    it('posts what was typed, then goes back to the overview', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Tool');
+      fill(fixture, 'Id', 'tool');
+      fill(fixture, 'Jira project key', 'IMG');
+
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      const request = http.expectOne(catalog);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toMatchObject({
+        id: 'tool',
+        name: 'Tool',
+        kind: 'product',
+        jira_projects: [{ project_key: 'IMG' }],
+      });
+      request.flush(tool);
+      await settle(fixture);
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/catalog');
+    });
+
+    it('stays on the form and marks the input when the server refuses, then lets the person fix it', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Id', 'tool');
+
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      http.expectOne(catalog).flush(
+        {
+          error: 'Some of what you filled in needs another look.',
+          problems: [
+            { field: 'id', message: 'Another product or project already has the id tool.' },
+          ],
+        },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+      await settle(fixture);
+
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      expect(root(fixture).querySelector('.field-error')?.textContent).toBe(
+        'Another product or project already has the id tool.',
+      );
+      expect(root(fixture).textContent).toContain('Not saved');
+
+      fill(fixture, 'Id', 'other');
+      expect(root(fixture).querySelector<HTMLInputElement>('input[aria-invalid=true]')?.value).toBe(
+        'other',
+      );
+    });
+
+    it('marks the key of the board the server refused and says to ask the Implementation Team', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Jira project key', 'img');
+
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      http.expectOne(catalog).flush(
+        {
+          error: 'Some of what you filled in needs another look.',
+          problems: [
+            {
+              field: 'jira_projects[0].project_key',
+              message: 'The Jira project key is the short upper-case code.',
+            },
+          ],
+        },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+      await settle(fixture);
+
+      expect(root(fixture).querySelector('.field-error')?.textContent).toBe(
+        'The Jira project key is the short upper-case code.',
+      );
+      expect(root(fixture).textContent).toContain(
+        "Don't know a value, such as the Jira project key of a board? Ask the Implementation Team.",
+      );
+    });
+
+    it('says a failure that is not about an input, such as being refused', async () => {
+      const fixture = await open({ kind: 'product' });
+
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      http
+        .expectOne(catalog)
+        .flush(
+          { error: 'your account may not change the products and projects' },
+          { status: 403, statusText: 'Forbidden' },
+        );
+      await settle(fixture);
+
+      expect(root(fixture).textContent).toContain(
+        'your account may not change the products and projects',
+      );
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the list when cancelled, saving nothing', async () => {
+      const fixture = await open({ kind: 'product' });
+
+      press(fixture, /Cancel/);
+      await settle(fixture);
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/catalog');
+      http.expectNone(catalog);
+    });
+  });
+
+  describe('changing', () => {
+    async function openTool(): Promise<ComponentFixture<CatalogEditPage>> {
+      const fixture = await open({ id: 'tool' });
+      http.expectOne(catalog).flush([tool]);
+      await settle(fixture);
+      return fixture;
+    }
+
+    it('fills the form with what the entry has now', async () => {
+      const fixture = await openTool();
+
+      expect(root(fixture).querySelector('h1')?.textContent).toBe('Edit Tool');
+      const values = Array.from(
+        root(fixture).querySelectorAll<HTMLInputElement>('input[type=text]'),
+      ).map((input) => input.value);
+      expect(values).toEqual(expect.arrayContaining(['Tool', 'tool', 'IMG', 'Health-RI/tool']));
+    });
+
+    it('puts the change under the id the entry has now, so an edited id renames it', async () => {
+      const fixture = await openTool();
+      fill(fixture, 'Id', 'tool-two');
+
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      const request = http.expectOne(`${catalog}/tool`);
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toMatchObject({ id: 'tool-two' });
+      request.flush({ ...tool, id: 'tool-two' });
+      await settle(fixture);
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/catalog');
+    });
+
+    it('says there is no such entry for an id that does not exist', async () => {
+      const fixture = await open({ id: 'nope' });
+      http.expectOne(catalog).flush([tool]);
+      await settle(fixture);
+
+      expect(root(fixture).textContent).toContain('There is no project or repository called nope.');
+    });
+
+    it('says when the entries cannot be loaded', async () => {
+      const fixture = await open({ id: 'tool' });
+      http.expectOne(catalog).flush({ error: 'no' }, { status: 403, statusText: 'Forbidden' });
+      await settle(fixture);
+
+      expect(root(fixture).textContent).toContain('Unable to load the projects and repositories.');
+    });
+  });
+
+  describe('leaving with something typed that is not saved', () => {
+    const leaveDialog = (fixture: ComponentFixture<CatalogEditPage>) =>
+      root(fixture).querySelector<HTMLDialogElement>('pob-catalog-leave-dialog dialog');
+
+    it('lets a form nobody typed in go without asking', async () => {
+      const fixture = await open({ kind: 'product' });
+
+      expect(fixture.componentInstance.canLeave()).toBe(true);
+    });
+
+    it('asks in the page once something is typed, and stays when the person keeps editing', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Half done');
+
+      const answer = fixture.componentInstance.canLeave();
+      await settle(fixture);
+      expect(leaveDialog(fixture)?.open).toBe(true);
+      press(fixture, /Keep editing/);
+
+      expect(await answer).toBe(false);
+      await settle(fixture);
+      expect(leaveDialog(fixture)?.open).toBe(false);
+    });
+
+    it('lets the person go, losing what was typed, when they say so', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Half done');
+
+      const answer = fixture.componentInstance.canLeave();
+      await settle(fixture);
+      press(fixture, /Leave without saving/);
+
+      expect(await answer).toBe(true);
+    });
+
+    it('does not ask again once what was typed is typed back to what it was', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Half done');
+      fill(fixture, 'Name', '');
+
+      expect(fixture.componentInstance.canLeave()).toBe(true);
+    });
+
+    it('does not ask after the entry is saved, which is itself a way of leaving', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Tool');
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      http.expectOne(catalog).flush(tool);
+      await settle(fixture);
+
+      expect(fixture.componentInstance.canLeave()).toBe(true);
+    });
+
+    it('still asks after a save the server refused, because nothing was saved', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Tool');
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      http.expectOne(catalog).flush({ error: 'no' }, { status: 403, statusText: 'Forbidden' });
+      await settle(fixture);
+
+      expect(fixture.componentInstance.canLeave()).toBeInstanceOf(Promise);
+    });
+
+    it('has the browser ask before the tab is closed, only while something is not saved', async () => {
+      const fixture = await open({ kind: 'product' });
+      const closing = () => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(closing()).toBe(false);
+
+      fill(fixture, 'Name', 'Half done');
+
+      expect(closing()).toBe(true);
+    });
+  });
+});

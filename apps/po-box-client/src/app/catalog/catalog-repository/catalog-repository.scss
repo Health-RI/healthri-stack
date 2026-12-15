@@ -1,0 +1,29 @@
+.catalog-repository {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  &__legend {
+    padding: 0 0.5rem;
+    font-weight: 600;
+  }
+
+  &__option {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  &__check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn {
+    justify-self: start;
+  }
+}

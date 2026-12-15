@@ -1,0 +1,110 @@
+<nav class="catalog-page__crumbs" aria-label="Breadcrumb">
+  <a routerLink="/">Home</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">Projects and repositories</span>
+</nav>
+
+<h1>Projects and repositories</h1>
+<p>
+  What PO Box can write tickets for. Each form saves its own change and the menu shows it straight
+  away; Save at the bottom takes you back to the home page.
+</p>
+
+@if (catalog.notice(); as notice) {
+  <ui-banner variant="success">{{ notice }}</ui-banner>
+}
+@if (removeError(); as message) {
+  <ui-banner>{{ message }}</ui-banner>
+}
+
+@if (entries.error()) {
+  <ui-banner>Unable to load the projects and repositories.</ui-banner>
+} @else if (entries.isLoading() && !entries.hasValue()) {
+  <p>Loading…</p>
+} @else {
+  <div class="catalog-page__add">
+    <a uiButton routerLink="/catalog/new" [queryParams]="{ kind: project }">Add a project</a>
+    <a uiButton variant="outline" routerLink="/catalog/new" [queryParams]="{ kind: repository }">
+      Add a repository
+    </a>
+  </div>
+
+  <div class="catalog-page__groups">
+    @if (groups().projects.length > 0) {
+      <section>
+        <h2 class="catalog-page__heading">Projects</h2>
+        <ul class="catalog-page__list">
+          @for (entry of groups().projects; track entry.id) {
+            <li>
+              <article class="catalog-page__entry">
+                <h3 class="catalog-page__name">{{ entry.name }}</h3>
+                <p class="catalog-page__summary">{{ entry.summary }}</p>
+                <p class="catalog-page__target">{{ entry.jira_projects | boards }}</p>
+                <div class="catalog-page__actions">
+                  <a uiButton variant="outline" [routerLink]="['/catalog', entry.id, 'edit']">
+                    Edit {{ entry.name }}
+                  </a>
+                  <button uiButton variant="outline" type="button" (click)="removing.set(entry)">
+                    Remove {{ entry.name }}
+                  </button>
+                </div>
+              </article>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (groups().products.length > 0) {
+      <section>
+        <h2 class="catalog-page__heading">Repositories</h2>
+        <ul class="catalog-page__list">
+          @for (entry of groups().products; track entry.id) {
+            <li>
+              <article class="catalog-page__entry">
+                <h3 class="catalog-page__name">{{ entry.name }}</h3>
+                <p class="catalog-page__summary">{{ entry.summary }}</p>
+                <p class="catalog-page__target">{{ entry.jira_projects | boards }}</p>
+                <div class="catalog-page__actions">
+                  <a uiButton variant="outline" [routerLink]="['/catalog', entry.id, 'edit']">
+                    Edit {{ entry.name }}
+                  </a>
+                  <button uiButton variant="outline" type="button" (click)="removing.set(entry)">
+                    Remove {{ entry.name }}
+                  </button>
+                </div>
+              </article>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+}
+
+@if (changes.hasValue() && changes.value().length > 0) {
+  <section class="catalog-page__changes">
+    <h2 class="catalog-page__heading">Recent changes</h2>
+    <ul class="catalog-page__log">
+      @for (change of changes.value(); track $index) {
+        <li>
+          <time class="catalog-page__when" [attr.datetime]="whenOf(change)">
+            {{ whenOf(change) | date: 'medium' }}
+          </time>
+          {{ describe(change) }}
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (entries.hasValue()) {
+  <div class="catalog-page__footer">
+    <a uiButton routerLink="/">Save</a>
+  </div>
+}
+
+<pob-catalog-remove-dialog
+  [entry]="removing()"
+  (confirmed)="confirmRemove()"
+  (cancelled)="removing.set(null)"
+/>

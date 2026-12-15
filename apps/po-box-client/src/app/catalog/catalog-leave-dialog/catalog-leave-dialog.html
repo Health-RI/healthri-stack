@@ -1,0 +1,18 @@
+<dialog
+  #dialog
+  class="leave-dialog"
+  aria-labelledby="pob-leave-title"
+  aria-describedby="pob-leave-text"
+  (close)="onClose()"
+>
+  <h2 class="leave-dialog__title" id="pob-leave-title">Leave without saving?</h2>
+  <p class="leave-dialog__text" id="pob-leave-text">
+    You changed something here that is not saved yet. If you leave now, those changes are lost.
+  </p>
+  <div class="leave-dialog__actions">
+    <button uiButton type="button" (click)="stay.emit()">Keep editing</button>
+    <button uiButton variant="outline" type="button" (click)="leave.emit()">
+      Leave without saving
+    </button>
+  </div>
+</dialog>

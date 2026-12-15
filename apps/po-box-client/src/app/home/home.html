@@ -11,6 +11,9 @@
   </p>
   <button uiButton type="button" (click)="login()">Sign in with Atlassian</button>
 } @else {
+  @if (session.me.value()?.can_edit_products) {
+    <p><a routerLink="/catalog">Edit the projects and repositories</a></p>
+  }
   @if (products.error()) {
     <ui-banner>Unable to load the projects and repositories.</ui-banner>
   } @else if (products.isLoading()) {

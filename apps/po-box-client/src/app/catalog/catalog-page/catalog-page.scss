@@ -1,0 +1,97 @@
+.catalog-page {
+  &__crumbs {
+    display: flex;
+    gap: 0.5rem;
+    margin-block-end: 1rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  &__add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block: 1rem;
+  }
+
+  /* Projects beside repositories on a wide screen, one under the other on a narrow one. */
+  &__groups {
+    display: grid;
+    gap: 0 1.5rem;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (width >= 64rem) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  &__heading {
+    margin: 1.5rem 0 0.75rem;
+    font-size: var(--font-size-lg);
+  }
+
+  &__list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__entry {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  &__name {
+    margin: 0;
+    font-size: var(--font-size-md);
+  }
+
+  &__summary,
+  &__target {
+    margin: 0;
+  }
+
+  &__target {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  /* The latest changes: one line each, the time first and quieter. */
+  &__log {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  &__when {
+    margin-inline-end: 0.5rem;
+    color: var(--color-text-muted);
+  }
+
+  /* Bottom left, under the lists. */
+  &__footer {
+    display: flex;
+    justify-content: flex-start;
+    margin-block-start: 2rem;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-start: 0.5rem;
+  }
+}

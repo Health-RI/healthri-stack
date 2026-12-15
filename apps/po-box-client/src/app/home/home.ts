@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Banner, Button } from '@health-ri/ui';
 import { ProductService } from '../core/product.service';
 import { SessionService } from '../core/session.service';
@@ -7,7 +8,7 @@ import { ProductLink } from './product-link/product-link';
 
 @Component({
   selector: 'pob-home',
-  imports: [Banner, Button, ProductLink],
+  imports: [Banner, Button, RouterLink, ProductLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })

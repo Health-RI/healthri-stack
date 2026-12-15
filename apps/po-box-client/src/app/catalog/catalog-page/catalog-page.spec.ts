@@ -1,0 +1,246 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { CatalogEntry, ProductChange } from '../../core/catalog.model';
+import { ConfigService } from '../../core/config.service';
+import { CatalogPage } from './catalog-page';
+
+const entry = (id: string, name: string, kind: CatalogEntry['kind']): CatalogEntry => ({
+  id,
+  name,
+  summary: `${name} summary.`,
+  description: 'd',
+  kind,
+  jira_projects: [{ project_key: 'CAT' }],
+  repositories: [],
+});
+
+const change = (extra: Partial<ProductChange>): ProductChange => ({
+  at: 1_800_000_000,
+  editor: 'acc-1',
+  editor_name: 'Test User',
+  action: 'changed',
+  product_id: 'tool',
+  product_name: 'Tool',
+  fields: ['name'],
+  ...extra,
+});
+
+const entries = [entry('catalogue', 'Catalogue', 'project'), entry('tool', 'Tool', 'product')];
+
+/**
+ * Lets what a click or a response started run to its end, then draws the page. Not `whenStable`:
+ * that waits for an HTTP request the test has not yet answered.
+ */
+async function settle(fixture: ComponentFixture<CatalogPage>): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  fixture.detectChanges();
+}
+
+describe('CatalogPage', () => {
+  let http: HttpTestingController;
+  let catalog: string;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    catalog = `${TestBed.inject(ConfigService).apiBaseUrl}/api/catalog`;
+    // jsdom does not implement the modal dialog: stand in for what it does to `open`.
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
+  afterEach(() => {
+    http.verify();
+  });
+
+  async function render(changes: ProductChange[] = []): Promise<ComponentFixture<CatalogPage>> {
+    const fixture = TestBed.createComponent(CatalogPage);
+    fixture.detectChanges();
+    http.expectOne(catalog).flush(entries);
+    http.expectOne(`${catalog}/changes`).flush(changes);
+    await settle(fixture);
+    return fixture;
+  }
+
+  const text = (fixture: ComponentFixture<CatalogPage>) =>
+    (fixture.nativeElement as HTMLElement).textContent;
+
+  function button(fixture: ComponentFixture<CatalogPage>, name: RegExp): HTMLButtonElement {
+    const found = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((candidate) => name.test(candidate.textContent.trim()));
+    if (!found) {
+      throw new Error(`no button ${name.source}`);
+    }
+    return found;
+  }
+
+  it('lists the projects apart from the repositories, each with the board its tickets go to', async () => {
+    const fixture = await render();
+
+    const headings = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h2')).map(
+      (heading) => heading.textContent,
+    );
+    expect(headings).toEqual(['Projects', 'Repositories']);
+    expect(text(fixture)).toContain('Catalogue');
+    expect(text(fixture)).toContain('CAT board');
+    expect(text(fixture)).not.toContain('Jira project');
+  });
+
+  it('offers to add a project or a repository, and to edit or remove each one', async () => {
+    const fixture = await render();
+
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map(
+      (link) => [link.textContent.trim(), link.getAttribute('href')],
+    );
+    expect(links).toEqual(
+      expect.arrayContaining([
+        ['Add a project', '/catalog/new?kind=project'],
+        ['Add a repository', '/catalog/new?kind=product'],
+        ['Edit Catalogue', '/catalog/catalogue/edit'],
+        ['Edit Tool', '/catalog/tool/edit'],
+      ]),
+    );
+    expect(button(fixture, /Remove Catalogue/)).toBeTruthy();
+  });
+
+  /** Types the name in the dialog, as the person has to, and presses Remove. */
+  function confirmRemoval(fixture: ComponentFixture<CatalogPage>, name: string): void {
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog') as HTMLElement;
+    const input = dialog.querySelector('input') as HTMLInputElement;
+    input.value = name;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const remove = Array.from(dialog.querySelectorAll('button')).find(
+      (candidate) => candidate.textContent.trim() === `Remove ${name}`,
+    );
+    remove?.click();
+  }
+
+  it('has a Save button, bottom left under the lists, that goes to the home page', async () => {
+    const fixture = await render();
+
+    const footer = (fixture.nativeElement as HTMLElement).querySelector('.catalog-page__footer');
+    const save = footer?.querySelector('a');
+    expect(save?.textContent.trim()).toBe('Save');
+    expect(save?.getAttribute('href')).toBe('/');
+    // After the lists, so at the bottom, and the only thing in the footer so it sits at the start.
+    const lists = (fixture.nativeElement as HTMLElement).querySelector('.catalog-page__groups');
+    expect(lists?.compareDocumentPosition(footer as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('asks in the page before removing, and removes nothing when cancelled', async () => {
+    const fixture = await render();
+
+    button(fixture, /^\s*Remove Tool\s*$/).click();
+    await settle(fixture);
+
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog');
+    expect(dialog?.open).toBe(true);
+    expect(dialog?.textContent).toContain('Remove Tool?');
+    expect(dialog?.textContent).toContain('Tickets already created in Jira are not affected');
+
+    button(fixture, /^Cancel$/).click();
+    await settle(fixture);
+
+    expect(dialog?.open).toBe(false);
+    http.expectNone(`${catalog}/tool`);
+  });
+
+  it('does not remove anything until the name is typed', async () => {
+    const fixture = await render();
+    button(fixture, /^\s*Remove Tool\s*$/).click();
+    await settle(fixture);
+
+    const remove = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('dialog button'),
+    ).find((candidate) => candidate.textContent.trim() === 'Remove Tool') as HTMLButtonElement;
+    remove.click();
+    await settle(fixture);
+
+    expect(remove.disabled).toBe(true);
+    http.expectNone(`${catalog}/tool`);
+  });
+
+  it('removes what was confirmed, says so, and lists again', async () => {
+    const fixture = await render();
+    button(fixture, /^\s*Remove Tool\s*$/).click();
+    await settle(fixture);
+
+    confirmRemoval(fixture, 'Tool');
+    await settle(fixture);
+    const request = http.expectOne(`${catalog}/tool`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null);
+    await settle(fixture);
+    http.expectOne(catalog).flush([entries[0]]);
+    http.expectOne(`${catalog}/changes`).flush([change({ action: 'removed' })]);
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('Removed Tool.');
+    expect(text(fixture)).not.toContain('Tool summary.');
+  });
+
+  it('shows who changed what lately, newest first, and nothing of what the inputs held', async () => {
+    const fixture = await render([
+      change({ action: 'removed', product_name: 'Old tool', fields: [] }),
+      change({ fields: ['name', 'jira_projects'] }),
+    ]);
+
+    const lines = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.catalog-page__log li'),
+    ).map((line) => line.textContent.replace(/\s+/g, ' ').trim());
+    expect(text(fixture)).toContain('Recent changes');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('Test User removed Old tool');
+    expect(lines[1]).toContain('Test User changed the name, the boards of Tool');
+  });
+
+  it('shows no heading for changes when there are none yet', async () => {
+    const fixture = await render([]);
+
+    expect(text(fixture)).not.toContain('Recent changes');
+  });
+
+  it('says why when the server refuses to remove one, for instance the last', async () => {
+    const fixture = await render();
+    button(fixture, /^\s*Remove Tool\s*$/).click();
+    await settle(fixture);
+
+    confirmRemoval(fixture, 'Tool');
+    await settle(fixture);
+    http
+      .expectOne(`${catalog}/tool`)
+      .flush(
+        { error: 'The last product or project cannot be removed.' },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+    await settle(fixture);
+    http.expectOne(catalog).flush(entries);
+    http.expectOne(`${catalog}/changes`).flush([]);
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('The last product or project cannot be removed.');
+    expect(text(fixture)).toContain('Tool summary.');
+  });
+
+  it('says when the list cannot be loaded', async () => {
+    const fixture = TestBed.createComponent(CatalogPage);
+    fixture.detectChanges();
+
+    http.expectOne(catalog).flush({ error: 'no' }, { status: 403, statusText: 'Forbidden' });
+    http.expectOne(`${catalog}/changes`).flush([]);
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('Unable to load the projects and repositories.');
+  });
+});

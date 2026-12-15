@@ -1,0 +1,32 @@
+<nav aria-label="Breadcrumb">
+  <a routerLink="/">Home</a>
+  <span aria-hidden="true">/</span>
+  <a [routerLink]="catalogPath">Projects and repositories</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ heading() }}</span>
+</nav>
+
+<h1>{{ heading() }}</h1>
+
+@if (loadFailed()) {
+  <ui-banner>Unable to load the projects and repositories.</ui-banner>
+} @else if (loading()) {
+  <p>Loading…</p>
+} @else if (initial(); as start) {
+  <pob-catalog-form
+    [initial]="start"
+    [problems]="problems()"
+    [error]="error()"
+    [saving]="saving()"
+    (submitted)="save($event)"
+    (cancelled)="cancel()"
+  />
+} @else {
+  <ui-banner>There is no project or repository called {{ id() }}.</ui-banner>
+}
+
+<pob-catalog-leave-dialog
+  [open]="asking()"
+  (stay)="answerLeave(false)"
+  (leave)="answerLeave(true)"
+/>
