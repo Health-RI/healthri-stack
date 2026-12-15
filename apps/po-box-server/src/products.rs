@@ -1,5 +1,6 @@
-//! The products and projects a Product Owner can write tickets for, read once at startup from a
-//! committed config file (`PRODUCTS_FILE`).
+//! The products and projects a Product Owner can write tickets for, read once at startup from the
+//! database (`catalog_loader`), which a committed file (`PRODUCTS_SEED_FILE`) fills the first time.
+//! The stored entries have the file's shape and are held to the same rules as the file.
 //!
 //! Two kinds are configured, and everywhere else they are one thing, a [`Product`]: what a ticket
 //! is written for. A *product* is one GitHub repository with its own Jira projects. A
@@ -17,9 +18,9 @@
 //! An entry with no Jira project is refused when the file is read, not when the first ticket is
 //! made.
 //!
-//! The file is a reviewed, committed part of the repository rather than an endpoint or Rust
-//! constants: the Jira projects differ between a sandbox and production, so they are
-//! configuration, and a change goes through a pull request.
+//! They are data, not Rust constants: the Jira projects differ between a sandbox and production, so
+//! they are configuration. The committed file is the seed for an empty database; once stored, the
+//! database is what runs.
 
 use std::{collections::HashSet, fs, path::Path};
 

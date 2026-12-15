@@ -8,7 +8,12 @@ use axum::{
 use po_box_server::{
     AppState, health_router, protected_router, public_router, session::require_session,
 };
-use po_box_server::{config::Config, difficulty::DifficultyMatrix, products::ProductCatalog};
+use po_box_server::{
+    catalog_loader::load_catalog,
+    catalog_postgres::{self, PgCatalogRepository},
+    config::{CatalogConfig, Config},
+    difficulty::DifficultyMatrix,
+};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 #[tokio::main]
@@ -18,10 +23,13 @@ async fn main() -> anyhow::Result<()> {
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
 
-    let products_file =
-        PathBuf::from(env::var("PRODUCTS_FILE").context("PRODUCTS_FILE must be set")?);
-    let products =
-        ProductCatalog::load(&products_file).context("failed to load the products file")?;
+    let config = Config::from_env()?;
+    let catalog = CatalogConfig::from_env()?;
+
+    let database = catalog_postgres::connect(&catalog.database_url).await?;
+    let products = load_catalog(&PgCatalogRepository::new(database), &catalog.seed_file)
+        .await
+        .context("failed to load the products and projects")?;
     tracing::info!(products = products.all().len(), "products loaded");
 
     let difficulty_file = PathBuf::from(
@@ -34,7 +42,6 @@ async fn main() -> anyhow::Result<()> {
         "difficulty matrix loaded"
     );
 
-    let config = Config::from_env()?;
     let state = AppState::new(products, difficulty, &config)?;
 
     // What an earlier run built is there at once. Nothing is fetched now and nothing on a timer:

@@ -18,12 +18,14 @@ const storyPointsField = 'customfield_10016';
  *
  * Generated as a .mts file so Node forces ESM regardless of workspace `type`.
  *
- * Needs nothing running beforehand: PO Box has no login of its own, a person signs in with
+ * Needs only the compose Postgres running (`docker compose up -d --wait postgres`; the server keeps
+ * its products and projects in the `po_box_e2e` database, which it fills from the seed file the
+ * first time). PO Box has no login of its own, a person signs in with
  * Atlassian, so no Keycloak is involved. Playwright itself starts the paired Rust API, the
  * Atlassian/Jira, Anthropic and GitHub stand-ins it calls (`tools/jira-mock`, `tools/anthropic-mock`
  * and `tools/github-mock`; the Atlassian stand-in's consent screen approves at once, no real Jira
  * site is written to, no API key is spent and no repository is fetched) and the Angular dev
- * server below. PO Box keeps no database.
+ * server below.
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './e2e' }),
@@ -76,7 +78,8 @@ export default defineConfig({
       cwd: workspaceRoot,
       env: {
         PORT: '8094',
-        PRODUCTS_FILE: 'apps/po-box-server/products.json',
+        DATABASE_URL: 'postgres://po_box:po_box@localhost:5432/po_box_e2e',
+        PRODUCTS_SEED_FILE: 'apps/po-box-server/products.json',
         DIFFICULTY_MATRIX_FILE: 'apps/po-box-server/difficulty-matrix.json',
         JIRA_STORY_POINTS_FIELD: storyPointsField,
         GITHUB_API_BASE_URL: githubMockUrl,

@@ -60,6 +60,30 @@ pub struct Config {
     pub story_points_field: String,
 }
 
+/// Where the products and projects are kept and where they start from. Read apart from
+/// [`Config`]: only start-up uses it, and the rest of the server never needs the database's
+/// password.
+#[derive(Debug, Clone)]
+pub struct CatalogConfig {
+    /// The Postgres database the products and projects are kept in. It carries a password, so it
+    /// is a [`Secret`].
+    pub database_url: Secret,
+    /// The products file the database is filled from when it holds nothing yet; never read after.
+    pub seed_file: PathBuf,
+}
+
+impl CatalogConfig {
+    /// # Errors
+    ///
+    /// When a variable is missing or empty.
+    pub fn from_env() -> anyhow::Result<Self> {
+        Ok(Self {
+            database_url: Secret::new(required("DATABASE_URL")?),
+            seed_file: PathBuf::from(required("PRODUCTS_SEED_FILE")?),
+        })
+    }
+}
+
 /// The prefix of every Jira custom field id.
 const CUSTOM_FIELD_PREFIX: &str = "customfield_";
 
