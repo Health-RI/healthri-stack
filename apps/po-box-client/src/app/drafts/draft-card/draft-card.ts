@@ -3,7 +3,7 @@ import { Banner, Button, Select } from '@health-ri/ui';
 import { STORY_TICKET_TYPE } from '../../core/chat.model';
 import type {
   CreatedTicket,
-  DifficultyLevel,
+  PointValue,
   Draft,
   DraftReadiness,
   FieldSpec,
@@ -14,7 +14,6 @@ import { DRAFT_CHANGE_LABELS, type DraftHighlight } from '../../core/draft-chang
 import type { ReadinessState } from '../../core/drafts-overview.service';
 import type { Product } from '../../core/product.model';
 import { DraftEditor } from '../draft-editor/draft-editor';
-import { PointsInfo } from '../points-info/points-info';
 import { TicketCreation } from '../ticket-creation/ticket-creation';
 
 /**
@@ -35,7 +34,7 @@ interface Row {
 /** One draft, laid out by its template, with what it takes to make it a Jira ticket. */
 @Component({
   selector: 'pob-draft-card',
-  imports: [Banner, Button, DraftEditor, PointsInfo, Select, TicketCreation],
+  imports: [Banner, Button, DraftEditor, Select, TicketCreation],
   templateUrl: './draft-card.html',
   styleUrl: './draft-card.scss',
 })
@@ -62,7 +61,7 @@ export class DraftCard {
   readonly highlight = input<DraftHighlight>();
   protected readonly changeLabels = DRAFT_CHANGE_LABELS;
   /** The levels of the difficulty matrix, for a story's points; empty until they have loaded. */
-  readonly difficulty = input<readonly DifficultyLevel[]>([]);
+  readonly difficulty = input<readonly PointValue[]>([]);
 
   private readonly matrix = inject(DifficultyMatrixService);
 

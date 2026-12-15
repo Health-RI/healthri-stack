@@ -11,13 +11,12 @@
 //! (`DIFFICULTY_MATRIX_FILE`) and checked, so a broken matrix stops the server instead of surfacing
 //! when the first story is estimated. Nothing here knows which values the team uses; the file says.
 //! The assistant names a story's moving parts and the server turns their number into points, the
-//! client lists the matrix (through `GET /difficulty-matrix`) so a Product Owner can change the
-//! points, and a draft whose points are not in it cannot be created.
+//! client lists only the point values (through `GET /difficulty-matrix`; the ranges stay here) so
+//! a Product Owner can change the points, and a draft whose points are not in it cannot be created.
 
 use std::{collections::HashSet, fs, path::Path};
 
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use serde::Deserialize;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DifficultyError {
@@ -60,7 +59,9 @@ pub enum DifficultyError {
 
 /// How many moving parts a level stands for: from `min` to `max`, both included, or `min` and
 /// more when `max` is absent (only the highest level).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+///
+/// Internal to the estimate: the client is never told the ranges, only the point values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MovingParts {
     pub min: u32,
@@ -75,7 +76,7 @@ impl MovingParts {
 }
 
 /// One point value and the moving parts it stands for.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DifficultyLevel {
     /// The story points.

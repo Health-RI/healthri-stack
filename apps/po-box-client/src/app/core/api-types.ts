@@ -59,9 +59,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * `GET /api/difficulty-matrix`: the story-point values and the moving parts each stands for,
-         *     from the fewest points to the most. A short fixed list, so it is not paged.
-         * @description Needs a session, which the middleware in front of every `/api` route checks.
+         * `GET /api/difficulty-matrix`: the story-point values, from the fewest points to the most.
+         * @description How many moving parts each stands for is how the server estimates and is not sent. A short
+         *     fixed list, so it is not paged.
+         *
+         *     Needs a session, which the middleware in front of every `/api` route checks.
          */
         get: operations["list_difficulty_matrix"];
         put?: never;
@@ -373,16 +375,6 @@ export interface components {
             /** @description Where to open it in Jira. */
             url: string;
         };
-        /** @description One point value and the moving parts it stands for. */
-        DifficultyLevel: {
-            /** @description The number of moving parts that makes a story this many points. */
-            moving_parts: components["schemas"]["MovingParts"];
-            /**
-             * Format: int32
-             * @description The story points.
-             */
-            points: number;
-        };
         Draft: {
             fields: components["schemas"]["DraftField"][];
             id: string;
@@ -473,16 +465,6 @@ export interface components {
             name: string;
         };
         /**
-         * @description How many moving parts a level stands for: from `min` to `max`, both included, or `min` and
-         *     more when `max` is absent (only the highest level).
-         */
-        MovingParts: {
-            /** Format: int32 */
-            max?: number | null;
-            /** Format: int32 */
-            min: number;
-        };
-        /**
          * @description The kinds of personal data [`find`] recognises.
          * @enum {string}
          */
@@ -502,6 +484,11 @@ export interface components {
             /** @description Whether the newest message holds some. */
             in_message: boolean;
             kinds: components["schemas"]["PersonalDataKind"][];
+        };
+        /** @description A story-point value a Product Owner can choose. */
+        PointValue: {
+            /** Format: int32 */
+            points: number;
         };
         PreviewRequest: {
             draft: components["schemas"]["Draft"];
@@ -715,7 +702,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DifficultyLevel"][];
+                    "application/json": components["schemas"]["PointValue"][];
                 };
             };
             401: {

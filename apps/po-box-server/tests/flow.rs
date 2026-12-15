@@ -1031,7 +1031,7 @@ async fn the_story_template_is_served_with_the_affected_repositories_field() {
 }
 
 #[tokio::test]
-async fn the_difficulty_matrix_is_served_from_the_fewest_points_to_the_most() {
+async fn only_the_point_values_are_served_never_the_moving_parts_they_stand_for() {
     let h = start_connected().await;
     let (status, levels) = h.get("/difficulty-matrix").await;
 
@@ -1039,13 +1039,13 @@ async fn the_difficulty_matrix_is_served_from_the_fewest_points_to_the_most() {
     assert_eq!(
         levels,
         json!([
-            {"points": 1, "moving_parts": {"min": 1, "max": 1}},
-            {"points": 2, "moving_parts": {"min": 2, "max": 2}},
-            {"points": 3, "moving_parts": {"min": 3, "max": 3}},
-            {"points": 5, "moving_parts": {"min": 4, "max": 5}},
-            {"points": 8, "moving_parts": {"min": 6, "max": 8}},
-            {"points": 13, "moving_parts": {"min": 9, "max": 13}},
-            {"points": 21, "moving_parts": {"min": 14, "max": null}},
+            {"points": 1},
+            {"points": 2},
+            {"points": 3},
+            {"points": 5},
+            {"points": 8},
+            {"points": 13},
+            {"points": 21},
         ])
     );
 }

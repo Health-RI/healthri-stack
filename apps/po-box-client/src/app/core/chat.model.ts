@@ -24,7 +24,7 @@ export type Template = Schemas['Template'];
 export type FieldSpec = Schemas['FieldSpec'];
 export type TicketType = Schemas['TicketType'];
 export type StoryPoints = Schemas['StoryPoints'];
-export type DifficultyLevel = Schemas['DifficultyLevel'];
+export type PointValue = Schemas['PointValue'];
 
 /** The ticket type that has story points; a task, bug or spike has none. */
 export const STORY_TICKET_TYPE: TicketType = 'story';

@@ -162,14 +162,8 @@ test('suggests story points for a story, lets the person change them, and sends 
     story.getByText('4 moving parts: the list page, the record store, the search index, the API.'),
   ).toBeVisible();
 
-  // The picker shows only numbers; the info icon says how many moving parts each stands for, and
-  // that points measure complexity, not time.
-  await story.getByRole('button', { name: 'What the story points mean' }).click();
-  const info = story.getByRole('table', { name: 'What a story point stands for' });
-  await expect(info.getByRole('row', { name: '5 4–5' })).toBeVisible();
-  await expect(story.getByText('Story points measure complexity, not time.')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(info).toBeHidden();
+  // The picker shows only the values: how many moving parts each stands for stays on the server.
+  await expect(story.getByRole('button', { name: 'What the story points mean' })).toHaveCount(0);
 
   // The person's choice replaces the suggestion, and survives a reload.
   await points.selectOption({ label: '8' });

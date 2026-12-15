@@ -112,8 +112,8 @@
     },
     "/api/difficulty-matrix": {
       "get": {
-        "summary": "`GET /api/difficulty-matrix`: the story-point values and the moving parts each stands for,\nfrom the fewest points to the most. A short fixed list, so it is not paged.",
-        "description": "Needs a session, which the middleware in front of every `/api` route checks.",
+        "summary": "`GET /api/difficulty-matrix`: the story-point values, from the fewest points to the most.",
+        "description": "How many moving parts each stands for is how the server estimates and is not sent. A short\nfixed list, so it is not paged.\n\nNeeds a session, which the middleware in front of every `/api` route checks.",
         "operationId": "list_difficulty_matrix",
         "responses": {
           "200": {
@@ -123,7 +123,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DifficultyLevel"
+                    "$ref": "#/components/schemas/PointValue"
                   }
                 }
               }
@@ -843,27 +843,6 @@
           }
         }
       },
-      "DifficultyLevel": {
-        "type": "object",
-        "description": "One point value and the moving parts it stands for.",
-        "required": [
-          "points",
-          "moving_parts"
-        ],
-        "properties": {
-          "moving_parts": {
-            "$ref": "#/components/schemas/MovingParts",
-            "description": "The number of moving parts that makes a story this many points."
-          },
-          "points": {
-            "type": "integer",
-            "format": "int32",
-            "description": "The story points.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
       "Draft": {
         "type": "object",
         "required": [
@@ -1132,29 +1111,6 @@
           }
         }
       },
-      "MovingParts": {
-        "type": "object",
-        "description": "How many moving parts a level stands for: from `min` to `max`, both included, or `min` and\nmore when `max` is absent (only the highest level).",
-        "required": [
-          "min"
-        ],
-        "properties": {
-          "max": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32",
-            "minimum": 0
-          },
-          "min": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
       "PersonalDataKind": {
         "type": "string",
         "description": "The kinds of personal data [`find`] recognises.",
@@ -1194,6 +1150,20 @@
             "items": {
               "$ref": "#/components/schemas/PersonalDataKind"
             }
+          }
+        }
+      },
+      "PointValue": {
+        "type": "object",
+        "description": "A story-point value a Product Owner can choose.",
+        "required": [
+          "points"
+        ],
+        "properties": {
+          "points": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },

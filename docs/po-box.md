@@ -548,8 +548,10 @@ prompt, the reason or the client.
   from the fewest points to the most, must start at one moving part and follow on without a gap or
   overlap, only the last open-ended; so every count from one up has exactly one value, and more
   moving parts never give fewer points. A file that breaks a rule (or still has the old `effort`
-  key) stops the server with an error naming the problem. The server publishes it as
-  `GET /difficulty-matrix` so the client shows the same list.
+  key) stops the server with an error naming the problem. The server publishes only its point
+  values as `GET /difficulty-matrix`, so the picker offers the same list. **The ranges are
+  internal:** no table of moving parts is shown to the Product Owner; they see the points and the
+  reason, which names what was counted.
 - **The Jira field is configuration too.** `JIRA_STORY_POINTS_FIELD` is the id of the site's
   story-points custom field (`customfield_` and digits, checked at start). It differs per Jira
   site, so it has no default, and the field has to be on the project's create screen: when it is
@@ -573,10 +575,8 @@ prompt, the reason or the client.
   choose another", which covers a matrix that changed after the draft was made. The card still
   offers that value, labelled "not in the difficulty matrix", so the person sees what is wrong.
 - **The client only picks.** The card shows a `Story points` select (`DifficultyMatrixService`
-  builds the options, each just its number, "3"), an info icon beside the label that opens what
-  each value stands for (`PointsInfo`: the matrix's moving parts per value, "4–5" or "14 or more",
-  and a line saying points measure complexity and what a moving part is) and the assistant's
-  reason; choosing a value calls
+  builds the options, each just its number, "3") and the assistant's reason, with nothing that
+  explains what each value stands for; choosing a value calls
   `ConversationService.setStoryPoints` without opening the editor. The create step says "Story
   points: N" from the preview, and a created story shows them as plain text.
 - **Known gap.** `sameContent` ignores points, so a reply that changes only the points does not
@@ -604,7 +604,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | `GET /me`                             | who is signed in (`401` without a session)                                                                                                                                          |
 | `GET /products`                       | the configured products (bounded, not paged)                                                                                                                                        |
 | `GET /templates`                      | the ticket type templates                                                                                                                                                           |
-| `GET /difficulty-matrix`              | the difficulty matrix: each story-points value and the moving parts it stands for (bounded, not paged)                                                                              |
+| `GET /difficulty-matrix`              | the story-points values a story can have; the moving parts behind them are not sent (bounded, not paged)                                                                            |
 | `POST /products/{id}/context/prepare` | when a chat opens: checks the repository (once a day) and, if it changed, builds the text in the background; `{state: "ready" \| "building"}` at once, `404` for an unknown product |
 | `POST /chat`                          | `{product_id, messages, drafts}` to `{reply, drafts, questions}`: one turn; the server keeps nothing between turns                                                                  |
 | `GET /products/{id}/epics`            | the product's open epics, paged and searchable (`q`, `page`, `page_size`)                                                                                                           |

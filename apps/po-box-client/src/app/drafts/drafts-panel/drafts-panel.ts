@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Banner, Button } from '@health-ri/ui';
 import type {
   CreatedTicket,
-  DifficultyLevel,
+  PointValue,
   Draft,
   DraftReadiness,
   Template,
@@ -50,7 +50,7 @@ export class DraftsPanel {
   protected readonly matrix = rxResource({ stream: () => this.matrixService.list() });
 
   /** The difficulty matrix's levels; empty until loaded, and while it cannot be (no points shown). */
-  protected readonly levels = computed<DifficultyLevel[]>(() =>
+  protected readonly levels = computed<PointValue[]>(() =>
     this.matrix.hasValue() ? this.matrix.value() : [],
   );
 

@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type {
   CreatedTicket,
-  DifficultyLevel,
+  PointValue,
   Draft,
   DraftReadiness,
   Template,
@@ -103,11 +103,7 @@ describe('DraftCard', () => {
   });
 
   describe('story points', () => {
-    const levels: DifficultyLevel[] = [
-      { points: 1, moving_parts: { min: 1, max: 1 } },
-      { points: 3, moving_parts: { min: 2, max: 3 } },
-      { points: 7, moving_parts: { min: 4, max: null } },
-    ];
+    const levels: PointValue[] = [{ points: 1 }, { points: 3 }, { points: 7 }];
     const story: Draft = {
       ...draft,
       ticket_type: 'story',
@@ -116,7 +112,7 @@ describe('DraftCard', () => {
 
     function renderStory(
       overrides: Partial<Draft> = {},
-      difficulty: DifficultyLevel[] = levels,
+      difficulty: PointValue[] = levels,
       created?: CreatedTicket,
     ) {
       const fixture = renderFixture(created);
@@ -141,21 +137,11 @@ describe('DraftCard', () => {
       );
     });
 
-    it('has an info icon beside the label', () => {
+    it('shows only the values, with no table or icon explaining what they stand for', () => {
       const host = renderStory().nativeElement as HTMLElement;
 
-      expect(
-        host.querySelector('.draft__points button[aria-label="What the story points mean"]'),
-      ).not.toBeNull();
-    });
-
-    it('has no info icon once the story is in Jira, as the picker is gone too', () => {
-      const host = renderStory({}, levels, {
-        key: 'IMPL-100',
-        url: 'https://jira.example/IMPL-100',
-      }).nativeElement as HTMLElement;
-
-      expect(host.querySelector('pob-points-info')).toBeNull();
+      expect(host.querySelector('.draft__points table')).toBeNull();
+      expect(host.querySelector('.draft__points button')).toBeNull();
     });
 
     it('says a story is not estimated yet when it has no points, and shows no reason', () => {
