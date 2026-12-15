@@ -1,6 +1,7 @@
-//! The products and projects a Product Owner can write tickets for, read once at startup from the
-//! database (`catalog_loader`), which a committed file (`PRODUCTS_SEED_FILE`) fills the first time.
-//! The stored entries have the file's shape and are held to the same rules as the file.
+//! The products and projects a Product Owner can write tickets for, read at startup.
+//!
+//! They come from the database (`catalog_loader`), which a committed file (`PRODUCTS_SEED_FILE`)
+//! fills the first time. The stored entries have the file's shape and are held to the same rules.
 //!
 //! Two kinds are configured, and everywhere else they are one thing, a [`Product`]: what a ticket
 //! is written for. A *product* is one GitHub repository with its own Jira projects. A
