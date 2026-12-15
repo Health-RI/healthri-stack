@@ -445,7 +445,7 @@ test('keeps a message when the session has ended, and sends it after signing in 
   // Only the list's own items: a reply holds a nested list of the drafts it changed.
   await expect(page.getByRole('list', { name: 'Messages' }).locator(':scope > li')).toHaveCount(2);
   await expect(page.getByLabel('Your message')).toHaveValue('');
-  expect(await assistantRequestCount()).toBe(requestsBefore + 1);
+  await expect.poll(() => assistantRequestCount()).toBe(requestsBefore + 1);
 });
 
 test('keeps what is in the box when the person closes the sign-in dialog and signs in later', async ({
@@ -508,7 +508,7 @@ test('holds back a message that looks like personal data until the person confir
 
   await page.getByRole('button', { name: 'Send anyway' }).click();
   await expect(page.getByRole('article')).toBeVisible();
-  expect(await assistantRequestCount()).toBe(before + 1);
+  await expect.poll(() => assistantRequestCount()).toBe(before + 1);
 });
 
 test('edits a draft by hand, keeps the edit, and gives the assistant the edited text', async ({
@@ -609,7 +609,7 @@ test('holds back personal data the person typed into a draft until they confirm'
 
   await page.getByRole('button', { name: 'Send anyway' }).click();
   await expect(page.getByText('nothing has been sent')).toBeHidden();
-  expect(await assistantRequestCount()).toBe(before + 1);
+  await expect.poll(() => assistantRequestCount()).toBe(before + 1);
 });
 
 test('the personal-data warning takes the person to the draft that holds the data', async ({
@@ -638,7 +638,7 @@ test('the personal-data warning takes the person to the draft that holds the dat
   await draft.getByRole('button', { name: 'Save' }).click();
   await say(page, 'Go on');
   await expect(page.getByText('may contain')).toBeHidden();
-  expect(await assistantRequestCount()).toBe(before + 1);
+  await expect.poll(() => assistantRequestCount()).toBe(before + 1);
 });
 
 test('says it is building context and holds the first message until the product text is ready', async ({
