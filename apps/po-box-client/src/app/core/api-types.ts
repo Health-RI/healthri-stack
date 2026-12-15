@@ -59,8 +59,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * `GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest
-         *     points to the most. A short fixed list, so it is not paged.
+         * `GET /api/difficulty-matrix`: the story-point values and the moving parts each stands for,
+         *     from the fewest points to the most. A short fixed list, so it is not paged.
          * @description Needs a session, which the middleware in front of every `/api` route checks.
          */
         get: operations["list_difficulty_matrix"];
@@ -373,10 +373,10 @@ export interface components {
             /** @description Where to open it in Jira. */
             url: string;
         };
-        /** @description One point value and the amount of work it stands for. */
+        /** @description One point value and the moving parts it stands for. */
         DifficultyLevel: {
-            /** @description What they stand for, as the team says it (for example `1 day`). Shown as written. */
-            effort: string;
+            /** @description The number of moving parts that makes a story this many points. */
+            moving_parts: components["schemas"]["MovingParts"];
             /**
              * Format: int32
              * @description The story points.
@@ -473,6 +473,16 @@ export interface components {
             name: string;
         };
         /**
+         * @description How many moving parts a level stands for: from `min` to `max`, both included, or `min` and
+         *     more when `max` is absent (only the highest level).
+         */
+        MovingParts: {
+            /** Format: int32 */
+            max?: number | null;
+            /** Format: int32 */
+            min: number;
+        };
+        /**
          * @description The kinds of personal data [`find`] recognises.
          * @enum {string}
          */
@@ -545,9 +555,9 @@ export interface components {
         /** @description The story points of a story, and whether the assistant or the person chose them. */
         StoryPoints: {
             /**
-             * @description Why the assistant suggested this value, in a sentence. Absent when the person chose the
-             *     value: the reason justified the value the assistant picked, not another one, and the
-             *     assistant never changes points the person chose.
+             * @description Why the assistant suggested this value: the moving parts it counted. Absent when the person
+             *     chose the value: the reason justified the value the assistant picked, not another one, and
+             *     the assistant never changes points the person chose.
              */
             reason?: string | null;
             /**

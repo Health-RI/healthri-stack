@@ -112,7 +112,7 @@
     },
     "/api/difficulty-matrix": {
       "get": {
-        "summary": "`GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest\npoints to the most. A short fixed list, so it is not paged.",
+        "summary": "`GET /api/difficulty-matrix`: the story-point values and the moving parts each stands for,\nfrom the fewest points to the most. A short fixed list, so it is not paged.",
         "description": "Needs a session, which the middleware in front of every `/api` route checks.",
         "operationId": "list_difficulty_matrix",
         "responses": {
@@ -845,15 +845,15 @@
       },
       "DifficultyLevel": {
         "type": "object",
-        "description": "One point value and the amount of work it stands for.",
+        "description": "One point value and the moving parts it stands for.",
         "required": [
           "points",
-          "effort"
+          "moving_parts"
         ],
         "properties": {
-          "effort": {
-            "type": "string",
-            "description": "What they stand for, as the team says it (for example `1 day`). Shown as written."
+          "moving_parts": {
+            "$ref": "#/components/schemas/MovingParts",
+            "description": "The number of moving parts that makes a story this many points."
           },
           "points": {
             "type": "integer",
@@ -1132,6 +1132,29 @@
           }
         }
       },
+      "MovingParts": {
+        "type": "object",
+        "description": "How many moving parts a level stands for: from `min` to `max`, both included, or `min` and\nmore when `max` is absent (only the highest level).",
+        "required": [
+          "min"
+        ],
+        "properties": {
+          "max": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "min": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "PersonalDataKind": {
         "type": "string",
         "description": "The kinds of personal data [`find`] recognises.",
@@ -1308,7 +1331,7 @@
               "string",
               "null"
             ],
-            "description": "Why the assistant suggested this value, in a sentence. Absent when the person chose the\nvalue: the reason justified the value the assistant picked, not another one, and the\nassistant never changes points the person chose."
+            "description": "Why the assistant suggested this value: the moving parts it counted. Absent when the person\nchose the value: the reason justified the value the assistant picked, not another one, and\nthe assistant never changes points the person chose."
           },
           "value": {
             "type": "integer",

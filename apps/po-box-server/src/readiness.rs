@@ -129,7 +129,7 @@ mod tests {
 
     fn matrix() -> DifficultyMatrix {
         DifficultyMatrix::from_json(
-            r#"{"levels": [{"points": 3, "effort": "1 day"}, {"points": 5, "effort": "2 days"}]}"#,
+            r#"{"levels": [{"points": 3, "moving_parts": {"min": 1, "max": 2}}, {"points": 5, "moving_parts": {"min": 3}}]}"#,
         )
         .expect("valid")
     }

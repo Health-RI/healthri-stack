@@ -1,10 +1,11 @@
 import { Component, ElementRef, inject, input, signal } from '@angular/core';
 import type { DifficultyLevel } from '../../core/chat.model';
+import { DifficultyMatrixService } from '../../core/difficulty-matrix.service';
 
 /**
  * An info icon that opens what each story-points value stands for, so the picker itself can show
- * just the numbers. The effort comes from the difficulty matrix the server owns; only the sentence
- * that the times take the use of AI into account is written here. It closes on Escape and on a
+ * just the numbers. The moving parts per value come from the difficulty matrix the server owns;
+ * only the sentence saying what a moving part is is written here. It closes on Escape and on a
  * click anywhere outside it.
  */
 @Component({
@@ -24,6 +25,7 @@ export class PointsInfo {
 
   protected readonly open = signal(false);
 
+  protected readonly matrix = inject(DifficultyMatrixService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected toggle(): void {

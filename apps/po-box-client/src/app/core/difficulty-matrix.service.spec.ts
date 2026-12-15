@@ -6,9 +6,9 @@ import { ConfigService } from './config.service';
 import { DifficultyMatrixService } from './difficulty-matrix.service';
 
 const levels: DifficultyLevel[] = [
-  { points: 1, effort: '2 hours' },
-  { points: 3, effort: '1 day' },
-  { points: 7, effort: '4 days' },
+  { points: 1, moving_parts: { min: 1, max: 1 } },
+  { points: 3, moving_parts: { min: 2, max: 3 } },
+  { points: 7, moving_parts: { min: 4, max: null } },
 ];
 
 describe('DifficultyMatrixService', () => {
@@ -40,9 +40,19 @@ describe('DifficultyMatrixService', () => {
     expect(received).toEqual(levels);
   });
 
-  it('labels a level with its points and the time they stand for, one point in the singular', () => {
+  it('labels a level in the picker with its points alone', () => {
     expect(service.label(levels[0])).toBe('1');
     expect(service.label(levels[1])).toBe('3');
+  });
+
+  it('says the moving parts of a level as one count, a range, or an open end for the highest', () => {
+    expect(levels.map((level) => service.movingPartsLabel(level))).toEqual([
+      '1',
+      '2–3',
+      '4 or more',
+    ]);
+    // The server may leave an absent upper end out rather than send null.
+    expect(service.movingPartsLabel({ points: 21, moving_parts: { min: 14 } })).toBe('14 or more');
   });
 
   it('offers one option per level and nothing else when the draft has none or one of them', () => {

@@ -158,34 +158,38 @@ test('suggests story points for a story, lets the person change them, and sends 
   const points = story.getByLabel('Story points', { exact: true });
   await expect(points).toHaveValue('5');
   await expect(points.locator('option:checked')).toHaveText('5');
-  await expect(story.getByText('It touches the list page and the record store.')).toBeVisible();
+  await expect(
+    story.getByText('4 moving parts: the list page, the record store, the search index, the API.'),
+  ).toBeVisible();
 
-  // The picker shows only numbers; the info icon says what each stands for, and that the times
-  // take AI usage into account.
+  // The picker shows only numbers; the info icon says how many moving parts each stands for, and
+  // that points measure complexity, not time.
   await story.getByRole('button', { name: 'What the story points mean' }).click();
   const info = story.getByRole('table', { name: 'What a story point stands for' });
-  await expect(info.getByRole('row', { name: '5 2 days' })).toBeVisible();
-  await expect(story.getByText('takes the use of AI into account')).toBeVisible();
+  await expect(info.getByRole('row', { name: '5 4–5' })).toBeVisible();
+  await expect(story.getByText('Story points measure complexity, not time.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(info).toBeHidden();
 
   // The person's choice replaces the suggestion, and survives a reload.
-  await points.selectOption({ label: '7' });
-  await expect(points).toHaveValue('7');
-  await expect(story.getByText('It touches the list page and the record store.')).toBeHidden();
+  await points.selectOption({ label: '8' });
+  await expect(points).toHaveValue('8');
+  await expect(
+    story.getByText('4 moving parts: the list page, the record store, the search index, the API.'),
+  ).toBeHidden();
   await page.reload();
-  await expect(story.getByLabel('Story points', { exact: true })).toHaveValue('7');
+  await expect(story.getByLabel('Story points', { exact: true })).toHaveValue('8');
 
   await story.getByRole('button', { name: 'Create in Jira…' }).click();
   await story.getByRole('button', { name: 'Use IMG-1', exact: true }).click();
-  await expect(story.getByText('Story points: 7')).toBeVisible();
+  await expect(story.getByText('Story points: 8')).toBeVisible();
   await story.getByRole('button', { name: 'Create ticket' }).click();
   const link = story.getByRole('link', { name: /^IMG-\d+$/ });
   await expect(link).toBeVisible();
   const key = (await link.textContent()) ?? '';
 
   const issue = (await createdIssues()).find((candidate) => candidate.key === key);
-  expect(issue).toMatchObject({ issue_type: 'Story', custom_fields: { customfield_10016: 7 } });
+  expect(issue).toMatchObject({ issue_type: 'Story', custom_fields: { customfield_10016: 8 } });
 });
 
 test('creates several tickets from one conversation, each as its own ticket', async ({ page }) => {

@@ -104,14 +104,14 @@ describe('DraftCard', () => {
 
   describe('story points', () => {
     const levels: DifficultyLevel[] = [
-      { points: 1, effort: '2 hours' },
-      { points: 3, effort: '1 day' },
-      { points: 7, effort: '4 days' },
+      { points: 1, moving_parts: { min: 1, max: 1 } },
+      { points: 3, moving_parts: { min: 2, max: 3 } },
+      { points: 7, moving_parts: { min: 4, max: null } },
     ];
     const story: Draft = {
       ...draft,
       ticket_type: 'story',
-      story_points: { value: 3, reason: 'It touches two services.' },
+      story_points: { value: 3, reason: '2 moving parts: po-box-server, po-box-client.' },
     };
 
     function renderStory(
@@ -137,7 +137,7 @@ describe('DraftCard', () => {
       expect(options).toEqual(['1', '3', '7']);
       expect(picker(host)?.value).toBe('3');
       expect(host.querySelector('.draft__points-reason')?.textContent).toContain(
-        'It touches two services.',
+        '2 moving parts: po-box-server, po-box-client.',
       );
     });
 

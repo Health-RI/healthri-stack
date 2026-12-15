@@ -11,9 +11,9 @@ export interface PointsOption {
 }
 
 /**
- * The team's difficulty matrix: which story points a story can have and what each stands for. The
- * server owns it (a committed file, `GET /api/difficulty-matrix`), so no value or time is written
- * here; this turns it into what the picker shows.
+ * The team's difficulty matrix: which story points a story can have and how many moving parts each
+ * stands for. The server owns it (a committed file, `GET /api/difficulty-matrix`), so no value or
+ * range is written here; this turns it into what the picker and its explanation show.
  */
 @Service()
 export class DifficultyMatrixService {
@@ -28,6 +28,18 @@ export class DifficultyMatrixService {
   /** How a level reads in the picker: just its points, such as "3". */
   label(level: DifficultyLevel): string {
     return String(level.points);
+  }
+
+  /**
+   * The moving parts a level stands for, as a person reads them: "1", "4–5", or "14 or more" for
+   * the highest level, which has no upper end.
+   */
+  movingPartsLabel(level: DifficultyLevel): string {
+    const { min, max } = level.moving_parts;
+    if (max === undefined || max === null) {
+      return `${min} or more`;
+    }
+    return min === max ? String(min) : `${min}–${max}`;
   }
 
   /**

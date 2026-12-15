@@ -1039,18 +1039,19 @@ async fn the_difficulty_matrix_is_served_from_the_fewest_points_to_the_most() {
     assert_eq!(
         levels,
         json!([
-            {"points": 1, "effort": "2 hours"},
-            {"points": 2, "effort": "4 hours"},
-            {"points": 3, "effort": "1 day"},
-            {"points": 5, "effort": "2 days"},
-            {"points": 7, "effort": "4 days"},
+            {"points": 1, "moving_parts": {"min": 1, "max": 1}},
+            {"points": 2, "moving_parts": {"min": 2, "max": 2}},
+            {"points": 3, "moving_parts": {"min": 3, "max": 3}},
+            {"points": 5, "moving_parts": {"min": 4, "max": 5}},
+            {"points": 8, "moving_parts": {"min": 6, "max": 8}},
+            {"points": 13, "moving_parts": {"min": 9, "max": 13}},
+            {"points": 21, "moving_parts": {"min": 14, "max": null}},
         ])
     );
 }
 
 #[tokio::test]
-async fn a_story_the_assistant_drafts_has_suggested_points_with_a_reason_and_other_types_have_none()
-{
+async fn a_story_the_assistant_drafts_has_points_from_its_moving_parts_and_other_types_have_none() {
     let h = start().await;
 
     let (status, story) = h
@@ -1063,7 +1064,10 @@ async fn a_story_the_assistant_drafts_has_suggested_points_with_a_reason_and_oth
     assert_eq!(story["drafts"][0]["ticket_type"], "story");
     assert_eq!(
         story["drafts"][0]["story_points"],
-        json!({"value": 5, "reason": "It touches the list page and the record store."})
+        json!({
+            "value": 5,
+            "reason": "4 moving parts: the list page, the record store, the search index, the API."
+        })
     );
 
     let (_, bug) = h
@@ -1075,10 +1079,13 @@ async fn a_story_the_assistant_drafts_has_suggested_points_with_a_reason_and_oth
     assert_eq!(bug["drafts"][0]["ticket_type"], "bug");
     assert!(bug["drafts"][0]["story_points"].is_null());
 
-    // The assistant was told the matrix from the configuration, not from a list in the code.
+    // The assistant was told the matrix from the configuration, not from a list in the code, and
+    // that points are complexity, never time.
     let system = system_prompt(&h);
-    assert!(system.contains("- 1 point: 2 hours\n- 2 points: 4 hours\n- 3 points: 1 day\n"));
-    assert!(system.contains("- 7 points: 4 days"));
+    assert!(system.contains("- 1 point: 1 moving part\n- 2 points: 2 moving parts\n"));
+    assert!(system.contains("- 5 points: 4 to 5 moving parts\n"));
+    assert!(system.contains("- 21 points: 14 or more moving parts\n"));
+    assert!(!system.contains("hours\n"));
 }
 
 /// A complete story for `alpha` with story points that came with the given `reason`.
@@ -1157,7 +1164,7 @@ async fn the_preview_says_which_story_points_the_issue_will_carry() {
     let h = start_connected().await;
     let mut points = Vec::new();
     for draft in [
-        story_with_points(7, None),
+        story_with_points(21, None),
         story(&["acme/alpha"]),
         complete_task(),
     ] {
@@ -1170,7 +1177,7 @@ async fn the_preview_says_which_story_points_the_issue_will_carry() {
         points.push(preview["story_points"].clone());
     }
 
-    assert_eq!(points, [json!(7), Value::Null, Value::Null]);
+    assert_eq!(points, [json!(21), Value::Null, Value::Null]);
     assert!(h.jira.issues().is_empty());
 }
 

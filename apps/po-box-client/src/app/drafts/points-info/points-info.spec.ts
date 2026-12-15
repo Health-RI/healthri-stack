@@ -3,9 +3,9 @@ import type { DifficultyLevel } from '../../core/chat.model';
 import { PointsInfo } from './points-info';
 
 const levels: DifficultyLevel[] = [
-  { points: 1, effort: '2 hours' },
-  { points: 3, effort: '1 day' },
-  { points: 7, effort: '4 days' },
+  { points: 1, moving_parts: { min: 1, max: 1 } },
+  { points: 3, moving_parts: { min: 2, max: 3 } },
+  { points: 7, moving_parts: { min: 4, max: null } },
 ];
 
 describe('PointsInfo', () => {
@@ -36,7 +36,7 @@ describe('PointsInfo', () => {
     expect(panel()).toBeNull();
   });
 
-  it('lists every level with its effort, and says the times take AI usage into account', () => {
+  it('lists every level with its moving parts, says what a moving part is and never speaks of time', () => {
     const { toggle, panel, click } = render();
 
     click(toggle);
@@ -46,11 +46,14 @@ describe('PointsInfo', () => {
       [...row.children].map((cell) => cell.textContent.trim()),
     );
     expect(rows).toEqual([
-      ['1', '2 hours'],
-      ['3', '1 day'],
-      ['7', '4 days'],
+      ['1', '1'],
+      ['3', '2–3'],
+      ['7', '4 or more'],
     ]);
-    expect(panel()?.textContent).toContain('takes the use of AI into account');
+    const text = panel()?.textContent ?? '';
+    expect(text).toContain('Story points measure complexity, not time');
+    expect(text).toContain('systems or repositories a story touches');
+    expect(text).not.toMatch(/hour|day/i);
   });
 
   it('closes when the icon is clicked again', () => {

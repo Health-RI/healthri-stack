@@ -30,18 +30,21 @@
       <thead>
         <tr>
           <th scope="col">Points</th>
-          <th scope="col">Effort</th>
+          <th scope="col">Moving parts</th>
         </tr>
       </thead>
       <tbody>
         @for (level of levels(); track level.points) {
           <tr>
             <th scope="row">{{ level.points }}</th>
-            <td>{{ level.effort }}</td>
+            <td>{{ matrix.movingPartsLabel(level) }}</td>
           </tr>
         }
       </tbody>
     </table>
-    <p class="points-info__note">The time for each value takes the use of AI into account.</p>
+    <p class="points-info__note">
+      Story points measure complexity, not time. A moving part is one of the systems or repositories
+      a story touches, or a module or subcomponent of a system it changes.
+    </p>
   </div>
 }

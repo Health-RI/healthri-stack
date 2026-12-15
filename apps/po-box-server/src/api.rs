@@ -79,8 +79,8 @@ pub async fn list_templates() -> Json<&'static [Template]> {
     Json(&TEMPLATES)
 }
 
-/// `GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest
-/// points to the most. A short fixed list, so it is not paged.
+/// `GET /api/difficulty-matrix`: the story-point values and the moving parts each stands for,
+/// from the fewest points to the most. A short fixed list, so it is not paged.
 ///
 /// Needs a session, which the middleware in front of every `/api` route checks.
 #[utoipa::path(
@@ -194,7 +194,7 @@ mod tests {
             story_points_field: "customfield_10016".to_owned(),
         };
         let difficulty = crate::difficulty::DifficultyMatrix::from_json(
-            r#"{"levels": [{"points": 3, "effort": "1 day"}, {"points": 1, "effort": "2 hours"}]}"#,
+            r#"{"levels": [{"points": 3, "moving_parts": {"min": 2}}, {"points": 1, "moving_parts": {"min": 1, "max": 1}}]}"#,
         )
         .expect("valid");
         AppState::new(
@@ -208,11 +208,11 @@ mod tests {
     #[tokio::test]
     async fn lists_the_difficulty_matrix_from_the_fewest_points_to_the_most() {
         let Json(levels) = list_difficulty_matrix(State(state())).await;
-        let listed: Vec<(u32, &str)> = levels
+        let listed: Vec<(u32, u32, Option<u32>)> = levels
             .iter()
-            .map(|level| (level.points, level.effort.as_str()))
+            .map(|level| (level.points, level.moving_parts.min, level.moving_parts.max))
             .collect();
-        assert_eq!(listed, [(1, "2 hours"), (3, "1 day")]);
+        assert_eq!(listed, [(1, 1, Some(1)), (3, 2, None)]);
     }
 
     #[tokio::test]

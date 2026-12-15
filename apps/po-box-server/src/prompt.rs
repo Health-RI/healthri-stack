@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use serde_json::{Value, json};
 
 use crate::{
-    difficulty::DifficultyMatrix,
+    difficulty::{DifficultyMatrix, MovingParts},
     draft::{Draft, UNKNOWN_MARKER},
     products::{Product, ProductKind},
     templates::{FieldKind, TEMPLATES, TicketType},
@@ -193,9 +193,10 @@ const fn kind_word(product: &Product) -> &'static str {
     }
 }
 
-/// How the assistant estimates a story, with the team's difficulty matrix written out from the
-/// configuration so the values and what they stand for are never typed here. Empty for a product
-/// whose Jira project takes no story, because the assistant is never asked for points then.
+/// How the assistant estimates a story: by naming its moving parts, which the server counts and
+/// looks up in the team's difficulty matrix. The matrix is written out from the configuration so
+/// the values and their ranges are never typed here. Empty for a product whose Jira project takes
+/// no story, because the assistant is never asked for points then.
 fn story_points_section(product: &Product, matrix: &DifficultyMatrix) -> String {
     if !product
         .jira
@@ -207,25 +208,39 @@ fn story_points_section(product: &Product, matrix: &DifficultyMatrix) -> String 
     }
     let mut levels = String::new();
     for level in matrix.levels() {
-        // Writing to a String cannot fail.
         let unit = if level.points == 1 { "point" } else { "points" };
-        let _ = writeln!(levels, "- {} {unit}: {}", level.points, level.effort);
+        let parts = moving_parts_text(level.moving_parts);
+        // Writing to a String cannot fail.
+        let _ = writeln!(levels, "- {} {unit}: {parts}", level.points);
     }
     format!(
         "# Story points\n\n\
-For a story, and only for a story, set `story_points`: the one value of the team's difficulty \
-matrix that fits the amount of work the story asks for, with the reason in one short sentence \
-about what makes it that much. The matrix is this list of points and the time each stands for:\n\n\
+Story points measure complexity, never time. Complexity is the number of moving parts a story \
+touches: the systems or repositories it changes, or the modules or subcomponents of a system. For \
+a story, and only for a story, set `story_points.moving_parts`: each moving part the story \
+touches, named in a few words (for example `po-box-server`, `the Jira integration`), each once. \
+The points follow from how many you list, by the team's difficulty matrix:\n\n\
 {levels}\n\
-- Pick a value from this list only, and the highest is allowed when the work takes that long.\n\
-- Judge by what the story says. A field marked `{UNKNOWN_MARKER}` does not stop you: estimate from what \
-is known.\n\
+- Count what the story says it changes, and what the product's code shows it has to change. A \
+field marked `{UNKNOWN_MARKER}` does not stop you: count from what is known.\n\
+- Never estimate hours or days, and never mention time when you speak about story points.\n\
 - A task, a bug and a spike have no story points: leave `story_points` out of them.\n\
 - In the drafts of each turn, story points that come with a `reason` are your earlier suggestion: \
-change them only when the story changed enough to change the amount of work. Story points \
+name the moving parts again only when the story changed enough to change them. Story points \
 without a `reason` were chosen by the Product Owner: they stay as they are, and you leave \
 `story_points` out of that story.\n\n"
     )
+}
+
+/// A level's range of moving parts as the prompt says it: `1 moving part`, `4 to 5 moving parts`,
+/// `14 or more moving parts`.
+fn moving_parts_text(parts: MovingParts) -> String {
+    match parts.max {
+        Some(max) if max == parts.min && max == 1 => "1 moving part".to_owned(),
+        Some(max) if max == parts.min => format!("{max} moving parts"),
+        Some(max) => format!("{} to {max} moving parts", parts.min),
+        None => format!("{} or more moving parts", parts.min),
+    }
 }
 
 /// The system prompt for a conversation about `product`, with what was read from its repository
@@ -306,7 +321,7 @@ pub fn turn_message(typed: &str, drafts: &[Draft]) -> String {
 
 /// The schema a chat answer follows.
 #[must_use]
-pub fn chat_schema(product: &Product, matrix: &DifficultyMatrix) -> Value {
+pub fn chat_schema(product: &Product) -> Value {
     let supported = product.jira.issue_types.supported();
     let types: Vec<&str> = supported.iter().copied().map(ticket_type_name).collect();
     let mut schema = json!({
@@ -358,22 +373,21 @@ pub fn chat_schema(product: &Product, matrix: &DifficultyMatrix) -> Value {
         },
     });
     // Story points are optional on a ticket (only a story has any), and offered only where the
-    // Jira project takes stories, with exactly the matrix's values as the allowed ones.
+    // Jira project takes stories. The assistant names the moving parts; the server turns their
+    // number into one of the matrix's values, so no value is asked for here.
     if supported.contains(&TicketType::Story)
         && let Some(properties) = schema
             .pointer_mut("/properties/tickets/items/properties")
             .and_then(Value::as_object_mut)
     {
-        let allowed: Vec<u32> = matrix.levels().iter().map(|level| level.points).collect();
         properties.insert(
             "story_points".to_owned(),
             json!({
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["points", "reason"],
+                "required": ["moving_parts"],
                 "properties": {
-                    "points": {"type": "integer", "enum": allowed},
-                    "reason": {"type": "string"},
+                    "moving_parts": {"type": "array", "items": {"type": "string"}},
                 },
             }),
         );
@@ -418,9 +432,10 @@ mod tests {
     }
 
     const MATRIX: &str = r#"{"levels": [
-        {"points": 1, "effort": "2 hours"},
-        {"points": 3, "effort": "1 day"},
-        {"points": 7, "effort": "4 days"}
+        {"points": 1, "moving_parts": {"min": 1, "max": 1}},
+        {"points": 2, "moving_parts": {"min": 2, "max": 2}},
+        {"points": 5, "moving_parts": {"min": 3, "max": 5}},
+        {"points": 8, "moving_parts": {"min": 6}}
     ]}"#;
 
     fn matrix() -> DifficultyMatrix {
@@ -432,7 +447,7 @@ mod tests {
     }
 
     fn schema_for(product: &Product) -> Value {
-        chat_schema(product, &matrix())
+        chat_schema(product)
     }
 
     #[test]
@@ -718,8 +733,12 @@ mod tests {
         let catalog = catalog();
         let prompt = prompt_for(catalog.get("a").expect("exists"), None);
         assert!(prompt.contains("# Story points"));
-        assert!(prompt.contains("- 1 point: 2 hours\n- 3 points: 1 day\n- 7 points: 4 days\n"));
-        assert!(prompt.contains("the highest is allowed when the work takes that long"));
+        assert!(prompt.contains(
+            "- 1 point: 1 moving part\n- 2 points: 2 moving parts\n\
+             - 5 points: 3 to 5 moving parts\n- 8 points: 6 or more moving parts\n"
+        ));
+        assert!(prompt.contains("Story points measure complexity, never time"));
+        assert!(prompt.contains("Never estimate hours or days"));
         // The person's choice is theirs: the assistant is told to leave it alone.
         assert!(prompt.contains("without a `reason` were chosen by the Product Owner"));
         assert!(prompt.contains("A task, a bug and a spike have no story points"));
@@ -739,12 +758,15 @@ mod tests {
     }
 
     #[test]
-    fn the_schema_offers_story_points_with_exactly_the_matrix_values_and_makes_them_optional() {
+    fn the_schema_asks_for_a_storys_moving_parts_not_a_value_and_makes_them_optional() {
         let schema = schema_for(catalog().get("a").expect("exists"));
         let ticket = &schema["properties"]["tickets"]["items"];
         let points = &ticket["properties"]["story_points"];
-        assert_eq!(points["properties"]["points"]["enum"], json!([1, 3, 7]));
-        assert_eq!(points["required"], json!(["points", "reason"]));
+        assert_eq!(
+            points["properties"],
+            json!({"moving_parts": {"type": "array", "items": {"type": "string"}}})
+        );
+        assert_eq!(points["required"], json!(["moving_parts"]));
         assert_eq!(points["additionalProperties"], false);
         // Only a story has points, so a ticket does not have to carry them.
         assert_eq!(
