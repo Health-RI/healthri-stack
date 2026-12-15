@@ -17,6 +17,7 @@ use po_box_server::{
     retention::Retention,
     role_grants::{PgRoleGrants, RoleGrants},
     session::require_session,
+    ticket_log::PgTicketLog,
 };
 use tower_http::trace::TraceLayer;
 
@@ -50,7 +51,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Who may edit is kept in the database. The first editors come from the settings, once, when
     // nobody holds the role yet; after that the settings change nothing.
-    let roles = Arc::new(PgRoleGrants::new(database));
+    let roles = Arc::new(PgRoleGrants::new(database.clone()));
     let granted = roles
         .grant_if_unheld(ROLE_PRODUCT_EDITOR, &config.product_editing.initial_editors)
         .await
@@ -67,7 +68,9 @@ async fn main() -> anyhow::Result<()> {
         "difficulty matrix loaded"
     );
 
-    let state = AppState::new(products, roles, difficulty, &config)?;
+    let ticket_log = Arc::new(PgTicketLog::new(database));
+
+    let state = AppState::new(products, roles, ticket_log, difficulty, &config)?;
 
     // What an earlier run built is there at once. Nothing is fetched now and nothing on a timer:
     // the repository is looked at when someone opens a chat for the product (see `context`).

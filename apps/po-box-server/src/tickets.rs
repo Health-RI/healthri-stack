@@ -9,7 +9,8 @@
 //! `POST /tickets/preview` runs the same checks as `POST /tickets` and creates nothing, so the
 //! client can show what is still missing before the person presses create. Creating takes a key
 //! the client generates per attempt: a repeated request (a double click, a retry after a timeout)
-//! returns the ticket the first one made instead of making a second.
+//! returns the ticket the first one made instead of making a second. The ticket log remembers
+//! the key across a restart, and records who made the ticket, when, and the tokens it took.
 
 use std::{collections::HashMap, sync::Arc, sync::Mutex as StdMutex};
 
@@ -26,6 +27,8 @@ use crate::{
     error::{ApiErrorBody, AppError},
     jira::{NewIssue, StoryPointsField},
     products::Product,
+    ticket_log::LoggedTicket,
+    token_usage::TokenUsage,
 };
 
 /// Tickets made through PO Box carry this label, so they can be found in Jira.
@@ -34,8 +37,9 @@ const PO_BOX_LABEL: &str = "po-box";
 /// Team's Jira, so its spelling is theirs.
 const TO_BE_REFINED_LABEL: &str = "ToBeRefined";
 const MAX_IDEMPOTENCY_KEY_CHARS: usize = 100;
-/// Created tickets remembered for repeated requests. A restart forgets them; so does reaching
-/// this, which only costs a duplicate being possible again, never a lost ticket.
+/// Created tickets remembered in memory for requests with one key arriving together. The ticket log
+/// is what remembers a ticket across a restart or once this is full, so reaching this clears the
+/// cache and costs nothing unless the log could not be written for that ticket.
 const MAX_REMEMBERED: usize = 1_000;
 
 /// The labels the Jira issue gets: always [`PO_BOX_LABEL`], and [`TO_BE_REFINED_LABEL`] when the
@@ -118,6 +122,10 @@ pub struct CreateRequest {
     pub epic_key: Option<String>,
     /// A fresh random value per attempt to create this ticket; a repeat returns the same ticket.
     pub idempotency_key: String,
+    /// The tokens the conversation that produced this draft used, as the browser added them up.
+    /// Only logged, never acted on; left out when the browser has none.
+    #[serde(default)]
+    pub usage: Option<TokenUsage>,
 }
 
 /// Where a ticket goes: under an epic, in the Jira project that epic belongs to. Held together
@@ -292,10 +300,32 @@ pub async fn create_ticket(
         ));
     }
 
+    if request.usage.is_some_and(|usage| !usage.is_plausible()) {
+        return Err(AppError::InvalidRequest(
+            "usage holds a token count that is too large".to_owned(),
+        ));
+    }
+
     // Concurrent requests with the same key wait on one cell: the first creates, the rest read.
     let cell = state.created.cell(&principal.subject, key);
     let created = cell
         .get_or_try_init(|| async {
+            // A key the log knows is a repeat from before a restart: it gets the ticket back.
+            // When the log cannot be read nothing is created, as the ticket may exist already.
+            let earlier = state
+                .ticket_log
+                .find(&principal.subject, key)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "the ticket log could not be read");
+                    AppError::TicketLogNotRead
+                })?;
+            if let Some(earlier) = earlier {
+                return Ok(CreatedTicket {
+                    url: state.jira.browse_url(&earlier.jira_key),
+                    key: earlier.jira_key,
+                });
+            }
             let checked = check(
                 &state,
                 &principal,
@@ -346,6 +376,25 @@ pub async fn create_ticket(
             };
             // Only the key is logged: the ticket's content and the person's identity are not.
             tracing::info!(issue = %issue_key, "ticket created");
+            // The ticket exists in Jira whatever happens to its log entry, so a failure to write
+            // it is reported to the operator and not to the person, who would only retry and make
+            // a second ticket.
+            let logged = state
+                .ticket_log
+                .record(LoggedTicket {
+                    account_id: principal.subject.clone(),
+                    account_name: Some(checked.reporter.clone()),
+                    idempotency_key: key.to_owned(),
+                    product_id: product.id.clone(),
+                    project_key: placement.project_key.clone(),
+                    issue_type: issue_type.to_owned(),
+                    jira_key: issue_key.clone(),
+                    usage: request.usage,
+                })
+                .await;
+            if let Err(error) = logged {
+                tracing::error!(issue = %issue_key, %error, "the created ticket could not be logged");
+            }
             Ok::<_, AppError>(CreatedTicket {
                 url: state.jira.browse_url(&issue_key),
                 key: issue_key,

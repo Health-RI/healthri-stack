@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use url::Url;
 
-use crate::config::AnthropicConfig;
+use crate::{config::AnthropicConfig, token_usage::TokenUsage};
 
 const API_KEY_HEADER: &str = "x-api-key";
 const VERSION_HEADER: &str = "anthropic-version";
@@ -62,16 +62,13 @@ pub struct Message {
     pub content: String,
 }
 
-#[derive(Debug, Default, Deserialize)]
-struct Usage {
-    #[serde(default, rename = "input_tokens")]
-    input: u64,
-    #[serde(default, rename = "output_tokens")]
-    output: u64,
-    #[serde(default, rename = "cache_creation_input_tokens")]
-    cache_write: u64,
-    #[serde(default, rename = "cache_read_input_tokens")]
-    cache_read: u64,
+/// What a successful call returns.
+#[derive(Debug)]
+pub struct Completion {
+    /// The answer's text, which follows the schema the call asked for.
+    pub text: String,
+    /// What the call cost in tokens.
+    pub usage: TokenUsage,
 }
 
 #[derive(Debug, Deserialize)]
@@ -87,7 +84,7 @@ struct Response {
     content: Vec<Block>,
     stop_reason: Option<String>,
     #[serde(default)]
-    usage: Usage,
+    usage: TokenUsage,
 }
 
 /// The shape of an error answer, `{"type": "error", "error": {"type": "...", "message": "..."}}`;
@@ -151,7 +148,8 @@ impl AnthropicClient {
         })
     }
 
-    /// Sends the conversation and returns the answer's text, which follows `schema`.
+    /// Sends the conversation and returns the answer's text, which follows `schema`, with the
+    /// tokens the call used.
     ///
     /// # Errors
     ///
@@ -161,7 +159,7 @@ impl AnthropicClient {
         system: &str,
         messages: &[Message],
         schema: &Value,
-    ) -> Result<String, AnthropicError> {
+    ) -> Result<Completion, AnthropicError> {
         let body = json!({
             "model": self.model,
             "max_tokens": self.max_tokens,
@@ -204,10 +202,10 @@ impl AnthropicClient {
             .await
             .map_err(|error| log_transport_failure(error, started))?;
         tracing::info!(
-            input_tokens = answer.usage.input,
-            output_tokens = answer.usage.output,
-            cache_write_tokens = answer.usage.cache_write,
-            cache_read_tokens = answer.usage.cache_read,
+            input_tokens = answer.usage.input_tokens,
+            output_tokens = answer.usage.output_tokens,
+            cache_write_tokens = answer.usage.cache_write_tokens,
+            cache_read_tokens = answer.usage.cache_read_tokens,
             stop_reason = answer.stop_reason.as_deref().unwrap_or("none"),
             elapsed_ms = elapsed_ms(started),
             "assistant usage"
@@ -217,11 +215,15 @@ impl AnthropicClient {
             Some(STOP_MAX_TOKENS) => return Err(AnthropicError::TooLong),
             _ => {}
         }
-        answer
+        let text = answer
             .content
             .into_iter()
             .find(|block| block.kind == BLOCK_TEXT)
             .and_then(|block| block.text)
-            .ok_or(AnthropicError::Malformed)
+            .ok_or(AnthropicError::Malformed)?;
+        Ok(Completion {
+            text,
+            usage: answer.usage,
+        })
     }
 }

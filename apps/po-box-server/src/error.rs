@@ -91,6 +91,8 @@ pub enum AppError {
     ChangesNotRead,
     #[error("your permissions could not be read, try again in a moment")]
     RolesNotRead,
+    #[error("could not check whether this ticket was made already, try again in a moment")]
+    TicketLogNotRead,
     #[error("{0}")]
     InvalidRequest(String),
     #[error("the message or a draft may contain personal data")]
@@ -153,9 +155,10 @@ impl IntoResponse for AppError {
         let status = match &self {
             Self::Unauthenticated => StatusCode::UNAUTHORIZED,
             Self::ForeignOrigin | Self::NotAProductEditor => StatusCode::FORBIDDEN,
-            Self::ProductsNotSaved | Self::ChangesNotRead | Self::RolesNotRead => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            Self::ProductsNotSaved
+            | Self::ChangesNotRead
+            | Self::RolesNotRead
+            | Self::TicketLogNotRead => StatusCode::INTERNAL_SERVER_ERROR,
             // Answered above, with a body of its own.
             Self::InvalidProduct(_) => StatusCode::UNPROCESSABLE_ENTITY,
             // The first is answered above, with a body of its own. The second: someone else's save

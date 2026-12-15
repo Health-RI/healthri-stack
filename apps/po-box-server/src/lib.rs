@@ -40,7 +40,9 @@ pub mod retention;
 pub mod role_grants;
 pub mod session;
 pub mod templates;
+pub mod ticket_log;
 pub mod tickets;
+pub mod token_usage;
 
 use std::sync::Arc;
 
@@ -58,6 +60,8 @@ pub struct AppState {
     pub products: Arc<product_store::ProductStore>,
     /// Who holds which role, which decides who may change the products.
     pub roles: Arc<dyn role_grants::RoleGrants>,
+    /// The tickets created so far: who made which, and the memory of which attempts made one.
+    pub ticket_log: Arc<dyn ticket_log::TicketLog>,
     /// The story-point values a story can have, and what each stands for.
     pub difficulty: Arc<difficulty::DifficultyMatrix>,
     /// The id of the Jira custom field story points are written to.
@@ -90,6 +94,7 @@ impl AppState {
     pub fn new(
         products: product_store::ProductStore,
         roles: Arc<dyn role_grants::RoleGrants>,
+        ticket_log: Arc<dyn ticket_log::TicketLog>,
         difficulty: difficulty::DifficultyMatrix,
         config: &config::Config,
     ) -> anyhow::Result<Self> {
@@ -98,6 +103,7 @@ impl AppState {
         Ok(Self {
             products: Arc::new(products),
             roles,
+            ticket_log,
             difficulty: Arc::new(difficulty),
             story_points_field: Arc::from(config.story_points_field.as_str()),
             anthropic: Arc::new(anthropic::AnthropicClient::new(&config.anthropic)?),

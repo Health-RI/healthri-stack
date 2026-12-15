@@ -222,6 +222,7 @@ mod tests {
         AppState::new(
             products,
             Arc::new(MemoryRoleGrants::default()),
+            Arc::new(crate::ticket_log::MemoryTicketLog::default()),
             difficulty,
             &config,
         )
