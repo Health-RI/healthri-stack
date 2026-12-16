@@ -2,12 +2,13 @@ import { Component, HostListener, computed, inject, input, signal, viewChild } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Banner } from '@health-ri/ui';
-import { CatalogEditing } from '../../core/catalog-editing.service';
+import { CatalogEditing, type SaveTarget } from '../../core/catalog-editing.service';
 import {
   PRODUCT_KIND,
   PROJECT_KIND,
   type EntryForm,
   type FieldProblem,
+  type StoredCatalogEntry,
 } from '../../core/catalog.model';
 import { CatalogService } from '../../core/catalog.service';
 import type { MayHoldUnsavedChanges } from '../../core/unsaved-changes.guard';
@@ -46,14 +47,19 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
     stream: () => this.catalog.list(),
   });
 
+  /** The entry being changed, as it was when this page read it; none while it loads or if absent. */
+  private readonly stored = computed<StoredCatalogEntry | undefined>(() =>
+    this.existing.hasValue()
+      ? this.existing.value().find((candidate) => candidate.id === this.id())
+      : undefined,
+  );
+
   /** The form to start from; none while the entry loads or when there is no such entry. */
   protected readonly initial = computed<EntryForm | null>(() => {
     if (this.isNew()) {
       return this.editing.blank(this.kind() === PROJECT_KIND ? PROJECT_KIND : PRODUCT_KIND);
     }
-    const entry = this.existing.hasValue()
-      ? this.existing.value().find((candidate) => candidate.id === this.id())
-      : undefined;
+    const entry = this.stored();
     return entry === undefined ? null : this.editing.formOf(entry);
   });
 
@@ -118,7 +124,7 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
     this.saving.set(true);
     this.problems.set([]);
     this.error.set(null);
-    const outcome = await this.editing.save(this.id() ?? null, form);
+    const outcome = await this.editing.save(this.target(), form);
     this.saving.set(false);
     if ('saved' in outcome) {
       this.saved.set(true);
@@ -132,6 +138,15 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
     } else {
       this.error.set(outcome.error);
     }
+  }
+
+  /**
+   * What the save replaces and which version of it this page read: the server refuses the change
+   * if someone else has saved that entry since. None when a new entry is being added.
+   */
+  private target(): SaveTarget | null {
+    const entry = this.stored();
+    return entry === undefined ? null : { id: entry.id, revision: entry.revision };
   }
 
   protected async cancel(): Promise<void> {

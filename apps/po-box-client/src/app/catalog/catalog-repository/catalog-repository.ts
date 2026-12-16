@@ -26,6 +26,8 @@ export class CatalogRepository {
   /** A project's repository has an id, name and description of its own; a product's does not. */
   readonly isProject = input.required<boolean>();
   readonly problems = input<readonly FieldProblem[]>([]);
+  /** Whether it can be dropped: an entry keeps at least one repository. */
+  readonly removable = input.required<boolean>();
 
   /** Asks to drop this repository from the list. */
   readonly removed = output();

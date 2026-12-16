@@ -115,7 +115,7 @@
     </p>
   </div>
 
-  @if (isProject()) {
+  @if (removable()) {
     <button uiButton variant="outline" type="button" (click)="removed.emit()">
       Remove repository{{ suffix() }}
     </button>

@@ -18,6 +18,7 @@
     [problems]="problems()"
     [error]="error()"
     [saving]="saving()"
+    [kindLocked]="!isNew()"
     (submitted)="save($event)"
     (cancelled)="cancel()"
   />

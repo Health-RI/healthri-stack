@@ -1,5 +1,5 @@
 <form class="catalog-form" novalidate (submit)="$event.preventDefault(); submit()">
-  @if (problems().length > 0) {
+  @if (serverProblems().length > 0) {
     <ui-banner>
       <p class="catalog-form__headline">
         Not saved. Some of what you filled in needs another look: each is marked below.
@@ -39,7 +39,7 @@
         (input)="setText('name', $event)"
       />
     </ui-form-field>
-    <p class="catalog-form__count" aria-live="polite">
+    <p class="catalog-form__count">
       {{ count(form().name) }}
     </p>
 
@@ -76,7 +76,7 @@
         (input)="setText('summary', $event)"
       />
     </ui-form-field>
-    <p class="catalog-form__count" aria-live="polite">
+    <p class="catalog-form__count">
       {{ count(form().summary) }}
     </p>
 
@@ -97,16 +97,18 @@
         (input)="setText('description', $event)"
       ></textarea>
     </ui-form-field>
-    <p class="catalog-form__count" aria-live="polite">
+    <p class="catalog-form__count">
       {{ count(form().description) }}
     </p>
 
-    <ui-form-field
-      label="Kind"
-      [required]="true"
-      hint="A repository is one GitHub repository with its own boards. A project covers one or more repositories that share their boards."
-    >
-      <select uiSelect uiFormFieldControl [value]="form().kind" (change)="setKind($event)">
+    <ui-form-field label="Kind" [required]="true" [hint]="kindHint()">
+      <select
+        uiSelect
+        uiFormFieldControl
+        [value]="form().kind"
+        [disabled]="kindLocked()"
+        (change)="setKind($event)"
+      >
         <option value="product" [selected]="!isProject()">Repository</option>
         <option value="project" [selected]="isProject()">Project</option>
       </select>
@@ -128,7 +130,7 @@
         [board]="board"
         [index]="$index"
         [removable]="form().boards.length > 1"
-        [problems]="problems()"
+        [problems]="serverProblems()"
         (boardChange)="setBoard($index, $event)"
         (removed)="removeBoard($index)"
       />
@@ -146,6 +148,7 @@
         [repository]="repository"
         [index]="$index"
         [isProject]="isProject()"
+        [removable]="form().repositories.length > 1"
         [problems]="shownProblems()"
         (repositoryChange)="setRepository($index, $event)"
         (removed)="removeRepository($index)"
@@ -159,7 +162,7 @@
   </fieldset>
 
   @if (tooLong()) {
-    <p class="catalog-form__note" aria-live="polite">
+    <p class="catalog-form__note">
       Some text is too long, as marked beside it. Shorten it to save.
     </p>
   }

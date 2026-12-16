@@ -226,16 +226,40 @@ describe('CatalogForm', () => {
       expect(root(fixture).querySelectorAll('pob-catalog-board')).toHaveLength(1);
     });
 
+    const twoBoards = (): EntryForm => ({
+      ...editing.blank('product'),
+      boards: [{ projectKey: 'IMG' }, { projectKey: 'IMPLL' }],
+    });
+    const wrongKey: FieldProblem = {
+      field: 'jira_projects[1].project_key',
+      message: 'The key is wrong.',
+    };
+
     it('marks the key of the second board when the server names it', async () => {
-      const fixture = await render('product', {
-        problems: [{ field: 'jira_projects[1].project_key', message: 'The key is wrong.' }],
-      });
-      button(fixture, /Add a board/).click();
-      fixture.detectChanges();
+      const fixture = await render('product', { problems: [wrongKey], initial: twoBoards() });
 
       const boards = root(fixture).querySelectorAll('pob-catalog-board');
       expect(boards[0].querySelector('.field-error')).toBeNull();
       expect(boards[1].querySelector('.field-error')?.textContent).toBe('The key is wrong.');
+    });
+
+    it('stops marking a key once the person edits it, since the message was about the old one', async () => {
+      const fixture = await render('product', { problems: [wrongKey], initial: twoBoards() });
+
+      type(fixture, 'Jira project key 2', 'IMPL');
+      fixture.detectChanges();
+
+      expect(root(fixture).querySelector('.field-error')).toBeNull();
+      expect(root(fixture).querySelector('ui-banner')).toBeNull();
+    });
+
+    it('does not move the message onto another board when one is removed', async () => {
+      const fixture = await render('product', { problems: [wrongKey], initial: twoBoards() });
+
+      button(fixture, /Remove board 1/).click();
+      fixture.detectChanges();
+
+      expect(root(fixture).querySelector('.field-error')).toBeNull();
     });
   });
 
@@ -291,6 +315,43 @@ describe('CatalogForm', () => {
 
       const field = control(fixture, 'Repository description 1').closest('ui-form-field');
       expect(field?.textContent).toContain('770 characters, 270 more than the 500 allowed');
+    });
+  });
+
+  describe('the kind', () => {
+    it('can be chosen while an entry is added', async () => {
+      const fixture = await render('product');
+
+      expect(root(fixture).querySelector<HTMLSelectElement>('select')?.disabled).toBe(false);
+    });
+
+    it('is fixed once the entry exists, and says why', async () => {
+      const fixture = await render('project');
+      fixture.componentRef.setInput('kindLocked', true);
+      await fixture.whenStable();
+
+      expect(root(fixture).querySelector<HTMLSelectElement>('select')?.disabled).toBe(true);
+      expect(root(fixture).textContent).toContain('cannot be changed');
+    });
+
+    it('lets a second repository be removed after the kind was switched to a repository, so the person is never stuck', async () => {
+      const fixture = await render('project');
+      button(fixture, /Add a repository to this project/).click();
+      fixture.detectChanges();
+      const select = root(fixture).querySelector<HTMLSelectElement>('select');
+      if (!select) {
+        throw new Error('no kind select');
+      }
+      select.value = 'product';
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      expect(root(fixture).querySelectorAll('pob-catalog-repository')).toHaveLength(2);
+      button(fixture, /Remove repository/).click();
+      fixture.detectChanges();
+
+      expect(root(fixture).querySelectorAll('pob-catalog-repository')).toHaveLength(1);
+      expect(root(fixture).textContent).not.toContain('Remove repository');
     });
   });
 

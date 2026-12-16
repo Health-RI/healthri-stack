@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import type { CatalogEntry } from '../../core/catalog.model';
+import type { CatalogEntry, StoredCatalogEntry } from '../../core/catalog.model';
 import { ConfigService } from '../../core/config.service';
 import { CatalogEditPage } from './catalog-edit-page';
 
@@ -25,6 +25,9 @@ const tool: CatalogEntry = {
     },
   ],
 };
+
+/** What the server sends for it: the entry with the revision it has now. */
+const storedTool: StoredCatalogEntry = { ...tool, revision: 'rev-3' };
 
 /**
  * Lets what a click or a response started run to its end (the save is async), then draws the page.
@@ -101,6 +104,18 @@ describe('CatalogEditPage', () => {
       const fixture = await open({});
 
       expect(root(fixture).querySelector('h1')?.textContent).toBe('Add a repository');
+    });
+
+    it('opens a blank form for a repository when the kind is not one that exists', async () => {
+      const fixture = await open({ kind: 'garbage' });
+
+      expect(root(fixture).querySelector('h1')?.textContent).toBe('Add a repository');
+    });
+
+    it('lets the person choose the kind while adding', async () => {
+      const fixture = await open({ kind: 'project' });
+
+      expect(root(fixture).querySelector<HTMLSelectElement>('select')?.disabled).toBe(false);
     });
 
     it('posts what was typed, then goes back to the overview', async () => {
@@ -215,7 +230,7 @@ describe('CatalogEditPage', () => {
   describe('changing', () => {
     async function openTool(): Promise<ComponentFixture<CatalogEditPage>> {
       const fixture = await open({ id: 'tool' });
-      http.expectOne(catalog).flush([tool]);
+      http.expectOne(catalog).flush([storedTool]);
       await settle(fixture);
       return fixture;
     }
@@ -239,15 +254,49 @@ describe('CatalogEditPage', () => {
       const request = http.expectOne(`${catalog}/tool`);
       expect(request.request.method).toBe('PUT');
       expect(request.request.body).toMatchObject({ id: 'tool-two' });
-      request.flush({ ...tool, id: 'tool-two' });
+      expect(request.request.body).not.toHaveProperty('revision');
+      // The revision read with the entry says which version this change starts from.
+      expect(request.request.headers.get('If-Match')).toBe('rev-3');
+      request.flush({ ...storedTool, id: 'tool-two' });
       await settle(fixture);
 
       expect(router.navigateByUrl).toHaveBeenCalledWith('/catalog');
     });
 
+    it('tells the person, and keeps what they typed, when someone else saved the entry first', async () => {
+      const fixture = await openTool();
+      fill(fixture, 'Name', 'Tool, renamed');
+
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      http
+        .expectOne(`${catalog}/tool`)
+        .flush(
+          { error: 'someone else changed this since you opened it, so nothing was changed.' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await settle(fixture);
+
+      expect(root(fixture).textContent).toContain('someone else changed this since you opened it');
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      expect(
+        Array.from(root(fixture).querySelectorAll<HTMLInputElement>('input[type=text]')).map(
+          (input) => input.value,
+        ),
+      ).toContain('Tool, renamed');
+    });
+
+    it('cannot change the kind of an entry that exists', async () => {
+      const fixture = await openTool();
+
+      const kind = root(fixture).querySelector<HTMLSelectElement>('select');
+      expect(kind?.disabled).toBe(true);
+      expect(root(fixture).textContent).toContain('cannot be changed');
+    });
+
     it('says there is no such entry for an id that does not exist', async () => {
       const fixture = await open({ id: 'nope' });
-      http.expectOne(catalog).flush([tool]);
+      http.expectOne(catalog).flush([storedTool]);
       await settle(fixture);
 
       expect(root(fixture).textContent).toContain('There is no project or repository called nope.');
