@@ -1,5 +1,7 @@
 # Frontend styling: lessons learned
 
+Lessons learned from styling the Angular clients with a shared theme and component library.
+
 What worked, what broke, and what to enforce when styling an Angular + Nx workspace that has a
 shared Sass theme package, a component library, and possibly an embedded non-Angular widget
 (e.g. a React custom element). These practices come from a real restyle and hold up well. The

@@ -1,5 +1,7 @@
 # Deployment to the test environment
 
+How the apps are deployed to the test environment on Azure Container Apps.
+
 `.github/workflows/deploy-test.yml` rolls containerised apps out to Azure Container Apps, the way
 `Health-RI/fairdata-form` does: after `images.yml` publishes a commit's images (tagged with the
 full SHA, `ghcr.io/health-ri/<project>:<sha>`), it runs `az containerapp update --image ...`, waits

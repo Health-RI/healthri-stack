@@ -1,7 +1,8 @@
 # Persona reviews of PO Box
 
-Subagents that each use PO Box (`po-box-client` and `-server`) as one kind of Product Owner. They
-look for what a developer's eye misses: words a Product Owner does not use, dead ends, a flow that
+Subagents that each use PO Box (`po-box-client` and `-server`) as one kind of Product Owner.
+
+They look for what a developer's eye misses: words a Product Owner does not use, dead ends, a flow that
 leaves someone unsure whether the ticket exists, and, against the real model, an assistant that asks
 the wrong questions or adds what nobody said. The design decisions they test against are in
 `docs/apps/po-box.md`.

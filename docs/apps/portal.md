@@ -1,5 +1,7 @@
 # The national health data portal (`portal-client` / `portal-server`)
 
+What the portal rewrite is, how its content is modelled, and what is still missing before it can replace healthdata.nl.
+
 A one-to-one rewrite of <https://www.healthdata.nl>, which ran on Drupal 11, in this workspace's
 stack, so the portal can later be integrated with the other tools here (the federated catalog, the
 data request service). The first goal is visual and content parity; features come after.

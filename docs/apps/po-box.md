@@ -1,7 +1,8 @@
 # PO Box: design decisions
 
-PO Box is a chat for Product Owners. A Product Owner picks a product, describes the work, and gets
-Jira ticket drafts in the Implementation Team's templates (spike, task, user story, bug). When the
+PO Box is a chat for Product Owners.
+
+A Product Owner picks a product, describes the work, and gets Jira ticket drafts in the Implementation Team's templates (spike, task, user story, bug). When the
 drafts are right, the Product Owner creates them in Jira from the same screen, as themselves.
 
 It is two projects, following the repo's pair pattern: `apps/po-box-client` (Angular) and

@@ -1,5 +1,7 @@
 # Persona reviews of the Metadata Point
 
+Subagents that each review the Metadata Point as one kind of user, to find what a developer's eye misses.
+
 Six subagents each review the Metadata Point (`metadata-point-client` and `-server`) as one kind
 of person who would actually use it, or, for the designer, who judges how it is made to be used. They exist to find what a single developer's eye misses:
 confusing words, dead ends, missing capabilities and wrong assumptions about who knows what.

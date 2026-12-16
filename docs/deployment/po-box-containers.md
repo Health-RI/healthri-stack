@@ -1,5 +1,7 @@
 # PO Box container images
 
+How PO Box's two container images are built, configured and deployed.
+
 PO Box ships as two images, one per project, built the same way as the Metadata Point's (see
 `docs/deployment/metadata-point-containers.md`): from the repository root, nothing environment-specific
 inside, base images pinned by tag and digest, an allow-list build context in
