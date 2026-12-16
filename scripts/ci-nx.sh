@@ -23,14 +23,14 @@ set -euo pipefail
 targets="${1:?usage: ci-nx.sh \"<targets>\" [nx args...]}"
 shift
 
-# $targets is deliberately unquoted: it is a space-separated list that nx takes as separate words.
-# shellcheck disable=SC2086
 prepare() {
   if [ -n "${CI_NX_PREPARE:-}" ]; then
     bash -c "$CI_NX_PREPARE"
   fi
 }
 
+# $targets is deliberately unquoted: it is a space-separated list that nx takes as separate words.
+# shellcheck disable=SC2086
 if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
   base="origin/${GITHUB_BASE_REF:?GITHUB_BASE_REF must be set on a pull request}"
   # Only --projects and --exclude select projects; the rest of "$@" (e.g. --skip-nx-cache) is for
