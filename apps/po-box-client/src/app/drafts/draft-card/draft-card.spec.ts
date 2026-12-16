@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type {
   CreatedTicket,
-  DifficultyLevel,
+  PointValue,
   Draft,
   DraftReadiness,
   Template,
@@ -103,20 +103,16 @@ describe('DraftCard', () => {
   });
 
   describe('story points', () => {
-    const levels: DifficultyLevel[] = [
-      { points: 1, effort: '2 hours' },
-      { points: 3, effort: '1 day' },
-      { points: 7, effort: '4 days' },
-    ];
+    const levels: PointValue[] = [{ points: 1 }, { points: 3 }, { points: 7 }];
     const story: Draft = {
       ...draft,
       ticket_type: 'story',
-      story_points: { value: 3, reason: 'It touches two services.' },
+      story_points: { value: 3, reason: '2 moving parts: po-box-server, po-box-client.' },
     };
 
     function renderStory(
       overrides: Partial<Draft> = {},
-      difficulty: DifficultyLevel[] = levels,
+      difficulty: PointValue[] = levels,
       created?: CreatedTicket,
     ) {
       const fixture = renderFixture(created);
@@ -137,25 +133,15 @@ describe('DraftCard', () => {
       expect(options).toEqual(['1', '3', '7']);
       expect(picker(host)?.value).toBe('3');
       expect(host.querySelector('.draft__points-reason')?.textContent).toContain(
-        'It touches two services.',
+        '2 moving parts: po-box-server, po-box-client.',
       );
     });
 
-    it('has an info icon beside the label', () => {
+    it('shows only the values, with no table or icon explaining what they stand for', () => {
       const host = renderStory().nativeElement as HTMLElement;
 
-      expect(
-        host.querySelector('.draft__points button[aria-label="What the story points mean"]'),
-      ).not.toBeNull();
-    });
-
-    it('has no info icon once the story is in Jira, as the picker is gone too', () => {
-      const host = renderStory({}, levels, {
-        key: 'IMPL-100',
-        url: 'https://jira.example/IMPL-100',
-      }).nativeElement as HTMLElement;
-
-      expect(host.querySelector('pob-points-info')).toBeNull();
+      expect(host.querySelector('.draft__points table')).toBeNull();
+      expect(host.querySelector('.draft__points button')).toBeNull();
     });
 
     it('says a story is not estimated yet when it has no points, and shows no reason', () => {

@@ -48,9 +48,9 @@ impl DraftField {
 pub struct StoryPoints {
     /// One of the difficulty matrix's values.
     pub value: u32,
-    /// Why the assistant suggested this value, in a sentence. Absent when the person chose the
-    /// value: the reason justified the value the assistant picked, not another one, and the
-    /// assistant never changes points the person chose.
+    /// Why the assistant suggested this value: the moving parts it counted. Absent when the person
+    /// chose the value: the reason justified the value the assistant picked, not another one, and
+    /// the assistant never changes points the person chose.
     #[serde(default)]
     pub reason: Option<String>,
 }
@@ -403,7 +403,7 @@ mod tests {
     #[test]
     fn points_that_are_not_in_the_matrix_are_a_problem_and_missing_points_are_not() {
         let matrix = DifficultyMatrix::from_json(
-            r#"{"levels": [{"points": 3, "effort": "1 day"}, {"points": 5, "effort": "2 days"}]}"#,
+            r#"{"levels": [{"points": 3, "moving_parts": {"min": 1, "max": 2}}, {"points": 5, "moving_parts": {"min": 3}}]}"#,
         )
         .expect("valid");
         let with = |value| {

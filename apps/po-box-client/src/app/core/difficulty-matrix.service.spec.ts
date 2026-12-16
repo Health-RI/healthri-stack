@@ -1,15 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { DifficultyLevel } from './chat.model';
+import type { PointValue } from './chat.model';
 import { ConfigService } from './config.service';
 import { DifficultyMatrixService } from './difficulty-matrix.service';
 
-const levels: DifficultyLevel[] = [
-  { points: 1, effort: '2 hours' },
-  { points: 3, effort: '1 day' },
-  { points: 7, effort: '4 days' },
-];
+const levels: PointValue[] = [{ points: 1 }, { points: 3 }, { points: 7 }];
 
 describe('DifficultyMatrixService', () => {
   let http: HttpTestingController;
@@ -28,7 +24,7 @@ describe('DifficultyMatrixService', () => {
   });
 
   it("asks the server for the matrix and returns it as it came, in the server's order", () => {
-    let received: DifficultyLevel[] | undefined;
+    let received: PointValue[] | undefined;
     service.list().subscribe((list) => (received = list));
 
     const request = http.expectOne(
@@ -40,7 +36,7 @@ describe('DifficultyMatrixService', () => {
     expect(received).toEqual(levels);
   });
 
-  it('labels a level with its points and the time they stand for, one point in the singular', () => {
+  it('labels a level in the picker with its points alone', () => {
     expect(service.label(levels[0])).toBe('1');
     expect(service.label(levels[1])).toBe('3');
   });

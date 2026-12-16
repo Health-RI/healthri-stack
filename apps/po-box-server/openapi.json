@@ -112,8 +112,8 @@
     },
     "/api/difficulty-matrix": {
       "get": {
-        "summary": "`GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest\npoints to the most. A short fixed list, so it is not paged.",
-        "description": "Needs a session, which the middleware in front of every `/api` route checks.",
+        "summary": "`GET /api/difficulty-matrix`: the story-point values, from the fewest points to the most.",
+        "description": "How many moving parts each stands for is how the server estimates and is not sent. A short\nfixed list, so it is not paged.\n\nNeeds a session, which the middleware in front of every `/api` route checks.",
         "operationId": "list_difficulty_matrix",
         "responses": {
           "200": {
@@ -123,7 +123,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DifficultyLevel"
+                    "$ref": "#/components/schemas/PointValue"
                   }
                 }
               }
@@ -843,27 +843,6 @@
           }
         }
       },
-      "DifficultyLevel": {
-        "type": "object",
-        "description": "One point value and the amount of work it stands for.",
-        "required": [
-          "points",
-          "effort"
-        ],
-        "properties": {
-          "effort": {
-            "type": "string",
-            "description": "What they stand for, as the team says it (for example `1 day`). Shown as written."
-          },
-          "points": {
-            "type": "integer",
-            "format": "int32",
-            "description": "The story points.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
       "Draft": {
         "type": "object",
         "required": [
@@ -1174,6 +1153,20 @@
           }
         }
       },
+      "PointValue": {
+        "type": "object",
+        "description": "A story-point value a Product Owner can choose.",
+        "required": [
+          "points"
+        ],
+        "properties": {
+          "points": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "PreviewRequest": {
         "type": "object",
         "required": [
@@ -1308,7 +1301,7 @@
               "string",
               "null"
             ],
-            "description": "Why the assistant suggested this value, in a sentence. Absent when the person chose the\nvalue: the reason justified the value the assistant picked, not another one, and the\nassistant never changes points the person chose."
+            "description": "Why the assistant suggested this value: the moving parts it counted. Absent when the person\nchose the value: the reason justified the value the assistant picked, not another one, and\nthe assistant never changes points the person chose."
           },
           "value": {
             "type": "integer",

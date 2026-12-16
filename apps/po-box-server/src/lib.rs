@@ -44,7 +44,7 @@ use error::ApiErrorBody;
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub products: Arc<products::ProductCatalog>,
-    /// The story-point values a story can have, and what each stands for.
+    /// The story-point values a story can have, and the moving parts each stands for.
     pub difficulty: Arc<difficulty::DifficultyMatrix>,
     /// The id of the Jira custom field story points are written to.
     pub story_points_field: Arc<str>,

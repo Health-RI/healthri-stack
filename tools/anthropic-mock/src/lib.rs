@@ -91,9 +91,14 @@ const NOT_NEEDED: &str = "Not needed.";
 pub const BUG_WORDS: &[&str] = &["bug", "wrong", "fout", "klopt niet", "werkt niet", "kapot"];
 /// Words that make a spike.
 pub const SPIKE_WORDS: &[&str] = &["spike", "investigate", "uitzoeken", "onderzoek", "timebox"];
-/// The story points a story draft is suggested, one of the values of the difficulty matrix that
-/// ships with `po-box-server`.
-pub const STORY_POINTS: u32 = 5;
+/// The moving parts a story draft is said to touch. Four of them, which the difficulty matrix that
+/// ships with `po-box-server` makes 5 story points.
+pub const STORY_MOVING_PARTS: &[&str] = &[
+    "the list page",
+    "the record store",
+    "the search index",
+    "the API",
+];
 
 /// Words that make a story.
 pub const STORY_WORDS: &[&str] = &["story", "as a ", "als data", "als een", "wil ik", "zodat"];
@@ -504,12 +509,9 @@ fn canned_draft(words: &str) -> (Value, &'static str) {
     };
     let mut ticket = json!({"id": "new", "ticket_type": kind.as_str(), "title": title_of(words), "fields": fields});
     if matches!(kind, Kind::Story) {
-        // A story comes with a suggestion of story points, as the real assistant gives one. 5 is
-        // one of the values of the shipped difficulty matrix.
-        ticket["story_points"] = json!({
-            "points": STORY_POINTS,
-            "reason": "It touches the list page and the record store.",
-        });
+        // A story comes with the moving parts its story points rest on, as the real assistant
+        // names them; the server turns their number into points.
+        ticket["story_points"] = json!({"moving_parts": STORY_MOVING_PARTS});
     }
     (ticket, reply)
 }

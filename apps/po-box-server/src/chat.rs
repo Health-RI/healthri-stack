@@ -5,6 +5,8 @@
 //! keeps drafts in the browser (they are never stored here) and lets any server instance answer
 //! any turn.
 
+use std::collections::HashSet;
+
 use axum::{Json, extract::State};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -60,11 +62,14 @@ pub struct ChatResponse {
     pub questions: Vec<Question>,
 }
 
-/// The story points the assistant suggests for a story, with its reason.
+/// The moving parts the assistant says a story touches.
+///
+/// They are the systems or repositories, or the modules or subcomponents of a system, each named
+/// in a few words. The server counts them and looks the points up in the difficulty matrix, so
+/// the scale is applied the same way every time rather than by the model's judgement.
 #[derive(Debug, Deserialize)]
 pub struct ModelStoryPoints {
-    pub points: u32,
-    pub reason: String,
+    pub moving_parts: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -248,14 +253,29 @@ pub fn apply_turn(
     Ok(drafts)
 }
 
-/// The assistant's story points as a draft holds them, or nothing when they cannot be trusted: a
-/// value that is not in the difficulty matrix, or no reason to show. The answer is the model's,
-/// so it is checked even though the schema lists the values.
+/// The assistant's story points as a draft holds them, or nothing when there is no moving part
+/// to count. The moving parts are trimmed and those named twice (ignoring case) counted once; the
+/// points are the matrix's value for how many remain, and the reason names them, so it says what
+/// was counted and never an amount of time.
 fn suggestion(points: &ModelStoryPoints, matrix: &DifficultyMatrix) -> Option<StoryPoints> {
-    let reason = points.reason.trim();
-    (matrix.contains(points.points) && !reason.is_empty()).then(|| StoryPoints {
-        value: points.points,
-        reason: Some(reason.to_owned()),
+    let mut seen = HashSet::new();
+    let parts: Vec<&str> = points
+        .moving_parts
+        .iter()
+        // A trailing full stop is dropped, as the reason ends in one of its own.
+        .map(|part| part.trim().trim_end_matches('.').trim_end())
+        .filter(|part| !part.is_empty() && seen.insert(part.to_lowercase()))
+        .collect();
+    let count = u32::try_from(parts.len()).ok()?;
+    let value = matrix.points_for(count)?;
+    let noun = if count == 1 {
+        "moving part"
+    } else {
+        "moving parts"
+    };
+    Some(StoryPoints {
+        value,
+        reason: Some(format!("{count} {noun}: {}.", parts.join(", "))),
     })
 }
 
@@ -344,7 +364,7 @@ pub async fn chat(
         .complete(
             &system_prompt(product, background.as_deref(), &state.difficulty),
             &messages,
-            &chat_schema(product, &state.difficulty),
+            &chat_schema(product),
         )
         .await?;
     let mut turn: ModelTurn = serde_json::from_str(&text)
@@ -389,9 +409,9 @@ mod tests {
     ]}"#;
 
     const MATRIX: &str = r#"{"levels": [
-        {"points": 1, "effort": "2 hours"},
-        {"points": 3, "effort": "1 day"},
-        {"points": 7, "effort": "4 days"}
+        {"points": 1, "moving_parts": {"min": 1, "max": 1}},
+        {"points": 3, "moving_parts": {"min": 2, "max": 3}},
+        {"points": 7, "moving_parts": {"min": 4}}
     ]}"#;
 
     fn matrix() -> DifficultyMatrix {
@@ -764,12 +784,11 @@ mod tests {
         assert!(validate(&many).is_err());
     }
 
-    /// A story ticket as the assistant answers it, with the points it suggests, if any.
-    fn story_ticket(id: &str, points: Option<(u32, &str)>) -> ModelTicket {
+    /// A story ticket as the assistant answers it, with the moving parts it names, if any.
+    fn story_ticket(id: &str, moving_parts: Option<&[&str]>) -> ModelTicket {
         ModelTicket {
-            story_points: points.map(|(points, reason)| ModelStoryPoints {
-                points,
-                reason: reason.to_owned(),
+            story_points: moving_parts.map(|parts| ModelStoryPoints {
+                moving_parts: parts.iter().map(|part| (*part).to_owned()).collect(),
             }),
             ..ticket_with(
                 id,
@@ -800,37 +819,61 @@ mod tests {
     }
 
     #[test]
-    fn a_new_story_takes_the_assistants_suggested_points_with_its_reason_and_can_be_a_7() {
-        for value in [3, 7] {
+    fn a_new_story_gets_the_points_for_the_number_of_moving_parts_and_a_reason_naming_them() {
+        let cases: [(&[&str], u32, &str); 3] = [
+            (&["po-box-server"], 1, "1 moving part: po-box-server."),
+            (
+                &["po-box-server", "po-box-client"],
+                3,
+                "2 moving parts: po-box-server, po-box-client.",
+            ),
+            (
+                &["server", "client", "Jira", "the difficulty matrix", "docs"],
+                7,
+                "5 moving parts: server, client, Jira, the difficulty matrix, docs.",
+            ),
+        ];
+        for (parts, value, reason) in cases {
             let result = apply(
                 &story_product(),
                 vec![],
-                turn(
-                    vec![story_ticket(
-                        NEW_DRAFT_ID,
-                        Some((value, "  Two services.  ")),
-                    )],
-                    &[],
-                ),
+                turn(vec![story_ticket(NEW_DRAFT_ID, Some(parts))], &[]),
             )
             .expect("the turn applies");
             assert_eq!(
                 only_draft(&result).story_points,
-                Some(points(value, Some("Two services.")))
+                Some(points(value, Some(reason))),
+                "{parts:?}"
             );
         }
     }
 
     #[test]
-    fn a_suggestion_outside_the_matrix_or_without_a_reason_is_dropped() {
-        for suggestion in [Some((5, "Not in the matrix.")), Some((3, "  ")), None] {
+    fn a_moving_part_named_twice_or_blank_is_not_counted() {
+        let parts: &[&str] = &["  po-box-server ", "PO-Box-Server.", "  ", " . ", "Jira."];
+        let result = apply(
+            &story_product(),
+            vec![],
+            turn(vec![story_ticket(NEW_DRAFT_ID, Some(parts))], &[]),
+        )
+        .expect("the turn applies");
+        assert_eq!(
+            only_draft(&result).story_points,
+            Some(points(3, Some("2 moving parts: po-box-server, Jira.")))
+        );
+    }
+
+    #[test]
+    fn a_story_without_moving_parts_gets_no_points() {
+        let blank: &[&str] = &["  "];
+        for parts in [Some(&[][..]), Some(blank), None] {
             let result = apply(
                 &story_product(),
                 vec![],
-                turn(vec![story_ticket(NEW_DRAFT_ID, suggestion)], &[]),
+                turn(vec![story_ticket(NEW_DRAFT_ID, parts)], &[]),
             )
             .expect("the turn applies");
-            assert_eq!(only_draft(&result).story_points, None, "{suggestion:?}");
+            assert_eq!(only_draft(&result).story_points, None, "{parts:?}");
         }
     }
 
@@ -838,8 +881,7 @@ mod tests {
     fn a_task_gets_no_points_even_when_the_assistant_sends_some() {
         let task = ModelTicket {
             story_points: Some(ModelStoryPoints {
-                points: 3,
-                reason: "Because.".to_owned(),
+                moving_parts: vec!["server".to_owned(), "client".to_owned()],
             }),
             ..ticket("whatever", TicketType::Task, "t")
         };
@@ -853,19 +895,23 @@ mod tests {
         let product = story_product();
         let suggested = Draft {
             ticket_type: TicketType::Story,
-            story_points: Some(points(3, Some("A day."))),
+            story_points: Some(points(3, Some("2 moving parts: server, client."))),
             ..draft("draft-1", "See my drafts")
         };
         let chosen = Draft {
             story_points: Some(points(1, None)),
             ..suggested.clone()
         };
-        let revision = || turn(vec![story_ticket("draft-1", Some((7, "It grew.")))], &[]);
+        let grown: &[&str] = &["server", "client", "Jira", "docs"];
+        let revision = || turn(vec![story_ticket("draft-1", Some(grown))], &[]);
 
         let revised = apply(&product, vec![suggested], revision()).expect("applies");
         assert_eq!(
             only_draft(&revised).story_points,
-            Some(points(7, Some("It grew.")))
+            Some(points(
+                7,
+                Some("4 moving parts: server, client, Jira, docs.")
+            ))
         );
 
         let kept = apply(&product, vec![chosen], revision()).expect("applies");
@@ -875,7 +921,10 @@ mod tests {
     #[test]
     fn an_update_that_brings_no_points_keeps_the_points_the_draft_has() {
         let product = story_product();
-        for before in [Some(points(3, Some("A day."))), Some(points(1, None))] {
+        for before in [
+            Some(points(3, Some("2 moving parts: server, client."))),
+            Some(points(1, None)),
+        ] {
             let existing = Draft {
                 ticket_type: TicketType::Story,
                 story_points: before.clone(),
@@ -895,7 +944,7 @@ mod tests {
     fn a_story_turned_into_a_task_loses_its_points() {
         let existing = Draft {
             ticket_type: TicketType::Story,
-            story_points: Some(points(3, Some("A day."))),
+            story_points: Some(points(3, Some("2 moving parts: server, client."))),
             ..draft("draft-1", "See my drafts")
         };
         let result = apply(

@@ -26,8 +26,8 @@ pnpm nx docker-build po-box-client
   and point at that.
 - **Difficulty matrix:** `difficulty-matrix.json` is committed and ships in the image at
   `/etc/po-box/difficulty-matrix.json`. Set `DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json`,
-  or mount another file and point at that; the server refuses to start on an empty matrix or one
-  with a duplicate or zero value. `JIRA_STORY_POINTS_FIELD` is the id of the Jira site's
+  or mount another file and point at that; the server refuses to start on an empty matrix, one
+  with a duplicate or zero value, or one whose ranges of moving parts leave a gap or overlap. `JIRA_STORY_POINTS_FIELD` is the id of the Jira site's
   story-points field (`customfield_` and digits) and has to be on the project's create screen.
 - **Product context:** the server asks GitHub which commit a product's repository is at when someone
   opens a chat for it, once a day per product (`PRODUCT_CONTEXT_CHECK_SECS`; again after a failure or a GitHub rate

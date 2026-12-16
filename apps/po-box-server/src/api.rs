@@ -11,7 +11,6 @@ use utoipa::ToSchema;
 use crate::{
     AppState,
     context::Readiness,
-    difficulty::DifficultyLevel,
     error::{ApiErrorBody, AppError},
     products::{Product, ProductKind},
     templates::{TEMPLATES, Template, TicketType},
@@ -79,8 +78,16 @@ pub async fn list_templates() -> Json<&'static [Template]> {
     Json(&TEMPLATES)
 }
 
-/// `GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest
-/// points to the most. A short fixed list, so it is not paged.
+/// A story-point value a Product Owner can choose.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PointValue {
+    pub points: u32,
+}
+
+/// `GET /api/difficulty-matrix`: the story-point values, from the fewest points to the most.
+///
+/// How many moving parts each stands for is how the server estimates and is not sent. A short
+/// fixed list, so it is not paged.
 ///
 /// Needs a session, which the middleware in front of every `/api` route checks.
 #[utoipa::path(
@@ -88,12 +95,21 @@ pub async fn list_templates() -> Json<&'static [Template]> {
     path = "/difficulty-matrix",
     operation_id = "list_difficulty_matrix",
     responses(
-        (status = axum::http::StatusCode::OK, body = Vec<DifficultyLevel>),
+        (status = axum::http::StatusCode::OK, body = Vec<PointValue>),
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
     )
 )]
-pub async fn list_difficulty_matrix(State(state): State<AppState>) -> Json<Vec<DifficultyLevel>> {
-    Json(state.difficulty.levels().to_vec())
+pub async fn list_difficulty_matrix(State(state): State<AppState>) -> Json<Vec<PointValue>> {
+    Json(
+        state
+            .difficulty
+            .levels()
+            .iter()
+            .map(|level| PointValue {
+                points: level.points,
+            })
+            .collect(),
+    )
 }
 
 /// Whether a product's background text is ready to chat with.
@@ -194,7 +210,7 @@ mod tests {
             story_points_field: "customfield_10016".to_owned(),
         };
         let difficulty = crate::difficulty::DifficultyMatrix::from_json(
-            r#"{"levels": [{"points": 3, "effort": "1 day"}, {"points": 1, "effort": "2 hours"}]}"#,
+            r#"{"levels": [{"points": 3, "moving_parts": {"min": 2}}, {"points": 1, "moving_parts": {"min": 1, "max": 1}}]}"#,
         )
         .expect("valid");
         AppState::new(
@@ -206,13 +222,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn lists_the_difficulty_matrix_from_the_fewest_points_to_the_most() {
+    async fn lists_only_the_point_values_from_the_fewest_to_the_most() {
         let Json(levels) = list_difficulty_matrix(State(state())).await;
-        let listed: Vec<(u32, &str)> = levels
-            .iter()
-            .map(|level| (level.points, level.effort.as_str()))
-            .collect();
-        assert_eq!(listed, [(1, "2 hours"), (3, "1 day")]);
+        let listed: Vec<u32> = levels.iter().map(|level| level.points).collect();
+        assert_eq!(listed, [1, 3]);
     }
 
     #[tokio::test]

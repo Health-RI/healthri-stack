@@ -70,9 +70,9 @@ COPY --from=build --chown=65532:65532 /context /var/lib/po-box/context
 # file over it. The server needs no other file. It writes to the folder above and, while a product's
 # text is built, to scratch space in the container's temporary folder (removed when the build ends).
 COPY --from=build /workspace/apps/po-box-server/products.json /etc/po-box/products.json
-# The team's difficulty matrix (the story-point values and what each stands for). Committed like the
-# products, so it ships in the image; point DIFFICULTY_MATRIX_FILE at it, or mount another file over
-# it. The server refuses to start on a matrix with a missing or repeated point value.
+# The team's difficulty matrix (the story-point values and the moving parts each stands for).
+# Committed like the products, so it ships in the image; point DIFFICULTY_MATRIX_FILE at it, or mount
+# another file over it. The server refuses to start on a matrix that breaks its rules.
 COPY --from=build /workspace/apps/po-box-server/difficulty-matrix.json /etc/po-box/difficulty-matrix.json
 # Where the commit a repository is at is asked for (api.github.com), where its source is downloaded
 # from (codeload.github.com), and how long a check counts: a day. They are the same for every

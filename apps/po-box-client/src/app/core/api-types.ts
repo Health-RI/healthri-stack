@@ -59,9 +59,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * `GET /api/difficulty-matrix`: the story-point values and what each stands for, from the fewest
-         *     points to the most. A short fixed list, so it is not paged.
-         * @description Needs a session, which the middleware in front of every `/api` route checks.
+         * `GET /api/difficulty-matrix`: the story-point values, from the fewest points to the most.
+         * @description How many moving parts each stands for is how the server estimates and is not sent. A short
+         *     fixed list, so it is not paged.
+         *
+         *     Needs a session, which the middleware in front of every `/api` route checks.
          */
         get: operations["list_difficulty_matrix"];
         put?: never;
@@ -373,16 +375,6 @@ export interface components {
             /** @description Where to open it in Jira. */
             url: string;
         };
-        /** @description One point value and the amount of work it stands for. */
-        DifficultyLevel: {
-            /** @description What they stand for, as the team says it (for example `1 day`). Shown as written. */
-            effort: string;
-            /**
-             * Format: int32
-             * @description The story points.
-             */
-            points: number;
-        };
         Draft: {
             fields: components["schemas"]["DraftField"][];
             id: string;
@@ -493,6 +485,11 @@ export interface components {
             in_message: boolean;
             kinds: components["schemas"]["PersonalDataKind"][];
         };
+        /** @description A story-point value a Product Owner can choose. */
+        PointValue: {
+            /** Format: int32 */
+            points: number;
+        };
         PreviewRequest: {
             draft: components["schemas"]["Draft"];
             /** @description The epic the person chose or accepted, by key. */
@@ -545,9 +542,9 @@ export interface components {
         /** @description The story points of a story, and whether the assistant or the person chose them. */
         StoryPoints: {
             /**
-             * @description Why the assistant suggested this value, in a sentence. Absent when the person chose the
-             *     value: the reason justified the value the assistant picked, not another one, and the
-             *     assistant never changes points the person chose.
+             * @description Why the assistant suggested this value: the moving parts it counted. Absent when the person
+             *     chose the value: the reason justified the value the assistant picked, not another one, and
+             *     the assistant never changes points the person chose.
              */
             reason?: string | null;
             /**
@@ -705,7 +702,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DifficultyLevel"][];
+                    "application/json": components["schemas"]["PointValue"][];
                 };
             };
             401: {

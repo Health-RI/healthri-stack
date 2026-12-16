@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { DifficultyLevel } from './chat.model';
+import type { PointValue } from './chat.model';
 import { ConfigService } from './config.service';
 
 /** One choice in the story-points picker. */
@@ -11,9 +11,9 @@ export interface PointsOption {
 }
 
 /**
- * The team's difficulty matrix: which story points a story can have and what each stands for. The
- * server owns it (a committed file, `GET /api/difficulty-matrix`), so no value or time is written
- * here; this turns it into what the picker shows.
+ * The story points a story can have. The server owns the difficulty matrix (a committed file) and
+ * sends only its point values (`GET /api/difficulty-matrix`); how many moving parts each stands for
+ * stays on the server. This turns the values into what the picker shows.
  */
 @Service()
 export class DifficultyMatrixService {
@@ -21,12 +21,12 @@ export class DifficultyMatrixService {
   private readonly config = inject(ConfigService);
 
   /** Every level of the matrix, from the fewest points to the most. */
-  list(): Observable<DifficultyLevel[]> {
-    return this.http.get<DifficultyLevel[]>(`${this.config.apiBaseUrl}/api/difficulty-matrix`);
+  list(): Observable<PointValue[]> {
+    return this.http.get<PointValue[]>(`${this.config.apiBaseUrl}/api/difficulty-matrix`);
   }
 
   /** How a level reads in the picker: just its points, such as "3". */
-  label(level: DifficultyLevel): string {
+  label(level: PointValue): string {
     return String(level.points);
   }
 
@@ -35,7 +35,7 @@ export class DifficultyMatrixService {
    * a level any more (the matrix changed after the draft was made), that value too, saying so, so
    * the picker never shows a value the draft does not have.
    */
-  options(levels: readonly DifficultyLevel[], current: number | undefined): PointsOption[] {
+  options(levels: readonly PointValue[], current: number | undefined): PointsOption[] {
     const options = levels.map((level) => ({ value: level.points, label: this.label(level) }));
     if (current === undefined || levels.some((level) => level.points === current)) {
       return options;
