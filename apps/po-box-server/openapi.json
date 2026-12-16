@@ -44,7 +44,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ProductEntry"
+                    "$ref": "#/components/schemas/StoredEntry"
                   }
                 }
               }
@@ -92,7 +92,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductEntry"
+                  "$ref": "#/components/schemas/StoredEntry"
                 }
               }
             }
@@ -195,13 +195,22 @@
     "/api/catalog/{id}": {
       "put": {
         "summary": "`PUT /api/catalog/{id}`: replaces a product or project, which may be given another id.",
-        "description": "# Errors\n\nAs `POST /api/catalog`, and 404 when there is no `id`.",
+        "description": "The `If-Match` header says which version the change starts from: the `revision` of the entry as\nit was read. Two editors who open the same entry and both save would otherwise undo each other\nwithout either knowing, so the second is refused and told to reload.\n\n# Errors\n\nAs `POST /api/catalog`, and 404 when there is no `id`, 409 when the entry was changed since\nthe version in `If-Match` was read, 428 without `If-Match`. A change that breaks several rules\nis refused with the first it meets, as the file is at start-up, so fixing one may show the next.",
         "operationId": "replace_catalog_entry",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "description": "The id the product or project has now",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `revision` of the entry as it was read",
             "required": true,
             "schema": {
               "type": "string"
@@ -224,7 +233,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductEntry"
+                  "$ref": "#/components/schemas/StoredEntry"
                 }
               }
             }
@@ -259,12 +268,32 @@
               }
             }
           },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductProblems"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -283,13 +312,22 @@
       },
       "delete": {
         "summary": "`DELETE /api/catalog/{id}`: removes a product or project. Tickets already created in Jira are\nnot affected; conversations stored in people's browsers for it stop opening.",
-        "description": "# Errors\n\n401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 422\nwhen it is the only one left, 500 when the change cannot be stored.",
+        "description": "The `If-Match` header says which version is being removed, as for `PUT`.\n\n# Errors\n\n401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 409\nwhen the entry was changed since the version in `If-Match` was read, 422 when it is the only\none left, 428 without `If-Match`, 500 when the change cannot be stored.",
         "operationId": "remove_catalog_entry",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "description": "The id of the product or project to remove",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `revision` of the entry as it was read",
             "required": true,
             "schema": {
               "type": "string"
@@ -330,7 +368,27 @@
               }
             }
           },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
           "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
             "description": "",
             "content": {
               "application/json": {
@@ -1827,6 +1885,26 @@
         "enum": [
           "ok"
         ]
+      },
+      "StoredEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ProductEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "revision"
+            ],
+            "properties": {
+              "revision": {
+                "type": "string",
+                "description": "What the entry looked like when it was read: see [`ProductEntry::revision`]."
+              }
+            }
+          }
+        ],
+        "description": "A [`ProductEntry`] as the server sends it: with its revision, which the screen sends back as\n`If-Match` when it replaces or removes the entry."
       },
       "StoryPoints": {
         "type": "object",

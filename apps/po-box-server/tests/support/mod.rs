@@ -14,7 +14,10 @@
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use anthropic_mock::Mock as AnthropicMock;
@@ -26,14 +29,18 @@ use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
     AppState,
     catalog_loader::{catalog_from_rows, seed_rows},
-    catalog_repository::{CatalogRepository, CatalogRow, MemoryCatalogRepository},
+    catalog_repository::{
+        CatalogRepository, CatalogRow, MemoryCatalogRepository, RepositoryError, RepositoryFuture,
+        RowChange,
+    },
     config::{AnthropicConfig, Config, ContextConfig, GitHubConfig, ProductEditingConfig},
     difficulty::DifficultyMatrix,
     product_admin::ROLE_PRODUCT_EDITOR,
+    product_changes::ProductChange,
     product_store::ProductStore,
     products::{AllowedOwners, ProductCatalog},
     protected_router, public_router,
-    role_grants::MemoryRoleGrants,
+    role_grants::{MemoryRoleGrants, RoleGrants},
     session::require_session,
 };
 use reqwest::{Method, RequestBuilder, Response, redirect::Policy};
@@ -97,6 +104,67 @@ enum Auth {
     Sessions,
 }
 
+/// A store that works like `inner` until `down` is set, and then fails what it can the way a
+/// database that cannot be reached does. Reads of the products themselves still work: they are
+/// served from memory once the server has started.
+#[derive(Debug)]
+pub struct Outage<T> {
+    inner: Arc<T>,
+    down: Arc<AtomicBool>,
+}
+
+impl<T> Outage<T> {
+    fn check(&self) -> Result<(), RepositoryError> {
+        if self.down.load(Ordering::SeqCst) {
+            Err(RepositoryError::Unavailable("the database is down".into()))
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl CatalogRepository for Outage<MemoryCatalogRepository> {
+    fn rows(&self) -> RepositoryFuture<'_, Vec<CatalogRow>> {
+        self.inner.rows()
+    }
+
+    fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool> {
+        self.inner.seed(rows)
+    }
+
+    fn apply(&self, change: RowChange, record: ProductChange) -> RepositoryFuture<'_, ()> {
+        Box::pin(async move {
+            self.check()?;
+            self.inner.apply(change, record).await
+        })
+    }
+
+    fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>> {
+        Box::pin(async move {
+            self.check()?;
+            self.inner.recent_changes(limit).await
+        })
+    }
+}
+
+impl RoleGrants for Outage<MemoryRoleGrants> {
+    fn roles_of(&self, account_id: &str) -> RepositoryFuture<'_, HashSet<String>> {
+        let account_id = account_id.to_owned();
+        Box::pin(async move {
+            self.check()?;
+            self.inner.roles_of(&account_id).await
+        })
+    }
+
+    fn grant_if_unheld<'a>(
+        &'a self,
+        role: &'a str,
+        accounts: &'a [String],
+    ) -> RepositoryFuture<'a, usize> {
+        self.inner.grant_if_unheld(role, accounts)
+    }
+}
+
 pub struct Harness {
     pub client: reqwest::Client,
     /// A client that does not follow redirects, to walk the sign-in one step at a time.
@@ -111,6 +179,11 @@ pub struct Harness {
     products: Arc<MemoryCatalogRepository>,
     /// Who holds which role. A test gives or takes a role as whoever runs the database would.
     pub roles: Arc<MemoryRoleGrants>,
+    /// Set to make the database that holds the products refuse every change and every read of the
+    /// record of changes, as when it cannot be reached.
+    pub catalog_down: Arc<AtomicBool>,
+    /// Set to make the database that holds the roles refuse every read.
+    pub roles_down: Arc<AtomicBool>,
     /// The cookies this "browser" holds for the server, by name.
     jar: Mutex<HashMap<String, String>>,
     /// Every `Set-Cookie` the server has sent, as sent.
@@ -222,9 +295,17 @@ impl Harness {
         )
     }
 
-    /// `PUT` with a JSON body.
+    /// `PUT` with a JSON body and no `If-Match`.
     pub async fn put(&self, path: &str, body: &Value) -> (u16, Value) {
-        let request = self.builder(&self.client, Method::PUT, path).json(body);
+        self.put_with(path, body, None).await
+    }
+
+    /// `PUT` with a JSON body, saying which version of the entry it starts from.
+    pub async fn put_with(&self, path: &str, body: &Value, if_match: Option<&str>) -> (u16, Value) {
+        let mut request = self.builder(&self.client, Method::PUT, path).json(body);
+        if let Some(revision) = if_match {
+            request = request.header("if-match", revision);
+        }
         let response = self.send(request).await;
         (
             response.status().as_u16(),
@@ -232,15 +313,51 @@ impl Harness {
         )
     }
 
-    /// `DELETE`, answering with the status and the body when there is one.
+    /// `DELETE` with no `If-Match`, answering with the status and the body when there is one.
     pub async fn delete(&self, path: &str) -> (u16, Value) {
-        let response = self
-            .send(self.builder(&self.client, Method::DELETE, path))
-            .await;
+        self.delete_with(path, None).await
+    }
+
+    /// `DELETE`, saying which version of the entry is removed.
+    pub async fn delete_with(&self, path: &str, if_match: Option<&str>) -> (u16, Value) {
+        let mut request = self.builder(&self.client, Method::DELETE, path);
+        if let Some(revision) = if_match {
+            request = request.header("if-match", revision);
+        }
+        let response = self.send(request).await;
         (
             response.status().as_u16(),
             response.json().await.unwrap_or(Value::Null),
         )
+    }
+
+    /// The revision the server gives the entry `id` now, as a screen that has just read the list.
+    pub async fn revision_of(&self, id: &str) -> String {
+        let (_, list) = self.get("/catalog").await;
+        let entry = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["id"] == id)
+            .unwrap_or_else(|| panic!("no entry {id}"));
+        entry["revision"].as_str().unwrap().to_owned()
+    }
+
+    /// `PUT` as an editor does: from the entry's current revision. A `revision` the entry carries
+    /// (it was read from the list) is not part of what is sent.
+    pub async fn put_current(&self, path: &str, body: &Value) -> (u16, Value) {
+        let id = path.rsplit('/').next().unwrap();
+        let revision = self.revision_of(id).await;
+        let mut body = body.clone();
+        body.as_object_mut().unwrap().remove("revision");
+        self.put_with(path, &body, Some(&revision)).await
+    }
+
+    /// `DELETE` as an editor does: from the entry's current revision.
+    pub async fn delete_current(&self, path: &str) -> (u16, Value) {
+        let id = path.rsplit('/').next().unwrap();
+        let revision = self.revision_of(id).await;
+        self.delete_with(path, Some(&revision)).await
     }
 
     /// The folder the text built from each repository is kept in.
@@ -344,12 +461,18 @@ pub async fn start_with_sessions_at(site: &str) -> Harness {
 
 /// The harness's products, stored in a repository of their own so that editing them stores
 /// somewhere real, and that repository.
-async fn products_store(config: &Config) -> (ProductStore, Arc<MemoryCatalogRepository>) {
+async fn products_store(
+    config: &Config,
+    down: Arc<AtomicBool>,
+) -> (ProductStore, Arc<MemoryCatalogRepository>) {
     let repository = Arc::new(MemoryCatalogRepository::default());
     repository.seed(seed_rows(PRODUCTS).unwrap()).await.unwrap();
     let store = ProductStore::new(
         ProductCatalog::from_json(PRODUCTS).unwrap(),
-        Arc::clone(&repository) as Arc<dyn CatalogRepository>,
+        Arc::new(Outage {
+            inner: Arc::clone(&repository),
+            down,
+        }) as Arc<dyn CatalogRepository>,
         config.product_editing.github_owners.clone(),
     )
     .unwrap();
@@ -374,6 +497,8 @@ fn seed_projects_and_epics(jira: &JiraMock) {
 /// what is stored) and the roles in a table of their own (returned, so a test can give or take one).
 async fn app_state(
     config: &Config,
+    catalog_down: Arc<AtomicBool>,
+    roles_down: Arc<AtomicBool>,
 ) -> (
     AppState,
     Arc<MemoryCatalogRepository>,
@@ -384,13 +509,16 @@ async fn app_state(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("difficulty-matrix.json"),
     )
     .unwrap();
-    let (products, repository) = products_store(config).await;
+    let (products, repository) = products_store(config, catalog_down).await;
     // Only the owner holds the editor role, so the sign-in tests can show another account refused.
     let roles = Arc::new(MemoryRoleGrants::default());
     roles.grant(OWNER_ACCOUNT, ROLE_PRODUCT_EDITOR);
     let state = AppState::new(
         products,
-        Arc::clone(&roles) as Arc<dyn po_box_server::role_grants::RoleGrants>,
+        Arc::new(Outage {
+            inner: Arc::clone(&roles),
+            down: roles_down,
+        }) as Arc<dyn po_box_server::role_grants::RoleGrants>,
         difficulty,
         config,
     )
@@ -467,7 +595,10 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         client_url: Url::parse(CLIENT_URL).unwrap(),
         story_points_field: STORY_POINTS_FIELD.to_owned(),
     };
-    let (state, repository, roles) = app_state(&config).await;
+    let catalog_down = Arc::new(AtomicBool::new(false));
+    let roles_down = Arc::new(AtomicBool::new(false));
+    let (state, repository, roles) =
+        app_state(&config, Arc::clone(&catalog_down), Arc::clone(&roles_down)).await;
     let (protected, _) = protected_router().split_for_parts();
     let (public, _) = public_router().split_for_parts();
     let protected = match auth {
@@ -493,6 +624,8 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         context_dir,
         products: repository,
         roles,
+        catalog_down,
+        roles_down,
         jar: Mutex::new(HashMap::new()),
         set_cookies: Mutex::new(Vec::new()),
     }

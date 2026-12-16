@@ -27,7 +27,7 @@ use tokio::sync::Mutex as AsyncMutex;
 use crate::{
     catalog_repository::{CatalogRepository, NewRow, RepositoryError, RowChange},
     product_changes::{self, ProductChange, RECENT_CHANGES},
-    product_entry::{FieldProblem, ProductEntry, problem_for},
+    product_entry::{FieldProblem, ProductEntry, StoredEntry, problem_for},
     products::{AllowedOwners, Product, ProductCatalog, ProductsError},
 };
 
@@ -40,6 +40,10 @@ pub enum SaveError {
     Invalid(Vec<FieldProblem>),
     #[error("there is no such product or project")]
     NotFound,
+    /// The entry was changed after the copy the change was made from was read, so applying it
+    /// would undo that change without anyone having seen it.
+    #[error("the product or project was changed by someone else since it was read")]
+    Stale,
     /// The server cannot run with an empty list.
     #[error("the last product or project cannot be removed")]
     LastOne,
@@ -48,19 +52,37 @@ pub enum SaveError {
     NotWritten,
 }
 
-/// What a change did, as the list held it before and after: the product or project as it was
-/// (none for an addition) and as it is (none for a removal).
+/// What a change did, with the product or project as the list held it before and after.
 #[derive(Debug, Clone)]
-pub struct Saved {
-    pub before: Option<Product>,
-    pub after: Option<Product>,
+pub enum Saved {
+    Added(Product),
+    Changed { before: Product, after: Product },
+    Removed(Product),
 }
 
 impl Saved {
-    /// The product or project as saved, as the edit screen reads it.
+    /// The product or project as it was before the change: none for an addition.
     #[must_use]
-    pub fn entry(&self) -> Option<ProductEntry> {
-        self.after.as_ref().map(ProductEntry::from)
+    pub const fn before(&self) -> Option<&Product> {
+        match self {
+            Self::Added(_) => None,
+            Self::Changed { before, .. } | Self::Removed(before) => Some(before),
+        }
+    }
+
+    /// The product or project as it is after the change: none for a removal.
+    #[must_use]
+    pub const fn after(&self) -> Option<&Product> {
+        match self {
+            Self::Added(after) | Self::Changed { after, .. } => Some(after),
+            Self::Removed(_) => None,
+        }
+    }
+
+    /// The product or project as saved, as the edit screen reads it: none for a removal.
+    #[must_use]
+    pub fn entry(&self) -> Option<StoredEntry> {
+        self.after().map(StoredEntry::from)
     }
 }
 
@@ -124,11 +146,11 @@ impl Inner {
     }
 
     /// Every project, then every product, as the edit screen reads them.
-    fn entries(&self) -> Vec<ProductEntry> {
+    fn entries(&self) -> Vec<StoredEntry> {
         self.snapshot()
             .all()
             .iter()
-            .map(ProductEntry::from)
+            .map(StoredEntry::from)
             .collect()
     }
 
@@ -153,23 +175,23 @@ impl Inner {
         let mut products = self.snapshot().all().to_vec();
         products.push(product.clone());
         let catalog = self.checked(products, &entry)?;
-        let saved = Saved {
-            before: None,
-            after: Some(product.clone()),
-        };
+        let saved = Saved::Added(product.clone());
         let change = RowChange::Insert(new_row(&product)?);
         self.publish(catalog, change, &saved, by, &entry).await?;
         Ok(saved)
     }
 
-    /// Replaces the product or project `id` with `entry`, which may give it another id.
+    /// Replaces the product or project `id` with `entry`, which may give it another id. `revision`
+    /// is that of the copy `entry` was made from.
     ///
     /// # Errors
     ///
-    /// [`SaveError::NotFound`] when there is no `id`, otherwise as [`ProductStore::add`].
+    /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::Stale`] when `revision` is not
+    /// that of the entry now, otherwise as [`ProductStore::add`].
     async fn replace(
         &self,
         id: &str,
+        revision: &str,
         entry: ProductEntry,
         by: ChangedBy<'_>,
     ) -> Result<Saved, SaveError> {
@@ -177,11 +199,12 @@ impl Inner {
         let _writing = self.writing.lock().await;
         let mut products = self.snapshot().all().to_vec();
         let at = position(&products, id).ok_or(SaveError::NotFound)?;
+        require_revision(&products[at], revision)?;
         let before = std::mem::replace(&mut products[at], product.clone());
         let catalog = self.checked(products, &entry)?;
-        let saved = Saved {
-            before: Some(before),
-            after: Some(product.clone()),
+        let saved = Saved::Changed {
+            before,
+            after: product.clone(),
         };
         let change = RowChange::Replace {
             id: id.to_owned(),
@@ -191,16 +214,23 @@ impl Inner {
         Ok(saved)
     }
 
-    /// Removes the product or project `id`.
+    /// Removes the product or project `id`, which was last read as `revision`.
     ///
     /// # Errors
     ///
-    /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::LastOne`] when it is the only
-    /// one, [`SaveError::NotWritten`] when the database cannot store the change.
-    async fn remove(&self, id: &str, by: ChangedBy<'_>) -> Result<Saved, SaveError> {
+    /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::Stale`] when `revision` is not
+    /// that of the entry now, [`SaveError::LastOne`] when it is the only one,
+    /// [`SaveError::NotWritten`] when the database cannot store the change.
+    async fn remove(
+        &self,
+        id: &str,
+        revision: &str,
+        by: ChangedBy<'_>,
+    ) -> Result<Saved, SaveError> {
         let _writing = self.writing.lock().await;
         let mut products = self.snapshot().all().to_vec();
         let at = position(&products, id).ok_or(SaveError::NotFound)?;
+        require_revision(&products[at], revision)?;
         if products.len() == 1 {
             return Err(SaveError::LastOne);
         }
@@ -212,10 +242,7 @@ impl Inner {
         })?;
         // A removal has no entry of its own to refuse, so this is only what a refusal would name.
         let removed = ProductEntry::from(&before);
-        let saved = Saved {
-            before: Some(before),
-            after: None,
-        };
+        let saved = Saved::Removed(before);
         let change = RowChange::Delete { id: id.to_owned() };
         self.publish(catalog, change, &saved, by, &removed).await?;
         Ok(saved)
@@ -247,11 +274,7 @@ impl Inner {
         by: ChangedBy<'_>,
         entry: &ProductEntry,
     ) -> Result<(), SaveError> {
-        let record = ProductChange::of(saved, by.account_id, by.name, product_changes::now())
-            .ok_or_else(|| {
-                tracing::error!("a change to the products had no before and no after");
-                SaveError::NotWritten
-            })?;
+        let record = ProductChange::of(saved, by.account_id, by.name, product_changes::now());
         self.repository
             .apply(change, record)
             .await
@@ -299,7 +322,7 @@ impl ProductStore {
 
     /// Every project, then every product, as the edit screen reads them.
     #[must_use]
-    pub fn entries(&self) -> Vec<ProductEntry> {
+    pub fn entries(&self) -> Vec<StoredEntry> {
         self.inner.entries()
     }
 
@@ -327,34 +350,51 @@ impl ProductStore {
         detached(async move { inner.add(entry, editor.as_changed_by()).await }).await
     }
 
-    /// Replaces the product or project `id` with `entry`, which may give it another id.
+    /// Replaces the product or project `id` with `entry`, which may give it another id. `revision`
+    /// is that of the copy `entry` was made from ([`StoredEntry::revision`]): a change made from a
+    /// copy that is out of date is refused rather than undoing what someone saved since.
     ///
     /// # Errors
     ///
-    /// [`SaveError::NotFound`] when there is no `id`, otherwise as [`ProductStore::add`].
+    /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::Stale`] when `revision` is not
+    /// that of the entry now, otherwise as [`ProductStore::add`].
     pub async fn replace(
         &self,
         id: &str,
+        revision: &str,
         entry: ProductEntry,
         by: ChangedBy<'_>,
     ) -> Result<Saved, SaveError> {
         let inner = Arc::clone(&self.inner);
         let id = id.to_owned();
+        let revision = revision.to_owned();
         let editor = Editor::from(by);
-        detached(async move { inner.replace(&id, entry, editor.as_changed_by()).await }).await
+        detached(async move {
+            inner
+                .replace(&id, &revision, entry, editor.as_changed_by())
+                .await
+        })
+        .await
     }
 
-    /// Removes the product or project `id`.
+    /// Removes the product or project `id`, which was last read as `revision`.
     ///
     /// # Errors
     ///
-    /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::LastOne`] when it is the only
-    /// one, [`SaveError::NotWritten`] when the database cannot store the change.
-    pub async fn remove(&self, id: &str, by: ChangedBy<'_>) -> Result<Saved, SaveError> {
+    /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::Stale`] when `revision` is not
+    /// that of the entry now, [`SaveError::LastOne`] when it is the only one,
+    /// [`SaveError::NotWritten`] when the database cannot store the change.
+    pub async fn remove(
+        &self,
+        id: &str,
+        revision: &str,
+        by: ChangedBy<'_>,
+    ) -> Result<Saved, SaveError> {
         let inner = Arc::clone(&self.inner);
         let id = id.to_owned();
+        let revision = revision.to_owned();
         let editor = Editor::from(by);
-        detached(async move { inner.remove(&id, editor.as_changed_by()).await }).await
+        detached(async move { inner.remove(&id, &revision, editor.as_changed_by()).await }).await
     }
 }
 
@@ -407,6 +447,15 @@ fn new_row(product: &Product) -> Result<NewRow, SaveError> {
         kind: product.kind,
         entry,
     })
+}
+
+/// Refuses a change made from a copy of `product` that is not the one now.
+fn require_revision(product: &Product, revision: &str) -> Result<(), SaveError> {
+    if ProductEntry::from(product).revision() == revision {
+        Ok(())
+    } else {
+        Err(SaveError::Stale)
+    }
 }
 
 fn position(products: &[Product], id: &str) -> Option<usize> {
@@ -510,8 +559,19 @@ mod tests {
         store
             .entries()
             .into_iter()
-            .find(|entry| entry.id == id)
+            .find(|stored| stored.entry.id == id)
             .unwrap()
+            .entry
+    }
+
+    /// The revision of `id` as a screen that has just read the list would send it back; empty for
+    /// an id that is not there, which is refused before the revision is looked at.
+    fn revision_of(store: &ProductStore, id: &str) -> String {
+        store
+            .entries()
+            .into_iter()
+            .find(|stored| stored.entry.id == id)
+            .map_or_else(String::new, |stored| stored.revision)
     }
 
     struct Fixture {
@@ -543,7 +603,11 @@ mod tests {
         }
 
         fn ids(&self) -> Vec<String> {
-            self.store.entries().into_iter().map(|e| e.id).collect()
+            self.store
+                .entries()
+                .into_iter()
+                .map(|e| e.entry.id)
+                .collect()
         }
 
         fn entry(&self, id: &str) -> ProductEntry {
@@ -567,9 +631,13 @@ mod tests {
         second.project_key = "IMPL".to_owned();
         entry.jira_projects.push(second);
 
-        let saved = fx.store.replace("tool", entry, EDITOR).await.unwrap();
+        let saved = fx
+            .store
+            .replace("tool", &revision_of(&fx.store, "tool"), entry, EDITOR)
+            .await
+            .unwrap();
 
-        assert_eq!(saved.entry().unwrap().name, "Tool, renamed");
+        assert_eq!(saved.entry().unwrap().entry.name, "Tool, renamed");
         assert_eq!(
             fx.store.snapshot().get("tool").unwrap().name,
             "Tool, renamed"
@@ -587,7 +655,15 @@ mod tests {
         let mut entry = fx.entry("catalogue");
         entry.name = "Catalogue, renamed".to_owned();
 
-        fx.store.replace("catalogue", entry, EDITOR).await.unwrap();
+        fx.store
+            .replace(
+                "catalogue",
+                &revision_of(&fx.store, "catalogue"),
+                entry,
+                EDITOR,
+            )
+            .await
+            .unwrap();
 
         let after: Vec<_> = fx.stored().await.into_iter().map(|r| r.position).collect();
         assert_eq!(before, after);
@@ -599,8 +675,14 @@ mod tests {
         let mut entry = fx.entry("tool");
         entry.name = "Renamed".to_owned();
 
-        fx.store.replace("tool", entry, EDITOR).await.unwrap();
-        fx.store.remove("tool", EDITOR).await.unwrap();
+        fx.store
+            .replace("tool", &revision_of(&fx.store, "tool"), entry, EDITOR)
+            .await
+            .unwrap();
+        fx.store
+            .remove("tool", &revision_of(&fx.store, "tool"), EDITOR)
+            .await
+            .unwrap();
 
         let recent = fx.store.recent_changes().await.unwrap();
         assert_eq!(recent.len(), 2);
@@ -640,7 +722,11 @@ mod tests {
 
         assert_eq!(problem_field(fx.store.add(taken, EDITOR).await), field::ID);
         assert_eq!(
-            problem_field(fx.store.replace("tool", no_board, EDITOR).await),
+            problem_field(
+                fx.store
+                    .replace("tool", &revision_of(&fx.store, "tool"), no_board, EDITOR)
+                    .await
+            ),
             field::JIRA_PROJECTS
         );
 
@@ -656,7 +742,11 @@ mod tests {
         entry.id = "catalogue".to_owned();
 
         assert_eq!(
-            problem_field(fx.store.replace("tool", entry, EDITOR).await),
+            problem_field(
+                fx.store
+                    .replace("tool", &revision_of(&fx.store, "tool"), entry, EDITOR)
+                    .await
+            ),
             field::ID
         );
     }
@@ -668,7 +758,11 @@ mod tests {
         let mut entry = fx.entry("tool");
         entry.repositories[0].repo = "Elsewhere/tool".to_owned();
 
-        let field = problem_field(fx.store.replace("tool", entry, EDITOR).await);
+        let field = problem_field(
+            fx.store
+                .replace("tool", &revision_of(&fx.store, "tool"), entry, EDITOR)
+                .await,
+        );
 
         assert_eq!(field, "repositories[0].repo");
         assert_eq!(fx.stored().await, before);
@@ -680,11 +774,15 @@ mod tests {
         let entry = fx.entry("tool");
 
         assert!(matches!(
-            fx.store.replace("nope", entry, EDITOR).await,
+            fx.store
+                .replace("nope", &revision_of(&fx.store, "nope"), entry, EDITOR)
+                .await,
             Err(SaveError::NotFound)
         ));
         assert!(matches!(
-            fx.store.remove("nope", EDITOR).await,
+            fx.store
+                .remove("nope", &revision_of(&fx.store, "nope"), EDITOR)
+                .await,
             Err(SaveError::NotFound)
         ));
     }
@@ -693,7 +791,10 @@ mod tests {
     async fn a_removed_product_is_gone_from_what_is_stored_and_the_list() {
         let fx = Fixture::new().await;
 
-        fx.store.remove("tool", EDITOR).await.unwrap();
+        fx.store
+            .remove("tool", &revision_of(&fx.store, "tool"), EDITOR)
+            .await
+            .unwrap();
 
         assert_eq!(fx.ids(), ["catalogue"]);
         assert!(fx.stored().await.iter().all(|row| row.id != "tool"));
@@ -702,10 +803,16 @@ mod tests {
     #[tokio::test]
     async fn the_last_product_cannot_be_removed_and_nothing_is_stored() {
         let fx = Fixture::new().await;
-        fx.store.remove("tool", EDITOR).await.unwrap();
+        fx.store
+            .remove("tool", &revision_of(&fx.store, "tool"), EDITOR)
+            .await
+            .unwrap();
         let before = fx.stored().await;
 
-        let result = fx.store.remove("catalogue", EDITOR).await;
+        let result = fx
+            .store
+            .remove("catalogue", &revision_of(&fx.store, "catalogue"), EDITOR)
+            .await;
 
         assert!(matches!(result, Err(SaveError::LastOne)));
         assert_eq!(fx.stored().await, before);
@@ -721,7 +828,9 @@ mod tests {
         let mut entry = entry_of(&store, "tool");
         entry.name = "Never saved".to_owned();
 
-        let result = store.replace("tool", entry, EDITOR).await;
+        let result = store
+            .replace("tool", &revision_of(&store, "tool"), entry, EDITOR)
+            .await;
 
         assert!(matches!(result, Err(SaveError::NotWritten)));
         assert_eq!(store.snapshot().get("tool").unwrap().name, "Tool");
@@ -770,7 +879,10 @@ mod tests {
         let fx = Fixture::new().await;
         let before = fx.store.snapshot();
 
-        fx.store.remove("tool", EDITOR).await.unwrap();
+        fx.store
+            .remove("tool", &revision_of(&fx.store, "tool"), EDITOR)
+            .await
+            .unwrap();
 
         assert!(before.get("tool").is_some());
         assert!(fx.store.snapshot().get("tool").is_none());
@@ -861,7 +973,8 @@ mod tests {
         let mut entry = entry_of(&store, "tool");
         entry.name = "Renamed".to_owned();
 
-        let request = store.replace("tool", entry, EDITOR);
+        let revision = revision_of(&store, "tool");
+        let request = store.replace("tool", &revision, entry, EDITOR);
         let answered = tokio::time::timeout(std::time::Duration::from_millis(50), request).await;
         assert!(answered.is_err(), "the database has not answered yet");
         assert_eq!(store.snapshot().get("tool").unwrap().name, "Tool");

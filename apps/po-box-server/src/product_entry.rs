@@ -10,11 +10,13 @@
 //! [`FieldProblem`]: the input it concerns, and what to do about it in words for someone who does
 //! not know terms such as slug or Jira project key.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::products::{
-    AllowedOwners, ContextSource, JiraTarget, MAX_PRODUCTS, MAX_PROJECT_REPOSITORIES,
+    AllowedOwners, ContextSource, JiraTarget, MAX_ID_CHARS, MAX_PRODUCTS, MAX_PROJECT_REPOSITORIES,
     MAX_TEXT_CHARS, Product, ProductKind, ProductsError, REPOSITORY_KEY_SEPARATOR, RepoName,
     RepoPath, Repository, TextPart,
 };
@@ -72,7 +74,7 @@ impl FieldProblem {
 }
 
 /// A product or a project, as the edit screen reads and saves it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProductEntry {
     /// A short lowercase name without spaces, unique among all products and projects.
@@ -91,7 +93,7 @@ pub struct ProductEntry {
 }
 
 /// One Jira project the tickets can go to. Which one a ticket goes to is decided by its epic.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct JiraEntry {
     /// The short upper-case code of the Jira project, such as `IMPL`.
@@ -99,7 +101,7 @@ pub struct JiraEntry {
 }
 
 /// One GitHub repository and what is read from it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RepositoryEntry {
     /// Its short lowercase name within the project. Only a project's repositories have one; a
@@ -117,6 +119,42 @@ pub struct RepositoryEntry {
     pub source_digest: bool,
     /// Whether it is read at all. Off only names it.
     pub read: bool,
+}
+
+impl ProductEntry {
+    /// A short fingerprint of what the entry says, so that a change made from an out-of-date copy
+    /// can be told from one made from the current copy: the same content always has the same
+    /// revision, any difference changes it.
+    ///
+    /// It is only compared with another revision of the same running server (the list is held in
+    /// that process, see `product_store`), so it need not be the same across versions of the
+    /// program: a screen left open over a restart is simply told its copy is out of date.
+    #[must_use]
+    pub fn revision(&self) -> String {
+        let mut hasher = DefaultHasher::new();
+        self.hash(&mut hasher);
+        format!("{:016x}", hasher.finish())
+    }
+}
+
+/// A [`ProductEntry`] as the server sends it: with its revision, which the screen sends back as
+/// `If-Match` when it replaces or removes the entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct StoredEntry {
+    /// What the entry looked like when it was read: see [`ProductEntry::revision`].
+    pub revision: String,
+    #[serde(flatten)]
+    pub entry: ProductEntry,
+}
+
+impl From<&Product> for StoredEntry {
+    fn from(product: &Product) -> Self {
+        let entry = ProductEntry::from(product);
+        Self {
+            revision: entry.revision(),
+            entry,
+        }
+    }
 }
 
 impl From<&Product> for ProductEntry {
@@ -354,8 +392,10 @@ pub fn problem_for(
         ),
         ProductsError::BadId(_) => FieldProblem::new(
             field::ID,
-            "The id is a short lowercase name without spaces, made of letters, digits and single \
-             hyphens, such as my-product.",
+            format!(
+                "The id is a short lowercase name without spaces, made of letters, digits and single \
+                 hyphens, at most {MAX_ID_CHARS} characters long, such as my-product."
+            ),
         ),
         ProductsError::DuplicateId(key) if of_repository(key) => FieldProblem::new(
             field::REPOSITORIES,

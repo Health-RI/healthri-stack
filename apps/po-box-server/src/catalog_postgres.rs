@@ -267,7 +267,9 @@ impl CatalogRepository for PgCatalogRepository {
                     let action: String = row.try_get("action").map_err(unavailable)?;
                     let at: i64 = row.try_get("at_seconds").map_err(unavailable)?;
                     Ok(ProductChange {
-                        at: u64::try_from(at).unwrap_or_default(),
+                        at: u64::try_from(at).map_err(|_| {
+                            RepositoryError::Unreadable(format!("a change recorded at {at}"))
+                        })?,
                         editor: row.try_get("editor").map_err(unavailable)?,
                         editor_name: row.try_get("editor_name").map_err(unavailable)?,
                         action: ChangeAction::from_name(&action).ok_or_else(|| {

@@ -11,14 +11,14 @@ use auth_core::Principal;
 use axum::{
     Json,
     extract::{Path, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode, header},
 };
 
 use crate::{
     AppState,
     error::{ApiErrorBody, AppError, ProductProblems},
     product_changes::ProductChange,
-    product_entry::ProductEntry,
+    product_entry::{ProductEntry, StoredEntry},
     product_store::{ChangedBy, SaveError, Saved},
 };
 
@@ -30,7 +30,7 @@ use crate::{
 pub const ROLE_PRODUCT_EDITOR: &str = "product-editor";
 
 /// The entry a saved addition or replacement leaves, which every such change has.
-fn entry_of(saved: &Saved) -> Result<ProductEntry, AppError> {
+fn entry_of(saved: &Saved) -> Result<StoredEntry, AppError> {
     saved.entry().ok_or_else(|| {
         tracing::error!("a saved change left no entry");
         AppError::ProductsNotSaved
@@ -63,6 +63,7 @@ impl From<SaveError> for AppError {
         match error {
             SaveError::Invalid(problems) => Self::InvalidProduct(problems),
             SaveError::NotFound => Self::UnknownProduct,
+            SaveError::Stale => Self::ProductChangedMeanwhile,
             SaveError::LastOne => Self::InvalidRequest(
                 "The last product or project cannot be removed: the server cannot run with an \
                  empty list."
@@ -78,20 +79,38 @@ impl From<SaveError> for AppError {
 /// stored with the change itself, not here.)
 async fn after_change(state: &AppState, saved: &Saved) {
     // A repository's text is stored under its key: one that was removed, or renamed (a new id is
-    // a new key), is no longer read by anything.
-    let kept: Vec<&str> = saved
-        .after
+    // a new key), is no longer read by anything. One that now names another GitHub repository
+    // keeps its key but not its text: if the new repository could not be read, the old one's text
+    // would otherwise go on being served under the new name.
+    let kept: Vec<(&str, &str)> = saved
+        .after()
         .iter()
-        .flat_map(|product| product.repositories.iter().map(|repo| repo.key.as_str()))
+        .flat_map(|product| product.repositories.iter())
+        .map(|repo| (repo.key.as_str(), repo.source.repo.as_str()))
         .collect();
     let gone: Vec<String> = saved
-        .before
+        .before()
         .iter()
-        .flat_map(|product| product.repositories.iter().map(|repo| repo.key.as_str()))
-        .filter(|key| !kept.contains(key))
-        .map(str::to_owned)
+        .flat_map(|product| product.repositories.iter())
+        .filter(|repo| {
+            !kept.iter().any(|(key, name)| {
+                *key == repo.key && name.eq_ignore_ascii_case(repo.source.repo.as_str())
+            })
+        })
+        .map(|repo| repo.key.clone())
         .collect();
     state.context.forget(&gone).await;
+}
+
+/// The revision a change starts from: the `If-Match` header, which is the `revision` of the entry
+/// the person was looking at ([`StoredEntry`]). It may be written in quotes, as HTTP does.
+fn revision_from(headers: &HeaderMap) -> Result<String, AppError> {
+    headers
+        .get(header::IF_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .map(|value| value.trim().trim_matches('"').to_owned())
+        .filter(|value| !value.is_empty())
+        .ok_or(AppError::RevisionRequired)
 }
 
 /// `GET /api/catalog/changes`: the latest changes to the products and projects, newest first.
@@ -136,7 +155,7 @@ pub async fn list_catalog_changes(
     path = "/catalog",
     operation_id = "list_catalog",
     responses(
-        (status = axum::http::StatusCode::OK, body = Vec<ProductEntry>),
+        (status = axum::http::StatusCode::OK, body = Vec<StoredEntry>),
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
     )
@@ -144,7 +163,7 @@ pub async fn list_catalog_changes(
 pub async fn list_catalog(
     State(state): State<AppState>,
     principal: Principal,
-) -> Result<Json<Vec<ProductEntry>>, AppError> {
+) -> Result<Json<Vec<StoredEntry>>, AppError> {
     require_editor(&principal)?;
     Ok(Json(state.products.entries()))
 }
@@ -161,7 +180,7 @@ pub async fn list_catalog(
     operation_id = "add_catalog_entry",
     request_body = ProductEntry,
     responses(
-        (status = axum::http::StatusCode::CREATED, body = ProductEntry),
+        (status = axum::http::StatusCode::CREATED, body = StoredEntry),
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ProductProblems),
@@ -172,7 +191,7 @@ pub async fn add_catalog_entry(
     State(state): State<AppState>,
     principal: Principal,
     Json(entry): Json<ProductEntry>,
-) -> Result<(StatusCode, Json<ProductEntry>), AppError> {
+) -> Result<(StatusCode, Json<StoredEntry>), AppError> {
     require_editor(&principal)?;
     let saved = state.products.add(entry, changed_by(&principal)).await?;
     after_change(&state, &saved).await;
@@ -181,21 +200,32 @@ pub async fn add_catalog_entry(
 
 /// `PUT /api/catalog/{id}`: replaces a product or project, which may be given another id.
 ///
+/// The `If-Match` header says which version the change starts from: the `revision` of the entry as
+/// it was read. Two editors who open the same entry and both save would otherwise undo each other
+/// without either knowing, so the second is refused and told to reload.
+///
 /// # Errors
 ///
-/// As `POST /api/catalog`, and 404 when there is no `id`.
+/// As `POST /api/catalog`, and 404 when there is no `id`, 409 when the entry was changed since
+/// the version in `If-Match` was read, 428 without `If-Match`. A change that breaks several rules
+/// is refused with the first it meets, as the file is at start-up, so fixing one may show the next.
 #[utoipa::path(
     put,
     path = "/catalog/{id}",
     operation_id = "replace_catalog_entry",
-    params(("id" = String, Path, description = "The id the product or project has now")),
+    params(
+        ("id" = String, Path, description = "The id the product or project has now"),
+        ("If-Match" = String, Header, description = "The `revision` of the entry as it was read"),
+    ),
     request_body = ProductEntry,
     responses(
-        (status = axum::http::StatusCode::OK, body = ProductEntry),
+        (status = axum::http::StatusCode::OK, body = StoredEntry),
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
+        (status = axum::http::StatusCode::CONFLICT, body = ApiErrorBody),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ProductProblems),
+        (status = axum::http::StatusCode::PRECONDITION_REQUIRED, body = ApiErrorBody),
         (status = axum::http::StatusCode::INTERNAL_SERVER_ERROR, body = ApiErrorBody),
     )
 )]
@@ -203,12 +233,14 @@ pub async fn replace_catalog_entry(
     State(state): State<AppState>,
     principal: Principal,
     Path(id): Path<String>,
+    headers: HeaderMap,
     Json(entry): Json<ProductEntry>,
-) -> Result<Json<ProductEntry>, AppError> {
+) -> Result<Json<StoredEntry>, AppError> {
     require_editor(&principal)?;
+    let revision = revision_from(&headers)?;
     let saved = state
         .products
-        .replace(&id, entry, changed_by(&principal))
+        .replace(&id, &revision, entry, changed_by(&principal))
         .await?;
     after_change(&state, &saved).await;
     Ok(Json(entry_of(&saved)?))
@@ -217,21 +249,29 @@ pub async fn replace_catalog_entry(
 /// `DELETE /api/catalog/{id}`: removes a product or project. Tickets already created in Jira are
 /// not affected; conversations stored in people's browsers for it stop opening.
 ///
+/// The `If-Match` header says which version is being removed, as for `PUT`.
+///
 /// # Errors
 ///
-/// 401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 422
-/// when it is the only one left, 500 when the change cannot be stored.
+/// 401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 409
+/// when the entry was changed since the version in `If-Match` was read, 422 when it is the only
+/// one left, 428 without `If-Match`, 500 when the change cannot be stored.
 #[utoipa::path(
     delete,
     path = "/catalog/{id}",
     operation_id = "remove_catalog_entry",
-    params(("id" = String, Path, description = "The id of the product or project to remove")),
+    params(
+        ("id" = String, Path, description = "The id of the product or project to remove"),
+        ("If-Match" = String, Header, description = "The `revision` of the entry as it was read"),
+    ),
     responses(
         (status = axum::http::StatusCode::NO_CONTENT),
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
+        (status = axum::http::StatusCode::CONFLICT, body = ApiErrorBody),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
+        (status = axum::http::StatusCode::PRECONDITION_REQUIRED, body = ApiErrorBody),
         (status = axum::http::StatusCode::INTERNAL_SERVER_ERROR, body = ApiErrorBody),
     )
 )]
@@ -239,9 +279,14 @@ pub async fn remove_catalog_entry(
     State(state): State<AppState>,
     principal: Principal,
     Path(id): Path<String>,
+    headers: HeaderMap,
 ) -> Result<StatusCode, AppError> {
     require_editor(&principal)?;
-    let saved = state.products.remove(&id, changed_by(&principal)).await?;
+    let revision = revision_from(&headers)?;
+    let saved = state
+        .products
+        .remove(&id, &revision, changed_by(&principal))
+        .await?;
     after_change(&state, &saved).await;
     Ok(StatusCode::NO_CONTENT)
 }

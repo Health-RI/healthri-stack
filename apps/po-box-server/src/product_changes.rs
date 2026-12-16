@@ -95,21 +95,18 @@ pub fn changed_fields(before: &ProductEntry, after: &ProductEntry) -> Vec<String
 
 impl ProductChange {
     /// What `saved` did, done by `editor` at `at`.
-    ///
-    /// `None` only for an empty [`Saved`], which no store call makes.
     #[must_use]
-    pub fn of(saved: &Saved, editor: &str, editor_name: Option<&str>, at: u64) -> Option<Self> {
-        let (action, shown, fields) = match (&saved.before, &saved.after) {
-            (None, Some(after)) => (ChangeAction::Added, after, Vec::new()),
-            (Some(before), None) => (ChangeAction::Removed, before, Vec::new()),
-            (Some(before), Some(after)) => (
+    pub fn of(saved: &Saved, editor: &str, editor_name: Option<&str>, at: u64) -> Self {
+        let (action, shown, fields) = match saved {
+            Saved::Added(after) => (ChangeAction::Added, after, Vec::new()),
+            Saved::Removed(before) => (ChangeAction::Removed, before, Vec::new()),
+            Saved::Changed { before, after } => (
                 ChangeAction::Changed,
                 after,
                 changed_fields(&ProductEntry::from(before), &ProductEntry::from(after)),
             ),
-            (None, None) => return None,
         };
-        Some(Self {
+        Self {
             at,
             editor: editor.to_owned(),
             editor_name: editor_name.map(str::to_owned),
@@ -117,7 +114,7 @@ impl ProductChange {
             product_id: shown.id.clone(),
             product_name: shown.name.clone(),
             fields,
-        })
+        }
     }
 }
 
@@ -155,12 +152,9 @@ mod tests {
         let mut after = before.clone();
         after.name = "Tool, renamed".to_owned();
         after.description = "SECRET-NEW-TEXT".to_owned();
-        let saved = Saved {
-            before: Some(before),
-            after: Some(after),
-        };
+        let saved = Saved::Changed { before, after };
 
-        let change = ProductChange::of(&saved, "acc-1", Some("Ed"), 7).unwrap();
+        let change = ProductChange::of(&saved, "acc-1", Some("Ed"), 7);
 
         assert_eq!(change.action, ChangeAction::Changed);
         assert_eq!(change.fields, ["name", "description"]);
@@ -170,17 +164,11 @@ mod tests {
 
     #[test]
     fn an_addition_and_a_removal_name_the_entry_and_no_inputs() {
-        let added = Saved {
-            before: None,
-            after: Some(tool()),
-        };
-        let removed = Saved {
-            before: Some(tool()),
-            after: None,
-        };
+        let added = Saved::Added(tool());
+        let removed = Saved::Removed(tool());
 
-        let added = ProductChange::of(&added, "acc-1", None, 1).unwrap();
-        let removed = ProductChange::of(&removed, "acc-1", None, 2).unwrap();
+        let added = ProductChange::of(&added, "acc-1", None, 1);
+        let removed = ProductChange::of(&removed, "acc-1", None, 2);
 
         assert_eq!(
             (added.action, added.product_id.as_str()),

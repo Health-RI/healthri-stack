@@ -88,19 +88,28 @@ export interface paths {
         get?: never;
         /**
          * `PUT /api/catalog/{id}`: replaces a product or project, which may be given another id.
-         * @description # Errors
+         * @description The `If-Match` header says which version the change starts from: the `revision` of the entry as
+         *     it was read. Two editors who open the same entry and both save would otherwise undo each other
+         *     without either knowing, so the second is refused and told to reload.
          *
-         *     As `POST /api/catalog`, and 404 when there is no `id`.
+         *     # Errors
+         *
+         *     As `POST /api/catalog`, and 404 when there is no `id`, 409 when the entry was changed since
+         *     the version in `If-Match` was read, 428 without `If-Match`. A change that breaks several rules
+         *     is refused with the first it meets, as the file is at start-up, so fixing one may show the next.
          */
         put: operations["replace_catalog_entry"];
         post?: never;
         /**
          * `DELETE /api/catalog/{id}`: removes a product or project. Tickets already created in Jira are
          *     not affected; conversations stored in people's browsers for it stop opening.
-         * @description # Errors
+         * @description The `If-Match` header says which version is being removed, as for `PUT`.
          *
-         *     401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 422
-         *     when it is the only one left, 500 when the change cannot be stored.
+         *     # Errors
+         *
+         *     401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 409
+         *     when the entry was changed since the version in `If-Match` was read, 422 when it is the only
+         *     one left, 428 without `If-Match`, 500 when the change cannot be stored.
          */
         delete: operations["remove_catalog_entry"];
         options?: never;
@@ -709,6 +718,14 @@ export interface components {
          * @enum {string}
          */
         Status: "ok";
+        /**
+         * @description A [`ProductEntry`] as the server sends it: with its revision, which the screen sends back as
+         *     `If-Match` when it replaces or removes the entry.
+         */
+        StoredEntry: components["schemas"]["ProductEntry"] & {
+            /** @description What the entry looked like when it was read: see [`ProductEntry::revision`]. */
+            revision: string;
+        };
         /** @description The story points of a story, and whether the assistant or the person chose them. */
         StoryPoints: {
             /**
@@ -813,7 +830,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductEntry"][];
+                    "application/json": components["schemas"]["StoredEntry"][];
                 };
             };
             401: {
@@ -852,7 +869,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductEntry"];
+                    "application/json": components["schemas"]["StoredEntry"];
                 };
             };
             401: {
@@ -935,7 +952,10 @@ export interface operations {
     replace_catalog_entry: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The `revision` of the entry as it was read */
+                "If-Match": string;
+            };
             path: {
                 /** @description The id the product or project has now */
                 id: string;
@@ -953,7 +973,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductEntry"];
+                    "application/json": components["schemas"]["StoredEntry"];
                 };
             };
             401: {
@@ -980,12 +1000,28 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ProductProblems"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
             500: {
@@ -1001,7 +1037,10 @@ export interface operations {
     remove_catalog_entry: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The `revision` of the entry as it was read */
+                "If-Match": string;
+            };
             path: {
                 /** @description The id of the product or project to remove */
                 id: string;
@@ -1040,7 +1079,23 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

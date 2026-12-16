@@ -184,7 +184,7 @@ async fn an_edit_is_stored_and_in_the_menu_and_a_new_id_renames_it() {
     entry["jira_projects"][0]["project_key"] = json!("IMG");
     entry["id"] = json!("alpha-two");
 
-    let (status, saved) = h.put(&format!("{CATALOG}/alpha"), &entry).await;
+    let (status, saved) = h.put_current(&format!("{CATALOG}/alpha"), &entry).await;
 
     assert_eq!(status, 200, "{saved}");
     let (_, menu) = h.get("/products").await;
@@ -321,7 +321,7 @@ async fn a_field_an_entry_does_not_have_is_not_accepted() {
 async fn a_removed_product_is_gone_from_the_menu_and_from_what_is_stored() {
     let h = start().await;
 
-    let (status, _) = h.delete(&format!("{CATALOG}/beta")).await;
+    let (status, _) = h.delete_current(&format!("{CATALOG}/beta")).await;
 
     assert_eq!(status, 204);
     let (_, menu) = h.get("/products").await;
@@ -332,11 +332,11 @@ async fn a_removed_product_is_gone_from_the_menu_and_from_what_is_stored() {
 #[tokio::test]
 async fn the_only_product_left_cannot_be_removed() {
     let h = start().await;
-    assert_eq!(h.delete(&format!("{CATALOG}/beta")).await.0, 204);
-    assert_eq!(h.delete(&format!("{CATALOG}/alpha")).await.0, 204);
+    assert_eq!(h.delete_current(&format!("{CATALOG}/beta")).await.0, 204);
+    assert_eq!(h.delete_current(&format!("{CATALOG}/alpha")).await.0, 204);
     let before = stored(&h);
 
-    let (status, body) = h.delete(&format!("{CATALOG}/gamma")).await;
+    let (status, body) = h.delete_current(&format!("{CATALOG}/gamma")).await;
 
     assert_eq!(status, 422);
     assert!(body["error"].as_str().unwrap().contains("last"));
@@ -350,10 +350,17 @@ async fn changing_or_removing_something_that_does_not_exist_is_not_found() {
     let before = stored(&h);
 
     assert_eq!(
-        h.put(&format!("{CATALOG}/nope"), &new_product()).await.0,
+        h.put_with(&format!("{CATALOG}/nope"), &new_product(), Some("any"))
+            .await
+            .0,
         404
     );
-    assert_eq!(h.delete(&format!("{CATALOG}/nope")).await.0, 404);
+    assert_eq!(
+        h.delete_with(&format!("{CATALOG}/nope"), Some("any"))
+            .await
+            .0,
+        404
+    );
 
     assert_eq!(stored(&h), before);
 }
@@ -390,9 +397,12 @@ async fn a_change_is_recorded_by_who_made_it_and_which_inputs_changed_never_thei
     let mut entry = h.get(CATALOG).await.1[1].clone();
     entry["name"] = json!("Alpha, edited");
     entry["description"] = json!("SECRET-NEW-DESCRIPTION");
-    assert_eq!(h.put(&format!("{CATALOG}/alpha"), &entry).await.0, 200);
+    assert_eq!(
+        h.put_current(&format!("{CATALOG}/alpha"), &entry).await.0,
+        200
+    );
     assert_eq!(h.post(CATALOG, &new_product()).await.0, 201);
-    assert_eq!(h.delete(&format!("{CATALOG}/beta")).await.0, 204);
+    assert_eq!(h.delete_current(&format!("{CATALOG}/beta")).await.0, 204);
 
     let (status, changes) = h.get(&format!("{CATALOG}/changes")).await;
 
@@ -443,7 +453,7 @@ async fn removing_a_product_drops_the_text_built_from_its_repository_and_leaves_
         std::fs::write(h.context_dir().join(name), "built text").unwrap();
     }
 
-    assert_eq!(h.delete(&format!("{CATALOG}/alpha")).await.0, 204);
+    assert_eq!(h.delete_current(&format!("{CATALOG}/alpha")).await.0, 204);
 
     assert!(!h.context_dir().join("alpha.md").exists());
     assert!(!h.context_dir().join("alpha.build.json").exists());
@@ -457,7 +467,10 @@ async fn renaming_a_product_drops_the_text_built_under_its_old_id() {
     let mut entry = h.get(CATALOG).await.1[1].clone();
     entry["id"] = json!("alpha-two");
 
-    assert_eq!(h.put(&format!("{CATALOG}/alpha"), &entry).await.0, 200);
+    assert_eq!(
+        h.put_current(&format!("{CATALOG}/alpha"), &entry).await.0,
+        200
+    );
 
     assert!(!h.context_dir().join("alpha.md").exists());
 }
@@ -524,4 +537,137 @@ async fn a_role_is_not_a_license_for_another_role_only_the_editor_role_opens_the
     h.roles.grant(OTHER_ACCOUNT, "schema-curator");
 
     assert_eq!(h.get(CATALOG).await.0, 403);
+}
+
+// --- Two editors, and a database that is down -------------------------------------------------
+
+#[tokio::test]
+async fn a_change_made_from_an_out_of_date_copy_is_refused_and_does_not_undo_the_other() {
+    let h = start().await;
+    // Two editors open "alpha" at the same moment: both hold this revision.
+    let opened = h.revision_of("alpha").await;
+    let mut first = h.get(CATALOG).await.1[1].clone();
+    first["description"] = json!("The first editor's description.");
+    first.as_object_mut().unwrap().remove("revision");
+    let mut second = first.clone();
+    second["description"] = json!("The alpha product.");
+    second["name"] = json!("Alpha, renamed by the second editor");
+    assert_eq!(
+        h.put_with(&format!("{CATALOG}/alpha"), &first, Some(&opened))
+            .await
+            .0,
+        200
+    );
+    let after_first = stored(&h);
+
+    let (status, body) = h
+        .put_with(&format!("{CATALOG}/alpha"), &second, Some(&opened))
+        .await;
+
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body["error"].as_str().unwrap().contains("someone else"),
+        "{body}"
+    );
+    assert_eq!(stored(&h), after_first);
+    assert_eq!(
+        h.delete_with(&format!("{CATALOG}/alpha"), Some(&opened))
+            .await
+            .0,
+        409
+    );
+    assert_eq!(stored(&h), after_first);
+}
+
+#[tokio::test]
+async fn a_change_that_says_nothing_about_the_version_it_starts_from_is_refused() {
+    let h = start().await;
+    let before = stored(&h);
+
+    for revision in [None, Some(""), Some("\"\"")] {
+        assert_eq!(
+            h.put_with(&format!("{CATALOG}/alpha"), &new_product(), revision)
+                .await
+                .0,
+            428
+        );
+        assert_eq!(
+            h.delete_with(&format!("{CATALOG}/alpha"), revision).await.0,
+            428
+        );
+    }
+
+    assert_eq!(stored(&h), before);
+}
+
+#[tokio::test]
+async fn the_revision_may_be_sent_in_quotes_as_http_writes_an_etag() {
+    let h = start().await;
+    let quoted = format!("\"{}\"", h.revision_of("beta").await);
+
+    assert_eq!(
+        h.delete_with(&format!("{CATALOG}/beta"), Some(&quoted))
+            .await
+            .0,
+        204
+    );
+}
+
+#[tokio::test]
+async fn when_the_database_cannot_store_a_change_the_answer_is_500_and_nothing_changes() {
+    let h = start().await;
+    let before = stored(&h);
+    let revision = h.revision_of("beta").await;
+    h.catalog_down
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+
+    let (added, added_body) = h.post(CATALOG, &new_product()).await;
+    let (replaced, _) = h
+        .put_with(&format!("{CATALOG}/beta"), &new_product(), Some(&revision))
+        .await;
+    let (removed, removed_body) = h
+        .delete_with(&format!("{CATALOG}/beta"), Some(&revision))
+        .await;
+
+    assert_eq!((added, replaced, removed), (500, 500, 500));
+    // The answer says nothing of the database: its address or error would be for the log.
+    for body in [added_body, removed_body] {
+        let text = body["error"].as_str().unwrap();
+        assert!(text.contains("could not be saved"), "{text}");
+        assert!(!text.contains("database is down"), "{text}");
+    }
+    assert_eq!(stored(&h), before);
+    // And the list in use is the one before, so the menu still shows what a restart would.
+    let (_, menu) = h.get("/products").await;
+    assert!(menu.as_array().unwrap().iter().any(|p| p["id"] == "beta"));
+}
+
+#[tokio::test]
+async fn when_the_record_of_changes_cannot_be_read_the_answer_is_500() {
+    let h = start().await;
+    h.catalog_down
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+
+    let (status, body) = h.get(&format!("{CATALOG}/changes")).await;
+
+    assert_eq!(status, 500, "{body}");
+    assert!(
+        !body["error"].as_str().unwrap().contains("database is down"),
+        "{body}"
+    );
+}
+
+#[tokio::test]
+async fn when_the_roles_cannot_be_read_the_request_is_refused_not_let_through() {
+    let h = start_with_sessions().await;
+    h.connect("/").await;
+    assert_eq!(h.get(CATALOG).await.0, 200);
+    h.roles_down
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+
+    let (list, _) = h.get(CATALOG).await;
+    let (add, _) = h.post(CATALOG, &new_product()).await;
+
+    // Neither a 403 (which would say the person lacks the role) nor a pass-through.
+    assert_eq!((list, add), (500, 500));
 }

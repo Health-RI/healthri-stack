@@ -80,6 +80,13 @@ pub enum AppError {
     InvalidProduct(Vec<FieldProblem>),
     #[error("the change could not be saved, so nothing was changed")]
     ProductsNotSaved,
+    #[error(
+        "someone else changed this since you opened it, so nothing was changed. Reload it to see \
+         their change, then make yours again"
+    )]
+    ProductChangedMeanwhile,
+    #[error("say which version this change starts from, in the If-Match header")]
+    RevisionRequired,
     #[error("the record of changes could not be read")]
     ChangesNotRead,
     #[error("your permissions could not be read, try again in a moment")]
@@ -151,9 +158,11 @@ impl IntoResponse for AppError {
             }
             // Answered above, with a body of its own.
             Self::InvalidProduct(_) => StatusCode::UNPROCESSABLE_ENTITY,
-            // Answered above, with a body of its own.
-            Self::PersonalDataSuspected(_) => StatusCode::CONFLICT,
+            // The first is answered above, with a body of its own. The second: someone else's save
+            // got in first, so this one would have undone it.
+            Self::PersonalDataSuspected(_) | Self::ProductChangedMeanwhile => StatusCode::CONFLICT,
             Self::UnknownProduct => StatusCode::NOT_FOUND,
+            Self::RevisionRequired => StatusCode::PRECONDITION_REQUIRED,
             Self::InvalidRequest(_) | Self::AssistantRefused | Self::JiraRejected(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }

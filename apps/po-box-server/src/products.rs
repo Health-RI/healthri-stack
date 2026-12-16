@@ -37,7 +37,9 @@ pub enum ProductsError {
     Empty,
     #[error("the list holds more than {MAX_PRODUCTS} products and projects")]
     TooManyProducts,
-    #[error("product id {0:?} is not a lowercase slug (letters, digits and single hyphens)")]
+    #[error(
+        "product id {0:?} is not a lowercase slug (letters, digits and single hyphens, at most {MAX_ID_CHARS} characters)"
+    )]
     BadId(String),
     #[error("product id {0:?} appears more than once")]
     DuplicateId(String),
@@ -138,7 +140,7 @@ struct RepositoryConfig {
 }
 
 /// Whether tickets are written for one repository or for several that share a Jira project.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ProductKind {
     /// One repository, its own Jira projects.
@@ -569,8 +571,16 @@ impl AllowedOwners {
     }
 }
 
+/// The most characters an id may have.
+///
+/// An id is part of the name of the file a repository's text is kept in (a project's repository is
+/// `<project>--<repository>`), and file names are limited, so an id that could not be written would
+/// only show itself when the first text was built.
+pub const MAX_ID_CHARS: usize = 64;
+
 pub(crate) fn is_slug(id: &str) -> bool {
     !id.is_empty()
+        && id.chars().count() <= MAX_ID_CHARS
         && id.split('-').all(|part| {
             !part.is_empty()
                 && part
@@ -792,6 +802,20 @@ mod tests {
     fn refuses_an_id_that_is_not_a_slug() {
         let result = with(|v| v.replace(r#""id": "img2catalog""#, r#""id": "Img 2""#));
         assert!(matches!(result, Err(ProductsError::BadId(_))));
+    }
+
+    #[test]
+    fn refuses_an_id_too_long_to_be_part_of_a_file_name() {
+        let longest = "a".repeat(MAX_ID_CHARS);
+        let too_long = "a".repeat(MAX_ID_CHARS + 1);
+
+        let result =
+            with(|v| v.replace(r#""id": "img2catalog""#, &format!(r#""id": "{too_long}""#)));
+        let accepted =
+            with(|v| v.replace(r#""id": "img2catalog""#, &format!(r#""id": "{longest}""#)));
+
+        assert!(matches!(result, Err(ProductsError::BadId(_))));
+        assert!(accepted.is_ok());
     }
 
     #[test]
