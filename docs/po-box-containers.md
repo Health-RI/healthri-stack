@@ -39,8 +39,10 @@ pnpm nx docker-build po-box-client
   `INSERT INTO role_grants (account_id, role) VALUES ('<Atlassian account id>', 'product-editor')`
   and take it away with a `DELETE`; it applies at their next request. The first time the server
   starts, `INITIAL_PRODUCT_EDITORS` (Atlassian account ids, comma separated; optional) gives the role
-  to those people, but only when nobody holds it yet, so after that it changes nothing and can be
-  left out. `ALLOWED_GITHUB_ORGS` (comma separated; the image sets
+  to those people, but only when nobody holds it yet. While somebody does it changes nothing; if every
+  holder is removed, the next start grants it again, so leave it out once the first editors are in.
+  The roles are read from the database on every request, so Postgres is needed while the server
+  runs and not only when it starts: while it is down, chat and ticket creation stop too. `ALLOWED_GITHUB_ORGS` (comma separated; the image sets
   `Health-RI,FairDataTeam,GenomicDataInfrastructure`) lists the only GitHub organisations a
   repository may belong to; stored entries naming another one stop the server at start-up and so
   does a change. Changes are applied one at a time, by a lock in the process and a table lock in the

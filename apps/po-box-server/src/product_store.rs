@@ -74,6 +74,12 @@ pub struct ChangedBy<'a> {
 }
 
 pub struct ProductStore {
+    inner: Arc<Inner>,
+}
+
+/// What a change works on. Shared through an `Arc` so that a change can run as a task of its own:
+/// see [`detached`].
+struct Inner {
     repository: Arc<dyn CatalogRepository>,
     owners: AllowedOwners,
     current: RwLock<Arc<ProductCatalog>>,
@@ -91,14 +97,14 @@ impl std::fmt::Debug for ProductStore {
     }
 }
 
-impl ProductStore {
+impl Inner {
     /// A store of `catalog`, which was read from `repository` and is written back there.
     ///
     /// # Errors
     ///
     /// When the catalog lists a repository of an organisation that is not in `owners`. The server
     /// refuses to start on it: what is stored must hold to the same rules a change is held to.
-    pub fn new(
+    fn new(
         catalog: ProductCatalog,
         repository: Arc<dyn CatalogRepository>,
         owners: AllowedOwners,
@@ -113,14 +119,12 @@ impl ProductStore {
     }
 
     /// The list as it is now. It does not change under the holder, whatever is saved next.
-    #[must_use]
-    pub fn snapshot(&self) -> Arc<ProductCatalog> {
+    fn snapshot(&self) -> Arc<ProductCatalog> {
         Arc::clone(&self.current.read().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// Every project, then every product, as the edit screen reads them.
-    #[must_use]
-    pub fn entries(&self) -> Vec<ProductEntry> {
+    fn entries(&self) -> Vec<ProductEntry> {
         self.snapshot()
             .all()
             .iter()
@@ -133,7 +137,7 @@ impl ProductStore {
     /// # Errors
     ///
     /// When the record cannot be read.
-    pub async fn recent_changes(&self) -> Result<Vec<ProductChange>, RepositoryError> {
+    async fn recent_changes(&self) -> Result<Vec<ProductChange>, RepositoryError> {
         self.repository.recent_changes(RECENT_CHANGES).await
     }
 
@@ -143,7 +147,7 @@ impl ProductStore {
     ///
     /// [`SaveError::Invalid`] when it breaks a rule (an id already in use, say), or
     /// [`SaveError::NotWritten`] when the database cannot store it.
-    pub async fn add(&self, entry: ProductEntry, by: ChangedBy<'_>) -> Result<Saved, SaveError> {
+    async fn add(&self, entry: ProductEntry, by: ChangedBy<'_>) -> Result<Saved, SaveError> {
         let product = entry.clone().into_product().map_err(SaveError::Invalid)?;
         let _writing = self.writing.lock().await;
         let mut products = self.snapshot().all().to_vec();
@@ -163,7 +167,7 @@ impl ProductStore {
     /// # Errors
     ///
     /// [`SaveError::NotFound`] when there is no `id`, otherwise as [`ProductStore::add`].
-    pub async fn replace(
+    async fn replace(
         &self,
         id: &str,
         entry: ProductEntry,
@@ -193,7 +197,7 @@ impl ProductStore {
     ///
     /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::LastOne`] when it is the only
     /// one, [`SaveError::NotWritten`] when the database cannot store the change.
-    pub async fn remove(&self, id: &str, by: ChangedBy<'_>) -> Result<Saved, SaveError> {
+    async fn remove(&self, id: &str, by: ChangedBy<'_>) -> Result<Saved, SaveError> {
         let _writing = self.writing.lock().await;
         let mut products = self.snapshot().all().to_vec();
         let at = position(&products, id).ok_or(SaveError::NotFound)?;
@@ -270,6 +274,128 @@ impl ProductStore {
     }
 }
 
+impl ProductStore {
+    /// A store of `catalog`, which was read from `repository` and is written back there.
+    ///
+    /// # Errors
+    ///
+    /// When the catalog lists a repository of an organisation that is not in `owners`. The server
+    /// refuses to start on it: what is stored must hold to the same rules a change is held to.
+    pub fn new(
+        catalog: ProductCatalog,
+        repository: Arc<dyn CatalogRepository>,
+        owners: AllowedOwners,
+    ) -> Result<Self, ProductsError> {
+        Ok(Self {
+            inner: Arc::new(Inner::new(catalog, repository, owners)?),
+        })
+    }
+
+    /// The list as it is now. It does not change under the holder, whatever is saved next.
+    #[must_use]
+    pub fn snapshot(&self) -> Arc<ProductCatalog> {
+        self.inner.snapshot()
+    }
+
+    /// Every project, then every product, as the edit screen reads them.
+    #[must_use]
+    pub fn entries(&self) -> Vec<ProductEntry> {
+        self.inner.entries()
+    }
+
+    /// The latest recorded changes, newest first.
+    ///
+    /// # Errors
+    ///
+    /// When the record cannot be read.
+    pub async fn recent_changes(&self) -> Result<Vec<ProductChange>, RepositoryError> {
+        self.inner.recent_changes().await
+    }
+
+    /// Adds a product or project.
+    ///
+    /// The change runs to its end even if the request that asked for it is dropped (a person
+    /// closing the page while it is saved): see [`detached`].
+    ///
+    /// # Errors
+    ///
+    /// [`SaveError::Invalid`] when it breaks a rule (an id already in use, say), or
+    /// [`SaveError::NotWritten`] when the database cannot store it.
+    pub async fn add(&self, entry: ProductEntry, by: ChangedBy<'_>) -> Result<Saved, SaveError> {
+        let inner = Arc::clone(&self.inner);
+        let editor = Editor::from(by);
+        detached(async move { inner.add(entry, editor.as_changed_by()).await }).await
+    }
+
+    /// Replaces the product or project `id` with `entry`, which may give it another id.
+    ///
+    /// # Errors
+    ///
+    /// [`SaveError::NotFound`] when there is no `id`, otherwise as [`ProductStore::add`].
+    pub async fn replace(
+        &self,
+        id: &str,
+        entry: ProductEntry,
+        by: ChangedBy<'_>,
+    ) -> Result<Saved, SaveError> {
+        let inner = Arc::clone(&self.inner);
+        let id = id.to_owned();
+        let editor = Editor::from(by);
+        detached(async move { inner.replace(&id, entry, editor.as_changed_by()).await }).await
+    }
+
+    /// Removes the product or project `id`.
+    ///
+    /// # Errors
+    ///
+    /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::LastOne`] when it is the only
+    /// one, [`SaveError::NotWritten`] when the database cannot store the change.
+    pub async fn remove(&self, id: &str, by: ChangedBy<'_>) -> Result<Saved, SaveError> {
+        let inner = Arc::clone(&self.inner);
+        let id = id.to_owned();
+        let editor = Editor::from(by);
+        detached(async move { inner.remove(&id, editor.as_changed_by()).await }).await
+    }
+}
+
+/// [`ChangedBy`] with its text owned, so that it can move into a task.
+struct Editor {
+    account_id: String,
+    name: Option<String>,
+}
+
+impl Editor {
+    fn from(by: ChangedBy<'_>) -> Self {
+        Self {
+            account_id: by.account_id.to_owned(),
+            name: by.name.map(str::to_owned),
+        }
+    }
+
+    fn as_changed_by(&self) -> ChangedBy<'_> {
+        ChangedBy {
+            account_id: &self.account_id,
+            name: self.name.as_deref(),
+        }
+    }
+}
+
+/// Runs `change` as a task of its own and waits for it.
+///
+/// A request is dropped when its client goes away, and a dropped request stops where it is. For a
+/// change that can be after the database has committed it and before the list in use has been
+/// replaced, which would leave this server serving the old list (and building the next change from
+/// it) until it restarts. A spawned task is not dropped with its request, so the change, the lock it
+/// holds and the swap of the list all finish; only the answer is lost.
+async fn detached<T: Send + 'static>(
+    change: impl Future<Output = Result<T, SaveError>> + Send + 'static,
+) -> Result<T, SaveError> {
+    tokio::spawn(change).await.unwrap_or_else(|error| {
+        tracing::error!(%error, "a change to the products did not run to its end");
+        Err(SaveError::NotWritten)
+    })
+}
+
 /// `product` as a row to store: its id, its kind, and its entry in the shape the file writes.
 fn new_row(product: &Product) -> Result<NewRow, SaveError> {
     let entry = product.stored_entry().map_err(|error| {
@@ -340,6 +466,31 @@ mod tests {
         fn apply(&self, _: RowChange, _: ProductChange) -> RepositoryFuture<'_, ()> {
             let error = (self.error)();
             Box::pin(async move { Err(error) })
+        }
+        fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>> {
+            self.inner.recent_changes(limit)
+        }
+    }
+
+    /// A repository whose `apply` waits for `gate` before it stores: a database that is slow to
+    /// answer, so that a request can be dropped while it is still storing.
+    struct Gated {
+        inner: Arc<MemoryCatalogRepository>,
+        gate: Arc<tokio::sync::Notify>,
+    }
+
+    impl CatalogRepository for Gated {
+        fn rows(&self) -> RepositoryFuture<'_, Vec<CatalogRow>> {
+            self.inner.rows()
+        }
+        fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool> {
+            self.inner.seed(rows)
+        }
+        fn apply(&self, change: RowChange, record: ProductChange) -> RepositoryFuture<'_, ()> {
+            Box::pin(async move {
+                self.gate.notified().await;
+                self.inner.apply(change, record).await
+            })
         }
         fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>> {
             self.inner.recent_changes(limit)
@@ -671,5 +822,39 @@ mod tests {
                 product.id
             );
         }
+    }
+
+    #[tokio::test]
+    async fn a_change_whose_request_is_dropped_is_still_stored_and_served() {
+        // The client goes away while the database is still storing the change. Dropping the request
+        // must not leave the list in use behind what is stored (until a restart).
+        let stored = Arc::new(MemoryCatalogRepository::default());
+        stored.seed(seed_rows(SEED).unwrap()).await.unwrap();
+        let gate = Arc::new(tokio::sync::Notify::new());
+        let store = store_over(Gated {
+            inner: Arc::clone(&stored),
+            gate: Arc::clone(&gate),
+        });
+        let mut entry = entry_of(&store, "tool");
+        entry.name = "Renamed".to_owned();
+
+        let request = store.replace("tool", entry, EDITOR);
+        let answered = tokio::time::timeout(std::time::Duration::from_millis(50), request).await;
+        assert!(answered.is_err(), "the database has not answered yet");
+        assert_eq!(store.snapshot().get("tool").unwrap().name, "Tool");
+
+        gate.notify_one();
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            while store.snapshot().get("tool").unwrap().name != "Renamed" {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the change finished although its request was dropped");
+        let rows = stored.rows().await.unwrap();
+        assert!(
+            rows.iter()
+                .any(|row| row.id == "tool" && row.entry["name"] == "Renamed")
+        );
     }
 }

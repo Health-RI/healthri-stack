@@ -6,7 +6,8 @@
 //! project, and the *names* of the inputs that changed. Never what they were changed to or from:
 //! a description can be long and is only ever read by the assistant, and the point is to answer
 //! "who touched this", not to keep a second copy of the content. The server never trims the
-//! record (one short row per change); the screen shows the latest [`RECENT_CHANGES`].
+//! record (one short row per change): it is kept 24 months, and someone with access to the database
+//! deletes older rows, as for the ticket log. The screen shows the latest [`RECENT_CHANGES`].
 
 use std::time::{SystemTime, UNIX_EPOCH};
 

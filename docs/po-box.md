@@ -285,11 +285,15 @@ list which roles exist: a role name is policy that belongs next to what it prote
 (`product_admin::ROLE_PRODUCT_EDITOR`, `product-editor`), and the session check puts a person's
 roles into `Principal.roles`, so nothing in the identity type is specific to one role. The roles are
 read on every request, so a row deleted in the database stops applying at the person's next click,
-not when their 12-hour session ends; when they cannot be read the request is refused. There is no
+not when their 12-hour session ends; when they cannot be read the request is refused. That makes
+every signed-in request need the database: while Postgres is down, chat and ticket creation stop
+too, not only the editing, which is the price of a role that can be taken away at once. There is no
 screen or API for granting a role: someone with access to the database inserts a row
 (`INSERT INTO role_grants (account_id, role) VALUES ('<Atlassian account id>', 'product-editor')`).
-The first editors come from `INITIAL_PRODUCT_EDITORS` (optional), given the role once, the first
-time the server starts and nobody holds it; after that the setting changes nothing.
+The first editors come from `INITIAL_PRODUCT_EDITORS` (optional), given the role when the server
+starts and nobody holds it. While somebody holds it the setting changes nothing; if every holder is
+removed, the next start gives the role to that list again, so leave the setting out once the first
+editors are in.
 
 **The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `seed`, `apply`,
 `recent_changes`; `apply` stores a change and its record in one transaction) with two
