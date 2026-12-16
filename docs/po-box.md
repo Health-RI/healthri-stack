@@ -57,6 +57,9 @@ a row in `role_grants` (see "The database"), read on every request. How a change
   changed, never their values. The server never trims it (one short row per change): it is kept 24
   months, and someone with access to the database deletes older rows. The screen shows the latest
   twenty (`GET /api/catalog/changes`, editors only).
+- The list holds at most **100** products and projects (`MAX_PRODUCTS`), so that `GET /api/catalog`
+  and `GET /api/products` can return it whole: a bounded list is not paged. Adding the hundred and
+  first is refused, on the whole entry, with a message to remove one first.
 - The last product or project cannot be removed (the server cannot start with an empty list). An id
   can be changed; a stored conversation (`pob.conversation.<id>`) for the old one then no longer
   opens, as with a removal. Tickets already created in Jira are not touched either way.
@@ -694,7 +697,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | Endpoint                              | Purpose                                                                                                                                                                             |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /me`                             | who is signed in (`401` without a session)                                                                                                                                          |
-| `GET /products`                       | the configured products (bounded, not paged)                                                                                                                                        |
+| `GET /products`                       | the configured products (bounded to 100, not paged)                                                                                                                                 |
 | `GET /templates`                      | the ticket type templates                                                                                                                                                           |
 | `GET /difficulty-matrix`              | the difficulty matrix: each story-points value and the effort it stands for (bounded, not paged)                                                                                    |
 | `POST /products/{id}/context/prepare` | when a chat opens: checks the repository (once a day) and, if it changed, builds the text in the background; `{state: "ready" \| "building"}` at once, `404` for an unknown product |

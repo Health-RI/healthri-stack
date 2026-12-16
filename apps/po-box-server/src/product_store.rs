@@ -743,6 +743,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn adding_past_the_bound_is_refused_on_the_whole_entry_and_nothing_is_stored() {
+        let fx = Fixture::new().await;
+        let template = ProductEntry {
+            repositories: Vec::new(),
+            ..fx.entry("tool")
+        };
+        for n in fx.ids().len()..crate::products::MAX_PRODUCTS {
+            let mut entry = template.clone();
+            entry.id = format!("extra-{n}");
+            fx.store.add(entry, EDITOR).await.unwrap();
+        }
+        assert_eq!(fx.ids().len(), crate::products::MAX_PRODUCTS);
+
+        let mut one_more = template;
+        one_more.id = "one-more".to_owned();
+        let result = fx.store.add(one_more, EDITOR).await;
+
+        assert_eq!(problem_field(result), field::WHOLE_ENTRY);
+        assert_eq!(fx.ids().len(), crate::products::MAX_PRODUCTS);
+        assert_eq!(fx.stored().await.len(), crate::products::MAX_PRODUCTS);
+    }
+
+    #[tokio::test]
     async fn a_snapshot_taken_before_a_change_still_shows_the_list_it_was_taken_of() {
         let fx = Fixture::new().await;
         let before = fx.store.snapshot();

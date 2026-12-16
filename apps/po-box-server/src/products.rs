@@ -35,6 +35,8 @@ pub enum ProductsError {
     Parse(#[from] serde_json::Error),
     #[error("the products file lists no products or projects")]
     Empty,
+    #[error("the list holds more than {MAX_PRODUCTS} products and projects")]
+    TooManyProducts,
     #[error("product id {0:?} is not a lowercase slug (letters, digits and single hyphens)")]
     BadId(String),
     #[error("product id {0:?} appears more than once")]
@@ -77,6 +79,13 @@ pub enum ProductsError {
 /// A slug has no double hyphen, so no two keys can be equal, and a key containing it is a
 /// repository's, never a product's.
 pub const REPOSITORY_KEY_SEPARATOR: &str = "--";
+
+/// The most products and projects the list may hold.
+///
+/// The list is returned whole, to the menu and to
+/// the edit screen, so it is bounded rather than paged; editors can add entries, so the bound is a
+/// rule and not just the size of a committed file. Far above what the Implementation Team has.
+pub const MAX_PRODUCTS: usize = 100;
 
 /// The most repositories one project may hold.
 ///
@@ -688,6 +697,9 @@ fn validate(products: &[Product]) -> Result<(), ProductsError> {
     if products.is_empty() {
         return Err(ProductsError::Empty);
     }
+    if products.len() > MAX_PRODUCTS {
+        return Err(ProductsError::TooManyProducts);
+    }
     let mut seen = HashSet::new();
     for product in products {
         if !is_slug(&product.id) {
@@ -1055,6 +1067,26 @@ mod tests {
         assert!(matches!(bad, Err(ProductsError::BadId(_))));
         // Two repositories with one id would be stored in one place and overwrite each other.
         assert!(matches!(again, Err(ProductsError::DuplicateId(_))));
+    }
+
+    #[test]
+    fn refuses_a_list_longer_than_the_bound_that_lets_it_be_returned_whole() {
+        let entries: Vec<String> = (0..=MAX_PRODUCTS)
+            .map(|n| {
+                format!(
+                    r#"{{"id": "p{n}", "name": "P{n}", "summary": "s", "description": "d",
+                        "jira_projects": [{{"project_key": "IMPL"}}]}}"#
+                )
+            })
+            .collect();
+        let at_the_bound = format!(r#"{{"products": [{}]}}"#, entries[..MAX_PRODUCTS].join(","));
+        let over = format!(r#"{{"products": [{}]}}"#, entries.join(","));
+
+        assert!(ProductCatalog::from_json(&at_the_bound).is_ok());
+        assert!(matches!(
+            ProductCatalog::from_json(&over),
+            Err(ProductsError::TooManyProducts)
+        ));
     }
 
     #[test]

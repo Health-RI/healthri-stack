@@ -14,8 +14,9 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::products::{
-    AllowedOwners, ContextSource, JiraTarget, MAX_PROJECT_REPOSITORIES, MAX_TEXT_CHARS, Product,
-    ProductKind, ProductsError, REPOSITORY_KEY_SEPARATOR, RepoName, RepoPath, Repository, TextPart,
+    AllowedOwners, ContextSource, JiraTarget, MAX_PRODUCTS, MAX_PROJECT_REPOSITORIES,
+    MAX_TEXT_CHARS, Product, ProductKind, ProductsError, REPOSITORY_KEY_SEPARATOR, RepoName,
+    RepoPath, Repository, TextPart,
 };
 
 /// The names of the inputs a [`FieldProblem`] can point at. The client puts each message beside the
@@ -340,6 +341,13 @@ pub fn problem_for(
     // name or id a refusal is about.
     let of_repository = |key: &str| key.contains(REPOSITORY_KEY_SEPARATOR);
     match error {
+        ProductsError::TooManyProducts => FieldProblem::new(
+            field::WHOLE_ENTRY,
+            format!(
+                "PO Box lists at most {MAX_PRODUCTS} products and projects, and that many are \
+                 listed already. Remove one before adding another."
+            ),
+        ),
         ProductsError::BadId(key) if of_repository(key) => FieldProblem::new(
             field::REPOSITORIES,
             "A repository's id is a short lowercase name without spaces, such as web-app.",
