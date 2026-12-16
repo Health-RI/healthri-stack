@@ -14,10 +14,4 @@ describe('BoardsPipe', () => {
   it('lists three or more boards in the order given', () => {
     expect(pipe.transform(['IMG', 'IMPL', 'FDP'])).toBe('IMG, IMPL, or FDP board');
   });
-
-  it('reads the key from an entry of the edit screen as well as from a plain key', () => {
-    expect(pipe.transform([{ project_key: 'IMG' }, { project_key: 'IMPL' }])).toBe(
-      'IMG or IMPL board',
-    );
-  });
 });

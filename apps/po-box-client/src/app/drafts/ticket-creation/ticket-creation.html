@@ -72,12 +72,14 @@
           }
         </ul>
       } @else {
-        <p class="creation__summary">
-          This creates a {{ checked.issue_type }} on the {{ checked.project_key }} board under
-          <strong>{{ checked.epic?.key }}</strong
-          >, reported by <strong>{{ checked.reporter }}</strong
-          >.
-        </p>
+        @if (checked.project_key; as projectKey) {
+          <p class="creation__summary">
+            This creates a {{ checked.issue_type }} on the {{ [projectKey] | boards }} under
+            <strong>{{ checked.epic?.key }}</strong
+            >, reported by <strong>{{ checked.reporter }}</strong
+            >.
+          </p>
+        }
         <p class="creation__summary">
           Labels: <strong>{{ checked.labels.join(', ') }}</strong
           >.

@@ -46,17 +46,17 @@ export class DraftsPanel {
 
   protected readonly templates = rxResource({ stream: () => this.templateService.list() });
 
+  /** Every template, for every product; none until loaded. */
+  protected readonly available = computed<Template[]>(() =>
+    this.templates.hasValue() ? this.templates.value() : [],
+  );
+
   private readonly matrixService = inject(DifficultyMatrixService);
   protected readonly matrix = rxResource({ stream: () => this.matrixService.list() });
 
   /** The difficulty matrix's levels; empty until loaded, and while it cannot be (no points shown). */
   protected readonly levels = computed<DifficultyLevel[]>(() =>
     this.matrix.hasValue() ? this.matrix.value() : [],
-  );
-
-  /** Every template: each Jira project takes all four ticket types. */
-  protected readonly available = computed<Template[]>(() =>
-    this.templates.hasValue() ? this.templates.value() : [],
   );
 
   /** Asked again whenever a draft changes: by the assistant, by hand, or by being discarded. */

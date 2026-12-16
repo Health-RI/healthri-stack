@@ -12,7 +12,7 @@
   <h1 class="chat-page__title">{{ current.name }}</h1>
   <p class="chat-page__target">
     Tickets go to the {{ current.boards | boards
-    }}{{ current.boards.length > 1 ? ', depending on the epic you choose' : '' }}.
+    }}{{ current.boards.length > 1 ? epicDecides : '' }}.
   </p>
   <pob-jira-status [outcome]="jira()" />
 

@@ -9,6 +9,9 @@ import { JiraStatus } from '../jira-status/jira-status';
 import { DraftsPanel } from '../../drafts/drafts-panel/drafts-panel';
 import { ChatPanel } from '../chat-panel/chat-panel';
 
+/** Said after the boards when there is more than one: the epic chosen picks between them. */
+const EPIC_DECIDES = ', depending on the epic you choose';
+
 /** One product's workspace: talk on the left, drafts on the right. */
 @Component({
   selector: 'pob-chat-page',
@@ -26,6 +29,8 @@ export class ChatPage {
 
   /** How coming back from Atlassian went, from the `?jira=` the server's redirect adds. */
   readonly jira = input<string | undefined>();
+
+  protected readonly epicDecides = EPIC_DECIDES;
 
   protected readonly products = rxResource({ stream: () => this.productService.list() });
 

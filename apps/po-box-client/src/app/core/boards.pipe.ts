@@ -8,11 +8,6 @@ const boardList = new Intl.ListFormat(BOARD_LIST_LOCALE, { style: 'long', type: 
 /** What follows the keys: the company's word for a Jira project. */
 const BOARD_WORD = 'board';
 
-/** A Jira project, as a product's entry holds it. */
-interface HasProjectKey {
-  project_key: string;
-}
-
 /**
  * `{{ product.boards | boards }}`: where a product's tickets can go, in the company's words. The
  * company calls a Jira project a board, so the keys of its Jira projects read as `CAT board` or,
@@ -21,8 +16,7 @@ interface HasProjectKey {
  */
 @Pipe({ name: 'boards' })
 export class BoardsPipe implements PipeTransform {
-  transform(boards: readonly (string | HasProjectKey)[]): string {
-    const keys = boards.map((board) => (typeof board === 'string' ? board : board.project_key));
-    return `${boardList.format(keys)} ${BOARD_WORD}`;
+  transform(boards: readonly string[]): string {
+    return `${boardList.format(boards)} ${BOARD_WORD}`;
   }
 }

@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TextField } from '@health-ri/ui';
 import { debounceTime } from 'rxjs';
+import { BoardsPipe } from '../../core/boards.pipe';
 import type { EpicView } from '../../core/chat.model';
 import { EpicService } from '../../core/epic.service';
 
@@ -20,7 +21,7 @@ const MATCHES_SHOWN = 10;
  */
 @Component({
   selector: 'pob-epic-picker',
-  imports: [TextField],
+  imports: [BoardsPipe, TextField],
   templateUrl: './epic-picker.html',
   styleUrl: './epic-picker.scss',
 })
