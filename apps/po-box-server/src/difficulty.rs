@@ -51,6 +51,9 @@ pub enum DifficultyError {
         expected: u32,
         found: u32,
     },
+    /// A `max` so large that no count could follow it; the next level could never start.
+    #[error("the difficulty matrix gives {0} points a range of moving parts that is too large")]
+    RangeTooLarge(u32),
     #[error("only the difficulty matrix's highest value may be open-ended, not {0} points")]
     OpenBeforeLast(u32),
     #[error("the difficulty matrix's highest value, {0} points, must be open-ended (no `max`)")]
@@ -176,7 +179,11 @@ fn check_ranges(levels: &[DifficultyLevel]) -> Result<(), DifficultyError> {
             Some(_) if index == last => return Err(DifficultyError::ClosedLast(level.points)),
             None if index != last => return Err(DifficultyError::OpenBeforeLast(level.points)),
             Some(max) if max < min => return Err(DifficultyError::BackwardsRange(level.points)),
-            Some(max) => expected = max + 1,
+            Some(max) => {
+                expected = max
+                    .checked_add(1)
+                    .ok_or(DifficultyError::RangeTooLarge(level.points))?;
+            }
             None => {}
         }
     }
@@ -339,6 +346,19 @@ mod tests {
                                {"points": 2, "moving_parts": {"min": 1}}]}"#
             )
             .contains("1 points a range of moving parts that ends before it starts")
+        );
+    }
+
+    #[test]
+    fn a_range_whose_end_leaves_no_room_for_the_next_level_is_refused_not_wrapped() {
+        // Wrapped, the next level could start at zero and give points for no moving part at all.
+        let message = error_of(
+            r#"{"levels": [{"points": 1, "moving_parts": {"min": 1, "max": 4294967295}},
+                           {"points": 2, "moving_parts": {"min": 0}}]}"#,
+        );
+        assert_eq!(
+            message,
+            "the difficulty matrix gives 1 points a range of moving parts that is too large"
         );
     }
 

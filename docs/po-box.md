@@ -538,15 +538,15 @@ Out of scope: points on issues already in Jira, editing the matrix in PO Box, an
 **Points are complexity, never time** (IMPL-373). Complexity is counted in _moving parts_: the
 systems or repositories a story touches, or the modules or subcomponents of a system it changes.
 The scale is Fibonacci up to 21: 1 moving part is 1 point, 2 is 2, 3 is 3, 4–5 are 5, 6–8 are 8,
-9–13 are 13, and 14 or more are 21. No hours or days appear anywhere: not in the matrix, the
-prompt, the reason or the client.
+9–13 are 13, and 14 or more are 21. Nothing states a time: the matrix and the client hold none,
+and the prompt mentions hours and days only to forbid them.
 
 - **The matrix is configuration, not code.** `apps/po-box-server/difficulty-matrix.json` gives each
   point value its range of moving parts (`{"points": 5, "moving_parts": {"min": 4, "max": 5}}`;
   the highest has `"max": null`). It is loaded at start from `DIFFICULTY_MATRIX_FILE`
   (`difficulty.rs`) and must be non-empty with no zero or duplicate points, and its ranges, taken
   from the fewest points to the most, must start at one moving part and follow on without a gap or
-  overlap, only the last open-ended; so every count from one up has exactly one value, and more
+  overlap (and no `max` so large the next level could not start), only the last open-ended; so every count from one up has exactly one value, and more
   moving parts never give fewer points. A file that breaks a rule (or still has the old `effort`
   key) stops the server with an error naming the problem. The server publishes only its point
   values as `GET /difficulty-matrix`, so the picker offers the same list. **The ranges are
@@ -557,12 +557,14 @@ prompt, the reason or the client.
   site, so it has no default, and the field has to be on the project's create screen: when it is
   not, Jira refuses the issue and PO Box shows Jira's answer (`JiraError::Rejected`).
 - **The assistant names the moving parts; the server does the arithmetic.** The prompt lists the
-  matrix and says what a moving part is and never to speak of time (`prompt.rs`). The output
+  matrix and says what a moving part is, to count a system or its modules but never both, never
+  to speak of time, and never to tell the Product Owner the ranges (`prompt.rs`). The output
   schema asks for `story_points.moving_parts`, a list of short names, not for a value: `chat.rs`'s
-  `suggestion` trims them, counts a name given twice (ignoring case) once, looks the count up with
+  `suggestion` trims them (and a trailing full stop), counts a name given twice (ignoring case) once, looks the count up with
   `DifficultyMatrix::points_for`, and writes the reason itself ("4 moving parts: po-box-server,
   po-box-client, …."). So the mapping is applied the same way every time, the value is always one
-  of the matrix's, and the reason always names what was counted and holds no time estimate.
+  of the matrix's, and the reason always names what was counted. The part names are the model's
+  own words, so that they hold no time estimate rests on the prompt's rule, not on a check.
   `story_points` is optional in the schema, so the assistant can leave it out; an empty list gives
   no points.
 - **`StoryPoints { value, reason? }` says who chose.** A `reason` means the assistant suggested the

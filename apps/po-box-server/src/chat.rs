@@ -65,8 +65,8 @@ pub struct ChatResponse {
 /// The moving parts the assistant says a story touches.
 ///
 /// They are the systems or repositories, or the modules or subcomponents of a system, each named
-/// in a few words. The server counts them and looks the points up in the difficulty matrix, so the scale is
-/// applied the same way every time rather than by the model's judgement.
+/// in a few words. The server counts them and looks the points up in the difficulty matrix, so
+/// the scale is applied the same way every time rather than by the model's judgement.
 #[derive(Debug, Deserialize)]
 pub struct ModelStoryPoints {
     pub moving_parts: Vec<String>,
@@ -262,7 +262,8 @@ fn suggestion(points: &ModelStoryPoints, matrix: &DifficultyMatrix) -> Option<St
     let parts: Vec<&str> = points
         .moving_parts
         .iter()
-        .map(|part| part.trim())
+        // A trailing full stop is dropped, as the reason ends in one of its own.
+        .map(|part| part.trim().trim_end_matches('.').trim_end())
         .filter(|part| !part.is_empty() && seen.insert(part.to_lowercase()))
         .collect();
     let count = u32::try_from(parts.len()).ok()?;
@@ -849,7 +850,7 @@ mod tests {
 
     #[test]
     fn a_moving_part_named_twice_or_blank_is_not_counted() {
-        let parts: &[&str] = &["  po-box-server ", "PO-Box-Server", "  ", "Jira"];
+        let parts: &[&str] = &["  po-box-server ", "PO-Box-Server.", "  ", " . ", "Jira."];
         let result = apply(
             &story_product(),
             vec![],

@@ -216,7 +216,8 @@ fn story_points_section(product: &Product, matrix: &DifficultyMatrix) -> String 
     format!(
         "# Story points\n\n\
 Story points measure complexity, never time. Complexity is the number of moving parts a story \
-touches: the systems or repositories it changes, or the modules or subcomponents of a system. For \
+touches: the systems or repositories it changes, or the modules or subcomponents of a system. \
+Count each at one level only: a system's modules instead of the system itself, never both. For \
 a story, and only for a story, set `story_points.moving_parts`: each moving part the story \
 touches, named in a few words (for example `po-box-server`, `the Jira integration`), each once. \
 The points follow from how many you list, by the team's difficulty matrix:\n\n\
@@ -224,6 +225,8 @@ The points follow from how many you list, by the team's difficulty matrix:\n\n\
 - Count what the story says it changes, and what the product's code shows it has to change. A \
 field marked `{UNKNOWN_MARKER}` does not stop you: count from what is known.\n\
 - Never estimate hours or days, and never mention time when you speak about story points.\n\
+- This list is for you only. Never tell the Product Owner how many moving parts a value stands \
+for and never repeat the list; when they ask about points, name the moving parts you counted.\n\
 - A task, a bug and a spike have no story points: leave `story_points` out of them.\n\
 - In the drafts of each turn, story points that come with a `reason` are your earlier suggestion: \
 name the moving parts again only when the story changed enough to change them. Story points \
@@ -739,6 +742,11 @@ mod tests {
         ));
         assert!(prompt.contains("Story points measure complexity, never time"));
         assert!(prompt.contains("Never estimate hours or days"));
+        // The ranges are internal: the Product Owner sees points and the parts counted, never the
+        // scale behind them.
+        assert!(prompt.contains("This list is for you only"));
+        assert!(prompt.contains("never repeat the list"));
+        assert!(prompt.contains("a system's modules instead of the system itself, never both"));
         // The person's choice is theirs: the assistant is told to leave it alone.
         assert!(prompt.contains("without a `reason` were chosen by the Product Owner"));
         assert!(prompt.contains("A task, a bug and a spike have no story points"));

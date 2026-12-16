@@ -1085,7 +1085,15 @@ async fn a_story_the_assistant_drafts_has_points_from_its_moving_parts_and_other
     assert!(system.contains("- 1 point: 1 moving part\n- 2 points: 2 moving parts\n"));
     assert!(system.contains("- 5 points: 4 to 5 moving parts\n"));
     assert!(system.contains("- 21 points: 14 or more moving parts\n"));
-    assert!(!system.contains("hours\n"));
+    // The story-points section speaks of time only to forbid it.
+    let section = system
+        .split("# Story points")
+        .nth(1)
+        .and_then(|rest| rest.split("\n# ").next())
+        .expect("the prompt has a story-points section");
+    let time_words = section.matches("hour").count() + section.matches("day").count();
+    assert_eq!(time_words, 2, "{section}");
+    assert!(section.contains("Never estimate hours or days"));
 }
 
 /// A complete story for `alpha` with story points that came with the given `reason`.
