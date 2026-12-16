@@ -159,11 +159,10 @@ test('refuses a Jira project key that cannot be right and a board listed twice, 
   await page.getByRole('textbox', { name: 'Jira project key', exact: true }).fill('impl');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-  await expect(
-    page.getByText(
-      /short upper-case code of the Jira project this board is, such as IMPL|The Jira project key is the short upper-case code/,
-    ),
-  ).toBeVisible();
+  // The server's message beside the input, not the hint that is always there.
+  await expect(page.locator('.field-error')).toContainText(
+    'The Jira project key is the short upper-case code',
+  );
   await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText(JIRA_NOTE);
 
   await page.getByRole('textbox', { name: 'Jira project key', exact: true }).fill('IMPL');
@@ -254,4 +253,45 @@ test('shows a hint beside every input, and the form still fits a phone', async (
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
   expect(overflows).toBe(false);
+});
+
+test('refuses a save made from a copy someone else has changed since, and keeps what was typed', async ({
+  page,
+}) => {
+  await startAddingRepository(page);
+  await fillScratch(page);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText(`Added ${SCRATCH_NAME}.`)).toBeVisible();
+
+  // The first editor opens the entry and starts typing.
+  await page.getByRole('link', { name: `Edit ${SCRATCH_NAME}` }).click();
+  await expect(page.getByRole('textbox', { name: 'Id', exact: true })).toHaveValue(SCRATCH_ID);
+  await page.getByRole('textbox', { name: 'Summary', exact: true }).fill('The first editor.');
+
+  // A second editor (the same person in another tab will do) saves a change meanwhile.
+  const other = await page.context().newPage();
+  await other.goto('/catalog');
+  await other.getByRole('link', { name: `Edit ${SCRATCH_NAME}` }).click();
+  await other.getByRole('textbox', { name: 'Name', exact: true }).fill('Renamed by the other tab');
+  await other.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(other.getByText('Saved Renamed by the other tab.')).toBeVisible();
+  await other.close();
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText(/someone else changed this since you opened it/)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Summary', exact: true })).toHaveValue(
+    'The first editor.',
+  );
+  // The kind of an entry that exists is not up for change.
+  await expect(page.getByRole('combobox', { name: 'Kind' })).toBeDisabled();
+
+  // Clean up the scratch entry, under the name the other tab gave it.
+  await page.goto('/catalog');
+  await page.getByRole('button', { name: 'Remove Renamed by the other tab' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByRole('textbox', { name: 'Type Renamed by the other tab to confirm' })
+    .fill('Renamed by the other tab');
+  await dialog.getByRole('button', { name: 'Remove Renamed by the other tab' }).click();
+  await expect(page.getByText('Removed Renamed by the other tab.')).toBeVisible();
 });
