@@ -585,6 +585,22 @@ mod tests {
     }
 
     #[test]
+    fn refuses_a_jira_project_that_still_carries_a_setting_a_board_no_longer_has() {
+        // Issue types and the old per-project board id were once configured; a file that still
+        // has them is refused rather than having them quietly ignored.
+        for stale in [r#""issue_types": ["Task"]"#, r#""board_id": 7"#] {
+            let result = with(|v| {
+                v.replace(
+                    r#"{"project_key": "IMPL"}"#,
+                    &format!(r#"{{"project_key": "IMPL", {stale}}}"#),
+                )
+            });
+
+            assert!(matches!(result, Err(ProductsError::Parse(_))), "{stale}");
+        }
+    }
+
+    #[test]
     fn refuses_an_id_that_is_not_a_slug() {
         let result = with(|v| v.replace(r#""id": "img2catalog""#, r#""id": "Img 2""#));
         assert!(matches!(result, Err(ProductsError::BadId(_))));

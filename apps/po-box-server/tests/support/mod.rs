@@ -298,8 +298,8 @@ pub async fn start_with_sessions_at(site: &str) -> Harness {
 /// The Jira projects the products point at, and the epics each of them has open or closed.
 fn seed_projects_and_epics(jira: &JiraMock) {
     jira.add_project("IMPL", &["Task", "Story", "Bug", "Epic", "Spike"]);
-    jira.add_project("FDP", &["Task", "Story", "Bug", "Epic"]);
-    jira.add_project("IMG", &["Task", "Bug", "Epic"]);
+    jira.add_project("FDP", &["Task", "Story", "Bug", "Epic", "Spike"]);
+    jira.add_project("IMG", &["Task", "Story", "Bug", "Epic", "Spike"]);
     jira.add_epic("IMPL-1", "IMPL", "Metadata automation", false);
     jira.add_epic("IMPL-2", "IMPL", "XNAT to FAIR Data Point", false);
     jira.add_epic("IMPL-3", "IMPL", "Retired epic", true);

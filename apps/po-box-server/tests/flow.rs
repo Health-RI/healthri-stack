@@ -7,6 +7,7 @@
 
 mod support;
 
+use po_box_server::templates::{AFFECTED_REPOSITORIES, TicketType, template_for};
 use serde_json::{Value, json};
 use support::{
     ALPHA_README, ALPHA_SEEN, API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OWNER_NAME,
@@ -58,6 +59,24 @@ fn complete_task() -> Value {
             {"key": "out_of_scope", "text": "", "items": ["Anything else"]},
         ],
     })
+}
+
+/// A draft of `ticket_type` with every field of its template filled, so that nothing but what a
+/// test changes can stop it.
+fn complete_draft(ticket_type: TicketType) -> Value {
+    let fields: Vec<Value> = template_for(ticket_type)
+        .fields
+        .iter()
+        .map(|spec| {
+            let items = if spec.key == AFFECTED_REPOSITORIES {
+                json!(["acme/gamma-web"])
+            } else {
+                json!(["N/A"])
+            };
+            json!({"key": spec.key, "text": "Some text.", "items": items})
+        })
+        .collect();
+    json!({"id": "draft-1", "ticket_type": ticket_type, "title": "A ticket", "fields": fields})
 }
 
 async fn create(h: &Harness, draft: &Value, epic: Option<&str>, key: &str) -> (u16, Value) {
@@ -675,6 +694,37 @@ async fn every_ticket_type_is_taken_by_every_board_with_jiras_own_name_for_it() 
             assert!(
                 !body["problems"].to_string().contains("issue type"),
                 "{ticket_type} on {board}: {body}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn every_ticket_type_can_be_created_on_every_board() {
+    // The preview never reaches Jira, so this is what shows a board takes each of the four types.
+    let h = start_connected().await;
+    for (ticket_type, jira_name) in [
+        (TicketType::Spike, "Spike"),
+        (TicketType::Task, "Task"),
+        (TicketType::Story, "Story"),
+        (TicketType::Bug, "Bug"),
+    ] {
+        for (epic, board) in [("IMG-1", "IMG"), ("IMPL-1", "IMPL")] {
+            let draft = complete_draft(ticket_type);
+
+            let (status, body) = create_in(
+                &h,
+                "gamma",
+                &draft,
+                Some(epic),
+                &format!("{jira_name}-{board}"),
+            )
+            .await;
+
+            assert_eq!(status, 200, "{jira_name} on {board}: {body}");
+            assert!(
+                body["key"].as_str().unwrap().starts_with(board),
+                "{jira_name} on {board}: {body}"
             );
         }
     }
