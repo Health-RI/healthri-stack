@@ -1149,7 +1149,8 @@ async fn token_counts_below_zero_are_not_accepted() {
 
     let (status, _) = create_with_usage(&h, "attempt-1", &json!({"input_tokens": -5})).await;
 
-    assert!(status >= 400, "{status}");
+    // Refused as input that does not fit what the field holds, not as a failure of the server.
+    assert_eq!(status, 422);
     assert!(h.jira.issues().is_empty());
 }
 

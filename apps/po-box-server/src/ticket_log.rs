@@ -27,6 +27,11 @@ use crate::token_usage::TokenUsage;
 pub enum TicketLogError {
     #[error("the ticket log could not be read from or written to the database")]
     Unavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+    /// What is stored (or is to be stored) is not something the log writes: a count that does not
+    /// fit its column, or token counts of which only some are there. Only a row edited by hand, or
+    /// written by another program, can come to this.
+    #[error("the ticket log holds or was given a value it does not write: {0}")]
+    Unwritable(&'static str),
 }
 
 fn unavailable(error: sqlx::Error) -> TicketLogError {
@@ -71,13 +76,35 @@ pub trait TicketLog: Send + Sync + std::fmt::Debug {
 }
 
 /// A count as the `bigint` column holds it. Counts are refused above
-/// `token_usage::MAX_REPORTED_TOKENS` before they get here, so the clamp is never reached.
-fn column(count: u64) -> i64 {
-    i64::try_from(count).unwrap_or(i64::MAX)
+/// `token_usage::MAX_REPORTED_TOKENS` before they get here, so a count that does not fit is a
+/// bug, and is said so rather than stored as another number.
+fn column(count: u64) -> Result<i64, TicketLogError> {
+    i64::try_from(count).map_err(|_| TicketLogError::Unwritable("a token count over the column"))
 }
 
-fn count(value: Option<i64>) -> u64 {
-    value.map_or(0, |count| u64::try_from(count).unwrap_or_default())
+/// A count read from its column.
+fn count(value: i64) -> Result<u64, TicketLogError> {
+    u64::try_from(value).map_err(|_| TicketLogError::Unwritable("a negative token count"))
+}
+
+/// The four columns as the usage they hold: all four or none. The table's `CHECK` keeps them so;
+/// a row that is not is said so rather than read as zeros.
+fn usage_of(
+    input: Option<i64>,
+    output: Option<i64>,
+    cache_write: Option<i64>,
+    cache_read: Option<i64>,
+) -> Result<Option<TokenUsage>, TicketLogError> {
+    match (input, output, cache_write, cache_read) {
+        (None, None, None, None) => Ok(None),
+        (Some(input), Some(output), Some(cache_write), Some(cache_read)) => Ok(Some(TokenUsage {
+            input_tokens: count(input)?,
+            output_tokens: count(output)?,
+            cache_write_tokens: count(cache_write)?,
+            cache_read_tokens: count(cache_read)?,
+        })),
+        _ => Err(TicketLogError::Unwritable("token counts stored in part")),
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -116,13 +143,7 @@ impl TicketLog for PgTicketLog {
                     row.try_get("cache_write_tokens").map_err(unavailable)?;
                 let cache_read: Option<i64> =
                     row.try_get("cache_read_tokens").map_err(unavailable)?;
-                // The counts are stored together or not at all.
-                let usage = input.is_some().then(|| TokenUsage {
-                    input_tokens: count(input),
-                    output_tokens: count(output),
-                    cache_write_tokens: count(cache_write),
-                    cache_read_tokens: count(cache_read),
-                });
+                let usage = usage_of(input, output, cache_write, cache_read)?;
                 Ok(LoggedTicket {
                     account_id: account_id.to_owned(),
                     account_name: row.try_get("account_name").map_err(unavailable)?,
@@ -141,6 +162,14 @@ impl TicketLog for PgTicketLog {
     fn record(&self, ticket: LoggedTicket) -> TicketLogFuture<'_, ()> {
         Box::pin(async move {
             let usage = ticket.usage.as_ref();
+            let column_of =
+                |count: fn(&TokenUsage) -> u64| usage.map(|usage| column(count(usage))).transpose();
+            let (input, output, cache_write, cache_read) = (
+                column_of(|usage| usage.input_tokens)?,
+                column_of(|usage| usage.output_tokens)?,
+                column_of(|usage| usage.cache_write_tokens)?,
+                column_of(|usage| usage.cache_read_tokens)?,
+            );
             sqlx::query(
                 "INSERT INTO created_tickets \
                  (account_id, account_name, idempotency_key, product_id, project_key, issue_type, \
@@ -155,10 +184,10 @@ impl TicketLog for PgTicketLog {
             .bind(&ticket.project_key)
             .bind(&ticket.issue_type)
             .bind(&ticket.jira_key)
-            .bind(usage.map(|usage| column(usage.input_tokens)))
-            .bind(usage.map(|usage| column(usage.output_tokens)))
-            .bind(usage.map(|usage| column(usage.cache_write_tokens)))
-            .bind(usage.map(|usage| column(usage.cache_read_tokens)))
+            .bind(input)
+            .bind(output)
+            .bind(cache_write)
+            .bind(cache_read)
             .execute(&self.pool)
             .await
             .map_err(unavailable)?;

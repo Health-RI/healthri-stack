@@ -153,9 +153,10 @@ macro_rules! contract {
                 #[tokio::test]
                 #[ignore = "needs Postgres: set DATABASE_URL"]
                 async fn $check() {
-                    let database = TestDatabase::create().await;
-                    super::$check(&PgTicketLog::new(database.pool.clone())).await;
-                    database.drop().await;
+                    TestDatabase::run(|pool| async move {
+                        super::$check(&PgTicketLog::new(pool)).await;
+                    })
+                    .await;
                 }
             )+
         }
@@ -179,10 +180,42 @@ async fn two_requests_with_one_key_at_once_leave_one_entry_in_memory() {
 #[tokio::test]
 #[ignore = "needs Postgres: set DATABASE_URL"]
 async fn two_requests_with_one_key_at_once_leave_one_entry_in_postgres() {
-    let database = TestDatabase::create().await;
-    two_requests_with_one_key_at_once_leave_one_entry(Arc::new(PgTicketLog::new(
-        database.pool.clone(),
-    )))
+    TestDatabase::run(|pool| async move {
+        two_requests_with_one_key_at_once_leave_one_entry(Arc::new(PgTicketLog::new(pool))).await;
+    })
     .await;
-    database.drop().await;
+}
+
+/// A row written by hand, with only some of the four token counts.
+const PARTIAL_COUNTS_ROW: &str = "INSERT INTO created_tickets \
+    (account_id, idempotency_key, product_id, project_key, issue_type, jira_key, input_tokens) \
+    VALUES ('acc', 'k', 'alpha', 'IMPL', 'Task', 'IMPL-1', 5)";
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DATABASE_URL"]
+async fn the_table_refuses_token_counts_stored_in_part() {
+    TestDatabase::run(|pool| async move {
+        let refused = sqlx::query(PARTIAL_COUNTS_ROW).execute(&pool).await;
+
+        assert!(refused.is_err(), "a row with only one count was stored");
+    })
+    .await;
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DATABASE_URL"]
+async fn a_negative_count_is_refused_by_the_table() {
+    TestDatabase::run(|pool| async move {
+        let refused = sqlx::query(
+            "INSERT INTO created_tickets \
+             (account_id, idempotency_key, product_id, project_key, issue_type, jira_key, \
+              input_tokens, output_tokens, cache_write_tokens, cache_read_tokens) \
+             VALUES ('acc', 'k', 'alpha', 'IMPL', 'Task', 'IMPL-1', -1, 0, 0, 0)",
+        )
+        .execute(&pool)
+        .await;
+
+        assert!(refused.is_err());
+    })
+    .await;
 }

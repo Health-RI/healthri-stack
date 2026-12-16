@@ -1,6 +1,9 @@
 -- The tickets PO Box created in Jira: who, when, what, and roughly how many model tokens it took.
--- It is also how a repeated create request is recognised, so a restart (or a second server) cannot
--- make a second ticket out of a retry: the idempotency key a request carries is unique per account.
+-- It is also how a repeated create request is recognised across a restart: the idempotency key a
+-- request carries is unique per account, and a retry whose key is here gets the ticket back. The
+-- row is written after Jira has made the ticket, not in the same step (they are two systems), so a
+-- crash between the two, or a write that fails, leaves a ticket the log does not know; a retry after
+-- that makes a second one. PO Box runs as one instance, which this does not change.
 --
 -- It holds the Atlassian account id and display name at the time, the product the draft was for,
 -- the Jira project, issue type and key it ended up as, and the token counts the browser reported
@@ -24,6 +27,12 @@ CREATE TABLE created_tickets (
     output_tokens      bigint      CHECK (output_tokens >= 0),
     cache_write_tokens bigint      CHECK (cache_write_tokens >= 0),
     cache_read_tokens  bigint      CHECK (cache_read_tokens >= 0),
+    -- The four counts are stored together or not at all.
+    CONSTRAINT token_counts_together CHECK (
+        (input_tokens IS NULL) = (output_tokens IS NULL)
+        AND (input_tokens IS NULL) = (cache_write_tokens IS NULL)
+        AND (input_tokens IS NULL) = (cache_read_tokens IS NULL)
+    ),
     UNIQUE (account_id, idempotency_key)
 );
 
