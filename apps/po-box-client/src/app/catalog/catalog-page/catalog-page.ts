@@ -3,16 +3,16 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Banner, Button } from '@health-ri/ui';
-import { BoardsPipe } from '../../core/boards.pipe';
 import { CatalogEditing } from '../../core/catalog-editing.service';
 import {
   PROJECT_KIND,
   PRODUCT_KIND,
-  type CatalogEntry,
   type ProductChange,
+  type StoredCatalogEntry,
 } from '../../core/catalog.model';
 import { CatalogService } from '../../core/catalog.service';
 import { ProductService } from '../../core/product.service';
+import { CatalogEntryItem } from '../catalog-entry/catalog-entry';
 import { CatalogRemoveDialog } from '../catalog-remove-dialog/catalog-remove-dialog';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -24,7 +24,7 @@ const MILLISECONDS_PER_SECOND = 1000;
  */
 @Component({
   selector: 'pob-catalog-page',
-  imports: [Banner, Button, DatePipe, RouterLink, BoardsPipe, CatalogRemoveDialog],
+  imports: [Banner, Button, DatePipe, RouterLink, CatalogEntryItem, CatalogRemoveDialog],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
 })
@@ -52,7 +52,7 @@ export class CatalogPage {
   );
 
   /** What the person asked to remove and has not yet confirmed. */
-  protected readonly removing = signal<CatalogEntry | null>(null);
+  protected readonly removing = signal<StoredCatalogEntry | null>(null);
   protected readonly removeError = signal<string | null>(null);
 
   protected readonly project = PROJECT_KIND;
@@ -80,6 +80,8 @@ export class CatalogPage {
       return;
     }
     this.removing.set(null);
+    // What was said about the last change is not about this one.
+    this.catalog.notice.set(null);
     this.removeError.set(await this.editing.remove(entry));
     this.version.update((version) => version + 1);
   }

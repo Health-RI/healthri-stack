@@ -2,17 +2,6 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { CatalogLeaveDialog } from './catalog-leave-dialog';
 
 describe('CatalogLeaveDialog', () => {
-  beforeEach(() => {
-    // jsdom does not implement the modal dialog: stand in for what it does to `open`.
-    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    };
-    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
-    };
-  });
-
   async function render(open: boolean): Promise<ComponentFixture<CatalogLeaveDialog>> {
     const fixture = TestBed.createComponent(CatalogLeaveDialog);
     fixture.componentRef.setInput('open', open);

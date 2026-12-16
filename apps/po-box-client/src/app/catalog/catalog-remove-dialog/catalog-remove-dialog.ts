@@ -1,7 +1,6 @@
 import {
   Component,
   type ElementRef,
-  afterRenderEffect,
   computed,
   inject,
   input,
@@ -12,6 +11,7 @@ import {
 import { Button, FormField, FormFieldControl, TextField } from '@health-ri/ui';
 import { CatalogEditing } from '../../core/catalog-editing.service';
 import { PROJECT_KIND, type CatalogEntry } from '../../core/catalog.model';
+import { ModalDialog } from '../../core/modal-dialog';
 
 /**
  * Asks, in the page, whether to remove a project or repository, and says what that does: the
@@ -24,7 +24,7 @@ import { PROJECT_KIND, type CatalogEntry } from '../../core/catalog.model';
  */
 @Component({
   selector: 'pob-catalog-remove-dialog',
-  imports: [Button, FormField, FormFieldControl, TextField],
+  imports: [Button, FormField, FormFieldControl, ModalDialog, TextField],
   templateUrl: './catalog-remove-dialog.html',
   styleUrl: './catalog-remove-dialog.scss',
 })
@@ -33,6 +33,8 @@ export class CatalogRemoveDialog {
 
   /** What would be removed; the dialog is open while this is set. */
   readonly entry = input<CatalogEntry | null>(null);
+
+  protected readonly open = computed(() => this.entry() !== null);
 
   readonly confirmed = output();
   readonly cancelled = output();
@@ -54,19 +56,6 @@ export class CatalogRemoveDialog {
   protected readonly matches = computed(() =>
     this.editing.confirmsRemoval(this.entry(), this.typed()),
   );
-
-  constructor() {
-    afterRenderEffect(() => {
-      const dialog = this.dialog().nativeElement;
-      if (this.entry() !== null) {
-        if (!dialog.open) {
-          dialog.showModal();
-        }
-      } else if (dialog.open) {
-        dialog.close();
-      }
-    });
-  }
 
   /** The dialog closed while something was still to be removed: Cancel, or Escape. */
   protected onClose(): void {

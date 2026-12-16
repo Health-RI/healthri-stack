@@ -36,19 +36,7 @@
         <ul class="catalog-page__list">
           @for (entry of groups().projects; track entry.id) {
             <li>
-              <article class="catalog-page__entry">
-                <h3 class="catalog-page__name">{{ entry.name }}</h3>
-                <p class="catalog-page__summary">{{ entry.summary }}</p>
-                <p class="catalog-page__target">{{ entry.jira_projects | boards }}</p>
-                <div class="catalog-page__actions">
-                  <a uiButton variant="outline" [routerLink]="['/catalog', entry.id, 'edit']">
-                    Edit {{ entry.name }}
-                  </a>
-                  <button uiButton variant="outline" type="button" (click)="removing.set(entry)">
-                    Remove {{ entry.name }}
-                  </button>
-                </div>
-              </article>
+              <pob-catalog-entry [entry]="entry" (removeRequested)="removing.set(entry)" />
             </li>
           }
         </ul>
@@ -60,19 +48,7 @@
         <ul class="catalog-page__list">
           @for (entry of groups().products; track entry.id) {
             <li>
-              <article class="catalog-page__entry">
-                <h3 class="catalog-page__name">{{ entry.name }}</h3>
-                <p class="catalog-page__summary">{{ entry.summary }}</p>
-                <p class="catalog-page__target">{{ entry.jira_projects | boards }}</p>
-                <div class="catalog-page__actions">
-                  <a uiButton variant="outline" [routerLink]="['/catalog', entry.id, 'edit']">
-                    Edit {{ entry.name }}
-                  </a>
-                  <button uiButton variant="outline" type="button" (click)="removing.set(entry)">
-                    Remove {{ entry.name }}
-                  </button>
-                </div>
-              </article>
+              <pob-catalog-entry [entry]="entry" (removeRequested)="removing.set(entry)" />
             </li>
           }
         </ul>
@@ -81,7 +57,9 @@
   </div>
 }
 
-@if (changes.hasValue() && changes.value().length > 0) {
+@if (changes.error()) {
+  <ui-banner>Unable to load the recent changes.</ui-banner>
+} @else if (changes.hasValue() && changes.value().length > 0) {
   <section class="catalog-page__changes">
     <h2 class="catalog-page__heading">Recent changes</h2>
     <ul class="catalog-page__log">

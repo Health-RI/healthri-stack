@@ -1,12 +1,6 @@
-import {
-  Component,
-  type ElementRef,
-  afterRenderEffect,
-  input,
-  output,
-  viewChild,
-} from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { Button } from '@health-ri/ui';
+import { ModalDialog } from '../../core/modal-dialog';
 
 /**
  * Asks, in the page, whether to leave the edit form with changes that are not saved. It is a
@@ -16,7 +10,7 @@ import { Button } from '@health-ri/ui';
  */
 @Component({
   selector: 'pob-catalog-leave-dialog',
-  imports: [Button],
+  imports: [Button, ModalDialog],
   templateUrl: './catalog-leave-dialog.html',
   styleUrl: './catalog-leave-dialog.scss',
 })
@@ -26,21 +20,6 @@ export class CatalogLeaveDialog {
 
   readonly stay = output();
   readonly leave = output();
-
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-
-  constructor() {
-    afterRenderEffect(() => {
-      const dialog = this.dialog().nativeElement;
-      if (this.open()) {
-        if (!dialog.open) {
-          dialog.showModal();
-        }
-      } else if (dialog.open) {
-        dialog.close();
-      }
-    });
-  }
 
   /** The dialog closed while the question was still open: Escape. */
   protected onClose(): void {

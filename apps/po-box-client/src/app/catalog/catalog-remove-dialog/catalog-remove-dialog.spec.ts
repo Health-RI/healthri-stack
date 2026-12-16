@@ -21,17 +21,6 @@ describe('CatalogRemoveDialog', () => {
     });
   });
 
-  beforeAll(() => {
-    // jsdom does not implement the modal dialog: stand in for what it does to `open`.
-    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    };
-    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
-    };
-  });
-
   async function render(value: CatalogEntry | null) {
     const fixture = TestBed.createComponent(CatalogRemoveDialog);
     fixture.componentRef.setInput('entry', value);

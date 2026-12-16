@@ -2,11 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { CatalogEntry, ProductChange } from '../../core/catalog.model';
+import type { ProductChange, StoredCatalogEntry } from '../../core/catalog.model';
+import { CatalogService } from '../../core/catalog.service';
 import { ConfigService } from '../../core/config.service';
 import { CatalogPage } from './catalog-page';
 
-const entry = (id: string, name: string, kind: CatalogEntry['kind']): CatalogEntry => ({
+const entry = (id: string, name: string, kind: StoredCatalogEntry['kind']): StoredCatalogEntry => ({
+  revision: `rev-${id}`,
   id,
   name,
   summary: `${name} summary.`,
@@ -48,14 +50,6 @@ describe('CatalogPage', () => {
     });
     http = TestBed.inject(HttpTestingController);
     catalog = `${TestBed.inject(ConfigService).apiBaseUrl}/api/catalog`;
-    // jsdom does not implement the modal dialog: stand in for what it does to `open`.
-    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    };
-    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
-    };
   });
 
   afterEach(() => {
@@ -180,6 +174,8 @@ describe('CatalogPage', () => {
     await settle(fixture);
     const request = http.expectOne(`${catalog}/tool`);
     expect(request.request.method).toBe('DELETE');
+    // The version of the entry as the page listed it, so a removal of a changed one is refused.
+    expect(request.request.headers.get('If-Match')).toBe('rev-tool');
     request.flush(null);
     await settle(fixture);
     http.expectOne(catalog).flush([entries[0]]);
@@ -188,6 +184,39 @@ describe('CatalogPage', () => {
 
     expect(text(fixture)).toContain('Removed Tool.');
     expect(text(fixture)).not.toContain('Tool summary.');
+  });
+
+  it('does not show the last removal as done next to the failure of the next one', async () => {
+    const fixture = await render();
+    TestBed.inject(CatalogService).notice.set('Removed Old tool.');
+    button(fixture, /^\s*Remove Tool\s*$/).click();
+    await settle(fixture);
+
+    confirmRemoval(fixture, 'Tool');
+    await settle(fixture);
+    http
+      .expectOne(`${catalog}/tool`)
+      .flush({ error: 'It could not be removed.' }, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    http.expectOne(catalog).flush(entries);
+    http.expectOne(`${catalog}/changes`).flush([]);
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('It could not be removed.');
+    expect(text(fixture)).not.toContain('Removed Old tool.');
+  });
+
+  it('says when the recent changes cannot be loaded, instead of leaving the list out unexplained', async () => {
+    const fixture = TestBed.createComponent(CatalogPage);
+    fixture.detectChanges();
+    http.expectOne(catalog).flush(entries);
+    http
+      .expectOne(`${catalog}/changes`)
+      .flush({ error: 'no' }, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('Unable to load the recent changes.');
+    expect(text(fixture)).toContain('Catalogue');
   });
 
   it('shows who changed what lately, newest first, and nothing of what the inputs held', async () => {
