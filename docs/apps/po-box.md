@@ -674,7 +674,7 @@ product, chat, see the draft, confirm the epic, create.
 ## Still open
 
 - Hosting beyond the container images is out of scope for now: the images and what a deployment
-  needs are in `docs/po-box-containers.md`.
+  needs are in `docs/deployment/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
 - More products and projects: add them to `products.json` (a product with a `context` entry, a project with its repositories nested).

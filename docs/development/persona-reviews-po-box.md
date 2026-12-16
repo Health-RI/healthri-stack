@@ -4,7 +4,7 @@ Subagents that each use PO Box (`po-box-client` and `-server`) as one kind of Pr
 look for what a developer's eye misses: words a Product Owner does not use, dead ends, a flow that
 leaves someone unsure whether the ticket exists, and, against the real model, an assistant that asks
 the wrong questions or adds what nobody said. The design decisions they test against are in
-`docs/po-box.md`.
+`docs/apps/po-box.md`.
 
 | Agent                              | Who they are                                                                         | Drives the app through |
 | ---------------------------------- | ------------------------------------------------------------------------------------ | ---------------------- |
@@ -15,7 +15,7 @@ Both are modelled on the real Product Owners: **not technical**, they **write mo
 read English well, and the tickets must come out **in English**.
 
 These are working hypotheses about users, not research. A finding is a lead to check with a real
-Product Owner, not a verdict. The Metadata Point has its own set (`docs/persona-reviews.md`), whose
+Product Owner, not a verdict. The Metadata Point has its own set (`docs/development/persona-reviews.md`), whose
 report format these personas share.
 
 ## Two modes: mocks (the default) and the real model
@@ -57,7 +57,7 @@ po-box-client` reuses a mock that is already running, so a review that used eith
 **The real model**, when a key with budget for reviews is available (there is none for now), adds
 the assistant: its questions, what it invents, its English, how it splits a message. It needs the
 real Anthropic API and the real product repositories; Jira stays the mock in both modes. One chat
-turn costs about $0.03 on Sonnet (`docs/po-box.md`, "Budget"), and each persona stays under 30
+turn costs about $0.03 on Sonnet (`docs/apps/po-box.md`, "Budget"), and each persona stays under 30
 turns, so a run of both costs about $2.
 
 Tell the persona which mode it is in when you start it ("in mock mode" or "with the real model").
@@ -103,7 +103,7 @@ another, and have each close the browser when it is done. In a cloud or root con
 
 1. **Stay in character.** Use only what that person would know. Do not read application source
    (`apps/`, `packages/`, `crates/`, `tools/`). Read this file, the "Report format" section of
-   `docs/persona-reviews.md`, and nothing else in the repository unless your own file says you may.
+   `docs/development/persona-reviews.md`, and nothing else in the repository unless your own file says you may.
 2. **Do not change the repository.** You review; you do not fix.
 3. **Write in Dutch, as the real Product Owners do**, unless a task says otherwise. Expect the
    tickets in English, and say when they are not.
@@ -128,7 +128,7 @@ another, and have each close the browser when it is done. In a cloud or root con
 
 ## Report format
 
-Use the format in `docs/persona-reviews.md` ("Report format"). Start the verdict with the mode you
+Use the format in `docs/development/persona-reviews.md` ("Report format"). Start the verdict with the mode you
 ran in. With the real model, add this section after "Missing":
 
 ```
