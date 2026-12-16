@@ -120,7 +120,7 @@ docker run --rm -p 8080:8080 healthri-storybook   # http://localhost:8080
 ```
 
 The Images workflow publishes it as `ghcr.io/health-ri/healthri-storybook:<commit sha>` like the
-other images, whenever this package or the theme changes (`docs/deployment.md` has the rest).
+other images, whenever this package or the theme changes (`docs/deployment/test-environment.md` has the rest).
 
 ## Running unit tests
 

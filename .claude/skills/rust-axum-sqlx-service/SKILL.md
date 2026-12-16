@@ -230,7 +230,7 @@ next one rather than starting over:
 - **Publishing:** `.github/workflows/images.yml` runs `scripts/publish-images.sh` on every push
   to `main`, with the registry `ghcr.io/health-ri` and the commit SHA as tag. It builds an image
   only when its image key changed (see "Only changed apps are redeployed" in
-  `docs/deployment.md`). A new service image needs the `docker-push` and `image-key` targets to be
+  `docs/deployment/test-environment.md`). A new service image needs the `docker-push` and `image-key` targets to be
   picked up. The image isn't run in CI. Add
   `LABEL org.opencontainers.image.source` pointing at this repository: it links the ghcr.io
   package to the repo, which is how the workflow's `GITHUB_TOKEN` gets write access to it.

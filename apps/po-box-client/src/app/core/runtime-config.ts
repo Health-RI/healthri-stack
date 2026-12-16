@@ -9,7 +9,7 @@ import { InjectionToken } from '@angular/core';
 export interface RuntimeConfig {
   /**
    * The API's origin, without a trailing slash: the app appends paths such as `/api/products`
-   * and `/oauth/atlassian/login`. It must be on the same site as the app (see `docs/po-box.md`),
+   * and `/oauth/atlassian/login`. It must be on the same site as the app (see `docs/apps/po-box.md`),
    * or the browser will not send the session cookie.
    */
   readonly apiBaseUrl: string;

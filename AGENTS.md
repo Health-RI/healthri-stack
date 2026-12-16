@@ -131,7 +131,7 @@ independently deployable projects:
 
 Both halves of every pair authenticate against the same Keycloak realm (`healthri`), except PO Box,
 whose people sign in with Atlassian alone and get a session cookie from its server (no Keycloak, no
-role; see `docs/po-box.md`). There is
+role; see `docs/apps/po-box.md`). There is
 currently one shared Rust library, `crates/keycloak-auth`, that both servers depend on for
 validating Keycloak-issued JWTs, and two shared TS/JS libraries so far: `packages/shacl-form`
 (framework-agnostic SHACL parsing/widget-derivation/serialization, used by
@@ -155,19 +155,19 @@ either, since it's consumed through Sass's own module system (`stylePreprocessor
 import resolution — so it gets a hand-authored `project.json` instead, the same "no generator
 fits this artifact type, so hand-write it" precedent this repo already uses for Rust crates.
 
-Existing pairs: `metadata-point-client`/`metadata-point-server` (both ship as container images; settings, runtime config and probes in `docs/metadata-point-containers.md`; importing a Turtle file of many records, split by what the schemas target, in `docs/metadata-point-import.md`),
+Existing pairs: `metadata-point-client`/`metadata-point-server` (both ship as container images; settings, runtime config and probes in `docs/deployment/metadata-point-containers.md`; importing a Turtle file of many records, split by what the schemas target, in `docs/apps/metadata-point-import.md`),
 `federated-catalog-client`/`federated-catalog-server`, `data-request-client`/`data-request-server`
 (the national data request service; its server keeps no database of its own, Dataverse is the
-system of record, and its analysis, decisions and plan are in `docs/data-request-service.md`). The federated catalog's design decisions
+system of record, and its analysis, decisions and plan are in `docs/apps/data-request-service.md`). The federated catalog's design decisions
 (live querying rather than harvesting, no metadata vocabulary, structured search, catalogs of
-catalogs) and its step-by-step plan are in `docs/federated-catalog.md`; build on them rather than
+catalogs) and its step-by-step plan are in `docs/apps/federated-catalog.md`; build on them rather than
 re-deciding them. `portal-client`/`portal-server` is the national health data portal, a one-to-one
 rewrite of healthdata.nl: its server has no database and serves static content files (a committed
 crawl of the old site, regenerated with `node scripts/crawl-healthdata.mjs`) as a typed API; what it
-is, how the content is modelled and what is still missing is in `docs/portal.md`.
+is, how the content is modelled and what is still missing is in `docs/apps/portal.md`.
 `ncp-sync-server` (no client) pushes an organisation's Piveau (HealthData@EU hub-repo) datasets to the
-National Contact Point (a CKAN source is kept in the code but not wired in) and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/ncp-sync.md`.
-`po-box-client`/`po-box-server` is PO Box: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira as themselves, signing in with Atlassian. Its server has no database and holds the one Anthropic API key; its decisions are in `docs/po-box.md`, its container images in `docs/po-box-containers.md`. The Atlassian OAuth client and token store it uses are the shared crate `crates/atlassian-oauth`.
+National Contact Point (a CKAN source is kept in the code but not wired in) and keeps the NCP-assigned identifiers; its decisions and plan are in `docs/apps/ncp-sync.md`.
+`po-box-client`/`po-box-server` is PO Box: a chat in which a Product Owner describes work and gets Jira tickets drafted in the Implementation Team's templates, then creates them in Jira as themselves, signing in with Atlassian. Its server has no database and holds the one Anthropic API key; its decisions are in `docs/apps/po-box.md`, its container images in `docs/deployment/po-box-containers.md`. The Atlassian OAuth client and token store it uses are the shared crate `crates/atlassian-oauth`.
 
 `tools/` holds Rust dev-tooling that's neither a deployable service (`apps/`) nor a shared
 library another crate depends on (`crates/`) — currently `tools/seed-data`, which seeds
@@ -177,7 +177,7 @@ authenticated client (see that tool's `main.rs` module doc for the full design a
 slice of the Microsoft Dataverse Web API that the data request service uses (see its crate doc for
 what it does and, as importantly, doesn't prove; `crates/dataverse` is the client it mirrors), and
 `tools/piveau-mock`, `tools/ncp-dispatcher-mock` and `tools/ckan-mock`, the same kind of stand-ins
-for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/ncp-sync.md`). `tools/jira-mock`, `tools/anthropic-mock` and `tools/github-mock` are the same for the Atlassian (OAuth sign-in and Jira Cloud), Anthropic Messages and GitHub (commit id and `.tar.gz` archive) APIs that `po-box-server` calls (its `tests/flow.rs` runs against them; see `docs/po-box.md`). `po-box-server` also runs a pinned [Repomix](https://github.com/yamadashy/repomix) (Node) over a product's source to build the assistant's context: it is installed from `apps/po-box-server/repomix/`, a package with its own lockfile outside the pnpm workspace (so `pnpm outdated` at the root does not see it; upgrade it by hand, and `pnpm nx run po-box-server:install-repomix` installs it for local runs), and the container image carries it and Node. A `crates/`-vs-`apps/`-vs-`tools/` placement question
+for the Piveau, National Dispatcher and (unwired) CKAN APIs `ncp-sync-server` uses (its tests run against them too; see `docs/apps/ncp-sync.md`). `tools/jira-mock`, `tools/anthropic-mock` and `tools/github-mock` are the same for the Atlassian (OAuth sign-in and Jira Cloud), Anthropic Messages and GitHub (commit id and `.tar.gz` archive) APIs that `po-box-server` calls (its `tests/flow.rs` runs against them; see `docs/apps/po-box.md`). `po-box-server` also runs a pinned [Repomix](https://github.com/yamadashy/repomix) (Node) over a product's source to build the assistant's context: it is installed from `apps/po-box-server/repomix/`, a package with its own lockfile outside the pnpm workspace (so `pnpm outdated` at the root does not see it; upgrade it by hand, and `pnpm nx run po-box-server:install-repomix` installs it for local runs), and the container image carries it and Node. A `crates/`-vs-`apps/`-vs-`tools/` placement question
 for a new Rust package should land in whichever of the three actually matches, not default to
 `crates/` out of habit.
 
@@ -452,9 +452,9 @@ A Playwright MCP server is also configured (`.mcp.json`) so an agent that suppor
 interactively drive a real browser against the running apps — see that same skill.
 `.claude/agents/persona-*` are subagents that each review an app as one kind of user. Six review the
 Metadata Point (data steward, research data manager, data user, schema curator, integrator, and a
-UI/UX designer who walks its user journeys; `docs/persona-reviews.md`), and two review PO Box as a
+UI/UX designer who walks its user journeys; `docs/development/persona-reviews.md`), and two review PO Box as a
 new and an experienced Product Owner (`persona-po-box-*`, against the mocks or the real model;
-`docs/persona-reviews-po-box.md`). Each doc says how to run them and what they report.
+`docs/development/persona-reviews-po-box.md`). Each doc says how to run them and what they report.
 
 ## Architecture notes
 

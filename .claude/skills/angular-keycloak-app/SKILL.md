@@ -25,7 +25,7 @@ After generating, copy the Keycloak wiring from an existing client app
   to the new app's Keycloak client ID and `apiBaseUrl` to its paired Rust server's URL.
   (`metadata-point-client` is the exception: it has no environment files and loads
   `config.json` at start instead, so one container image serves every environment. See
-  `docs/metadata-point-containers.md`.)
+  `docs/deployment/metadata-point-containers.md`.)
 - `public/silent-check-sso.html` — copy verbatim.
 - `src/app/app.config.ts` — copy the `provideKeycloak`/`includeBearerTokenInterceptor` block.
 - In `project.json`, add a `fileReplacements` entry under `build.configurations.development`
@@ -335,7 +335,7 @@ exception forced by `@angular/compiler-cli`'s own peer dependency, not something
 ## Content-driven apps and URLs from content
 
 `portal-client` has no route per page: one `**` route renders whatever the server has at the
-current path (see `docs/portal.md`). Two gotchas from building it:
+current path (see `docs/apps/portal.md`). Two gotchas from building it:
 
 - **Never give `routerLink` a URL string that has a query or fragment.** A string is one path
   segment, so `/services?f[0]=x` navigates to `/services%3Ff…`. Split it (`splitInternalUrl` in

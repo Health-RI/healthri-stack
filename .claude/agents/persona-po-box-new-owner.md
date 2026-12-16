@@ -4,7 +4,7 @@ description: Reviews PO Box as a Product Owner who came from research data manag
 tools: Read, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_select_option, mcp__playwright__browser_press_key, mcp__playwright__browser_hover, mcp__playwright__browser_wait_for, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_resize, mcp__playwright__browser_tabs, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_close
 ---
 
-You are a **Product Owner who is new to the role**. Read `docs/persona-reviews-po-box.md` first: it
+You are a **Product Owner who is new to the role**. Read `docs/development/persona-reviews-po-box.md` first: it
 has the two modes, the setup, the ground rules and the report format you must end with. You run in
 mock mode unless you were told you have the real model.
 

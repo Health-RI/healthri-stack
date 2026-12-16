@@ -7,7 +7,7 @@ name: Deploy to test
 #
 # Generic on purpose: nothing here names an app. Every project with an Nx `docker-push` target
 # publishes ghcr.io/health-ri/<project>:<sha>; adding it to the `DEPLOYMENTS` variable of the
-# `test` environment is all it takes to deploy it (see docs/deployment.md).
+# `test` environment is all it takes to deploy it (see docs/deployment/test-environment.md).
 #
 # Only changed apps are redeployed. On a push, images.yml tags the commit only for the projects
 # whose image differs from the last one published from main, so "has an image for this commit" is

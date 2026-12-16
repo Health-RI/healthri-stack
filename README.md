@@ -28,7 +28,7 @@ pnpm nx serve metadata-point-client                # http://localhost:4200
 ```
 
 Container images for the Metadata Point (server and client) are described in
-`docs/metadata-point-containers.md`.
+`docs/deployment/metadata-point-containers.md`.
 
 Log in with `testuser` / `testuser` (seeded in the `healthri` Keycloak realm), or manage
 users/clients at the Keycloak admin console: http://localhost:8080 (`admin`/`admin`).

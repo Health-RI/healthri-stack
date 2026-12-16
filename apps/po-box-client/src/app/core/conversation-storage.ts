@@ -88,7 +88,7 @@ function isStored(value: unknown): value is StoredConversation {
 
 /**
  * Keeps a conversation per product in the browser's storage. Drafts are browser-only by decision
- * (see `docs/po-box.md`): the server stores none, so clearing site data clears them. This names
+ * (see `docs/apps/po-box.md`): the server stores none, so clearing site data clears them. This names
  * the keys and checks what comes back; `LocalStorageService` reaches the storage, and answers as
  * if it were empty when it cannot, so PO Box works, without remembering, when it fails.
  */
