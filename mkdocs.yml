@@ -1,0 +1,109 @@
+site_name: Health-RI stack
+site_description: Design notes and guides for the Health-RI stack, an Nx monorepo of Angular clients and Rust services
+site_dir: dist/docs
+# No repo_url: with one set, the theme calls GitHub's API from every reader's browser.
+
+# The pages are the Markdown files in docs/, unchanged. Each top-level entry is a tab in the
+# header; the short titles here are only for the menu, a page keeps its own first heading.
+nav:
+  - Home:
+      - Overview: index.md
+      # README.md and AGENTS.md, pulled in from the repository root as they are (snippets).
+      - Getting started: getting-started.md
+      - Conventions: conventions.md
+  - Apps:
+      - Metadata Point import: apps/metadata-point-import.md
+      - Federated catalog: apps/federated-catalog.md
+      - Data request service: apps/data-request-service.md
+      - Portal: apps/portal.md
+      - NCP sync: apps/ncp-sync.md
+      - PO Box: apps/po-box.md
+  - Front-end:
+      - Styling: front-end/styling.md
+  - Development:
+      - Persona reviews:
+          - Metadata Point: development/persona-reviews.md
+          - PO Box: development/persona-reviews-po-box.md
+  - Deployment:
+      - Test environment: deployment/test-environment.md
+      - Metadata Point images: deployment/metadata-point-containers.md
+      - PO Box images: deployment/po-box-containers.md
+
+copyright: © 2026 Health-RI
+extra:
+  generator: false
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  # Getting started and Conventions include README.md and AGENTS.md from the repository root
+  # (`--8<--`), so they are written once; paths resolve from the root, and a missing file fails.
+  - pymdownx.snippets:
+      base_path: ['.']
+      check_paths: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - toc:
+      permalink: true
+
+# fairdata-form's look: Roboto, a #183D76 header (assets/style.css) and the Health-RI mark.
+# Zensical's `classic` variant is the Material for MkDocs look this site was designed in.
+theme:
+  name: material
+  variant: classic
+  logo: assets/logo.png
+  favicon: assets/favicon.png
+  features:
+    - content.code.copy
+    - header.autohide
+    - navigation.tabs
+    - navigation.footer
+    - search.highlight
+  palette:
+    - media: '(prefers-color-scheme)'
+      primary: blue grey
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: '(prefers-color-scheme: light)'
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: '(prefers-color-scheme: dark)'
+      scheme: slate
+      primary: black
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+extra_css:
+  - assets/style.css
+
+# The root files Getting started and Conventions include, so `zensical serve` reloads when they change too.
+watch:
+  - README.md
+  - AGENTS.md
+
+plugins:
+  - search
+  # Downloads the theme's font (Roboto) at build time and serves it from the site, so a reader's
+  # browser never contacts Google Fonts.
+  - privacy:
+      assets_exclude:
+        # Material's fallback Mermaid script; these pages have no diagrams, so it is never loaded.
+        - unpkg.com/*
+
+# The toolchain's own files live in docs/ beside the pages, but are not pages.
+exclude_docs: |
+  .venv/
+  project.json
+  pyproject.toml
+  uv.lock
+
+# Zensical checks every link and anchor by default, and `--strict` makes a broken one fail the build.
+# It cannot yet report a page that the nav leaves out: scripts/check-docs-nav.mjs does.

@@ -2,7 +2,7 @@
 //! child process, to get a compressed outline of its code.
 //!
 //! Repomix is a Node tool, so the container image carries a pinned Node and a pinned install of it
-//! (see the `Dockerfile` and `docs/po-box-containers.md`); the server is told where both are
+//! (see the `Dockerfile` and `docs/deployment/po-box-containers.md`); the server is told where both are
 //! (`NODE_BIN`, `REPOMIX_ENTRY`) and never looks them up itself after start-up. Its configuration
 //! asks for `compress: true`: its Tree-sitter parser then keeps the classes, signatures and
 //! docstrings of a source file and drops the function bodies, which is what tells the assistant what

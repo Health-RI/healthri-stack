@@ -1,8 +1,9 @@
 # NCP sync: design decisions
 
 `ncp-sync-server` keeps the National Contact Point (NCP) catalogue in step with an organisation's
-catalogue. It reads every dataset of the configured catalogues from a Piveau instance (the
-HealthData@EU variant, hub-repo), sends creates, updates and deletes to the NCP's National
+catalogue.
+
+It reads every dataset of the configured catalogues from a Piveau instance (the HealthData@EU variant, hub-repo), sends creates, updates and deletes to the NCP's National
 Dispatcher, and stores the identifier the NCP assigns to each one. Neither catalogue is changed.
 
 The first source was CKAN. Its client is kept (`ckan.rs`, `tools/ckan-mock`, its contract test)
@@ -410,7 +411,7 @@ runs, so more replicas add nothing.
 **Publishing.** Every push to `main` runs `.github/workflows/images.yml`, which publishes this
 image when what it is built from changed: its own crate, the workspace crates it uses, or the
 dependencies it resolves to in `Cargo.lock` (see "Only changed apps are redeployed" in
-`docs/deployment.md`); a docs-only push, or a new dependency of another crate, publishes nothing.
+`docs/deployment/test-environment.md`); a docs-only push, or a new dependency of another crate, publishes nothing.
 To publish, Nx runs three targets in a chain: `docker-build` builds the image, `docker-tag` tags it
 as `ghcr.io/health-ri/ncp-sync-server:<commit sha>`, and `docker-push` pushes that tag. Environments
 pin an image by that commit SHA, like the other Health-RI images. The target needs `IMAGE_REGISTRY`

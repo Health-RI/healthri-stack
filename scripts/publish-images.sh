@@ -77,7 +77,7 @@ published=()
 
 for project in "${projects[@]}"; do
   if [ ! -s "$IMAGE_KEYS_DIR/$project" ]; then
-    echo "$project has a docker-push target but no image-key target; see docs/deployment.md." >&2
+    echo "$project has a docker-push target but no image-key target; see docs/deployment/test-environment.md." >&2
     exit 1
   fi
   key="$(cat "$IMAGE_KEYS_DIR/$project")"

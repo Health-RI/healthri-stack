@@ -1,5 +1,7 @@
 # Persona reviews of the Metadata Point
 
+Subagents that each review the Metadata Point as one kind of user, to find what a developer's eye misses.
+
 Six subagents each review the Metadata Point (`metadata-point-client` and `-server`) as one kind
 of person who would actually use it, or, for the designer, who judges how it is made to be used. They exist to find what a single developer's eye misses:
 confusing words, dead ends, missing capabilities and wrong assumptions about who knows what.
@@ -12,7 +14,7 @@ confusing words, dead ends, missing capabilities and wrong assumptions about who
 | `persona-schema-curator` | Maintains DCAT-AP and Health-RI profiles, knows SHACL                       | Browser, plus the schema files           |
 | `persona-integrator`     | Runs another Metadata Point or catalog and queries this one by machine      | `curl` against the API                   |
 
-PO Box has its own personas, which share this file's report format: see `docs/persona-reviews-po-box.md`.
+PO Box has its own personas, which share this file's report format: see `docs/development/persona-reviews-po-box.md`.
 
 These are working hypotheses about users, not research. A finding is a lead to check with a real
 person of that kind, not a verdict.

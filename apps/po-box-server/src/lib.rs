@@ -4,7 +4,7 @@
 //!
 //! PO Box turns a Product Owner's conversation into Jira tickets for the Implementation Team.
 //! The server keeps no database: drafts live in the browser, and a created ticket is a ticket in
-//! Jira. The decisions behind it are in `docs/po-box.md`.
+//! Jira. The decisions behind it are in `docs/apps/po-box.md`.
 
 pub mod adf;
 pub mod anthropic;

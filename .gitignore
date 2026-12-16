@@ -79,3 +79,8 @@ Thumbs.db
 # What po-box-server fetched about each product (see apps/po-box-server/.env.example)
 /apps/po-box-server/.product-context/
 /apps/po-box-server/.product-context-e2e/
+
+# The docs toolchain's virtualenv, created by `uv run --project docs`
+/docs/.venv
+# Zensical's build cache, including the privacy plugin's downloaded fonts
+/.cache

@@ -1,11 +1,13 @@
 # PO Box container images
 
+How PO Box's two container images are built, configured and deployed.
+
 PO Box ships as two images, one per project, built the same way as the Metadata Point's (see
-`docs/metadata-point-containers.md`): from the repository root, nothing environment-specific
+`docs/deployment/metadata-point-containers.md`): from the repository root, nothing environment-specific
 inside, base images pinned by tag and digest, an allow-list build context in
 `Dockerfile.dockerignore` next to each Dockerfile, and `docker-build`, `docker-tag` and
 `docker-push` Nx targets that `.github/workflows/images.yml` runs when a push changes what an image
-is built from (see `docs/deployment.md`).
+is built from (see `docs/deployment/test-environment.md`).
 
 ```bash
 pnpm nx docker-build po-box-server
@@ -118,7 +120,7 @@ constrains the addresses:
 
 ## Deploying
 
-Rolled out to the test environment like every other app (`docs/deployment.md`): add two entries to the `DEPLOYMENTS` variable of the `test` environment,
+Rolled out to the test environment like every other app (`docs/deployment/test-environment.md`): add two entries to the `DEPLOYMENTS` variable of the `test` environment,
 
 ```json
 {

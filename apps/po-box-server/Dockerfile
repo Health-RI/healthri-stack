@@ -6,7 +6,7 @@
 # Dockerfile.dockerignore next to this file. Every setting is an environment variable (see
 # .env.example); nothing environment-specific is baked into the image. The server keeps no
 # database, but it does keep its sessions and each person's Atlassian tokens in memory, so run
-# exactly one instance of it (see docs/po-box-containers.md).
+# exactly one instance of it (see docs/deployment/po-box-containers.md).
 
 # The compiler matches rust-toolchain.toml: change both together. Pinned by tag and digest
 # (multi-arch index), like every image in this repository.

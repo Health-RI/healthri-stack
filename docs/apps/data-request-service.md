@@ -1,5 +1,7 @@
 # Data request service: analysis of the Power Pages original
 
+What the national data request service does today, as the starting point for rebuilding it in this repository.
+
 The "Nationale Gezondheidsdata Aanvraagservice" is live as a Microsoft Power Pages site over a
 Dataverse back end. This document records what that implementation does, as read from the
 solution export in `docs/PowerPagesSprint4/` (solution `PowerPagesSprint4` v1.0.0.4, built by GAC

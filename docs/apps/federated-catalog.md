@@ -1,5 +1,7 @@
 # Federated catalog: design decisions
 
+The design decisions behind the federated catalog, which searches across connected Metadata Points.
+
 `federated-catalog-client` / `federated-catalog-server` (formerly `catalog-client` /
 `catalog-server`) search across connected Metadata Points. A search built in the client is
 distributed to every connected Metadata Point on demand, and the results are aggregated for the user. This

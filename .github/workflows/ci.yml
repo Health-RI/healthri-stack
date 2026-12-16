@@ -141,6 +141,12 @@ jobs:
         with:
           nx-cache-key: js
 
+      # The docs project's toolchain (Zensical) is Python, pinned in docs/uv.lock and run through uv;
+      # its `build` (below) runs with --strict, so a broken link or anchor fails CI.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          cache-dependency-glob: docs/uv.lock
+
       - run: pnpm nx format:check --base=origin/main
       - run: scripts/ci-nx.sh "lint stylelint test build" --exclude=tag:type:rust
 

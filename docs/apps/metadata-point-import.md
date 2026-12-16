@@ -1,5 +1,7 @@
 # Metadata Point: importing a file of many records
 
+How the Metadata Point imports a Turtle file of many records, as one record each.
+
 A Turtle file can describe many records (datasets, series, data services, distributions). The
 Metadata Point's one-at-a-time create flow stores a whole document as a single record named after one node,
 so a file of many records used to come out as one record, titled after whichever node nothing

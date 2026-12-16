@@ -1,7 +1,8 @@
 # PO Box: design decisions
 
-PO Box is a chat for Product Owners. A Product Owner picks a product, describes the work, and gets
-Jira ticket drafts in the Implementation Team's templates (spike, task, user story, bug). When the
+PO Box is a chat for Product Owners.
+
+A Product Owner picks a product, describes the work, and gets Jira ticket drafts in the Implementation Team's templates (spike, task, user story, bug). When the
 drafts are right, the Product Owner creates them in Jira from the same screen, as themselves.
 
 It is two projects, following the repo's pair pattern: `apps/po-box-client` (Angular) and
@@ -674,7 +675,7 @@ product, chat, see the draft, confirm the epic, create.
 ## Still open
 
 - Hosting beyond the container images is out of scope for now: the images and what a deployment
-  needs are in `docs/po-box-containers.md`.
+  needs are in `docs/deployment/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
 - More products and projects: add them to `products.json` (a product with a `context` entry, a project with its repositories nested).
