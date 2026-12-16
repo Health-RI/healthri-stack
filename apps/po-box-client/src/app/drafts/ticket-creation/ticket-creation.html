@@ -36,7 +36,7 @@
     } @else {
       @if (suggestion.isLoading()) {
         <p class="creation__note">Finding the epic that fits best…</p>
-      } @else if (suggestion.value()?.epic; as suggested) {
+      } @else if (suggestion.hasValue() && suggestion.value().epic; as suggested) {
         <p class="creation__suggestion">
           Suggested: <strong>{{ suggested.key }}</strong> {{ suggested.summary }}
           <button uiButton type="button" (click)="chooseEpic(suggested)">

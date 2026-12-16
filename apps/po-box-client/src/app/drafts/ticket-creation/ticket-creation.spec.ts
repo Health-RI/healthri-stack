@@ -143,6 +143,18 @@ describe('TicketCreation', () => {
     expect(await namesBoards(['IMG', 'IMPL'])).toBe(true);
   });
 
+  it('still lets the person choose an epic when the suggestion fails for any reason', async () => {
+    const fixture = render();
+    suggest.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 502, error: { error: 'Model down' } })),
+    );
+    await open(fixture);
+
+    expect(host(fixture).textContent).not.toContain('Suggested:');
+    expect(host(fixture).textContent).not.toContain('No epic is an obvious fit');
+    expect(host(fixture).querySelector('pob-epic-picker')).not.toBeNull();
+  });
+
   it('shows exactly what will be created and by whom once the suggestion is accepted', async () => {
     const fixture = render();
     await open(fixture);

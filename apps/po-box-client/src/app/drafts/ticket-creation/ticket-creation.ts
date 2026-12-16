@@ -129,7 +129,8 @@ export class TicketCreation {
       return undefined;
     }
     const last = this.recentEpics.lastUsed(this.product().id);
-    const suggested = this.suggestion.value()?.epic;
+    // value() throws once the suggestion has failed; then there is nothing to compare with.
+    const suggested = this.suggestion.hasValue() ? this.suggestion.value().epic : undefined;
     return last !== undefined && last.key !== suggested?.key ? last : undefined;
   });
 
