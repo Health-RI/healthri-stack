@@ -34,6 +34,36 @@ need what already exists: a valid token and, for admin actions, a global role.
 AGENTS.md already names the next step: when roles and resources grow, add "a `Permission` layer
 between role names and authorization checks — not a bigger `Principal`". This document is that layer.
 
+### Found in the code
+
+A closer read of `fair-data-point-server` and its client turned up these points. Each one shapes a
+step in [Remaining Work](remaining-work.md).
+
+- **Linking a schema is not one transaction.** `resources::link_schema` and `unlink_schema` read the
+  record without a lock, check `authorize_edit`, and then write on the pool. `link_schema`'s
+  `DELETE` of the old link and `INSERT` of the new one are two separate statements. A revoke between
+  the check and the write is not seen, and a failure between the two statements leaves the record
+  with no link. `update` and `publish` already do it right (`FOR UPDATE` inside one transaction).
+- **A list's total and its page are separate snapshots.** `list_resources` runs `COUNT(*)` and the
+  page query as two statements on the pool, so a write in between makes them disagree. Running both
+  (and `fetch_links`) in one `REPEATABLE READ READ ONLY` transaction fixes this without locking.
+- **Lists show published records only.** Every list query starts from `r.state = 'published'`, so
+  a draft can be reached by its id and never through a list, not even by its owner (`mine=true`
+  only narrows the published ones). "Shared with me" needs the visibility condition in place of that
+  fixed filter, in the list and in the facet queries that share `push_conditions`.
+- **The client repeats the server's rule.** `resource-detail.ts` computes
+  `canEdit = owned_by_me || roles.includes('admin')`, a copy of `authorize_edit`. It goes away once
+  the record DTO carries `permissions`.
+- **The identity has no verified email.** `Principal` has `email` but not whether it is verified,
+  and `keycloak-auth` does not read Keycloak's `email_verified` claim. Accepting an invitation needs
+  it.
+- **Editing a published record goes live at once.** `update` on a published record re-indexes it
+  immediately. Changing a published record is therefore publishing, which matters as soon as
+  editor and publisher are separate roles.
+- **The FAIR Data Point has no list of users.** It only knows the subjects that have created
+  something, so there is nobody to pick when sharing. Sharing therefore always starts with an
+  invitation, also for someone who already has an account.
+
 ## The idea in one paragraph
 
 Keycloak says **who** you are and which **global roles** you hold. Each service keeps, in its own
@@ -120,6 +150,9 @@ The rules:
   for someone who can see the record but may not perform this action.
 - **Expiry is part of the check.** A grant may have an `expires_at`. The check compares it with the
   transaction's time, so an expired grant stops working at once, without waiting for a cleanup job.
+- **Changing a published record is publishing.** An edit to a published record goes live at once,
+  so it needs both `edit` and `publish`. The same holds for linking a schema to a published record
+  or unlinking one. An editor alone changes drafts only. *(Proposal from the code review.)*
 
 ## Transactions: decide and act as one
 
@@ -127,8 +160,13 @@ The point of a transactional system: no request may act on a right that was revo
 running, and no change of access may happen without its audit record. Both follow from three rules.
 
 1. **Lock, then decide.** A handler that changes a record starts a transaction and locks the record
-   row (`FOR UPDATE`, as `update`/`delete` already do). It reads the caller's grants for that record
-   in the same transaction, decides, then writes.
+   row (`FOR UPDATE`, as `update` and `publish` already do). It reads the caller's grants for that
+   record in the same transaction, decides, then writes. The grants are read in a **separate
+   statement after the lock**, never joined into the `SELECT … FOR UPDATE`. Under Postgres's default
+   `READ COMMITTED`, a statement that waits for a lock re-checks only the locked row when it gets
+   it, while joined rows come from the snapshot taken before the wait. A grant revoked during that
+   wait would still be seen. A new statement after the lock takes a fresh snapshot and sees the
+   revoke.
 2. **Changes of access lock the same row.** Granting, revoking, accepting an invitation and changing
    owners all lock the record row first. Per record, edits and access changes are therefore
    serialized: either the revoke commits first and the edit is refused, or the edit commits first and
@@ -201,7 +239,6 @@ stateDiagram-v2
     Invited --> Active: signed-in user with the same verified email accepts
     Invited --> Lapsed: not accepted within the time limit
     Invited --> Withdrawn: owner cancels
-    [*] --> Active: owner shares with a known colleague
     Active --> Active: role changed
     Active --> Expired: expires_at reached
     Active --> Revoked: owner revokes
