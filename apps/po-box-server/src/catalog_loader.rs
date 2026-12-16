@@ -44,6 +44,10 @@ pub enum CatalogLoadError {
     },
     #[error("the seed file (PRODUCTS_SEED_FILE) breaks a rule, so nothing was stored: {0}")]
     Seed(#[source] ProductsError),
+    /// The file passed every rule yet could not be split into rows. Not reachable for a valid file;
+    /// it has its own message so that, if it ever happens, it is not mistaken for a bad id.
+    #[error("the seed file passed its checks but could not be split into rows: {0}")]
+    SeedNotSplit(&'static str),
     #[error("the stored products and projects break a rule: {0}")]
     Stored(#[source] ProductsError),
 }
@@ -66,13 +70,13 @@ pub async fn load_catalog(
                 path: seed_file.display().to_string(),
                 source,
             })?;
-        let seeded = repository.seed(seed_rows(&text)?).await?;
         // Another server starting at the same moment may have stored the seed first; either way the
         // rows are read back, so this one runs on exactly what is stored.
-        tracing::info!(
-            seeded,
-            "the catalog was empty and was filled from the seed file"
-        );
+        if repository.seed(seed_rows(&text)?).await? {
+            tracing::info!("the catalog was empty and was filled from the seed file");
+        } else {
+            tracing::info!("the catalog was empty, and another server filled it first");
+        }
         rows = repository.rows().await?;
     }
     catalog_from_rows(&rows)
@@ -102,9 +106,9 @@ pub fn seed_rows(text: &str) -> Result<Vec<CatalogRow>, CatalogLoadError> {
             let id = entry
                 .get(ID_KEY)
                 .and_then(Value::as_str)
-                .ok_or_else(|| CatalogLoadError::Seed(ProductsError::BadId(String::new())))?;
+                .ok_or(CatalogLoadError::SeedNotSplit("an entry has no id"))?;
             let position = i32::try_from(rows.len())
-                .map_err(|_| CatalogLoadError::Seed(ProductsError::BadId(id.to_owned())))?;
+                .map_err(|_| CatalogLoadError::SeedNotSplit("there are too many entries"))?;
             rows.push(CatalogRow {
                 id: id.to_owned(),
                 kind,
