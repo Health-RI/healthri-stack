@@ -265,6 +265,19 @@ pub async fn preview_ticket(
     }))
 }
 
+/// The ticket already made under this key, from before a restart: a repeat gets it back. When the
+/// log cannot be read nothing is created, as the ticket may exist already.
+async fn earlier_ticket(
+    state: &AppState,
+    subject: &str,
+    key: &str,
+) -> Result<Option<LoggedTicket>, AppError> {
+    state.ticket_log.find(subject, key).await.map_err(|error| {
+        tracing::error!(%error, "the ticket log could not be read");
+        AppError::TicketLogNotRead
+    })
+}
+
 /// `POST /api/tickets`: creates the ticket in Jira, reported by the person asking.
 ///
 /// # Errors
@@ -310,17 +323,7 @@ pub async fn create_ticket(
     let cell = state.created.cell(&principal.subject, key);
     let created = cell
         .get_or_try_init(|| async {
-            // A key the log knows is a repeat from before a restart: it gets the ticket back.
-            // When the log cannot be read nothing is created, as the ticket may exist already.
-            let earlier = state
-                .ticket_log
-                .find(&principal.subject, key)
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "the ticket log could not be read");
-                    AppError::TicketLogNotRead
-                })?;
-            if let Some(earlier) = earlier {
+            if let Some(earlier) = earlier_ticket(&state, &principal.subject, key).await? {
                 return Ok(CreatedTicket {
                     url: state.jira.browse_url(&earlier.jira_key),
                     key: earlier.jira_key,
