@@ -347,8 +347,11 @@ key, and four token counts. It stores no title, description or anything else the
 does two jobs. It is the record of who made which ticket, read by whoever queries the database (there
 is no endpoint or screen for it). And it is the memory of the idempotency key, unique per account:
 a create request whose key is in the log gets the ticket back and nothing is made in Jira, so a
-restart cannot turn a retry into a second ticket. The in-memory `CreatedStore` still covers two
-requests with one key arriving together; the log covers a restart. The key stands for the attempt,
+retry after a restart is not a second ticket. The in-memory `CreatedStore` still covers two
+requests with one key arriving together; the log covers a restart. It cannot cover everything: Jira
+and the database are two systems, and the row is written after Jira made the ticket, so a crash
+between the two (or a write that failed, below) leaves a ticket the log does not know, and a retry
+after that makes a second one. Only one instance runs, so there is no second server to race. The key stands for the attempt,
 not for what was sent with it: a repeat gets the earlier ticket back whatever draft it carries. Making
 the ticket and remembering it run as one task that outlives its request, so a client whose connection
 drops mid-create (the usual reason for a retry) cannot leave a ticket in Jira that the log and the
