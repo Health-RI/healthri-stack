@@ -21,6 +21,7 @@ nav:
   - Front-end:
       - Styling: front-end/styling.md
   - Development:
+      - Git workflow: development/git-workflow.md
       - Persona reviews:
           - Metadata Point: development/persona-reviews.md
           - PO Box: development/persona-reviews-po-box.md

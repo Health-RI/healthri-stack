@@ -38,6 +38,13 @@ detail expected (a one-line pointer here, full detail and rationale in the skill
 
 ## Pull requests
 
+Branches, commits, merging and stacking follow `docs/development/git-workflow.md`. In short: name a
+branch `feat/`, `fix/`, `hotfix/`, `chore/` or `docs/` plus what it changes, never a generated
+`claude/...` name (an agent session that starts on one renames it before its first push); write the
+PR title as the Conventional Commit it becomes on `main` (`feat(po-box-client): ...`), since every
+PR is squash merged; and merge a stack of PRs bottom-up, one at a time, rebasing the next branch
+onto `main` (`git rebase --onto`) after each merge.
+
 Open a draft pull request early, as soon as a branch has something a reviewer could look at: the
 threshold for a draft is low. A draft costs nothing, shows the work in progress, and lets the PR
 description say what is still missing (screenshots, an e2e run). Mark it ready for review only
