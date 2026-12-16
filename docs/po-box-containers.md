@@ -50,7 +50,8 @@ pnpm nx docker-build po-box-client
   one replica** (below). The record of changes is the table `catalog_changes` (who, when, what, and
   the names of the inputs that changed, never their content). The server never trims it: it is kept
   24 months, and someone with access to the database deletes older rows. There is no `.bak` copy: to
-  undo a change, restore the database to a point in time or edit the row.
+  undo a change, make it again in PO Box, or restore the database to a point in time. A row edited
+  in the database by hand is not seen until the server is restarted.
 - **Difficulty matrix:** `difficulty-matrix.json` is committed and ships in the image at
   `/etc/po-box/difficulty-matrix.json`. Set `DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json`,
   or mount another file and point at that; the server refuses to start on an empty matrix or one

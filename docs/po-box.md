@@ -42,16 +42,29 @@ a row in `role_grants` (see "The database"), read on every request. How a change
 - A change is held to **the rules the file is held to** (below), plus the allowed GitHub
   organisations (`ALLOWED_GITHUB_ORGS`: Health-RI, FairDataTeam, GenomicDataInfrastructure). Those
   are also checked at start-up, so stored entries that name another organisation stop the server. A
-  refusal is a `422` with one entry per input, named like the form (`id`,
-  `jira_projects[1].project_key`, `repositories[1].repo`), each with a message for someone who does
-  not know the terms. A name, summary or description (and a repository's) is at most **500
-  characters**, which stored entries are held to as well. Nothing is stored when anything is refused.
+  refusal is a `422` that names the input, as the form does (`id`,
+  `jira_projects[1].project_key`, `repositories[1].repo`), with a message for someone who does not
+  know the terms. The rules that look at one entry's own text and repositories report every input
+  that breaks one; the rules the whole list is held to (an id used twice, too many entries, an
+  organisation that is not allowed) stop at the first they meet, as at start-up, so fixing one can
+  show the next. A name, summary or description (and a repository's) is at most **500 characters**
+  and an id at most **64**, which stored entries are held to as well. Nothing is stored when
+  anything is refused.
+- **Two editors cannot undo each other.** Every entry the server sends (`GET /api/catalog`, and the
+  answer to a save) carries a `revision`, a fingerprint of what it says. `PUT` and `DELETE` must
+  send it back as `If-Match`: if the entry is not as it was when that revision was read, the answer
+  is `409` ("someone else changed this since you opened it") and nothing is stored, and without the
+  header it is `428`. The revision is only compared by the running server, so a screen left open
+  over a restart is told its copy is out of date and reloads.
 - A change and the record of it are stored in one transaction, under a lock in the process and a
   table lock in the database, so two saves at the same time are both kept and there is never a
   change without its record. The list in use changes only after the transaction has committed, so
   what is served never runs ahead of what a restart would read. A request that is already running
   keeps the list it started with. There is no backup copy of the previous version: to undo a
-  change, restore the database to a point in time or edit the row.
+  change, make it again in PO Box, or restore the database to a point in time. A row edited in
+  the database by hand is not seen until the server is restarted (the list in use is its own copy,
+  see below), and a change made meanwhile is checked against that copy, so restart it after any
+  edit made in the database.
 - Every saved change is recorded in `catalog_changes`: when, the editor's Atlassian account id and
   name, added / changed / removed, the entry's id and name, and the **names** of the inputs that
   changed, never their values. The server never trims it (one short row per change): it is kept 24
@@ -789,7 +802,7 @@ product, chat, see the draft, confirm the epic, create.
   needs are in `docs/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
-- More products and projects: add them in PO Box (`POST /api/catalog`), or change the rows in `catalog_entries`.
+- More products and projects: add them in PO Box (`POST /api/catalog`). Rows changed in `catalog_entries` by hand are read at the next start of the server.
 - Whether the three older products should keep sending the source outline to Anthropic (see "What reaches Anthropic").
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
