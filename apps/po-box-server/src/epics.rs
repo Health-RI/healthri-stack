@@ -1,11 +1,11 @@
 //! A product's epics: a paged, searchable list for the person to choose from, and a suggestion
 //! the assistant makes for one draft.
 //!
-//! Every ticket goes under an epic. The list is Jira's open epics of the product's project,
-//! cached briefly in memory (a project has tens of them and they change slowly) and paged here,
-//! so a request is one cheap slice however many there are. A suggestion is only ever a
-//! suggestion: the client shows it and the person confirms, and the key the model names is
-//! checked against the list before it is returned.
+//! Every ticket goes under an epic. The list is Jira's open epics of each of the product's
+//! projects (boards), cached briefly in memory per project (a project has tens of them and they
+//! change slowly) and paged here, so a request is one cheap slice however many there are. A
+//! suggestion is only ever a suggestion: the client shows it and the person confirms, and the key
+//! the model names is checked against the list before it is returned.
 
 use std::{
     collections::HashMap,
@@ -48,11 +48,15 @@ type CachedEpics = (Instant, Arc<Vec<Epic>>);
 /// Whose epics, and of which project: what a person may see is their own.
 type EpicKey = (String, String);
 
+/// One person's epics of one project; empty until the first fetch. Its own lock, so a fetch for
+/// one project never makes a fetch for another wait.
+type EpicSlot = Arc<Mutex<Option<CachedEpics>>>;
+
 /// Open epics by person and project, each fetched at most once per [`EPIC_CACHE_TTL`].
 #[derive(Debug)]
 pub struct EpicCache {
     jira: Arc<JiraClient>,
-    entries: Mutex<HashMap<EpicKey, CachedEpics>>,
+    slots: Mutex<HashMap<EpicKey, EpicSlot>>,
 }
 
 impl EpicCache {
@@ -60,14 +64,14 @@ impl EpicCache {
     pub fn new(jira: Arc<JiraClient>) -> Self {
         Self {
             jira,
-            entries: Mutex::new(HashMap::new()),
+            slots: Mutex::new(HashMap::new()),
         }
     }
 
     /// Drops what is remembered for `subject`: after a sign-in or a log out their Jira access may
     /// be different, so what they may see is asked afresh.
     pub async fn forget(&self, subject: &str) {
-        self.entries
+        self.slots
             .lock()
             .await
             .retain(|(owner, _), _| owner != subject);
@@ -78,7 +82,7 @@ impl EpicCache {
     /// # Errors
     ///
     /// [`JiraError`] when the cache is stale and Jira cannot be asked.
-    // The lock is held to the end on purpose (see below), so it cannot be dropped any earlier.
+    // The slot's lock is held to the end on purpose (see below), so it cannot be dropped earlier.
     #[allow(clippy::significant_drop_tightening)]
     pub async fn get(
         &self,
@@ -86,11 +90,20 @@ impl EpicCache {
         session: &Session,
         project_key: &str,
     ) -> Result<Arc<Vec<Epic>>, JiraError> {
-        // The lock is held across the fetch on purpose: a second caller for the same project
-        // waits for the first one's answer instead of asking Jira again.
-        let mut entries = self.entries.lock().await;
-        let key = (subject.to_owned(), project_key.to_owned());
-        if let Some((fetched, epics)) = entries.get(&key)
+        let slot = {
+            let mut slots = self.slots.lock().await;
+            Arc::clone(
+                slots
+                    .entry((subject.to_owned(), project_key.to_owned()))
+                    .or_default(),
+            )
+        };
+        // The slot's lock is held across the fetch on purpose: a second caller for the same
+        // person and project waits for the first one's answer instead of asking Jira again,
+        // while callers for other projects (the boards of one product are read side by side)
+        // are not held up.
+        let mut cached = slot.lock().await;
+        if let Some((fetched, epics)) = cached.as_ref()
             && fetched.elapsed() < EPIC_CACHE_TTL
         {
             return Ok(Arc::clone(epics));
@@ -98,7 +111,7 @@ impl EpicCache {
         let mut epics = self.jira.open_epics(session, project_key).await?;
         epics.sort_by(|a, b| a.summary.cmp(&b.summary).then_with(|| a.key.cmp(&b.key)));
         let epics = Arc::new(epics);
-        entries.insert(key, (Instant::now(), Arc::clone(&epics)));
+        *cached = Some((Instant::now(), Arc::clone(&epics)));
         Ok(epics)
     }
 }
