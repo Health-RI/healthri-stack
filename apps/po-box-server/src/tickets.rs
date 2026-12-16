@@ -120,14 +120,24 @@ pub struct CreateRequest {
     pub idempotency_key: String,
 }
 
+/// Where a ticket goes: under an epic, in the Jira project that epic belongs to. Held together
+/// so that an epic without a project (or the other way round) cannot be represented.
+struct Placement {
+    epic: EpicView,
+    project_key: String,
+}
+
 struct Checked {
     draft: Draft,
-    project_key: Option<String>,
+    /// Set once an open epic of the product is chosen.
+    placement: Option<Placement>,
+    /// The product's only Jira project, when it has no choice to make; shown before an epic is
+    /// chosen.
+    sole_project_key: Option<String>,
     /// Jira's name for the ticket's type, the same in every Jira project.
     issue_type: &'static str,
     /// The name the person is signed in to Atlassian as: who the ticket will be reported by.
     reporter: String,
-    epic: Option<EpicView>,
     problems: Vec<String>,
 }
 
@@ -170,28 +180,21 @@ async fn check(
         }
     };
 
-    // The epic decides which of the product's Jira projects the ticket goes to. Without one the
-    // project is only known when there is no choice to make.
-    let target = epic.as_ref().map_or_else(
-        || product.sole_jira_project(),
-        |epic| product.jira_project(&epic.project_key),
-    );
-
-    if epic.is_some() && target.is_none() {
-        // Epics are only read from the product's own Jira projects, so this cannot happen today;
-        // it is a problem rather than a silent gap so that the person is told if it ever does.
-        problems.push(format!(
-            "The epic is not on {}: choose another",
-            product.boards_label()
-        ));
-    }
+    // The epic decides which of the product's Jira projects the ticket goes to: epics are only
+    // read from the product's own projects, so its project is always one of them.
+    let placement = epic.map(|epic| Placement {
+        project_key: epic.project_key.clone(),
+        epic,
+    });
 
     Ok(Checked {
-        project_key: target.map(|target| target.project_key.clone()),
+        placement,
+        sole_project_key: product
+            .sole_jira_project()
+            .map(|target| target.project_key.clone()),
         issue_type: draft.ticket_type.jira_issue_type(),
         draft,
         reporter,
-        epic,
         problems,
     })
 }
@@ -243,10 +246,14 @@ pub async fn preview_ticket(
             .map(|points| points.value),
         ready: checked.problems.is_empty(),
         problems: checked.problems,
-        project_key: checked.project_key,
+        project_key: checked
+            .placement
+            .as_ref()
+            .map(|placement| placement.project_key.clone())
+            .or(checked.sole_project_key),
         issue_type: checked.issue_type.to_owned(),
         reporter: Some(checked.reporter),
-        epic: checked.epic,
+        epic: checked.placement.map(|placement| placement.epic),
     }))
 }
 
@@ -297,40 +304,38 @@ pub async fn create_ticket(
                 request.epic_key.as_deref(),
             )
             .await?;
-            // Every way the ticket could lack an epic or a board is also a problem, so the message
-            // below is never empty.
-            if !checked.problems.is_empty() {
-                return Err(AppError::InvalidRequest(checked.problems.join("; ")));
-            }
-            let (Some(epic), Some(project_key)) =
-                (checked.epic.as_ref(), checked.project_key.as_deref())
-            else {
-                return Err(AppError::InvalidRequest(
-                    "The ticket needs an epic on one of the product's boards".to_owned(),
-                ));
+            let Checked {
+                draft,
+                placement,
+                issue_type,
+                problems,
+                ..
+            } = checked;
+            // A ticket without a placement always has a problem saying so (the epic is missing or
+            // not open), so the message is never empty.
+            let Some(placement) = placement.filter(|_| problems.is_empty()) else {
+                return Err(AppError::InvalidRequest(problems.join("; ")));
             };
             let session = state.jira_session(&principal.subject).await?;
             // Built from the draft on every attempt, from constants, so a retry after a failed
             // attempt carries each label exactly once.
-            let labels = labels_for(&checked.draft);
+            let labels = labels_for(&draft);
             // The issue is created with the person's own token, so they are its reporter.
             let issue_key = match state
                 .jira
                 .create_issue(
                     &session,
                     &NewIssue {
-                        project_key,
-                        issue_type: checked.issue_type,
-                        summary: &checked.draft.title,
-                        description: adf::description(&checked.draft),
-                        epic_key: &epic.key,
+                        project_key: &placement.project_key,
+                        issue_type,
+                        summary: &draft.title,
+                        description: adf::description(&draft),
+                        epic_key: &placement.epic.key,
                         labels: &labels,
                         // `normalized` left points on a story only.
-                        story_points: checked.draft.story_points.as_ref().map(|points| {
-                            StoryPointsField {
-                                field_id: &state.story_points_field,
-                                points: points.value,
-                            }
+                        story_points: draft.story_points.as_ref().map(|points| StoryPointsField {
+                            field_id: &state.story_points_field,
+                            points: points.value,
                         }),
                     },
                 )
