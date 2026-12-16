@@ -1,7 +1,7 @@
 import { inject, Service } from '@angular/core';
 import type { ChatMessage, CreatedTicket, Draft, MessageSource, Question } from './chat.model';
 import { LocalStorageService } from './local-storage.service';
-import type { TokenTally } from './token-usage.service';
+import { MAX_REPORTED_TOKENS, type TokenTally } from './token-usage.service';
 
 /**
  * A message on its way to the assistant. It is stored before it is sent and dropped only once the
@@ -88,7 +88,13 @@ function isTokens(value: unknown): boolean {
   const counts = new Map(Object.entries(value));
   return TOKEN_KINDS.every((kind) => {
     const count = counts.get(kind);
-    return typeof count === 'number' && Number.isFinite(count) && count >= 0;
+    // A whole number the server will take: it refuses a fraction, and a count beyond the maximum.
+    return (
+      typeof count === 'number' &&
+      Number.isInteger(count) &&
+      count >= 0 &&
+      count <= MAX_REPORTED_TOKENS
+    );
   });
 }
 

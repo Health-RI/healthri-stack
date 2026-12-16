@@ -1,6 +1,14 @@
 import { Service } from '@angular/core';
 import type { TokenUsage } from './chat.model';
 
+/**
+ * The largest count of any one kind the server accepts when a ticket is created
+ * (`MAX_REPORTED_TOKENS` in `po-box-server`'s `token_usage.rs`; it has to be kept in step by hand).
+ * A count the server refuses would keep the ticket from being created, over a number that is only
+ * logged, so a stored count beyond it is not sent.
+ */
+export const MAX_REPORTED_TOKENS = 1_000_000_000;
+
 /** Token counts with every kind present; the API leaves out a kind that is zero. */
 export type Tokens = Required<TokenUsage>;
 

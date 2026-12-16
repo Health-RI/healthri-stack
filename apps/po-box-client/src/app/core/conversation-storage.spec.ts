@@ -75,6 +75,14 @@ describe('ConversationStorage', () => {
         { drafts: { a: { ...tokens, input_tokens: -1 } }, unassigned: tokens },
       ],
       [
+        'a count that is not a whole number',
+        { drafts: { a: { ...tokens, input_tokens: 1.5 } }, unassigned: tokens },
+      ],
+      [
+        'a count beyond what the server accepts',
+        { drafts: { a: { ...tokens, input_tokens: 1_000_000_001 } }, unassigned: tokens },
+      ],
+      [
         'a count that is not a number',
         { drafts: { a: { ...tokens, output_tokens: '5' } }, unassigned: tokens },
       ],
