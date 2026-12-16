@@ -1,15 +1,13 @@
 use std::{env, net::SocketAddr, path::PathBuf, sync::Arc};
 
 use anyhow::Context;
-use axum::{
-    http::{HeaderValue, Method, header::CONTENT_TYPE},
-    middleware,
-};
+use axum::middleware;
 use po_box_server::{
     AppState,
     catalog_loader::load_catalog,
     catalog_postgres::{self, PgCatalogRepository},
     config::{CatalogConfig, Config},
+    cors::cors_layer,
     difficulty::DifficultyMatrix,
     health_router,
     product_admin::ROLE_PRODUCT_EDITOR,
@@ -18,7 +16,7 @@ use po_box_server::{
     role_grants::{PgRoleGrants, RoleGrants},
     session::require_session,
 };
-use tower_http::{cors::CorsLayer, trace::TraceLayer};
+use tower_http::trace::TraceLayer;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -78,11 +76,7 @@ async fn main() -> anyhow::Result<()> {
     ));
 
     // Only the client may call the API from a browser, and with its session cookie.
-    let cors = CorsLayer::new()
-        .allow_origin(HeaderValue::from_str(&state.client_origin())?)
-        .allow_credentials(true)
-        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
-        .allow_headers([CONTENT_TYPE]);
+    let cors = cors_layer(&state.client_origin())?;
 
     let (router, _openapi) = health_router()
         .merge(public_router())

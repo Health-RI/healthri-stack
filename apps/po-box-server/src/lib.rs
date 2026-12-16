@@ -18,6 +18,7 @@ pub mod chat;
 pub mod config;
 pub mod connect;
 pub mod context;
+pub mod cors;
 pub mod difficulty;
 pub mod digest;
 pub mod draft;
