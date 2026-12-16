@@ -536,11 +536,13 @@ impl ProductContext {
     pub async fn wait_until_ready(self: &Arc<Self>, product: &Product) {
         let budget = Budget::shared_by(product.read_repositories().count());
         for repo in product.read_repositories() {
-            if self.prepare_repository(repo, budget).await == Readiness::Building {
-                // The build holds this lock to its end; getting it means it is over, well or badly.
-                let slot = self.slot(&repo.key);
-                let _over = slot.working.lock().await;
-            }
+            self.prepare_repository(repo, budget).await;
+            // The build holds this lock to its end; getting it means it is over, well or badly.
+            // Taken whatever `prepare_repository` answered: a build marks the text as checked
+            // before it has written its files, so a caller that came late saw `Ready` while the
+            // files were still being written and went on to read them.
+            let slot = self.slot(&repo.key);
+            let _over = slot.working.lock().await;
         }
     }
 
@@ -1462,6 +1464,29 @@ fi
         assert_eq!(text(&restarted, "proj--one"), "## README.md\n\nOne.");
         assert_eq!(text(&restarted, "proj--two"), "## README.md\n\nTwo.");
         assert_eq!(fx.asked(), asked);
+    }
+
+    #[tokio::test]
+    async fn waiting_for_a_product_waits_for_a_build_that_has_marked_it_checked_but_is_still_writing()
+     {
+        // A build marks its text as checked before its files are written, and holds the slot's lock
+        // until they are. Someone who starts waiting in between must still wait for the files.
+        let fx = Fixture::new().await;
+        let context = fx.context(ONE_HOUR);
+        let product = fx.product("a");
+        let slot = context.slot(&product.repositories[0].key);
+        slot.defer(ONE_HOUR);
+        let still_writing = Arc::clone(&slot.working).lock_owned().await;
+
+        let early =
+            tokio::time::timeout(Duration::from_millis(50), context.wait_until_ready(product))
+                .await;
+        assert!(early.is_err(), "it came back while the build was writing");
+
+        drop(still_writing);
+        tokio::time::timeout(Duration::from_secs(5), context.wait_until_ready(product))
+            .await
+            .expect("it comes back once the build is over");
     }
 
     #[tokio::test]
