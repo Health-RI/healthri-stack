@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "apps/po-box-server/src",
-  "tags": ["type:rust"],
+  "tags": ["type:rust", "uses:postgres"],
   "implicitDependencies": [
     "auth-core",
     "atlassian-oauth",

@@ -155,6 +155,45 @@ async fn a_seed_that_is_wrong_is_refused_before_anything_is_stored(
     assert!(repository.rows().await.unwrap().is_empty());
 }
 
+async fn a_row_whose_id_differs_from_its_entrys_is_refused(repository: &dyn CatalogRepository) {
+    let mut wrong = row("alpha", ProductKind::Product, 0);
+    wrong.entry["id"] = json!("not-alpha");
+
+    let result = repository.seed(vec![wrong]).await;
+
+    assert!(result.is_err(), "the column and the document must agree");
+    assert!(repository.rows().await.unwrap().is_empty());
+}
+
+async fn a_seed_with_two_rows_at_one_position_is_refused_and_stores_no_row_at_all(
+    repository: &dyn CatalogRepository,
+) {
+    let rows = vec![
+        row("alpha", ProductKind::Product, 0),
+        row("beta", ProductKind::Product, 0),
+    ];
+
+    let result = repository.seed(rows).await;
+
+    assert!(result.is_err());
+    // The first of the two did not stay behind: a seed is stored whole or not at all.
+    assert!(repository.rows().await.unwrap().is_empty());
+}
+
+async fn a_seed_with_one_id_twice_is_refused_and_stores_no_row_at_all(
+    repository: &dyn CatalogRepository,
+) {
+    let rows = vec![
+        row("alpha", ProductKind::Product, 0),
+        row("alpha", ProductKind::Product, 1),
+    ];
+
+    let result = repository.seed(rows).await;
+
+    assert!(result.is_err());
+    assert!(repository.rows().await.unwrap().is_empty());
+}
+
 /// Runs each check against the in-memory repository (always) and against Postgres (ignored unless
 /// `DATABASE_URL` is set and `--ignored` is given).
 macro_rules! contract {
@@ -191,6 +230,9 @@ contract!(
     the_catalog_built_from_stored_rows_has_projects_first,
     loading_the_committed_seed_file_round_trips_through_the_repository,
     a_seed_that_is_wrong_is_refused_before_anything_is_stored,
+    a_row_whose_id_differs_from_its_entrys_is_refused,
+    a_seed_with_two_rows_at_one_position_is_refused_and_stores_no_row_at_all,
+    a_seed_with_one_id_twice_is_refused_and_stores_no_row_at_all,
 );
 
 #[tokio::test]
@@ -198,7 +240,7 @@ async fn two_seeds_at_once_store_exactly_one_in_memory() {
     two_seeds_at_once_store_exactly_one(Arc::new(MemoryCatalogRepository::default())).await;
 }
 
-// --- Postgres only: what the real database guarantees -------------------------------------------
+// --- Postgres only: concurrency across connections ------------------------------------------
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DATABASE_URL"]
@@ -206,39 +248,6 @@ async fn two_seeds_at_once_store_exactly_one_in_postgres() {
     let database = TestDatabase::create().await;
     two_seeds_at_once_store_exactly_one(Arc::new(PgCatalogRepository::new(database.pool.clone())))
         .await;
-    database.drop().await;
-}
-
-#[tokio::test]
-#[ignore = "needs Postgres: set DATABASE_URL"]
-async fn the_database_refuses_a_row_whose_id_differs_from_its_entrys() {
-    let database = TestDatabase::create().await;
-    let mut wrong = row("alpha", ProductKind::Product, 0);
-    wrong.entry["id"] = json!("not-alpha");
-
-    let result = PgCatalogRepository::new(database.pool.clone())
-        .seed(vec![wrong])
-        .await;
-
-    assert!(result.is_err(), "the column and the document must agree");
-    database.drop().await;
-}
-
-#[tokio::test]
-#[ignore = "needs Postgres: set DATABASE_URL"]
-async fn a_seed_with_two_rows_at_one_position_is_refused_and_stores_no_row_at_all() {
-    let database = TestDatabase::create().await;
-    let repository = PgCatalogRepository::new(database.pool.clone());
-    let rows = vec![
-        row("alpha", ProductKind::Product, 0),
-        row("beta", ProductKind::Product, 0),
-    ];
-
-    let result = repository.seed(rows).await;
-
-    assert!(result.is_err());
-    // The first of the two did not stay behind: a seed is stored whole or not at all.
-    assert!(repository.rows().await.unwrap().is_empty());
     database.drop().await;
 }
 

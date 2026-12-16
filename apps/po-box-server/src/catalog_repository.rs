@@ -12,6 +12,7 @@
 //! checked in Rust, in one place, by the same code that checks the file.
 
 use std::{
+    collections::HashSet,
     future::Future,
     pin::Pin,
     sync::{Mutex, PoisonError},
@@ -40,6 +41,11 @@ pub enum RepositoryError {
     /// A stored row that the code does not know how to read (a kind it has never written).
     #[error("a stored product or project is not in a form this server writes: {0}")]
     Unreadable(String),
+    /// Rows the table would refuse: an id or a position used twice, or an id that differs from the
+    /// one inside its entry. Only the in-memory repository says it this way; the database reports
+    /// the violated constraint as [`RepositoryError::Unavailable`].
+    #[error("the rows break what the table guarantees: {0}")]
+    Refused(String),
 }
 
 /// What a repository's methods return.
@@ -57,6 +63,35 @@ pub trait CatalogRepository: Send + Sync {
     /// stored already, it changes nothing and answers `false`: two servers starting together both
     /// ask, and exactly one of them seeds. All rows are stored or none.
     fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool>;
+}
+
+/// What the `catalog_entries` table guarantees, for the in-memory repository to guarantee too, so
+/// that a test run on it cannot pass with rows the database would refuse: every id once, every
+/// position once, and an id equal to the one inside its entry.
+fn check_like_the_table(rows: &[CatalogRow]) -> Result<(), RepositoryError> {
+    let mut ids = HashSet::new();
+    let mut positions = HashSet::new();
+    for row in rows {
+        if !ids.insert(row.id.as_str()) {
+            return Err(RepositoryError::Refused(format!(
+                "the id {:?} is used twice",
+                row.id
+            )));
+        }
+        if !positions.insert(row.position) {
+            return Err(RepositoryError::Refused(format!(
+                "the position {} is used twice",
+                row.position
+            )));
+        }
+        if row.entry.get("id").and_then(Value::as_str) != Some(row.id.as_str()) {
+            return Err(RepositoryError::Refused(format!(
+                "the row {:?} holds an entry with another id",
+                row.id
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// The rows kept in memory, for tests. It is not for running a server: nothing survives it.
@@ -80,6 +115,8 @@ impl CatalogRepository for MemoryCatalogRepository {
 
     fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool> {
         Box::pin(async move {
+            // Refused before anything is stored, as the table would: all rows or none.
+            check_like_the_table(&rows)?;
             let seeded = {
                 let mut stored = self.rows.lock().unwrap_or_else(PoisonError::into_inner);
                 let empty = stored.is_empty();
