@@ -30,8 +30,9 @@ pnpm nx docker-build po-box-client
 - **Products seed:** `products.json` is committed and ships in the image at
   `/etc/po-box/products.json`. Set `PRODUCTS_SEED_FILE=/etc/po-box/products.json`. It is read only
   when the database holds no products, to fill it the first time; after that the database is what
-  runs and the file is not opened (a different file, or none, changes nothing). The image sets
-  neither variable.
+  runs and the file is not opened (a different file, even one that is missing, changes nothing).
+  The variable itself must stay set: the server refuses to start without it, whether or not the
+  database is filled already. The image sets neither variable.
 - **Difficulty matrix:** `difficulty-matrix.json` is committed and ships in the image at
   `/etc/po-box/difficulty-matrix.json`. Set `DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json`,
   or mount another file and point at that; the server refuses to start on an empty matrix or one
