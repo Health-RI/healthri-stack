@@ -348,7 +348,11 @@ does two jobs. It is the record of who made which ticket, read by whoever querie
 is no endpoint or screen for it). And it is the memory of the idempotency key, unique per account:
 a create request whose key is in the log gets the ticket back and nothing is made in Jira, so a
 restart cannot turn a retry into a second ticket. The in-memory `CreatedStore` still covers two
-requests with one key arriving together; the log covers a restart. When the log cannot be read, no
+requests with one key arriving together; the log covers a restart. The key stands for the attempt,
+not for what was sent with it: a repeat gets the earlier ticket back whatever draft it carries. Making
+the ticket and remembering it run as one task that outlives its request, so a client whose connection
+drops mid-create (the usual reason for a retry) cannot leave a ticket in Jira that the log and the
+store do not know about. When the log cannot be read, no
 ticket is created (it might exist already). When it cannot be written after Jira made the ticket,
 the person still gets the ticket, as telling them it failed would only make them create another, and
 the operator gets an error line. Rows are kept 24 months and no job removes them; whoever runs the
@@ -362,7 +366,9 @@ yet (tokens of a reply with no draft wait for the next reply's drafts), and an e
 towards its own draft. The create request sends the draft's sum. Nothing proves a browser's numbers,
 so the server only refuses implausible ones (above one billion a kind) and the log is good for "what
 does a ticket roughly cost", not for billing. Sharing evenly means a draft that took most of a
-conversation is undercounted and its siblings overcounted.
+conversation is undercounted and its siblings overcounted. A turn that fails after the model has
+answered (a reply that cannot be read, or a refusal) returns an error and no `usage`, so what it cost
+is in no count: the log undercounts by the cost of failed turns.
 
 **The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `apply`,
 `recent_changes`; `apply` stores a change and its record in one transaction) with two

@@ -511,6 +511,7 @@ pub struct SwitchableTicketLog {
     log: MemoryTicketLog,
     reads_fail: AtomicBool,
     writes_fail: AtomicBool,
+    writes_held: AtomicBool,
 }
 
 impl SwitchableTicketLog {
@@ -527,6 +528,12 @@ impl SwitchableTicketLog {
     /// From now on, recording a ticket fails (or stops failing).
     pub fn fail_writes(&self, fail: bool) {
         self.writes_fail.store(fail, Ordering::SeqCst);
+    }
+
+    /// From now on, recording a ticket waits until the writes are let through again: a database
+    /// that is slow to answer.
+    pub fn hold_writes(&self, hold: bool) {
+        self.writes_held.store(hold, Ordering::SeqCst);
     }
 }
 
@@ -550,7 +557,12 @@ impl TicketLog for SwitchableTicketLog {
         if self.writes_fail.load(Ordering::SeqCst) {
             return Box::pin(async { Err(log_down()) });
         }
-        self.log.record(ticket)
+        Box::pin(async move {
+            while self.writes_held.load(Ordering::SeqCst) {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+            self.log.record(ticket).await
+        })
     }
 }
 

@@ -364,7 +364,8 @@ export interface paths {
          * @description # Errors
          *
          *     401 without a session, 404 for an unknown product, 422 when the ticket is not
-         *     ready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.
+         *     ready (the message lists why) or Jira refuses it, 500 when the log of created tickets cannot be
+         *     read (nothing is created then), 502 when Jira is unavailable.
          */
         post: operations["create_ticket"];
         delete?: never;
@@ -1604,6 +1605,14 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

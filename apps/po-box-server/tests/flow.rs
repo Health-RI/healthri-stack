@@ -1087,6 +1087,35 @@ async fn nothing_is_created_while_the_log_cannot_say_whether_the_ticket_exists()
 }
 
 #[tokio::test]
+async fn a_request_dropped_while_its_ticket_is_being_logged_still_ends_with_one_ticket_and_one_log_entry()
+ {
+    let h = start_connected().await;
+    // The database is slow to answer, so the client gives up with the ticket made in Jira but not
+    // yet logged: the connection closes and the server drops the request.
+    h.ticket_log.hold_writes(true);
+    let gave_up = tokio::time::timeout(
+        std::time::Duration::from_millis(300),
+        create(&h, &complete_task(), Some("IMPL-2"), "attempt-1"),
+    )
+    .await;
+    assert!(
+        gave_up.is_err(),
+        "the create should still be waiting for the log"
+    );
+    assert_eq!(h.jira.issues().len(), 1);
+
+    // The database answers after all, and the client retries with the same key.
+    h.ticket_log.hold_writes(false);
+    let (status, again) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
+
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(h.jira.issues().len(), 1, "the retry made a second ticket");
+    let logged = h.ticket_log.entries();
+    assert_eq!(logged.len(), 1);
+    assert_eq!(logged[0].jira_key, again["key"].as_str().unwrap());
+}
+
+#[tokio::test]
 async fn a_ticket_that_could_not_be_logged_is_still_returned_so_it_is_not_made_twice() {
     let h = start_connected().await;
     h.ticket_log.fail_writes(true);

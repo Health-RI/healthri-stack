@@ -278,30 +278,17 @@ async fn earlier_ticket(
     })
 }
 
-/// `POST /api/tickets`: creates the ticket in Jira, reported by the person asking.
+/// Makes the ticket for one create request, or returns the one an earlier request with the same
+/// key made: the log knows it from before a restart, the cell from this run.
 ///
-/// # Errors
-///
-/// 401 without a session, 404 for an unknown product, 422 when the ticket is not
-/// ready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.
-#[utoipa::path(
-    post,
-    path = "/tickets",
-    operation_id = "create_ticket",
-    request_body = CreateRequest,
-    responses(
-        (status = axum::http::StatusCode::OK, body = CreatedTicket),
-        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
-        (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
-        (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
-        (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
-    )
-)]
-pub async fn create_ticket(
-    State(state): State<AppState>,
+/// Run by [`create_ticket`] as a task of its own, so that a request that is dropped (the client's
+/// connection went away) cannot stop it between Jira making the ticket and the ticket being
+/// remembered, which would let the retry make a second one.
+async fn create_once(
+    state: AppState,
     principal: Principal,
-    Json(request): Json<CreateRequest>,
-) -> Result<Json<CreatedTicket>, AppError> {
+    request: CreateRequest,
+) -> Result<CreatedTicket, AppError> {
     let catalog = state.products.snapshot();
     let product = catalog
         .get(&request.product_id)
@@ -404,5 +391,42 @@ pub async fn create_ticket(
             })
         })
         .await?;
-    Ok(Json(created.clone()))
+    Ok(created.clone())
+}
+
+/// `POST /api/tickets`: creates the ticket in Jira, reported by the person asking.
+///
+/// # Errors
+///
+/// 401 without a session, 404 for an unknown product, 422 when the ticket is not
+/// ready (the message lists why) or Jira refuses it, 500 when the log of created tickets cannot be
+/// read (nothing is created then), 502 when Jira is unavailable.
+#[utoipa::path(
+    post,
+    path = "/tickets",
+    operation_id = "create_ticket",
+    request_body = CreateRequest,
+    responses(
+        (status = axum::http::StatusCode::OK, body = CreatedTicket),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
+        (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
+        (status = axum::http::StatusCode::INTERNAL_SERVER_ERROR, body = ApiErrorBody),
+        (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
+    )
+)]
+pub async fn create_ticket(
+    State(state): State<AppState>,
+    principal: Principal,
+    Json(request): Json<CreateRequest>,
+) -> Result<Json<CreatedTicket>, AppError> {
+    // A spawned task is not dropped with its request. Its answer is lost if the client has gone,
+    // but the ticket is then remembered all the same, so the retry gets that ticket back.
+    tokio::spawn(create_once(state, principal, request))
+        .await
+        .unwrap_or_else(|error| {
+            tracing::error!(%error, "creating a ticket did not run to its end");
+            Err(AppError::JiraUnavailable)
+        })
+        .map(Json)
 }

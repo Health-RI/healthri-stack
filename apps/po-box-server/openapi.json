@@ -958,7 +958,7 @@
     "/api/tickets": {
       "post": {
         "summary": "`POST /api/tickets`: creates the ticket in Jira, reported by the person asking.",
-        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 422 when the ticket is not\nready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 422 when the ticket is not\nready (the message lists why) or Jira refuses it, 500 when the log of created tickets cannot be\nread (nothing is created then), 502 when Jira is unavailable.",
         "operationId": "create_ticket",
         "requestBody": {
           "content": {
@@ -1002,6 +1002,16 @@
             }
           },
           "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
             "description": "",
             "content": {
               "application/json": {
