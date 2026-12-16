@@ -87,7 +87,7 @@
     <ul class="catalog-page__log">
       @for (change of changes.value(); track $index) {
         <li>
-          <time class="catalog-page__when" [attr.datetime]="whenOf(change)">
+          <time class="catalog-page__when" [attr.datetime]="whenOf(change).toISOString()">
             {{ whenOf(change) | date: 'medium' }}
           </time>
           {{ describe(change) }}

@@ -411,5 +411,16 @@ describe('CatalogEditing', () => {
         editing.problemsOf(new HttpErrorResponse({ status: 422, error: { error: 'plain' } })),
       ).toBeNull();
     });
+
+    it('treats a refusal that names no input as another kind of failure, so it is still said', () => {
+      expect(
+        editing.problemsOf(new HttpErrorResponse({ status: 422, error: { problems: [] } })),
+      ).toBeNull();
+      expect(
+        editing.problemsOf(
+          new HttpErrorResponse({ status: 422, error: { problems: [{ field: 3 }, null] } }),
+        ),
+      ).toBeNull();
+    });
   });
 });

@@ -297,6 +297,35 @@ describe('CatalogEditPage', () => {
       expect(await answer).toBe(true);
     });
 
+    it('gives a second navigation the question already open, so neither is left waiting', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Half done');
+
+      const first = fixture.componentInstance.canLeave();
+      const second = fixture.componentInstance.canLeave();
+      await settle(fixture);
+      press(fixture, /Leave without saving/);
+
+      expect(second).toBe(first);
+      expect(await first).toBe(true);
+    });
+
+    it('asks again after a question was answered', async () => {
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Half done');
+      const first = fixture.componentInstance.canLeave();
+      await settle(fixture);
+      press(fixture, /Keep editing/);
+      await first;
+
+      const again = fixture.componentInstance.canLeave();
+      await settle(fixture);
+
+      expect(leaveDialog(fixture)?.open).toBe(true);
+      press(fixture, /Keep editing/);
+      expect(await again).toBe(false);
+    });
+
     it('does not ask again once what was typed is typed back to what it was', async () => {
       const fixture = await open({ kind: 'product' });
       fill(fixture, 'Name', 'Half done');
@@ -314,6 +343,19 @@ describe('CatalogEditPage', () => {
       await settle(fixture);
 
       expect(fixture.componentInstance.canLeave()).toBe(true);
+    });
+
+    it('asks again when the move to the overview did not happen after a save', async () => {
+      jest.spyOn(router, 'navigateByUrl').mockResolvedValue(false);
+      const fixture = await open({ kind: 'product' });
+      fill(fixture, 'Name', 'Tool');
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      http.expectOne(catalog).flush(tool);
+      await settle(fixture);
+      fill(fixture, 'Name', 'Tool, and more typed after');
+
+      expect(fixture.componentInstance.canLeave()).toBeInstanceOf(Promise);
     });
 
     it('still asks after a save the server refused, because nothing was saved', async () => {

@@ -185,13 +185,15 @@ export class CatalogEditing {
     if (!Array.isArray(problems)) {
       return null;
     }
-    return problems.filter(
+    const readable = problems.filter(
       (problem): problem is FieldProblem =>
         typeof problem === 'object' &&
         problem !== null &&
         typeof (problem as FieldProblem).field === 'string' &&
         typeof (problem as FieldProblem).message === 'string',
     );
+    // A refusal that names no input would show the person nothing at all: say it as a failure.
+    return readable.length === 0 ? null : readable;
   }
 
   /**

@@ -80,6 +80,8 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
   private readonly saved = signal(false);
   /** Answers the question of the leave dialog while it is open; none when it is closed. */
   private readonly answer = signal<((mayLeave: boolean) => void) | null>(null);
+  /** The question being asked, so a second navigation while it is open waits for the same answer. */
+  private asked: Promise<boolean> | null = null;
   protected readonly asking = computed(() => this.answer() !== null);
 
   /** Whether something typed would be lost by leaving. */
@@ -92,14 +94,16 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
     if (!this.hasUnsavedChanges()) {
       return true;
     }
-    return new Promise<boolean>((resolve) => {
+    this.asked ??= new Promise<boolean>((resolve) => {
       this.answer.set(resolve);
     });
+    return this.asked;
   }
 
   protected answerLeave(mayLeave: boolean): void {
     this.answer()?.(mayLeave);
     this.answer.set(null);
+    this.asked = null;
   }
 
   /** Closing or reloading the tab: the browser asks, in its own words, when something is typed. */
@@ -118,7 +122,11 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
     this.saving.set(false);
     if ('saved' in outcome) {
       this.saved.set(true);
-      await this.router.navigateByUrl(CATALOG_PATH);
+      const moved = await this.router.navigateByUrl(CATALOG_PATH);
+      if (!moved) {
+        // Still here: the entry is saved, but what is typed from now on is not, so leaving asks.
+        this.saved.set(false);
+      }
     } else if ('problems' in outcome) {
       this.problems.set(outcome.problems);
     } else {

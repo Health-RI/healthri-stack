@@ -205,6 +205,13 @@ describe('CatalogPage', () => {
     expect(lines[1]).toContain('Test User changed the name, the boards of Tool');
   });
 
+  it('gives each change its time as a machine-readable date, so the <time> element is valid', async () => {
+    const fixture = await render([change({ at: 1_700_000_000 })]);
+
+    const time = (fixture.nativeElement as HTMLElement).querySelector('.catalog-page__log time');
+    expect(time?.getAttribute('datetime')).toBe('2023-11-14T22:13:20.000Z');
+  });
+
   it('shows no heading for changes when there are none yet', async () => {
     const fixture = await render([]);
 
