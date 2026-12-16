@@ -7,7 +7,9 @@ import {
   repositoryField,
   type CatalogEntry,
   type EntryForm,
+  type FieldProblem,
   type ProductChange,
+  type StoredCatalogEntry,
 } from './catalog.model';
 import { ConfigService } from './config.service';
 
@@ -55,6 +57,8 @@ const product: CatalogEntry = {
     },
   ],
 };
+
+const storedProduct: StoredCatalogEntry = { ...product, revision: 'rev-7' };
 
 describe('CatalogEditing', () => {
   let editing: CatalogEditing;
@@ -152,14 +156,30 @@ describe('CatalogEditing', () => {
       expect(await saving).toEqual({ saved: product });
     });
 
-    it('puts to the current id when changing an entry', async () => {
-      const saving = editing.save('old-id', editing.formOf(product));
+    it('puts to the current id, from the version that was read, when changing an entry', async () => {
+      const saving = editing.save({ id: 'old-id', revision: 'rev-7' }, editing.formOf(product));
 
       const request = http.expectOne(`${catalog}/old-id`);
       expect(request.request.method).toBe('PUT');
-      request.flush(product);
+      expect(request.request.headers.get('If-Match')).toBe('rev-7');
+      request.flush(storedProduct);
 
-      expect(await saving).toEqual({ saved: product });
+      expect(await saving).toEqual({ saved: storedProduct });
+    });
+
+    it("says the server's sentence when someone else saved the entry first, and keeps no problems", async () => {
+      const saving = editing.save({ id: 'tool', revision: 'old' }, editing.formOf(product));
+
+      http
+        .expectOne(`${catalog}/tool`)
+        .flush(
+          { error: 'someone else changed this since you opened it, so nothing was changed.' },
+          { status: 409, statusText: 'Conflict' },
+        );
+
+      expect(await saving).toEqual({
+        error: 'someone else changed this since you opened it, so nothing was changed.',
+      });
     });
 
     it('hands back the inputs the server refused, each with its message', async () => {
@@ -210,7 +230,7 @@ describe('CatalogEditing', () => {
 
   describe('removing', () => {
     it('is done when the server says so', async () => {
-      const removing = editing.remove(product);
+      const removing = editing.remove(storedProduct);
 
       http.expectOne(`${catalog}/tool`).flush(null);
 
@@ -218,7 +238,7 @@ describe('CatalogEditing', () => {
     });
 
     it('says why when the server refuses, for instance for the last one left', async () => {
-      const removing = editing.remove(product);
+      const removing = editing.remove(storedProduct);
 
       http
         .expectOne(`${catalog}/tool`)
@@ -273,6 +293,14 @@ describe('CatalogEditing', () => {
         ...base,
         repositories: [{ ...base.repositories[0], name: over(900) }],
       };
+
+      expect(editing.lengthProblems(form)).toEqual([]);
+    });
+
+    it('does not count the spaces and line breaks around a text, as the server trims it first', () => {
+      expect(editing.characters(`  ${over(500)}\n`)).toBe(500);
+      const form = editing.blank('product');
+      form.description = `${over(500)}\n`;
 
       expect(editing.lengthProblems(form)).toEqual([]);
     });
@@ -353,6 +381,47 @@ describe('CatalogEditing', () => {
       expect(editing.describeChange(change({}))).toBe(
         'Test User saved Tool without changing anything',
       );
+    });
+  });
+
+  describe('dropping what the server said once it no longer applies', () => {
+    const problems: FieldProblem[] = [
+      { field: 'name', message: 'a' },
+      { field: 'jira_projects', message: 'b' },
+      { field: 'jira_projects[0].project_key', message: 'c' },
+      { field: 'jira_projects[1].project_key', message: 'd' },
+      { field: 'repositories[1].repo', message: 'e' },
+    ];
+    const fields = (list: FieldProblem[]) => list.map((problem) => problem.field);
+
+    it('drops only the problem of the input that was edited', () => {
+      expect(fields(editing.withoutProblemOf(problems, 'name'))).toEqual([
+        'jira_projects',
+        'jira_projects[0].project_key',
+        'jira_projects[1].project_key',
+        'repositories[1].repo',
+      ]);
+    });
+
+    it('drops the problems of a list and its items once an item is added or removed, since places shift', () => {
+      expect(fields(editing.withoutProblemsOfList(problems, 'jira_projects'))).toEqual([
+        'name',
+        'repositories[1].repo',
+      ]);
+    });
+
+    it('drops the problems of one item and of its list when that item is edited, and keeps the other items', () => {
+      expect(fields(editing.withoutProblemsOfItem(problems, 'jira_projects', 1))).toEqual([
+        'name',
+        'jira_projects[0].project_key',
+        'repositories[1].repo',
+      ]);
+    });
+
+    it('does not mistake item 1 for item 10', () => {
+      const many: FieldProblem[] = [{ field: 'repositories[10].repo', message: 'x' }];
+
+      expect(editing.withoutProblemsOfItem(many, 'repositories', 1)).toEqual(many);
     });
   });
 

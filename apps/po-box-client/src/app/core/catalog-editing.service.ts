@@ -16,6 +16,7 @@ import {
   type ProductChange,
   type ProductKind,
   type RepositoryForm,
+  type StoredCatalogEntry,
 } from './catalog.model';
 import { CatalogService } from './catalog.service';
 
@@ -48,11 +49,17 @@ const CHANGED_INPUT_LABELS: ReadonlyMap<string, string> = new Map([
 
 /** What saving the form came to. */
 export type SaveOutcome =
-  | { saved: CatalogEntry }
+  | { saved: StoredCatalogEntry }
   /** The server refused: these are the inputs to fix. Nothing was written. */
   | { problems: FieldProblem[] }
   /** The call failed some other way; the message says so in words for the person. */
   | { error: string };
+
+/** The entry a change replaces, and the version of it the person was looking at. */
+export interface SaveTarget {
+  id: string;
+  revision: string;
+}
 
 /**
  * Everything the edit form needs that is not drawing it: turning an entry into what is typed and
@@ -116,9 +123,10 @@ export class CatalogEditing {
   }
 
   /**
-   * What the form says as an entry to send. Nothing is refused here: every rule about what the
-   * values may be is the server's, which answers with the inputs to fix, so there is one set of
-   * rules.
+   * What the form says as an entry to send. Nothing is refused here: the rules about what the
+   * values may be are the server's, which answers with the inputs to fix. The one thing the form
+   * checks before sending is the length of a text ([`lengthProblems`]), only so that the person is
+   * told while typing and not after pressing Save; the server holds the same limit.
    */
   entryOf(form: EntryForm): CatalogEntry {
     const isProject = form.kind === PROJECT_KIND;
@@ -146,14 +154,16 @@ export class CatalogEditing {
   }
 
   /**
-   * Saves the form: adds it as a new entry when `currentId` is `null`, otherwise replaces the
-   * entry that has that id.
+   * Saves the form: adds it as a new entry when `target` is `null`, otherwise replaces the entry
+   * `target` names, which the server refuses if it is no longer the version the person started from.
    */
-  async save(currentId: string | null, form: EntryForm): Promise<SaveOutcome> {
+  async save(target: SaveTarget | null, form: EntryForm): Promise<SaveOutcome> {
     const entry = this.entryOf(form);
     try {
       const saved = await firstValueFrom(
-        currentId === null ? this.catalog.add(entry) : this.catalog.replace(currentId, entry),
+        target === null
+          ? this.catalog.add(entry)
+          : this.catalog.replace(target.id, target.revision, entry),
       );
       return { saved };
     } catch (error) {
@@ -163,7 +173,7 @@ export class CatalogEditing {
   }
 
   /** Removes the entry; the message says what went wrong, or `null` when it is gone. */
-  async remove(entry: CatalogEntry): Promise<string | null> {
+  async remove(entry: StoredCatalogEntry): Promise<string | null> {
     try {
       await firstValueFrom(this.catalog.remove(entry));
       return null;
@@ -239,11 +249,12 @@ export class CatalogEditing {
   }
 
   /**
-   * How many characters `text` has, counted as the server counts them (a code point is one, so an
-   * emoji is not two), so that what is shown here and what the server refuses agree.
+   * How many characters `text` has, counted as the server counts them: not the spaces or line
+   * breaks around it (the server trims every text before it counts), and a code point is one, so
+   * an emoji is not two. What is shown here and what the server refuses then agree.
    */
   characters(text: string): number {
-    return Array.from(text).length;
+    return Array.from(text.trim()).length;
   }
 
   /** The length of `text` against the limit, and how many are too many when it is over. */
@@ -278,6 +289,40 @@ export class CatalogEditing {
         field,
         message: `Too long: ${this.characters(text)} characters, ${this.characters(text) - MAX_TEXT_CHARS} more than the ${MAX_TEXT_CHARS} allowed. Shorten it.`,
       }));
+  }
+
+  /**
+   * `problems` without the one for `field`, once the person has changed that input: what the
+   * server said about the old value no longer applies to the new one, and would otherwise stay on
+   * screen (marking the input as wrong) until the next Save.
+   */
+  withoutProblemOf(problems: readonly FieldProblem[], field: string): FieldProblem[] {
+    return problems.filter((problem) => problem.field !== field);
+  }
+
+  /**
+   * `problems` without those about the list `list` (`jira_projects` or `repositories`) and its
+   * items, once an item of it is added or removed: the server names an item by its place in the
+   * list, so after the list changes shape each message would sit beside the wrong item.
+   */
+  withoutProblemsOfList(problems: readonly FieldProblem[], list: string): FieldProblem[] {
+    return problems.filter(
+      (problem) => problem.field !== list && !problem.field.startsWith(`${list}[`),
+    );
+  }
+
+  /**
+   * `problems` without those about the item at `index` of `list`, and about the list as a whole
+   * (which the change may have fixed), once the person has edited that item.
+   */
+  withoutProblemsOfItem(
+    problems: readonly FieldProblem[],
+    list: string,
+    index: number,
+  ): FieldProblem[] {
+    return problems.filter(
+      (problem) => problem.field !== list && !problem.field.startsWith(`${list}[${index}].`),
+    );
   }
 
   /** The problems that belong to no input the form has, so they are said in the banner instead. */

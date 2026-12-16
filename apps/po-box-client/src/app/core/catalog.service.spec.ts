@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { CatalogEntry } from './catalog.model';
+import type { CatalogEntry, StoredCatalogEntry } from './catalog.model';
 import { CatalogService } from './catalog.service';
 import { ConfigService } from './config.service';
 
@@ -24,6 +24,8 @@ const entry: CatalogEntry = {
     },
   ],
 };
+
+const stored: StoredCatalogEntry = { ...entry, revision: 'rev-1' };
 
 describe('CatalogService', () => {
   let http: HttpTestingController;
@@ -81,20 +83,29 @@ describe('CatalogService', () => {
   });
 
   it('puts a changed entry under the id it has now, even when the id has a character an address needs escaped', () => {
-    service.replace('a b', { ...entry, id: 'ab' }).subscribe();
+    service.replace('a b', 'rev-1', { ...entry, id: 'ab' }).subscribe();
 
     const request = http.expectOne(`${catalog}/a%20b`);
     expect(request.request.method).toBe('PUT');
-    request.flush(entry);
+    request.flush(stored);
 
     expect(service.notice()).toBe('Saved Tool.');
   });
 
-  it('deletes an entry and says it was removed', () => {
-    service.remove(entry).subscribe();
+  it('says which version a replacement starts from, so a stale one can be refused', () => {
+    service.replace('tool', 'rev-1', entry).subscribe();
+
+    const request = http.expectOne(`${catalog}/tool`);
+    expect(request.request.headers.get('If-Match')).toBe('rev-1');
+    request.flush(stored);
+  });
+
+  it('deletes an entry from the version it was read as, and says it was removed', () => {
+    service.remove(stored).subscribe();
 
     const request = http.expectOne(`${catalog}/tool`);
     expect(request.request.method).toBe('DELETE');
+    expect(request.request.headers.get('If-Match')).toBe('rev-1');
     request.flush(null);
 
     expect(service.notice()).toBe('Removed Tool.');

@@ -1,11 +1,17 @@
 import type { components } from './api-types';
 
 /**
- * A product or project as the edit screen reads and saves it (`GET`/`POST /api/catalog`).
+ * A product or project as the edit screen saves it (`POST`/`PUT /api/catalog`).
  * Generated from `po-box-server`'s `OpenAPI` document, like every other shape here (see
  * `core/api-types.ts`; regenerate with `pnpm nx run po-box-client:generate-types`).
  */
 export type CatalogEntry = components['schemas']['ProductEntry'];
+/**
+ * An entry as the server sends it: with the `revision` that says which version it is. Replacing or
+ * removing it sends that back, so a change made from a copy someone else has changed since is
+ * refused instead of undoing their change.
+ */
+export type StoredCatalogEntry = components['schemas']['StoredEntry'];
 export type FieldProblem = components['schemas']['FieldProblem'];
 export type ProductKind = components['schemas']['ProductKind'];
 export type ProductChange = components['schemas']['ProductChange'];
@@ -25,10 +31,11 @@ export const JIRA_HELP_NOTE =
 export const JIRA_FIELD_PREFIX = 'jira_projects';
 
 /**
- * The longest a name, summary or description may be, in characters. The server holds every entry
- * to it (`MAX_TEXT_CHARS` in `po-box-server`'s `products.rs`). The inputs do not stop typing or
- * cut a paste at it: they say how many characters are too many and Save waits, so nothing the
- * person wrote is dropped without their seeing it.
+ * The longest a name, summary or description may be, in characters, not counting the spaces around
+ * it. The server holds every entry to it (`MAX_TEXT_CHARS` in `po-box-server`'s `products.rs`),
+ * and this copy has to be kept in step by hand: the generated types cannot carry a limit. The
+ * inputs do not stop typing or cut a paste at it: they say how many characters are too many and
+ * Save waits, so nothing the person wrote is dropped without their seeing it.
  */
 export const MAX_TEXT_CHARS = 500;
 
