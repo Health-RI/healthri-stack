@@ -44,8 +44,8 @@ request. The apps in this repo are deliberately not in the list.
 `jira_projects` because that is what Jira calls them. An entry lists **one or more**, each by its key (no
 repeat): img2catalog's tickets fall under the IMG project or the IMPL project. **The epic decides which one**: an epic belongs to one Jira project, the epic picker
 offers the open epics of every board of the entry (each key starts with its board), and the ticket
-is created in the chosen epic's project. The draft offers no board choice and a created ticket does
-not show one afterwards. **Issue types are not configured.** Every Jira project the Implementation Team and its partners use
+is created in the chosen epic's project. The draft offers no board choice: the board is named at the
+check step, once the epic is chosen. **Issue types are not configured.** Every Jira project the Implementation Team and its partners use
 has the same four issue types under the same names (Task, Story, Spike, Bug; the same ids too),
 which was checked in Jira on 2026-12-15 for CAT, IMPL, IMG, FDP, GDIWP3, WP4 (GDI WP4), HDAB, PID,
 EUCAIM, AAI and ARCH. The server therefore maps a ticket type to Jira's name for it in one place
@@ -119,7 +119,7 @@ prompt on every turn. The Catalogue's repositories and SeMPyRO list their README
 older products (img2catalog, metadata-automation, fairdatapoint-client) also send the outline.
 
 _Epics._ There is no default epic per project. Every ticket goes under an epic chosen at the create
-step, and the assistant already suggests one from the open epics of the Jira project by their
+step, and the assistant already suggests one from the open epics of the entry's boards by their
 names, so PO Box's epic (IMPL-357, "PO Box - Feedback and improvements") is suggested for PO Box work
 without being configured.
 
@@ -321,8 +321,8 @@ first real sign-in is the test.
 Every ticket is created under an epic. The Product Owner picks one, or accepts a suggestion, and
 confirms it before anything is created.
 
-- `GET /products/{id}/epics?q=&page=&page_size=` lists the open epics of the product's project,
-  paged and searchable, ordered by something total (summary, then key). Today IMPL has 14 open
+- `GET /products/{id}/epics?q=&page=&page_size=` lists the open epics of all of the product's boards,
+  each with its board, paged and searchable, ordered by something total (summary, then key). Today IMPL has 14 open
   epics, FDP 16 and CAT 31, but the list grows, and the repo rule is that a growing choice is
   never a plain `<select>`.
 - **Suggestion:** at the confirm step the server makes one small model call with the draft's title
@@ -333,10 +333,10 @@ confirms it before anything is created.
   offered; the person still chooses. In the search, Enter chooses the epic when exactly one
   matches, and while a search runs the picker says "Searching…" rather than "No open epics match."
   about the earlier text. The create step has a Cancel that closes it without creating anything.
-- **Confirm step:** before creating, the screen shows the target project and issue type, the
+- **Confirm step:** before creating, the screen shows the board (the epic's Jira project) and issue type, the
   matched Jira user (name and avatar), and the epic. The Product Owner confirms or changes the
   epic. Only then does `POST /tickets` run. The server re-checks that the epic is open and belongs
-  to the project.
+  to one of the product's boards.
 - The epic is set through the `parent` field. **Verify with the create metadata** that this works
   in IMPL and FDP, which are company-managed (classic) projects.
 
@@ -608,7 +608,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | `GET /oauth/atlassian/login`          | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                                                         |
 | `GET /oauth/atlassian/callback`       | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                                                               |
 | `POST /drafts/check`                  | `{product_id, drafts}` to each draft's `ready` and `problems`, by the rule creating applies; no epic, Jira or model call (at most 10 drafts)                                        |
-| `POST /tickets/preview`               | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing                                                |
+| `POST /tickets/preview`               | runs the checks creation runs (signed in, draft complete, epic) and returns `ready` and the `problems`, creating nothing                                                            |
 | `POST /tickets`                       | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                                                           |
 
 DTOs are defined once in Rust (utoipa); the client generates its types from the OpenAPI document.

@@ -26,7 +26,7 @@ impl TicketType {
 
     /// The name the company's Jira gives this kind of ticket. Every Jira project the Implementation
     /// Team and its partners use (CAT, IMPL, IMG, FDP, GDIWP3, WP4, HDAB, PID, EUCAIM, AAI, ARCH)
-    /// has these four issue types under these names (read from Jira on 2026-12-16), so a product
+    /// has these four issue types under these names (read from Jira on 2026-12-15), so a product
     /// does not configure them. A project added later needs the same four, or Jira refuses the
     /// ticket with its own message when it is created.
     #[must_use]
