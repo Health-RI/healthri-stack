@@ -10,11 +10,12 @@
 //!
 //! Either names the Jira projects its tickets can go to (one or more: img2catalog's tickets fall
 //! under the IMG project or the IMPL project). The company calls a Jira project a *board*, and so
-//! does the client; the file and the API say `jira_projects` because that is what Jira calls it. Which of the projects a ticket
-//! goes to is decided by its epic: an epic belongs to one Jira project, and the ticket is created
-//! there. The issue types are not configured: every Jira project in use has Jira's same four
-//! (see [`crate::templates::TicketType::jira_issue_type`]). An entry with no
-//! Jira project is refused when the file is read, not when the first ticket is made.
+//! does the client; the file and the API say `jira_projects` because that is what Jira calls it.
+//! Which of the projects a ticket goes to is decided by its epic: an epic belongs to one Jira
+//! project, and the ticket is created there. The issue types are not configured: every Jira
+//! project in use has Jira's same four (see [`crate::templates::TicketType::jira_issue_type`]).
+//! An entry with no Jira project is refused when the file is read, not when the first ticket is
+//! made.
 //!
 //! The file is a reviewed, committed part of the repository rather than an endpoint or Rust
 //! constants: the Jira projects differ between a sandbox and production, so they are

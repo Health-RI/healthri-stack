@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
 import type { Draft, TicketPreview } from '../../core/chat.model';
 import { EpicService } from '../../core/epic.service';
@@ -8,6 +9,7 @@ import { SessionService } from '../../core/session.service';
 import type { Product } from '../../core/product.model';
 import { RecentEpics } from '../../core/recent-epics.service';
 import { TicketService } from '../../core/ticket.service';
+import { EpicPicker } from '../epic-picker/epic-picker';
 import { TicketCreation } from './ticket-creation';
 
 const product: Product = {
@@ -108,6 +110,21 @@ describe('TicketCreation', () => {
     expect(host(fixture).textContent).toContain('Choose the epic');
     expect(button(fixture, 'Create ticket')?.disabled).toBe(true);
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('tells the epic picker to name boards only for a product with several', async () => {
+    const namesBoards = async (boards: string[]): Promise<boolean> => {
+      TestBed.resetTestingModule();
+      const fixture = render();
+      fixture.componentRef.setInput('product', { ...product, boards });
+      await open(fixture);
+      return (
+        fixture.debugElement.query(By.directive(EpicPicker)).componentInstance as EpicPicker
+      ).namesBoards();
+    };
+
+    expect(await namesBoards(['IMPL'])).toBe(false);
+    expect(await namesBoards(['IMG', 'IMPL'])).toBe(true);
   });
 
   it('shows exactly what will be created and by whom once the suggestion is accepted', async () => {

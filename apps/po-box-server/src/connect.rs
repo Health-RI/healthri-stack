@@ -308,17 +308,31 @@ impl AppState {
     /// The open epics of every Jira project of `product` (its boards), as `subject` may see them,
     /// ordered by summary then key. Each epic says which Jira project it belongs to.
     ///
+    /// The projects are read side by side, so the person waits for the slowest one and not for
+    /// the sum.
+    ///
     /// # Errors
     ///
-    /// As [`AppState::open_epics`], for the first project that cannot be read.
+    /// As [`AppState::open_epics`], for a project that cannot be read: one failing fails the whole
+    /// list, because a list without a board's epics would pass for the complete one.
     pub async fn open_product_epics(
         &self,
         subject: &str,
         product: &crate::products::Product,
     ) -> Result<Vec<Epic>, AppError> {
-        let mut all = Vec::new();
+        let mut reads = tokio::task::JoinSet::new();
         for project_key in product.project_keys() {
-            all.extend(self.open_epics(subject, project_key).await?.iter().cloned());
+            let state = self.clone();
+            let subject = subject.to_owned();
+            let project_key = project_key.to_owned();
+            reads.spawn(async move { state.open_epics(&subject, &project_key).await });
+        }
+        let mut all = Vec::new();
+        // Returning early on an error drops the set, which stops the reads still running.
+        while let Some(read) = reads.join_next().await {
+            // A read that panicked or was cancelled never got an answer from Jira.
+            let epics = read.map_err(|_| AppError::JiraUnavailable)??;
+            all.extend(epics.iter().cloned());
         }
         all.sort_by(|a, b| a.summary.cmp(&b.summary).then_with(|| a.key.cmp(&b.key)));
         Ok(all)

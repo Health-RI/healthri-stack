@@ -17,11 +17,12 @@ const page: EpicPage = {
 describe('EpicPicker', () => {
   let list: jest.Mock;
 
-  function render(answer: (text: string) => EpicPage = () => page) {
+  function render(answer: (text: string) => EpicPage = () => page, namesBoards = false) {
     list = jest.fn((_productId: string, query: { text: string }) => of(answer(query.text)));
     TestBed.configureTestingModule({ providers: [{ provide: EpicService, useValue: { list } }] });
     const fixture = TestBed.createComponent(EpicPicker);
     fixture.componentRef.setInput('productId', 'alpha');
+    fixture.componentRef.setInput('namesBoards', namesBoards);
     fixture.detectChanges();
     return fixture;
   }
@@ -46,14 +47,17 @@ describe('EpicPicker', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('board');
   });
 
-  it('names the board of each epic when they are on more than one, since the epic decides it', async () => {
-    const fixture = render(() => ({
-      ...page,
-      items: [
-        { project_key: 'IMG', key: 'IMG-1', summary: 'Metadata automation' },
-        { project_key: 'IMPL', key: 'IMPL-1', summary: 'Metadata automation' },
-      ],
-    }));
+  it('names the board of each epic when the product has several, since the epic decides it', async () => {
+    const fixture = render(
+      () => ({
+        ...page,
+        items: [
+          { project_key: 'IMG', key: 'IMG-1', summary: 'Metadata automation' },
+          { project_key: 'IMPL', key: 'IMPL-1', summary: 'Metadata automation' },
+        ],
+      }),
+      true,
+    );
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -64,6 +68,15 @@ describe('EpicPicker', () => {
       'IMG-1 Metadata automation IMG board',
       'IMPL-1 Metadata automation IMPL board',
     ]);
+  });
+
+  it('still names the board when the epics on screen all happen to be on one of them', async () => {
+    // A page or a search can hold one board's epics only; the person must still see which it is.
+    const fixture = render(() => page, true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('IMPL board');
   });
 
   it('emits the epic the person clicks', async () => {

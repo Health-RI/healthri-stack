@@ -177,6 +177,15 @@ async fn check(
         |epic| product.jira_project(&epic.project_key),
     );
 
+    if epic.is_some() && target.is_none() {
+        // Epics are only read from the product's own Jira projects, so this cannot happen today;
+        // it is a problem rather than a silent gap so that the person is told if it ever does.
+        problems.push(format!(
+            "The epic is not on {}: choose another",
+            product.boards_label()
+        ));
+    }
+
     Ok(Checked {
         project_key: target.map(|target| target.project_key.clone()),
         issue_type: draft.ticket_type.jira_issue_type(),
@@ -288,14 +297,18 @@ pub async fn create_ticket(
                 request.epic_key.as_deref(),
             )
             .await?;
-            let (Some(epic), Some(project_key)) =
-                (checked.epic.as_ref(), checked.project_key.as_deref())
-            else {
-                return Err(AppError::InvalidRequest(checked.problems.join("; ")));
-            };
+            // Every way the ticket could lack an epic or a board is also a problem, so the message
+            // below is never empty.
             if !checked.problems.is_empty() {
                 return Err(AppError::InvalidRequest(checked.problems.join("; ")));
             }
+            let (Some(epic), Some(project_key)) =
+                (checked.epic.as_ref(), checked.project_key.as_deref())
+            else {
+                return Err(AppError::InvalidRequest(
+                    "The ticket needs an epic on one of the product's boards".to_owned(),
+                ));
+            };
             let session = state.jira_session(&principal.subject).await?;
             // Built from the draft on every attempt, from constants, so a retry after a failed
             // attempt carries each label exactly once.

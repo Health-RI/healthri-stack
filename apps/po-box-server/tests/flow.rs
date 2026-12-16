@@ -619,6 +619,18 @@ async fn a_product_with_several_boards_offers_the_epics_of_all_of_them_each_nami
 }
 
 #[tokio::test]
+async fn a_product_with_several_boards_lists_no_epics_when_its_boards_cannot_be_read() {
+    // A list without one board's epics would pass for the complete one, so none is offered.
+    let h = start_connected().await;
+    h.jira.revoke_all();
+
+    let (status, body) = h.get("/products/gamma/epics").await;
+
+    assert_eq!(status, 412, "{body}");
+    assert!(body.get("items").is_none(), "{body}");
+}
+
+#[tokio::test]
 async fn the_epic_chosen_decides_which_board_the_ticket_is_created_in() {
     let h = start_connected().await;
 

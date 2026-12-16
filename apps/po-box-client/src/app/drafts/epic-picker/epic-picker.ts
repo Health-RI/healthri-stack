@@ -29,6 +29,14 @@ export class EpicPicker {
 
   readonly productId = input.required<string>();
 
+  /**
+   * Whether the product's tickets can go to more than one board. Then each epic says which, because
+   * the epic chosen decides the board the ticket is created on; with one board it would only repeat
+   * what the page already says. It comes from the product, not from the epics on screen: a page or
+   * a search can hold the epics of one board only while others exist.
+   */
+  readonly namesBoards = input.required<boolean>();
+
   readonly chosen = output<EpicView>();
 
   protected readonly searchId = `pob-epic-picker-${String(nextId++)}`;
@@ -52,17 +60,6 @@ export class EpicPicker {
    */
   protected readonly searching = computed(
     () => this.searchText() !== this.settledText() || this.matches.isLoading(),
-  );
-
-  /**
-   * Whether the epics on screen belong to more than one board. Then each says which, because the
-   * epic chosen decides the board the ticket is created on; with one board it would only repeat
-   * what the page already says.
-   */
-  protected readonly showsBoards = computed(
-    () =>
-      this.matches.hasValue() &&
-      new Set(this.matches.value().items.map((epic) => epic.project_key)).size > 1,
   );
 
   protected onSearchInput(event: Event): void {

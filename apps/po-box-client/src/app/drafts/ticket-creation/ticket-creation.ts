@@ -102,6 +102,9 @@ export class TicketCreation {
     });
   }
 
+  /** Whether the epic chosen decides between several of the product's boards. */
+  protected readonly hasSeveralBoards = computed(() => this.product().boards.length > 1);
+
   /**
    * The epic this product's last ticket went under, offered beside the suggestion. Not offered
    * when it is the suggestion: one button for the same epic is enough. Not offered while the

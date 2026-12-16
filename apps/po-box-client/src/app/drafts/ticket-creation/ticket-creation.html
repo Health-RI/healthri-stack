@@ -54,7 +54,11 @@
           </button>
         </p>
       }
-      <pob-epic-picker [productId]="product().id" (chosen)="chooseEpic($event)" />
+      <pob-epic-picker
+        [productId]="product().id"
+        [namesBoards]="hasSeveralBoards()"
+        (chosen)="chooseEpic($event)"
+      />
     }
 
     <h4 class="creation__heading">2. Check and create</h4>
