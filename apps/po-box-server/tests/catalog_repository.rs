@@ -213,9 +213,10 @@ macro_rules! contract {
                 #[tokio::test]
                 #[ignore = "needs Postgres: set DATABASE_URL"]
                 async fn $check() {
-                    let database = TestDatabase::create().await;
-                    super::$check(&PgCatalogRepository::new(database.pool.clone())).await;
-                    database.drop().await;
+                    TestDatabase::run(|pool| async move {
+                        super::$check(&PgCatalogRepository::new(pool)).await;
+                    })
+                    .await;
                 }
             )+
         }
@@ -245,10 +246,10 @@ async fn two_seeds_at_once_store_exactly_one_in_memory() {
 #[tokio::test]
 #[ignore = "needs Postgres: set DATABASE_URL"]
 async fn two_seeds_at_once_store_exactly_one_in_postgres() {
-    let database = TestDatabase::create().await;
-    two_seeds_at_once_store_exactly_one(Arc::new(PgCatalogRepository::new(database.pool.clone())))
-        .await;
-    database.drop().await;
+    TestDatabase::run(|pool| async move {
+        two_seeds_at_once_store_exactly_one(Arc::new(PgCatalogRepository::new(pool))).await;
+    })
+    .await;
 }
 
 /// A database made for one test, with the server's migrations applied, and dropped again after.
@@ -259,6 +260,23 @@ struct TestDatabase {
 }
 
 impl TestDatabase {
+    /// Runs `check` against a fresh database and drops the database afterwards, also when the
+    /// check fails: it runs in its own task so that its panic is caught, the database is dropped,
+    /// and only then is the panic raised again for the test to fail with. Otherwise every red run
+    /// would leave a `po_box_test_*` database behind on the shared server.
+    async fn run<F, Fut>(check: F)
+    where
+        F: FnOnce(PgPool) -> Fut,
+        Fut: std::future::Future<Output = ()> + Send + 'static,
+    {
+        let database = Self::create().await;
+        let outcome = tokio::spawn(check(database.pool.clone())).await;
+        database.drop().await;
+        if let Err(error) = outcome {
+            std::panic::resume_unwind(error.into_panic());
+        }
+    }
+
     async fn create() -> Self {
         let url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set for this test");
         let options = PgConnectOptions::from_str(&url).expect("a valid DATABASE_URL");
