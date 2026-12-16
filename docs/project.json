@@ -1,0 +1,47 @@
+{
+  "name": "docs",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "tags": ["type:docs"],
+  "targets": {
+    "check-nav": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node scripts/check-docs-nav.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "{projectRoot}/**/*.md",
+        "!{projectRoot}/.venv/**/*",
+        "{workspaceRoot}/mkdocs.yml",
+        "{workspaceRoot}/scripts/check-docs-nav.mjs"
+      ],
+      "cache": true
+    },
+    "build": {
+      "dependsOn": ["check-nav"],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "uv run --project docs --locked --exact zensical build --strict",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "default",
+        "!{projectRoot}/.venv/**/*",
+        "{workspaceRoot}/mkdocs.yml",
+        "{workspaceRoot}/README.md",
+        "{workspaceRoot}/AGENTS.md"
+      ],
+      "outputs": ["{workspaceRoot}/dist/docs"],
+      "cache": true
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "uv run --project docs --locked --exact zensical serve --dev-addr localhost:8090",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}

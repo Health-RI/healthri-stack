@@ -1,0 +1,18 @@
+# The documentation site's toolchain: Zensical, the successor of Material for MkDocs (which reaches
+# end of life on 5 May 2027), reading the root mkdocs.yml. Nothing else in this repo is
+# Python, so it is kept apart from every app. Pinned exact like every other dependency here;
+# `uv.lock` beside it pins the transitive ones with hashes, and `--locked` in project.json fails
+# rather than silently re-resolving. Zensical is still below 1.0, so read its changelog before an
+# upgrade. Upgrade with `uv lock --upgrade --project docs`.
+[project]
+name = "healthri-stack-docs"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = [
+  # Not 0.1.6: its `serve` exits when mkdocs.yml changes (zensical/zensical#1247, fixed after 0.1.6).
+  "zensical==0.1.5",
+]
+
+[tool.uv]
+# Not a package: only the environment `zensical` runs in.
+package = false

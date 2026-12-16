@@ -22,6 +22,8 @@
 
 <!-- nx configuration end-->
 
+<!-- --8<-- [start:conventions] -->
+
 ## Documenting new conventions
 
 When a standing convention or correction comes up while working in this repo — a coding
@@ -185,6 +187,14 @@ for a new Rust package should land in whichever of the three actually matches, n
 (`check-ui-imports.mjs`, `build-design-system.mjs`), the portal's one-off crawler, and
 `start-metadata-point-dev.sh`, which starts the Metadata Point with its infrastructure in one command. Its
 `README.md` lists each one, what runs it, and when something belongs there instead of `tools/`.
+
+`docs/` is also an Nx project, `docs`, that builds its Markdown files into a site with Zensical,
+the successor of Material for MkDocs (`pnpm nx serve docs`, `pnpm nx build docs`; see "Documentation site" in `README.md`). Each tab of
+the site is a folder (`docs/apps/`, `docs/front-end/`, `docs/development/`, `docs/deployment/`), so
+a new page goes in the folder of its tab and needs a line in the `nav` of `mkdocs.yml`: a page missing from it
+fails `check-nav` (`scripts/check-docs-nav.mjs`), and a broken link or anchor fails the `--strict`
+build, so either fails CI. Getting started and Conventions include `README.md` and the part of this
+file between its `--8<--` markers.
 
 For the details of how to extend either half of a pair (scaffolding steps, dependency gotchas,
 the Keycloak wiring), use the `angular-keycloak-app` and `rust-axum-sqlx-service` skills in
@@ -514,5 +524,7 @@ checks — not a bigger `Principal`.
 **Ports** (local dev): Keycloak `8080`, Postgres `5432`, `metadata-point-client` `4200`,
 `metadata-point-server` `8081`, `federated-catalog-client` `4201`, `federated-catalog-server` `8082`,
 `data-request-client` `4202`, `data-request-server` `8083`, `dataverse-mock` `8084`, `portal-client` `4203`,
-`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`, `po-box-client` `4204`, `po-box-server` `8094`, `jira-mock` `8095`, `anthropic-mock` `8096`, `github-mock` `8097`. The federated catalog's e2e
+`portal-server` `8085`, `ncp-sync-server` `8086` (only `/health`), `ckan-mock` `8087`, `ncp-dispatcher-mock` `8088`, `piveau-mock` `8089`, `po-box-client` `4204`, `po-box-server` `8094`, `jira-mock` `8095`, `anthropic-mock` `8096`, `github-mock` `8097`, the docs site (`nx serve docs`) `8090`. The federated catalog's e2e
 suite additionally uses `8091` and `8092` (two extra Metadata Points) and `8093` (a nested catalog).
+
+<!-- --8<-- [end:conventions] -->
