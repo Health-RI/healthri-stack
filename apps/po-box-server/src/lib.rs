@@ -36,6 +36,7 @@ pub mod prompt;
 pub mod questions;
 pub mod readiness;
 pub mod repomix;
+pub mod retention;
 pub mod role_grants;
 pub mod session;
 pub mod templates;

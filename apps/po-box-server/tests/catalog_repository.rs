@@ -86,11 +86,7 @@ async fn store(repository: &dyn CatalogRepository, rows: Vec<CatalogRow>) {
 /// How many changes are recorded so far. Setting rows up records them too, so a check compares with
 /// this before it acts, not with zero.
 async fn recorded(repository: &dyn CatalogRepository) -> usize {
-    repository
-        .recent_changes(usize::MAX >> 1)
-        .await
-        .unwrap()
-        .len()
+    repository.changes(0, 1).await.unwrap().1
 }
 
 async fn rows_come_back_in_the_order_they_were_inserted(repository: &dyn CatalogRepository) {
@@ -150,7 +146,7 @@ async fn a_row_whose_id_differs_from_its_entrys_is_refused_and_not_recorded(
 
     assert!(result.is_err(), "the column and the document must agree");
     assert!(repository.rows().await.unwrap().is_empty());
-    assert!(repository.recent_changes(10).await.unwrap().is_empty());
+    assert!(repository.changes(0, 10).await.unwrap().0.is_empty());
 }
 
 async fn a_row_whose_entry_has_no_text_id_is_refused_and_not_recorded(
@@ -176,7 +172,7 @@ async fn a_row_whose_entry_has_no_text_id_is_refused_and_not_recorded(
 
         assert!(result.is_err(), "{:?} must be refused", wrong.entry);
         assert!(repository.rows().await.unwrap().is_empty());
-        assert!(repository.recent_changes(10).await.unwrap().is_empty());
+        assert!(repository.changes(0, 10).await.unwrap().0.is_empty());
     }
 }
 
@@ -345,7 +341,7 @@ async fn recent_changes_come_newest_first_and_no_more_than_asked_for(
             .unwrap();
     }
 
-    let recent = repository.recent_changes(3).await.unwrap();
+    let recent = repository.changes(0, 3).await.unwrap().0;
 
     assert_eq!(
         recent
@@ -354,6 +350,61 @@ async fn recent_changes_come_newest_first_and_no_more_than_asked_for(
             .collect::<Vec<_>>(),
         ["extra-4", "extra-3", "extra-2"]
     );
+}
+
+async fn changes_come_in_pages_with_the_total_and_no_change_is_on_two_of_them(
+    repository: &dyn CatalogRepository,
+) {
+    for n in 0..7_u64 {
+        repository
+            .apply(
+                RowChange::Insert(new_row(&format!("c{n}"))),
+                record(ChangeAction::Added, &format!("c{n}"), 100 + n),
+            )
+            .await
+            .unwrap();
+    }
+    let ids = |page: &[ProductChange]| {
+        page.iter()
+            .map(|c| c.product_id.clone())
+            .collect::<Vec<_>>()
+    };
+
+    let (first, total) = repository.changes(0, 3).await.unwrap();
+    let (second, _) = repository.changes(3, 3).await.unwrap();
+    let (last, _) = repository.changes(6, 3).await.unwrap();
+    let (beyond, beyond_total) = repository.changes(9, 3).await.unwrap();
+
+    assert_eq!(total, 7);
+    assert_eq!(ids(&first), ["c6", "c5", "c4"]);
+    assert_eq!(ids(&second), ["c3", "c2", "c1"]);
+    assert_eq!(ids(&last), ["c0"]);
+    assert!(beyond.is_empty());
+    assert_eq!(beyond_total, 7, "the total does not depend on the page");
+}
+
+async fn changes_before_a_time_are_forgotten_and_later_ones_kept(
+    repository: &dyn CatalogRepository,
+) {
+    for (n, at) in [(0_u64, 100_u64), (1, 200), (2, 300)] {
+        repository
+            .apply(
+                RowChange::Insert(new_row(&format!("c{n}"))),
+                record(ChangeAction::Added, &format!("c{n}"), at),
+            )
+            .await
+            .unwrap();
+    }
+
+    let forgotten = repository.forget_changes_before(250).await.unwrap();
+
+    assert_eq!(forgotten, 2);
+    let (left, total) = repository.changes(0, 10).await.unwrap();
+    assert_eq!(total, 1);
+    assert_eq!(left[0].product_id, "c2");
+    // The entries themselves are not touched: only the record of who changed them.
+    assert_eq!(repository.rows().await.unwrap().len(), 3);
+    assert_eq!(repository.forget_changes_before(250).await.unwrap(), 0);
 }
 
 async fn a_recorded_change_comes_back_exactly_as_it_was_recorded(
@@ -378,7 +429,7 @@ async fn a_recorded_change_comes_back_exactly_as_it_was_recorded(
         .await
         .unwrap();
 
-    let recent = repository.recent_changes(10).await.unwrap();
+    let recent = repository.changes(0, 10).await.unwrap().0;
     assert_eq!(recent[1], anonymous);
     assert_eq!(
         recent[0],
@@ -430,6 +481,8 @@ contract!(
     a_change_to_an_entry_that_is_not_stored_is_refused_and_not_recorded,
     an_id_that_is_stored_already_is_refused_and_neither_stored_nor_recorded,
     recent_changes_come_newest_first_and_no_more_than_asked_for,
+    changes_come_in_pages_with_the_total_and_no_change_is_on_two_of_them,
+    changes_before_a_time_are_forgotten_and_later_ones_kept,
     a_recorded_change_comes_back_exactly_as_it_was_recorded,
 );
 
@@ -463,7 +516,7 @@ async fn two_inserts_of_one_id_at_once_store_exactly_one(repository: Arc<dyn Cat
         Some(RepositoryError::Conflict(_))
     ));
     assert_eq!(repository.rows().await.unwrap().len(), 1);
-    assert_eq!(repository.recent_changes(10).await.unwrap().len(), 1);
+    assert_eq!(repository.changes(0, 10).await.unwrap().1, 1);
 }
 
 #[tokio::test]

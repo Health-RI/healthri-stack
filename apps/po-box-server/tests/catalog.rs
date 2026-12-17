@@ -410,7 +410,7 @@ async fn a_change_is_recorded_by_who_made_it_and_which_inputs_changed_never_thei
     let (status, changes) = h.get(&format!("{CATALOG}/changes")).await;
 
     assert_eq!(status, 200, "{changes}");
-    let seen: Vec<(&str, &str)> = changes
+    let seen: Vec<(&str, &str)> = changes["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -430,9 +430,12 @@ async fn a_change_is_recorded_by_who_made_it_and_which_inputs_changed_never_thei
             ("changed", "alpha")
         ]
     );
-    assert_eq!(changes[2]["fields"], json!(["name", "description"]));
-    assert_eq!(changes[2]["editor"], "acc-owner");
-    assert!(changes[2]["at"].as_u64().unwrap() > 0);
+    assert_eq!(
+        changes["items"][2]["fields"],
+        json!(["name", "description"])
+    );
+    assert_eq!(changes["items"][2]["editor"], "acc-owner");
+    assert!(changes["items"][2]["at"].as_u64().unwrap() > 0);
     assert!(!changes.to_string().contains("SECRET"), "{changes}");
 }
 
@@ -445,7 +448,50 @@ async fn a_refused_change_is_not_recorded() {
 
     let (_, changes) = h.get(&format!("{CATALOG}/changes")).await;
 
-    assert_eq!(changes, json!([]));
+    assert_eq!(changes["items"], json!([]));
+    assert_eq!(changes["total"], 0);
+}
+
+#[tokio::test]
+async fn the_record_of_changes_is_listed_a_page_at_a_time_with_the_total() {
+    let h = start().await;
+    let mut entry = h.get(CATALOG).await.1[1].clone();
+    entry["name"] = json!("Alpha, edited");
+    assert_eq!(
+        h.put_current(&format!("{CATALOG}/alpha"), &entry).await.0,
+        200
+    );
+    assert_eq!(h.post(CATALOG, &new_product()).await.0, 201);
+    assert_eq!(h.delete_current(&format!("{CATALOG}/beta")).await.0, 204);
+
+    let (status, second) = h
+        .get(&format!("{CATALOG}/changes?page=2&page_size=2"))
+        .await;
+
+    assert_eq!(status, 200, "{second}");
+    assert_eq!(second["total"], 3);
+    assert_eq!(
+        (second["page"].clone(), second["page_size"].clone()),
+        (json!(2), json!(2))
+    );
+    // Newest first: page 1 holds the removal and the addition, page 2 the oldest change.
+    assert_eq!(second["items"].as_array().unwrap().len(), 1);
+    assert_eq!(second["items"][0]["action"], "changed");
+    assert_eq!(
+        h.get(&format!("{CATALOG}/changes?page=9")).await.1["items"],
+        json!([])
+    );
+}
+
+#[tokio::test]
+async fn a_page_of_the_record_that_cannot_be_is_refused() {
+    let h = start().await;
+
+    for query in ["page=0", "page_size=0", "page_size=101"] {
+        let (status, body) = h.get(&format!("{CATALOG}/changes?{query}")).await;
+
+        assert_eq!(status, 422, "{query}: {body}");
+    }
 }
 
 #[tokio::test]

@@ -64,10 +64,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * `GET /api/catalog/changes`: the latest changes to the products and projects, newest first.
+         * `GET /api/catalog/changes`: a page of the changes to the products and projects, newest first,
+         *     with how many there are in all.
          * @description # Errors
          *
-         *     401 without a session, 403 for an account that may not edit, 500 when the record cannot be read.
+         *     401 without a session, 403 for an account that may not edit, 422 for a `page` or `page_size`
+         *     out of range, 500 when the record cannot be read.
          */
         get: operations["list_catalog_changes"];
         put?: never;
@@ -420,6 +422,19 @@ export interface components {
         };
         /** @enum {string} */
         ChangeAction: "added" | "changed" | "removed";
+        /** @description One page of the record of changes, newest first. */
+        ChangesPage: {
+            items: components["schemas"]["ProductChange"][];
+            /**
+             * Format: int32
+             * @description The page these are, counting from 1.
+             */
+            page: number;
+            /** Format: int32 */
+            page_size: number;
+            /** @description How many changes are recorded across all pages. */
+            total: number;
+        };
         ChatMessage: {
             content: string;
             role: components["schemas"]["Role"];
@@ -908,7 +923,12 @@ export interface operations {
     };
     list_catalog_changes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The page to return, counting from 1. Absent means the first. */
+                page?: number;
+                /** @description How many changes a page holds, at most 100. Absent means 20. */
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -920,7 +940,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductChange"][];
+                    "application/json": components["schemas"]["ChangesPage"];
                 };
             };
             401: {
@@ -932,6 +952,14 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -50,8 +50,9 @@ pnpm nx docker-build po-box-client
   does a change. Changes are applied one at a time, by a lock in the process and a table lock in the
   database; the list in use is the process's own copy of the table, one more reason for **exactly
   one replica** (below). The record of changes is the table `catalog_changes` (who, when, what, and
-  the names of the inputs that changed, never their content). The server never trims it: it is kept
-  24 months, and someone with access to the database deletes older rows. There is no `.bak` copy: to
+  the names of the inputs that changed, never their content). It is kept 24 months: the server
+  removes older rows when it starts and then once a day (`retention`), nothing to set up. There is
+  no `.bak` copy: to
   undo a change, make it again in PO Box, or restore the database to a point in time. A row edited
   in the database by hand is not seen until the server is restarted.
 - **Difficulty matrix:** `difficulty-matrix.json` is committed and ships in the image at

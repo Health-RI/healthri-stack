@@ -10,14 +10,16 @@
 use auth_core::Principal;
 use axum::{
     Json,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{HeaderMap, StatusCode, header},
 };
+use serde::Deserialize;
+use utoipa::IntoParams;
 
 use crate::{
     AppState,
     error::{ApiErrorBody, AppError, ProductProblems},
-    product_changes::ProductChange,
+    product_changes::{ChangesPage, DEFAULT_CHANGES_PAGE_SIZE, MAX_CHANGES_PAGE_SIZE},
     product_entry::{ProductEntry, StoredEntry},
     product_store::{ChangedBy, SaveError, Saved},
 };
@@ -124,30 +126,55 @@ fn revision_from(headers: &HeaderMap) -> Result<String, AppError> {
         .ok_or(AppError::RevisionRequired)
 }
 
-/// `GET /api/catalog/changes`: the latest changes to the products and projects, newest first.
+/// The query of `GET /api/catalog/changes`.
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ChangesQuery {
+    /// The page to return, counting from 1. Absent means the first.
+    page: Option<u32>,
+    /// How many changes a page holds, at most 100. Absent means 20.
+    page_size: Option<u32>,
+}
+
+/// `GET /api/catalog/changes`: a page of the changes to the products and projects, newest first,
+/// with how many there are in all.
 ///
 /// # Errors
 ///
-/// 401 without a session, 403 for an account that may not edit, 500 when the record cannot be read.
+/// 401 without a session, 403 for an account that may not edit, 422 for a `page` or `page_size`
+/// out of range, 500 when the record cannot be read.
 #[utoipa::path(
     get,
     path = "/catalog/changes",
     operation_id = "list_catalog_changes",
+    params(ChangesQuery),
     responses(
-        (status = axum::http::StatusCode::OK, body = Vec<ProductChange>),
+        (status = axum::http::StatusCode::OK, body = ChangesPage),
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
         (status = axum::http::StatusCode::INTERNAL_SERVER_ERROR, body = ApiErrorBody),
     )
 )]
 pub async fn list_catalog_changes(
     State(state): State<AppState>,
     principal: Principal,
-) -> Result<Json<Vec<ProductChange>>, AppError> {
+    Query(query): Query<ChangesQuery>,
+) -> Result<Json<ChangesPage>, AppError> {
     require_editor(&principal)?;
+    let page = query.page.unwrap_or(1);
+    let page_size = query.page_size.unwrap_or(DEFAULT_CHANGES_PAGE_SIZE);
+    if page == 0 {
+        return Err(AppError::InvalidRequest("page starts at 1".to_owned()));
+    }
+    if page_size == 0 || page_size > MAX_CHANGES_PAGE_SIZE {
+        return Err(AppError::InvalidRequest(format!(
+            "page_size must be between 1 and {MAX_CHANGES_PAGE_SIZE}"
+        )));
+    }
     state
         .products
-        .recent_changes()
+        .changes(page, page_size)
         .await
         .map(Json)
         .map_err(|error| {

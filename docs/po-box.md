@@ -71,9 +71,10 @@ a row in `role_grants` (see "The database"), read on every request. How a change
   edit made in the database.
 - Every saved change is recorded in `catalog_changes`: when, the editor's Atlassian account id and
   name, added / changed / removed, the entry's id and name, and the **names** of the inputs that
-  changed, never their values. The server never trims it (one short row per change): it is kept 24
-  months, and someone with access to the database deletes older rows. The screen shows the latest
-  twenty (`GET /api/catalog/changes`, editors only).
+  changed, never their values. It is listed a page at a time, newest first, with the total
+  (`GET /api/catalog/changes?page=&page_size=`, editors only; 20 a page by default, at most 100),
+  so older changes stay reachable, until they are removed: records about people are kept **24
+  months**, and `retention` removes older rows when the server starts and then every day.
 - The list holds at most **100** products and projects (`MAX_PRODUCTS`), so that `GET /api/catalog`
   and `GET /api/products` can return it whole: a bounded list is not paged. Adding the hundred and
   first is refused, on the whole entry, with a message to remove one first.

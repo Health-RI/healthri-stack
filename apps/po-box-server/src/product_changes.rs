@@ -6,8 +6,8 @@
 //! project, and the *names* of the inputs that changed. Never what they were changed to or from:
 //! a description can be long and is only ever read by the assistant, and the point is to answer
 //! "who touched this", not to keep a second copy of the content. The server never trims the
-//! record (one short row per change): it is kept 24 months, and someone with access to the database
-//! deletes older rows, as for the ticket log. The screen shows the latest [`RECENT_CHANGES`].
+//! record (one short row per change) except by retention (see `retention`). It is listed a page at a
+//! time, newest first, with the total, like every list that can grow.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -16,9 +16,10 @@ use utoipa::ToSchema;
 
 use crate::{product_entry::ProductEntry, product_store::Saved};
 
-/// How many of the latest changes the screen shows. A bounded list, not a page: older ones stay in
-/// the record.
-pub const RECENT_CHANGES: usize = 20;
+/// How many changes a page holds when the request does not say.
+pub const DEFAULT_CHANGES_PAGE_SIZE: u32 = 20;
+/// The most changes a page may hold.
+pub const MAX_CHANGES_PAGE_SIZE: u32 = 100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -72,6 +73,17 @@ pub struct ProductChange {
     /// The inputs that changed, by name (`name`, `jira_projects`, ...). Empty for an addition or
     /// a removal, which change the entry as a whole.
     pub fields: Vec<String>,
+}
+
+/// One page of the record of changes, newest first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct ChangesPage {
+    pub items: Vec<ProductChange>,
+    /// How many changes are recorded across all pages.
+    pub total: usize,
+    /// The page these are, counting from 1.
+    pub page: u32,
+    pub page_size: u32,
 }
 
 /// The names of the inputs on which `before` and `after` differ, in the order of the form.

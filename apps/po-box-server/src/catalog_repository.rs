@@ -99,8 +99,18 @@ pub trait CatalogRepository: Send + Sync {
     /// [`RepositoryError::Unavailable`] otherwise. Nothing is changed or recorded on any of them.
     fn apply(&self, change: RowChange, record: ProductChange) -> RepositoryFuture<'_, ()>;
 
-    /// The latest `limit` recorded changes, newest first.
-    fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>>;
+    /// `limit` recorded changes after the first `offset`, newest first, and how many are recorded
+    /// in all. The order is total (time, then the order they were recorded in), so a page
+    /// boundary never reshuffles.
+    fn changes(
+        &self,
+        offset: usize,
+        limit: usize,
+    ) -> RepositoryFuture<'_, (Vec<ProductChange>, usize)>;
+
+    /// Removes the recorded changes made before `before` (seconds since 1 January 1970, UTC), and
+    /// answers how many it removed. Only the record: the products themselves are not touched.
+    fn forget_changes_before(&self, before: u64) -> RepositoryFuture<'_, usize>;
 }
 
 #[derive(Debug, Default)]
@@ -236,16 +246,31 @@ impl CatalogRepository for MemoryCatalogRepository {
         })
     }
 
-    fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>> {
+    fn forget_changes_before(&self, before: u64) -> RepositoryFuture<'_, usize> {
         Box::pin(async move {
-            Ok(self
-                .stored()
+            let mut stored = self.stored();
+            let held = stored.changes.len();
+            stored.changes.retain(|change| change.at >= before);
+            Ok(held - stored.changes.len())
+        })
+    }
+
+    fn changes(
+        &self,
+        offset: usize,
+        limit: usize,
+    ) -> RepositoryFuture<'_, (Vec<ProductChange>, usize)> {
+        Box::pin(async move {
+            let stored = self.stored();
+            let page = stored
                 .changes
                 .iter()
                 .rev()
+                .skip(offset)
                 .take(limit)
                 .cloned()
-                .collect())
+                .collect();
+            Ok((page, stored.changes.len()))
         })
     }
 }

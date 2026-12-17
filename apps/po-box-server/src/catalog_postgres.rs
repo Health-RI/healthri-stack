@@ -222,20 +222,48 @@ impl CatalogRepository for PgCatalogRepository {
         })
     }
 
-    fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>> {
+    fn forget_changes_before(&self, before: u64) -> RepositoryFuture<'_, usize> {
         Box::pin(async move {
-            let limit = i64::try_from(limit)
+            let before = i64::try_from(before)
                 .map_err(|error| RepositoryError::Unavailable(Box::new(error)))?;
+            let done = sqlx::query(
+                "DELETE FROM catalog_changes WHERE at < to_timestamp($1::bigint::double precision)",
+            )
+            .bind(before)
+            .execute(&self.pool)
+            .await
+            .map_err(unavailable)?;
+            usize::try_from(done.rows_affected())
+                .map_err(|error| RepositoryError::Unavailable(Box::new(error)))
+        })
+    }
+
+    fn changes(
+        &self,
+        offset: usize,
+        limit: usize,
+    ) -> RepositoryFuture<'_, (Vec<ProductChange>, usize)> {
+        Box::pin(async move {
+            let as_bigint = |number: usize| {
+                i64::try_from(number).map_err(|error| RepositoryError::Unavailable(Box::new(error)))
+            };
+            let (offset, limit) = (as_bigint(offset)?, as_bigint(limit)?);
+            let total: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog_changes")
+                .fetch_one(&self.pool)
+                .await
+                .map_err(unavailable)?;
             let rows = sqlx::query(
                 "SELECT extract(epoch FROM at)::bigint AS at_seconds, editor, editor_name, \
                  action, product_id, product_name, fields \
-                 FROM catalog_changes ORDER BY at DESC, id DESC LIMIT $1",
+                 FROM catalog_changes ORDER BY at DESC, id DESC LIMIT $1 OFFSET $2",
             )
             .bind(limit)
+            .bind(offset)
             .fetch_all(&self.pool)
             .await
             .map_err(unavailable)?;
-            rows.iter()
+            let page = rows
+                .iter()
                 .map(|row| {
                     let action: String = row.try_get("action").map_err(unavailable)?;
                     let at: i64 = row.try_get("at_seconds").map_err(unavailable)?;
@@ -253,7 +281,10 @@ impl CatalogRepository for PgCatalogRepository {
                         fields: row.try_get("fields").map_err(unavailable)?,
                     })
                 })
-                .collect()
+                .collect::<Result<Vec<_>, RepositoryError>>()?;
+            let total = usize::try_from(total)
+                .map_err(|error| RepositoryError::Unavailable(Box::new(error)))?;
+            Ok((page, total))
         })
     }
 }

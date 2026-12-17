@@ -135,10 +135,21 @@ impl CatalogRepository for Outage<MemoryCatalogRepository> {
         })
     }
 
-    fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>> {
+    fn changes(
+        &self,
+        offset: usize,
+        limit: usize,
+    ) -> RepositoryFuture<'_, (Vec<ProductChange>, usize)> {
         Box::pin(async move {
             self.check()?;
-            self.inner.recent_changes(limit).await
+            self.inner.changes(offset, limit).await
+        })
+    }
+
+    fn forget_changes_before(&self, before: u64) -> RepositoryFuture<'_, usize> {
+        Box::pin(async move {
+            self.check()?;
+            self.inner.forget_changes_before(before).await
         })
     }
 }

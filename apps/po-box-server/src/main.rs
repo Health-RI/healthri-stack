@@ -6,6 +6,7 @@ use po_box_server::{
     AppState,
     catalog_loader::load_catalog,
     catalog_postgres::{self, PgCatalogRepository},
+    catalog_repository::CatalogRepository,
     config::{CatalogConfig, Config},
     cors::cors_layer,
     difficulty::DifficultyMatrix,
@@ -13,6 +14,7 @@ use po_box_server::{
     product_admin::ROLE_PRODUCT_EDITOR,
     product_store::ProductStore,
     protected_router, public_router,
+    retention::Retention,
     role_grants::{PgRoleGrants, RoleGrants},
     session::require_session,
 };
@@ -37,11 +39,14 @@ async fn main() -> anyhow::Result<()> {
     // rules a change is held to, so a hand edit of the database cannot get past them.
     let products = ProductStore::new(
         catalog,
-        repository,
+        Arc::clone(&repository) as Arc<dyn CatalogRepository>,
         config.product_editing.github_owners.clone(),
     )
     .context("the stored products and projects break a rule")?;
     tracing::info!(products = products.entries().len(), "products loaded");
+
+    // Records about people are kept 24 months and removed after that, now and every day.
+    let _purging = Retention::new(repository).spawn();
 
     // Who may edit is kept in the database. The first editors come from the settings, once, when
     // nobody holds the role yet; after that the settings change nothing.

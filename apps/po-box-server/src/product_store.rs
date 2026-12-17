@@ -26,7 +26,7 @@ use tokio::sync::Mutex as AsyncMutex;
 
 use crate::{
     catalog_repository::{CatalogRepository, NewRow, RepositoryError, RowChange},
-    product_changes::{self, ProductChange, RECENT_CHANGES},
+    product_changes::{self, ChangesPage, ProductChange},
     product_entry::{FieldProblem, ProductEntry, StoredEntry, problem_for},
     products::{AllowedOwners, Product, ProductCatalog, ProductsError},
 };
@@ -151,13 +151,16 @@ impl Inner {
             .collect()
     }
 
-    /// The latest recorded changes, newest first.
-    ///
-    /// # Errors
-    ///
-    /// When the record cannot be read.
-    async fn recent_changes(&self) -> Result<Vec<ProductChange>, RepositoryError> {
-        self.repository.recent_changes(RECENT_CHANGES).await
+    async fn changes(&self, page: u32, page_size: u32) -> Result<ChangesPage, RepositoryError> {
+        let offset =
+            usize::try_from(u64::from(page - 1) * u64::from(page_size)).unwrap_or(usize::MAX);
+        let (items, total) = self.repository.changes(offset, page_size as usize).await?;
+        Ok(ChangesPage {
+            items,
+            total,
+            page,
+            page_size,
+        })
     }
 
     /// Adds a product or project.
@@ -319,13 +322,14 @@ impl ProductStore {
         self.inner.entries()
     }
 
-    /// The latest recorded changes, newest first.
+    /// A page of the recorded changes, newest first, counting pages from 1. The caller has checked
+    /// that `page` and `page_size` are in range.
     ///
     /// # Errors
     ///
     /// When the record cannot be read.
-    pub async fn recent_changes(&self) -> Result<Vec<ProductChange>, RepositoryError> {
-        self.inner.recent_changes().await
+    pub async fn changes(&self, page: u32, page_size: u32) -> Result<ChangesPage, RepositoryError> {
+        self.inner.changes(page, page_size).await
     }
 
     /// Adds a product or project.
@@ -503,8 +507,15 @@ mod tests {
             let error = (self.error)();
             Box::pin(async move { Err(error) })
         }
-        fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>> {
-            self.inner.recent_changes(limit)
+        fn changes(
+            &self,
+            offset: usize,
+            limit: usize,
+        ) -> RepositoryFuture<'_, (Vec<ProductChange>, usize)> {
+            self.inner.changes(offset, limit)
+        }
+        fn forget_changes_before(&self, before: u64) -> RepositoryFuture<'_, usize> {
+            self.inner.forget_changes_before(before)
         }
     }
 
@@ -525,8 +536,15 @@ mod tests {
                 self.inner.apply(change, record).await
             })
         }
-        fn recent_changes(&self, limit: usize) -> RepositoryFuture<'_, Vec<ProductChange>> {
-            self.inner.recent_changes(limit)
+        fn changes(
+            &self,
+            offset: usize,
+            limit: usize,
+        ) -> RepositoryFuture<'_, (Vec<ProductChange>, usize)> {
+            self.inner.changes(offset, limit)
+        }
+        fn forget_changes_before(&self, before: u64) -> RepositoryFuture<'_, usize> {
+            self.inner.forget_changes_before(before)
         }
     }
 
@@ -670,7 +688,7 @@ mod tests {
             .await
             .unwrap();
 
-        let recent = fx.store.recent_changes().await.unwrap();
+        let recent = fx.store.changes(1, 20).await.unwrap().items;
         assert_eq!(recent.len(), 2);
         assert_eq!(recent[0].action, product_changes::ChangeAction::Removed);
         assert_eq!(recent[1].action, product_changes::ChangeAction::Changed);
@@ -718,7 +736,7 @@ mod tests {
 
         assert_eq!(fx.stored().await, before);
         assert_eq!(fx.ids(), ["catalogue", "tool"]);
-        assert!(fx.store.recent_changes().await.unwrap().is_empty());
+        assert!(fx.store.changes(1, 20).await.unwrap().items.is_empty());
     }
 
     #[tokio::test]
@@ -912,10 +930,11 @@ mod tests {
         positions.sort_unstable();
         positions.dedup();
         assert_eq!(positions.len(), 22, "every row has a position of its own");
-        assert_eq!(
-            fx.store.recent_changes().await.unwrap().len(),
-            RECENT_CHANGES
-        );
+        // One record per save, each reachable on some page.
+        let first = fx.store.changes(1, 8).await.unwrap();
+        let last = fx.store.changes(3, 8).await.unwrap();
+        assert_eq!((first.total, first.items.len()), (20, 8));
+        assert_eq!((last.total, last.items.len()), (20, 4));
     }
 
     #[test]
