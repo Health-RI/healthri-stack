@@ -38,8 +38,9 @@ const PO_BOX_LABEL: &str = "po-box";
 const TO_BE_REFINED_LABEL: &str = "ToBeRefined";
 const MAX_IDEMPOTENCY_KEY_CHARS: usize = 100;
 /// Created tickets remembered in memory for requests with one key arriving together. The ticket log
-/// is what remembers a ticket across a restart or once this is full, so reaching this clears the
-/// cache and costs nothing unless the log could not be written for that ticket.
+/// is what remembers a ticket across a restart or once this is full, so reaching this forgets the
+/// tickets already made and costs nothing unless the log could not be written for that ticket.
+/// Attempts still in flight are never forgotten.
 const MAX_REMEMBERED: usize = 1_000;
 
 /// The labels the Jira issue gets: always [`PO_BOX_LABEL`], and [`TO_BE_REFINED_LABEL`] when the
@@ -76,7 +77,11 @@ impl CreatedStore {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if cells.len() >= MAX_REMEMBERED {
-            cells.clear();
+            // Only attempts that made their ticket are given up (the log remembers those). A cell
+            // that is still empty belongs to a ticket being made right now: losing it would let a
+            // repeat of that request make a second one. If every cell is such an attempt, the map
+            // simply grows past the limit by the requests in flight, which is bounded.
+            cells.retain(|_, cell| !cell.initialized());
         }
         Arc::clone(
             cells
@@ -429,4 +434,66 @@ pub async fn create_ticket(
             Err(AppError::JiraUnavailable)
         })
         .map(Json)
+}
+
+#[cfg(test)]
+// A failed `unwrap` in a test is the test failing, which is the point.
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    fn ticket() -> CreatedTicket {
+        CreatedTicket {
+            key: "IMPL-1".to_owned(),
+            url: "https://jira.example/browse/IMPL-1".to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_same_attempt_gets_the_same_cell() {
+        let store = CreatedStore::default();
+
+        assert!(Arc::ptr_eq(
+            &store.cell("acc-1", "key"),
+            &store.cell("acc-1", "key")
+        ));
+        assert!(!Arc::ptr_eq(
+            &store.cell("acc-1", "key"),
+            &store.cell("acc-2", "key")
+        ));
+    }
+
+    #[test]
+    fn a_full_store_forgets_made_tickets_but_never_an_attempt_still_being_made() {
+        let store = CreatedStore::default();
+        // The attempt in flight: its cell exists, and nothing has been created yet.
+        let in_flight = store.cell("acc-1", "in-flight");
+        for index in 0..MAX_REMEMBERED {
+            store
+                .cell("acc-1", &format!("done-{index}"))
+                .set(ticket())
+                .unwrap();
+        }
+
+        // The store is full, so this asks for room.
+        let _newcomer = store.cell("acc-1", "newcomer");
+
+        // A repeat of the attempt in flight must find the same cell, or both would create a ticket.
+        assert!(Arc::ptr_eq(&in_flight, &store.cell("acc-1", "in-flight")));
+        // The tickets already made were the ones given up.
+        assert!(store.cell("acc-1", "done-0").get().is_none());
+    }
+
+    #[test]
+    fn a_store_full_of_attempts_in_flight_still_answers_and_is_not_cleared() {
+        let store = CreatedStore::default();
+        let first = store.cell("acc-1", "first");
+        for index in 0..MAX_REMEMBERED {
+            store.cell("acc-1", &format!("pending-{index}"));
+        }
+
+        let _newcomer = store.cell("acc-1", "newcomer");
+
+        assert!(Arc::ptr_eq(&first, &store.cell("acc-1", "first")));
+    }
 }
