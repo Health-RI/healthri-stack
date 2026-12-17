@@ -259,12 +259,16 @@ export class CatalogEditing {
   }
 
   /**
-   * Whether what was typed lets `entry` be removed: its name, written exactly (the same letters,
-   * the same capitals, nothing before or after). Removing cannot be undone from the screen, so it
-   * is made deliberate.
+   * Whether what was typed lets `entry` be removed: its name, whatever the capitals and the
+   * spaces around it (a name pasted or typed on a phone is not refused for a stray space or a
+   * capital). Removing cannot be undone from the screen, so it still takes typing the name.
    */
   confirmsRemoval(entry: CatalogEntry | null, typed: string): boolean {
-    return entry !== null && typed === entry.name;
+    return entry !== null && this.comparable(typed) === this.comparable(entry.name);
+  }
+
+  private comparable(text: string): string {
+    return text.trim().toLowerCase();
   }
 
   /** The message to show beside the input called `field`, if there is one. */

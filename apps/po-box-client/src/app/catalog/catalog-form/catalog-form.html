@@ -109,8 +109,8 @@
         [disabled]="kindLocked()"
         (change)="setKind($event)"
       >
-        <option value="product" [selected]="!isProject()">Repository</option>
-        <option value="project" [selected]="isProject()">Project</option>
+        <option [value]="productKind" [selected]="!isProject()">Repository</option>
+        <option [value]="projectKind" [selected]="isProject()">Project</option>
       </select>
     </ui-form-field>
   </fieldset>

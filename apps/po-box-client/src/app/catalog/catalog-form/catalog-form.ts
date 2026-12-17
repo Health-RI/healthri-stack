@@ -4,6 +4,7 @@ import { CatalogEditing } from '../../core/catalog-editing.service';
 import {
   CatalogField,
   JIRA_HELP_NOTE,
+  PRODUCT_KIND,
   PROJECT_KIND,
   MAX_TEXT_CHARS,
   type BoardForm,
@@ -72,6 +73,8 @@ export class CatalogForm {
   readonly dirty = computed(() => this.editing.isDirty(this.initial(), this.form()));
 
   protected readonly field = CatalogField;
+  protected readonly productKind = PRODUCT_KIND;
+  protected readonly projectKind = PROJECT_KIND;
   protected readonly maxChars = MAX_TEXT_CHARS;
   protected readonly jiraNote = JIRA_HELP_NOTE;
   protected readonly isProject = computed(() => this.form().kind === PROJECT_KIND);
@@ -132,7 +135,9 @@ export class CatalogForm {
   }
 
   protected setKind(event: Event): void {
-    const kind = (event.target as HTMLSelectElement).value as ProductKind;
+    // Only the two options exist, so anything else is not a choice the person made.
+    const chosen = (event.target as HTMLSelectElement).value;
+    const kind: ProductKind = chosen === PROJECT_KIND ? PROJECT_KIND : PRODUCT_KIND;
     this.dropProblemsOf(CatalogField.repositories);
     this.form.update((form) => ({ ...form, kind }));
   }

@@ -19,7 +19,7 @@ import { ModalDialog } from '../../core/modal-dialog';
  * in Jira are not affected. It is a native modal `<dialog>` (focus stays inside it and the page
  * behind is inert), not `window.confirm`. It is open while `entry` holds something; Cancel and
  * Escape close it and say so with `cancelled`. Remove stays off, and does nothing if it is reached
- * anyway, until the person has typed the name of what is removed exactly; it then says `confirmed`
+ * anyway, until the person has typed the name of what is removed (capitals and the spaces around it aside); it then says `confirmed`
  * and leaves closing the dialog to the page, which clears `entry`.
  */
 @Component({
@@ -52,7 +52,7 @@ export class CatalogRemoveDialog {
     return '';
   });
 
-  /** Whether what is typed is the name, exactly. */
+  /** Whether what is typed is the name. */
   protected readonly matches = computed(() =>
     this.editing.confirmsRemoval(this.entry(), this.typed()),
   );

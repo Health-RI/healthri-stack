@@ -76,23 +76,25 @@ describe('CatalogRemoveDialog', () => {
 
     const label = dialogOf(fixture).querySelector('label')?.textContent;
     expect(label).toContain('Type Catalogue to confirm');
-    expect(dialogOf(fixture).querySelector('.field-hint')?.textContent).toContain('exactly');
+    expect(dialogOf(fixture).querySelector('.field-hint')?.textContent).toContain('capital');
   });
 
-  it('keeps Remove off until the name is typed exactly', async () => {
+  it('keeps Remove off until the name is typed, whatever its capitals and the spaces around it', async () => {
     const fixture = await render(entry);
     const remove = () => button(fixture, /^Remove Catalogue$/);
 
     expect(remove().disabled).toBe(true);
-    for (const wrong of ['catalogue', 'Catalogue ', 'Catalog', 'CATALOGUE']) {
+    for (const wrong of ['', ' ', 'Catalog', 'Catalogue!']) {
       typeName(fixture, wrong);
       await fixture.whenStable();
       expect(remove().disabled).toBe(true);
     }
 
-    typeName(fixture, 'Catalogue');
-    await fixture.whenStable();
-    expect(remove().disabled).toBe(false);
+    for (const right of ['Catalogue', 'catalogue', ' CATALOGUE ']) {
+      typeName(fixture, right);
+      await fixture.whenStable();
+      expect(remove().disabled).toBe(false);
+    }
 
     typeName(fixture, 'Catalogu');
     await fixture.whenStable();
@@ -103,7 +105,7 @@ describe('CatalogRemoveDialog', () => {
     const fixture = await render(entry);
     const confirmed = jest.fn();
     fixture.componentInstance.confirmed.subscribe(confirmed);
-    typeName(fixture, 'catalogue');
+    typeName(fixture, 'Catalog');
     await fixture.whenStable();
 
     button(fixture, /^Remove Catalogue$/).click();

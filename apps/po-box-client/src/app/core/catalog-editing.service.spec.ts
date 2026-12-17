@@ -478,16 +478,16 @@ describe('CatalogEditing', () => {
   });
 
   describe('confirming a removal', () => {
-    it('accepts the name written exactly', () => {
-      expect(editing.confirmsRemoval(project, 'Catalogue')).toBe(true);
-    });
-
-    it.each(['', 'catalogue', 'CATALOGUE', 'Catalogue ', ' Catalogue', 'Catalog', 'Catalogue!'])(
-      'does not accept %j',
+    it.each(['Catalogue', 'catalogue', 'CATALOGUE', 'Catalogue ', ' Catalogue\n'])(
+      'accepts the name %j, whatever the capitals and the spaces around it',
       (typed) => {
-        expect(editing.confirmsRemoval(project, typed)).toBe(false);
+        expect(editing.confirmsRemoval(project, typed)).toBe(true);
       },
     );
+
+    it.each(['', ' ', 'Catalog', 'Catalogue!', 'Cata logue'])('does not accept %j', (typed) => {
+      expect(editing.confirmsRemoval(project, typed)).toBe(false);
+    });
 
     it('accepts nothing when there is nothing to remove', () => {
       expect(editing.confirmsRemoval(null, '')).toBe(false);
