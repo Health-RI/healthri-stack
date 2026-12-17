@@ -27,7 +27,8 @@ use crate::products::ProductKind;
 pub struct CatalogRow {
     pub id: String,
     pub kind: ProductKind,
-    /// The order the rows are shown in, within their kind. Unique across all rows.
+    /// The order the rows of its kind are shown in. Unique within a kind: the two lists are
+    /// numbered apart.
     pub position: i32,
     /// The entry as the products file writes it.
     pub entry: Value,
@@ -67,7 +68,7 @@ pub trait CatalogRepository: Send + Sync {
 
 /// What the `catalog_entries` table guarantees, for the in-memory repository to guarantee too, so
 /// that a test run on it cannot pass with rows the database would refuse: every id once, every
-/// position once, and an id equal to the one inside its entry.
+/// position once within its kind, and an id that is text and equal to the one inside its entry.
 fn check_like_the_table(rows: &[CatalogRow]) -> Result<(), RepositoryError> {
     let mut ids = HashSet::new();
     let mut positions = HashSet::new();
@@ -78,10 +79,10 @@ fn check_like_the_table(rows: &[CatalogRow]) -> Result<(), RepositoryError> {
                 row.id
             )));
         }
-        if !positions.insert(row.position) {
+        if !positions.insert((row.kind == ProductKind::Project, row.position)) {
             return Err(RepositoryError::Refused(format!(
-                "the position {} is used twice",
-                row.position
+                "the position {} is used twice by {:?}",
+                row.position, row.kind
             )));
         }
         if row.entry.get("id").and_then(Value::as_str) != Some(row.id.as_str()) {

@@ -236,7 +236,7 @@ rebuildable cache of public GitHub content and stays on a volume (`PRODUCT_CONTE
 entry, so it is not split into tables of boards and repositories: all the rules (lengths, allowed
 GitHub organisations, an id once, one Jira project at least) are checked in Rust, by the code that
 checks the file, and a check in two places would only drift. The database guards what it can see: the
-id column and the entry's `id` must agree, and a position is used once. The cost: the server refuses
+id column and the entry's `id` must agree (the entry has to carry its `id` as text), and a position is used once within a kind (the lists of projects and products are numbered apart). The cost: the server refuses
 a field it does not know (`deny_unknown_fields`), so when a field is removed from the model the
 stored entries need a small SQL update (`entry - 'field'`) in the same change, as they would a
 file. Projects are listed before products, each by position.

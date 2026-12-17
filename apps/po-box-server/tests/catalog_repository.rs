@@ -165,6 +165,38 @@ async fn a_row_whose_id_differs_from_its_entrys_is_refused(repository: &dyn Cata
     assert!(repository.rows().await.unwrap().is_empty());
 }
 
+async fn a_row_whose_entry_has_no_text_id_is_refused_and_stores_nothing(
+    repository: &dyn CatalogRepository,
+) {
+    // `entry ->> 'id'` of these is NULL or not the row's id as text, which a bare `CHECK (a = b)`
+    // lets through when it is NULL.
+    let mut without = row("alpha", ProductKind::Product, 0);
+    without.entry.as_object_mut().unwrap().remove("id");
+    let mut numeric = row("5", ProductKind::Product, 0);
+    numeric.entry["id"] = json!(5);
+    let mut scalar = row("beta", ProductKind::Product, 0);
+    scalar.entry = json!("beta");
+
+    for wrong in [without, numeric, scalar] {
+        let result = repository.seed(vec![wrong.clone()]).await;
+
+        assert!(result.is_err(), "{:?} must be refused", wrong.entry);
+        assert!(repository.rows().await.unwrap().is_empty());
+    }
+}
+
+async fn a_project_and_a_product_may_use_the_same_position(repository: &dyn CatalogRepository) {
+    // Positions order each kind's list; the two lists do not share a numbering.
+    let rows = vec![
+        row("gamma", ProductKind::Project, 0),
+        row("alpha", ProductKind::Product, 0),
+    ];
+
+    assert!(repository.seed(rows).await.unwrap());
+
+    assert_eq!(repository.rows().await.unwrap().len(), 2);
+}
+
 async fn a_seed_with_two_rows_at_one_position_is_refused_and_stores_no_row_at_all(
     repository: &dyn CatalogRepository,
 ) {
@@ -232,6 +264,8 @@ contract!(
     loading_the_committed_seed_file_round_trips_through_the_repository,
     a_seed_that_is_wrong_is_refused_before_anything_is_stored,
     a_row_whose_id_differs_from_its_entrys_is_refused,
+    a_row_whose_entry_has_no_text_id_is_refused_and_stores_nothing,
+    a_project_and_a_product_may_use_the_same_position,
     a_seed_with_two_rows_at_one_position_is_refused_and_stores_no_row_at_all,
     a_seed_with_one_id_twice_is_refused_and_stores_no_row_at_all,
 );
