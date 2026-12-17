@@ -1,0 +1,174 @@
+<form class="catalog-form" novalidate (submit)="$event.preventDefault(); submit()">
+  @if (serverProblems().length > 0) {
+    <ui-banner>
+      <p class="catalog-form__headline">
+        Not saved. Some of what you filled in needs another look: each is marked below.
+      </p>
+      @if (unplaced().length > 0) {
+        <ul class="catalog-form__list">
+          @for (problem of unplaced(); track $index) {
+            <li>{{ problem.message }}</li>
+          }
+        </ul>
+      }
+      @if (jiraFailed()) {
+        <p>{{ jiraNote }}</p>
+      }
+    </ui-banner>
+  }
+  @if (error(); as message) {
+    <ui-banner>{{ message }}</ui-banner>
+  }
+
+  <fieldset class="catalog-form__section">
+    <legend class="catalog-form__legend">About</legend>
+
+    <ui-form-field
+      label="Name"
+      [required]="true"
+      [hint]="
+        'What people see in the menu, for example Catalogue. Up to ' + maxChars + ' characters.'
+      "
+      [error]="problem(field.name)"
+    >
+      <input
+        uiTextField
+        uiFormFieldControl
+        type="text"
+        [value]="form().name"
+        (input)="setText('name', $event)"
+      />
+    </ui-form-field>
+    <p class="catalog-form__count">
+      {{ count(form().name) }}
+    </p>
+
+    <ui-form-field
+      label="Id"
+      [required]="true"
+      hint="A short lowercase name without spaces that no other project or repository uses, for example catalogue. Changing it later means conversations people have saved in their browser for the old id no longer open."
+      [error]="problem(field.id)"
+    >
+      <input
+        uiTextField
+        uiFormFieldControl
+        type="text"
+        [value]="form().id"
+        (input)="setText('id', $event)"
+      />
+    </ui-form-field>
+
+    <ui-form-field
+      label="Summary"
+      [required]="true"
+      [hint]="
+        'One plain line that says what this is. It shows under the name in the menu. Up to ' +
+        maxChars +
+        ' characters.'
+      "
+      [error]="problem(field.summary)"
+    >
+      <input
+        uiTextField
+        uiFormFieldControl
+        type="text"
+        [value]="form().summary"
+        (input)="setText('summary', $event)"
+      />
+    </ui-form-field>
+    <p class="catalog-form__count">
+      {{ count(form().summary) }}
+    </p>
+
+    <ui-form-field
+      label="Description"
+      [hint]="
+        'The background the assistant reads before it drafts a ticket: what this does and who uses it. People do not see it. Up to ' +
+        maxChars +
+        ' characters.'
+      "
+      [error]="problem(field.description)"
+    >
+      <textarea
+        uiTextField
+        uiFormFieldControl
+        rows="5"
+        [value]="form().description"
+        (input)="setText('description', $event)"
+      ></textarea>
+    </ui-form-field>
+    <p class="catalog-form__count">
+      {{ count(form().description) }}
+    </p>
+
+    <ui-form-field label="Kind" [required]="true" [hint]="kindHint()">
+      <select
+        uiSelect
+        uiFormFieldControl
+        [value]="form().kind"
+        [disabled]="kindLocked()"
+        (change)="setKind($event)"
+      >
+        <option [value]="productKind" [selected]="!isProject()">Repository</option>
+        <option [value]="projectKind" [selected]="isProject()">Project</option>
+      </select>
+    </ui-form-field>
+  </fieldset>
+
+  <fieldset class="catalog-form__section">
+    <legend class="catalog-form__legend">Boards</legend>
+    <p class="catalog-form__note">
+      A board is a Jira project. Add more than one when tickets can go to several, for example IMG
+      or IMPL: the epic a Product Owner picks decides which board the ticket is created on.
+    </p>
+    <p class="catalog-form__note">{{ jiraNote }}</p>
+    @if (problem(field.jiraProjects); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    @for (board of form().boards; track $index) {
+      <pob-catalog-board
+        [board]="board"
+        [index]="$index"
+        [removable]="form().boards.length > 1"
+        [problems]="serverProblems()"
+        (boardChange)="setBoard($index, $event)"
+        (removed)="removeBoard($index)"
+      />
+    }
+    <button uiButton variant="outline" type="button" (click)="addBoard()">Add a board</button>
+  </fieldset>
+
+  <fieldset class="catalog-form__section">
+    <legend class="catalog-form__legend">GitHub</legend>
+    @if (problem(field.repositories); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    @for (repository of form().repositories; track $index) {
+      <pob-catalog-repository
+        [repository]="repository"
+        [index]="$index"
+        [isProject]="isProject()"
+        [removable]="form().repositories.length > 1"
+        [problems]="shownProblems()"
+        (repositoryChange)="setRepository($index, $event)"
+        (removed)="removeRepository($index)"
+      />
+    }
+    @if (isProject()) {
+      <button uiButton variant="outline" type="button" (click)="addRepository()">
+        Add a repository to this project
+      </button>
+    }
+  </fieldset>
+
+  @if (tooLong()) {
+    <p class="catalog-form__note">
+      Some text is too long, as marked beside it. Shorten it to save.
+    </p>
+  }
+
+  <div class="catalog-form__actions">
+    <button uiButton type="submit" [disabled]="saving() || tooLong()">Save</button>
+    <button uiButton variant="outline" type="button" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

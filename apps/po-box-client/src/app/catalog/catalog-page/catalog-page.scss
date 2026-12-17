@@ -1,0 +1,75 @@
+.catalog-page {
+  &__crumbs {
+    display: flex;
+    gap: 0.5rem;
+    margin-block-end: 1rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  &__add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block: 1rem;
+  }
+
+  /* Projects beside repositories on a wide screen, one under the other on a narrow one. */
+  &__groups {
+    display: grid;
+    gap: 0 1.5rem;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (width >= 64rem) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  &__heading {
+    margin: 1.5rem 0 0.75rem;
+    font-size: var(--font-size-lg);
+  }
+
+  &__list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The latest changes: one line each, the time first and quieter. */
+  &__log {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  &__when {
+    margin-inline-end: 0.5rem;
+    color: var(--color-text-muted);
+  }
+
+  /* The pager and the page size under the log, side by side where there is room. */
+  &__paging {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-start: 1rem;
+  }
+
+  /* Bottom left, under the lists. */
+  &__footer {
+    display: flex;
+    justify-content: flex-start;
+    margin-block-start: 2rem;
+  }
+}

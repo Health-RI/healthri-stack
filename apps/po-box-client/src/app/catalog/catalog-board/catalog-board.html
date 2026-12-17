@@ -1,0 +1,24 @@
+<fieldset class="catalog-board">
+  <legend class="catalog-board__legend">Board{{ suffix() }}</legend>
+
+  <ui-form-field
+    [label]="'Jira project key' + suffix()"
+    [required]="true"
+    hint="The short upper-case code of the Jira project this board is, for example IMPL. It is the start of every ticket number, such as IMPL-123."
+    [error]="problem('project_key')"
+  >
+    <input
+      uiTextField
+      uiFormFieldControl
+      type="text"
+      [value]="board().projectKey"
+      (input)="setProjectKey($event)"
+    />
+  </ui-form-field>
+
+  @if (removable()) {
+    <button uiButton variant="outline" type="button" (click)="removed.emit()">
+      Remove board{{ suffix() }}
+    </button>
+  }
+</fieldset>

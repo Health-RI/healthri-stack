@@ -39,7 +39,21 @@ seeding tool").
 People who hold the role `product-editor` change the products and projects, without a code change,
 through `GET/POST /api/catalog` and `PUT/DELETE /api/catalog/{id}`. Everyone else gets `403` on all
 four, and `GET /api/me` says (`can_edit_products`) whether to offer the screen. Who holds the role is
-a row in `role_grants` (see "The database"), read on every request. How a change is kept safe:
+a row in `role_grants` (see "The database"), read on every request. The screen is `/catalog` in the
+client, linked from the home page for editors only (and guarded by the same flag): a list of the
+projects and repositories with Add, Edit and Remove, a **Save** button at its bottom left that
+returns to the home page, the latest changes, and a form with an input and a hint for every field,
+written for people who do not know terms such as slug or Jira project key. The client leaves
+the rules to the server: each message the server returns is shown beside the input it names (and
+goes away once that input is edited, since it was about the old value), and a failure on a board
+input repeats the note to ask the Implementation Team. The one check made in the page is the
+length of a text (500 characters, not counting the spaces around it, as the server counts), so the
+person is told while typing and Save waits; the same limit is held by the server. The kind of an
+existing entry cannot be changed in the form. When someone else saved the entry first the server
+answers `409` and the form says so and keeps what was typed. Removing asks in the page (a
+native dialog, never `window.confirm`) and stays off until the name is typed exactly. Leaving the
+form with something typed and not saved asks in the page too (and the browser asks when the tab is
+closed). Saving the form returns to the list. How a change is kept safe:
 
 - A change is held to **the rules the file is held to** (below), plus the allowed GitHub
   organisations (`ALLOWED_GITHUB_ORGS`: Health-RI, FairDataTeam, GenomicDataInfrastructure). Those

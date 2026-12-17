@@ -1,0 +1,13 @@
+<article class="catalog-entry">
+  <h3 class="catalog-entry__name">{{ entry().name }}</h3>
+  <p class="catalog-entry__summary">{{ entry().summary }}</p>
+  <p class="catalog-entry__target">{{ boards() | boards }}</p>
+  <div class="catalog-entry__actions">
+    <a uiButton variant="outline" [routerLink]="['/catalog', entry().id, 'edit']">
+      Edit {{ entry().name }}
+    </a>
+    <button uiButton variant="outline" type="button" (click)="removeRequested.emit()">
+      Remove {{ entry().name }}
+    </button>
+  </div>
+</article>

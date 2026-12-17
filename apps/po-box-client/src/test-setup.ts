@@ -9,15 +9,18 @@ setupZonelessTestEnv({
   extraProviders: [{ provide: RUNTIME_CONFIG, useValue: testConfig }],
 });
 
-// jsdom has <dialog> but not its modal behaviour (`showModal`, `close`); this is just enough of
-// it for components that open one.
+// jsdom has <dialog> but not its modal behaviour (`showModal`, and `close` firing `close`); this is
+// just enough of it for components that open one. Specs rely on it and do not patch it again.
 if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void {
     this.setAttribute('open', '');
   };
-}
-if (typeof HTMLDialogElement.prototype.close !== 'function') {
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement): void {
+    const wasOpen = this.hasAttribute('open');
     this.removeAttribute('open');
+    // A browser fires `close` whenever an open dialog is closed, however it was.
+    if (wasOpen) {
+      this.dispatchEvent(new Event('close'));
+    }
   };
 }

@@ -1,0 +1,123 @@
+<fieldset class="catalog-repository">
+  <legend class="catalog-repository__legend">
+    {{ isProject() ? 'Repository' + suffix() : 'The GitHub repository' }}
+  </legend>
+
+  @if (isProject()) {
+    <ui-form-field
+      [label]="'Repository id' + suffix()"
+      [required]="true"
+      hint="A short lowercase name for this repository within the project, without spaces, for example web-app."
+      [error]="problem('id')"
+    >
+      <input
+        uiTextField
+        uiFormFieldControl
+        type="text"
+        [value]="repository().id"
+        (input)="setText('id', $event)"
+      />
+    </ui-form-field>
+    <ui-form-field
+      [label]="'Repository name' + suffix()"
+      [required]="true"
+      [hint]="
+        'What this repository is called, for example Web app. Up to ' + maxChars + ' characters.'
+      "
+      [error]="problem('name')"
+    >
+      <input
+        uiTextField
+        uiFormFieldControl
+        type="text"
+        [value]="repository().name"
+        (input)="setText('name', $event)"
+      />
+    </ui-form-field>
+    <ui-form-field
+      [label]="'Repository description' + suffix()"
+      [hint]="
+        'What the assistant is told about this repository: what it does and how it fits in the project. Up to ' +
+        maxChars +
+        ' characters.'
+      "
+      [error]="problem('description')"
+    >
+      <textarea
+        uiTextField
+        uiFormFieldControl
+        rows="3"
+        [value]="repository().description"
+        (input)="setText('description', $event)"
+      ></textarea>
+    </ui-form-field>
+  }
+
+  <ui-form-field
+    [label]="'GitHub repository' + suffix()"
+    [required]="true"
+    hint="The repository on GitHub written as owner/name, for example Health-RI/my-repo. Only repositories of the allowed GitHub organisations are accepted."
+    [error]="problem('repo')"
+  >
+    <input
+      uiTextField
+      uiFormFieldControl
+      type="text"
+      [value]="repository().repo"
+      (input)="setText('repo', $event)"
+    />
+  </ui-form-field>
+
+  <ui-form-field
+    [label]="'Files to read' + suffix()"
+    hint="The files the assistant reads from this repository, one per line, for example README.md. It reads them whole, in this order. Leave empty only when the repository is not read."
+    [error]="problem('paths')"
+  >
+    <textarea
+      uiTextField
+      uiFormFieldControl
+      rows="3"
+      [value]="repository().paths"
+      (input)="setText('paths', $event)"
+    ></textarea>
+  </ui-form-field>
+
+  <div class="catalog-repository__option">
+    <label class="catalog-repository__check">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [checked]="repository().read"
+        (change)="setFlag('read', $event)"
+      />
+      Read this repository{{ suffix() }}
+    </label>
+    <p class="field-hint">
+      Turn this off to only name the repository: nothing is read from it, so none of its content
+      reaches the assistant. For a repository that is private or whose code must not leave the
+      organisation.
+    </p>
+  </div>
+
+  <div class="catalog-repository__option">
+    <label class="catalog-repository__check">
+      <input
+        uiCheckbox
+        type="checkbox"
+        [checked]="repository().sourceDigest"
+        (change)="setFlag('sourceDigest', $event)"
+      />
+      Add an outline of the source code{{ suffix() }}
+    </label>
+    <p class="field-hint">
+      Also gives the assistant a compressed outline of the source: the names and descriptions of
+      classes and functions, never the code itself. Off unless you ask for it.
+    </p>
+  </div>
+
+  @if (removable()) {
+    <button uiButton variant="outline" type="button" (click)="removed.emit()">
+      Remove repository{{ suffix() }}
+    </button>
+  }
+</fieldset>

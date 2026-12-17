@@ -1,0 +1,36 @@
+<dialog
+  #dialog
+  [pobModalOpen]="open()"
+  class="remove-dialog"
+  aria-labelledby="pob-remove-title"
+  aria-describedby="pob-remove-text"
+  (close)="onClose()"
+>
+  @if (entry(); as current) {
+    <h2 class="remove-dialog__title" id="pob-remove-title">Remove {{ current.name }}?</h2>
+    <p class="remove-dialog__text" id="pob-remove-text">
+      This removes the {{ kindLabel() }} <strong>{{ current.name }}</strong> from PO Box.
+      Conversations stored in people's browsers for it will no longer open. Tickets already created
+      in Jira are not affected.
+    </p>
+    <ui-form-field
+      [label]="'Type ' + current.name + ' to confirm'"
+      hint="Type the name as it is written above; capital letters and spaces around it do not matter. Remove stays off until it matches."
+    >
+      <input
+        uiTextField
+        uiFormFieldControl
+        type="text"
+        autocomplete="off"
+        [value]="typed()"
+        (input)="setTyped($event)"
+      />
+    </ui-form-field>
+    <div class="remove-dialog__actions">
+      <button uiButton type="button" [disabled]="!matches()" (click)="confirm()">
+        Remove {{ current.name }}
+      </button>
+      <button uiButton variant="outline" type="button" (click)="cancel()">Cancel</button>
+    </div>
+  }
+</dialog>

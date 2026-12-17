@@ -1,0 +1,9 @@
+.catalog-edit-page {
+  /* The two ways out of a conflict, side by side where there is room. */
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-start: 0.75rem;
+  }
+}

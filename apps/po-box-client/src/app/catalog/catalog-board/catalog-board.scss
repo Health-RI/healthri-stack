@@ -1,0 +1,18 @@
+.catalog-board {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  &__legend {
+    padding: 0 0.5rem;
+    font-weight: 600;
+  }
+
+  .btn {
+    justify-self: start;
+  }
+}

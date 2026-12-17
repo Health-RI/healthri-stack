@@ -58,7 +58,7 @@ describe('Home', () => {
   it('lists the products for someone who is signed in', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner' });
+    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner', can_edit_products: false });
     await Promise.resolve();
     fixture.detectChanges();
     http.expectOne(`${api}/api/products`).flush(products);
@@ -71,7 +71,7 @@ describe('Home', () => {
   it('lists the projects and the repositories, each under its own heading, projects first', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner' });
+    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner', can_edit_products: false });
     await Promise.resolve();
     fixture.detectChanges();
     http.expectOne(`${api}/api/products`).flush(products);
@@ -90,10 +90,79 @@ describe('Home', () => {
     ]);
   });
 
+  it('offers the edit screen to a person who may edit the products, and to nobody else', async () => {
+    const editor = TestBed.createComponent(Home);
+    editor.detectChanges();
+    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner', can_edit_products: true });
+    await Promise.resolve();
+    editor.detectChanges();
+    http.expectOne(`${api}/api/products`).flush(products);
+    await settle(editor);
+
+    const link = (editor.nativeElement as HTMLElement).querySelector('a[href="/catalog"]');
+    expect(link?.textContent).toBe('Edit the projects and repositories');
+  });
+
+  it('does not offer the edit screen to a person who may not edit the products', async () => {
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    http.expectOne(`${api}/api/me`).flush({ name: 'Otto Other', can_edit_products: false });
+    await Promise.resolve();
+    fixture.detectChanges();
+    http.expectOne(`${api}/api/products`).flush(products);
+    await settle(fixture);
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/catalog"]')).toBeNull();
+  });
+
+  it('says there is nothing to write tickets for yet when the list is empty, and who can change that', async () => {
+    const other = TestBed.createComponent(Home);
+    other.detectChanges();
+    http.expectOne(`${api}/api/me`).flush({ name: 'Otto Other', can_edit_products: false });
+    await Promise.resolve();
+    other.detectChanges();
+    http.expectOne(`${api}/api/products`).flush([]);
+    await settle(other);
+
+    expect(text(other)).toContain('There are no projects or repositories');
+    expect(text(other)).toContain('Ask someone who may edit them');
+    expect((other.nativeElement as HTMLElement).querySelector('a[href="/catalog"]')).toBeNull();
+    expect((other.nativeElement as HTMLElement).querySelector('h2')).toBeNull();
+  });
+
+  it('sends a person who may edit the products to add the first one when the list is empty', async () => {
+    const editor = TestBed.createComponent(Home);
+    editor.detectChanges();
+    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner', can_edit_products: true });
+    await Promise.resolve();
+    editor.detectChanges();
+    http.expectOne(`${api}/api/products`).flush([]);
+    await settle(editor);
+
+    const links = [...(editor.nativeElement as HTMLElement).querySelectorAll('a[href="/catalog"]')];
+    expect(links.map((link) => link.textContent)).toContain('Add the first one.');
+    expect(text(editor)).not.toContain('Ask someone');
+  });
+
+  it('does not say the list is empty while it is still loading or when it could not be loaded', async () => {
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner', can_edit_products: false });
+    await Promise.resolve();
+    fixture.detectChanges();
+    http
+      .expectOne(`${api}/api/products`)
+      .flush({ error: 'down' }, { status: 500, statusText: 'x' });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('Unable to load the projects and repositories.');
+    expect(text(fixture)).not.toContain('There are no projects');
+  });
+
   it('shows no heading for a kind the server lists none of', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner' });
+    http.expectOne(`${api}/api/me`).flush({ name: 'Olivia Owner', can_edit_products: false });
     await Promise.resolve();
     fixture.detectChanges();
     http.expectOne(`${api}/api/products`).flush(products.filter((p) => p.kind === 'product'));
