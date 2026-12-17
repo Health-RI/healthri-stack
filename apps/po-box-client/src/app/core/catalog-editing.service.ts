@@ -19,9 +19,17 @@ import {
   type StoredCatalogEntry,
 } from './catalog.model';
 import { CatalogService } from './catalog.service';
+import { DEFAULT_CHANGES_PAGE_SIZE, FIRST_CHANGES_PAGE } from './changes-paging';
 
 /** The status the server answers a change that breaks a rule with: the inputs to fix come with it. */
 const HTTP_UNPROCESSABLE = 422;
+
+/** The status the server answers a change that starts from a version the entry no longer has. */
+const HTTP_PRECONDITION_FAILED = 412;
+
+/** What to tell the person when the entry they were saving was removed by someone else meanwhile. */
+const REMOVED_MEANWHILE_MESSAGE =
+  'This entry was removed while you were editing it, so nothing was saved. Go back to the list to see what is there now.';
 
 /** An input of one repository, as the server names it. */
 const REPOSITORY_INPUT = /^repositories\[\d+\]\.(id|name|description|repo|paths)$/;
@@ -38,13 +46,13 @@ const KNOWN_INPUTS: readonly string[] = [
 
 /** What an input is called in the record of changes, which names them as the server does. */
 const CHANGED_INPUT_LABELS: ReadonlyMap<string, string> = new Map([
-  ['id', 'the id'],
-  ['name', 'the name'],
-  ['summary', 'the summary'],
-  ['description', 'the description'],
-  ['kind', 'the kind'],
-  ['jira_projects', 'the boards'],
-  ['repositories', 'the repositories'],
+  [CatalogField.id, 'the id'],
+  [CatalogField.name, 'the name'],
+  [CatalogField.summary, 'the summary'],
+  [CatalogField.description, 'the description'],
+  [CatalogField.kind, 'the kind'],
+  [CatalogField.jiraProjects, 'the boards'],
+  [CatalogField.repositories, 'the repositories'],
 ]);
 
 /** What saving the form came to. */
@@ -52,8 +60,21 @@ export type SaveOutcome =
   | { saved: StoredCatalogEntry }
   /** The server refused: these are the inputs to fix. Nothing was written. */
   | { problems: FieldProblem[] }
+  /**
+   * Someone else saved the entry after the person opened it, so nothing was written. Their version
+   * and who saved it come with it, for the person to choose between.
+   */
+  | { conflict: SaveConflict }
   /** The call failed some other way; the message says so in words for the person. */
   | { error: string };
+
+/** What the person needs to decide after a save that would have undone someone else's. */
+export interface SaveConflict {
+  /** The entry as it is now, with the revision a save over it has to start from. */
+  latest: StoredCatalogEntry;
+  /** The newest change the record holds for the entry, when it holds one: who saved, and when. */
+  change: ProductChange | null;
+}
 
 /** The entry a change replaces, and the version of it the person was looking at. */
 export interface SaveTarget {
@@ -167,8 +188,39 @@ export class CatalogEditing {
       );
       return { saved };
     } catch (error) {
+      if (target !== null && this.isChangedMeanwhile(error)) {
+        return this.conflictOver(target.id);
+      }
       const problems = this.problemsOf(error);
       return problems === null ? { error: errorMessage(error) } : { problems };
+    }
+  }
+
+  /** Whether the server refused a change because the entry is not the version it started from. */
+  isChangedMeanwhile(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && error.status === HTTP_PRECONDITION_FAILED;
+  }
+
+  /**
+   * What to put before the person after a refused save of the entry `id`: the entry as it is now
+   * and who last changed it. When the entry cannot be read again the person is told so in words, as
+   * for any other failure; when it is gone, that it was removed.
+   */
+  private async conflictOver(id: string): Promise<SaveOutcome> {
+    try {
+      const [entries, changes] = await Promise.all([
+        firstValueFrom(this.catalog.list()),
+        firstValueFrom(this.catalog.changes(FIRST_CHANGES_PAGE, DEFAULT_CHANGES_PAGE_SIZE)),
+      ]);
+      const latest = entries.find((candidate) => candidate.id === id);
+      if (latest === undefined) {
+        return { error: REMOVED_MEANWHILE_MESSAGE };
+      }
+      // Newest first: the first change of this entry is the one that made it what it is now.
+      const change = changes.items.find((candidate) => candidate.product_id === id) ?? null;
+      return { conflict: { latest, change } };
+    } catch (error) {
+      return { error: errorMessage(error) };
     }
   }
 

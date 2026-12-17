@@ -1,8 +1,13 @@
 import { Component, HostListener, computed, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { Banner } from '@health-ri/ui';
-import { CatalogEditing, type SaveTarget } from '../../core/catalog-editing.service';
+import { Banner, Button } from '@health-ri/ui';
+import {
+  CatalogEditing,
+  type SaveConflict,
+  type SaveTarget,
+} from '../../core/catalog-editing.service';
 import {
   PRODUCT_KIND,
   PROJECT_KIND,
@@ -18,6 +23,8 @@ import { CatalogLeaveDialog } from '../catalog-leave-dialog/catalog-leave-dialog
 /** Where the person goes once the entry is saved, or when they cancel: the overview they came from. */
 const CATALOG_PATH = '/catalog';
 
+const MILLISECONDS_PER_SECOND = 1000;
+
 /**
  * Adds a project or repository (`/catalog/new?kind=…`) or changes one (`/catalog/:id/edit`). It
  * finds the entry, hands it to the form, saves what the form sends back, and shows what the server
@@ -26,8 +33,9 @@ const CATALOG_PATH = '/catalog';
  */
 @Component({
   selector: 'pob-catalog-edit-page',
-  imports: [Banner, RouterLink, CatalogForm, CatalogLeaveDialog],
+  imports: [Banner, Button, DatePipe, RouterLink, CatalogForm, CatalogLeaveDialog],
   templateUrl: './catalog-edit-page.html',
+  styleUrl: './catalog-edit-page.scss',
 })
 export class CatalogEditPage implements MayHoldUnsavedChanges {
   private readonly editing = inject(CatalogEditing);
@@ -47,11 +55,19 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
     stream: () => this.catalog.list(),
   });
 
-  /** The entry being changed, as it was when this page read it; none while it loads or if absent. */
-  private readonly stored = computed<StoredCatalogEntry | undefined>(() =>
-    this.existing.hasValue()
-      ? this.existing.value().find((candidate) => candidate.id === this.id())
-      : undefined,
+  /**
+   * The version of the entry the person chose to continue from after someone else saved it
+   * ("Load their version"); none until then, when the entry is the one this page first read.
+   */
+  private readonly adopted = signal<StoredCatalogEntry | null>(null);
+
+  /** The entry being changed, as this page last took it; none while it loads or if absent. */
+  private readonly stored = computed<StoredCatalogEntry | undefined>(
+    () =>
+      this.adopted() ??
+      (this.existing.hasValue()
+        ? this.existing.value().find((candidate) => candidate.id === this.id())
+        : undefined),
   );
 
   /** The form to start from; none while the entry loads or when there is no such entry. */
@@ -78,8 +94,13 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
   protected readonly problems = signal<readonly FieldProblem[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly saving = signal(false);
+  /** Set when someone else saved the entry first: what they did, for the person to choose from. */
+  protected readonly conflict = signal<SaveConflict | null>(null);
 
   protected readonly catalogPath = CATALOG_PATH;
+
+  /** What was typed, kept for "Save over their change", which sends it again from a newer version. */
+  private lastSubmitted: EntryForm | null = null;
 
   private readonly form = viewChild(CatalogForm);
   /** Set once the entry is saved, so the move to the overview that follows is not stopped. */
@@ -121,10 +142,39 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
   }
 
   protected async save(form: EntryForm): Promise<void> {
+    this.lastSubmitted = form;
+    await this.send(form, this.target());
+  }
+
+  /** Saves what was typed on top of what someone else saved meanwhile. */
+  protected async saveOverTheirs(): Promise<void> {
+    const latest = this.conflict()?.latest;
+    if (latest === undefined || this.lastSubmitted === null) {
+      return;
+    }
+    await this.send(this.lastSubmitted, { id: latest.id, revision: latest.revision });
+  }
+
+  /** Drops what was typed and continues from what someone else saved meanwhile. */
+  protected loadTheirs(): void {
+    const latest = this.conflict()?.latest;
+    if (latest === undefined) {
+      return;
+    }
+    this.conflict.set(null);
+    this.adopted.set(latest);
+  }
+
+  protected whenOf(seconds: number): Date {
+    return new Date(seconds * MILLISECONDS_PER_SECOND);
+  }
+
+  private async send(form: EntryForm, target: SaveTarget | null): Promise<void> {
     this.saving.set(true);
     this.problems.set([]);
     this.error.set(null);
-    const outcome = await this.editing.save(this.target(), form);
+    this.conflict.set(null);
+    const outcome = await this.editing.save(target, form);
     this.saving.set(false);
     if ('saved' in outcome) {
       this.saved.set(true);
@@ -135,6 +185,8 @@ export class CatalogEditPage implements MayHoldUnsavedChanges {
       }
     } else if ('problems' in outcome) {
       this.problems.set(outcome.problems);
+    } else if ('conflict' in outcome) {
+      this.conflict.set(outcome.conflict);
     } else {
       this.error.set(outcome.error);
     }

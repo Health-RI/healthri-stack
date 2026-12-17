@@ -50,6 +50,7 @@ export const CatalogField = {
   name: 'name',
   summary: 'summary',
   description: 'description',
+  kind: 'kind',
   jiraProjects: 'jira_projects',
   repositories: 'repositories',
 } as const;

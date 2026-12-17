@@ -167,19 +167,71 @@ describe('CatalogEditing', () => {
       expect(await saving).toEqual({ saved: storedProduct });
     });
 
-    it("says the server's sentence when someone else saved the entry first, and keeps no problems", async () => {
-      const saving = editing.save({ id: 'tool', revision: 'old' }, editing.formOf(product));
-
+    const refuseAsChanged = (): void => {
       http
         .expectOne(`${catalog}/tool`)
         .flush(
           { error: 'someone else changed this since you opened it, so nothing was changed.' },
-          { status: 409, statusText: 'Conflict' },
+          { status: 412, statusText: 'Precondition Failed' },
         );
+    };
+    const theirChange: ProductChange = {
+      at: 1_800_000_000,
+      editor: 'acc-2',
+      editor_name: 'Ann',
+      action: 'changed',
+      product_id: 'tool',
+      product_name: 'Tool',
+      fields: ['summary'],
+    };
+    const olderChange: ProductChange = { ...theirChange, product_id: 'other', editor: 'acc-3' };
 
-      expect(await saving).toEqual({
-        error: 'someone else changed this since you opened it, so nothing was changed.',
-      });
+    it('hands back their version and who saved it when the entry is no longer the one started from', async () => {
+      const saving = editing.save({ id: 'tool', revision: 'old' }, editing.formOf(product));
+      refuseAsChanged();
+      await Promise.resolve();
+      http.expectOne(catalog).flush([storedProduct]);
+      http
+        .expectOne(`${catalog}/changes?page=1&page_size=20`)
+        .flush({ items: [olderChange, theirChange], total: 2, page: 1, page_size: 20 });
+
+      expect(await saving).toEqual({ conflict: { latest: storedProduct, change: theirChange } });
+    });
+
+    it('hands back their version without a change when the record does not hold one for it', async () => {
+      const saving = editing.save({ id: 'tool', revision: 'old' }, editing.formOf(product));
+      refuseAsChanged();
+      await Promise.resolve();
+      http.expectOne(catalog).flush([storedProduct]);
+      http
+        .expectOne(`${catalog}/changes?page=1&page_size=20`)
+        .flush({ items: [olderChange], total: 1, page: 1, page_size: 20 });
+
+      expect(await saving).toEqual({ conflict: { latest: storedProduct, change: null } });
+    });
+
+    it('says the entry was removed when it is gone by the time their version is read', async () => {
+      const saving = editing.save({ id: 'tool', revision: 'old' }, editing.formOf(product));
+      refuseAsChanged();
+      await Promise.resolve();
+      http.expectOne(catalog).flush([]);
+      http
+        .expectOne(`${catalog}/changes?page=1&page_size=20`)
+        .flush({ items: [], total: 0, page: 1, page_size: 20 });
+
+      expect(await saving).toEqual({ error: expect.stringContaining('was removed') });
+    });
+
+    it('says something went wrong, not a conflict, when their version cannot be read', async () => {
+      const saving = editing.save({ id: 'tool', revision: 'old' }, editing.formOf(product));
+      refuseAsChanged();
+      await Promise.resolve();
+      http.expectOne(catalog).flush({ error: 'no' }, { status: 500, statusText: 'Server Error' });
+      http
+        .expectOne(`${catalog}/changes?page=1&page_size=20`)
+        .flush({ error: 'no' }, { status: 500, statusText: 'Server Error' });
+
+      expect(await saving).toEqual({ error: 'no' });
     });
 
     it('hands back the inputs the server refused, each with its message', async () => {

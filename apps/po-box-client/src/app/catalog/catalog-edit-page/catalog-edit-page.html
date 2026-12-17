@@ -13,6 +13,27 @@
 } @else if (loading()) {
   <p>Loading…</p>
 } @else if (initial(); as start) {
+  @if (conflict(); as clash) {
+    <ui-banner>
+      <p>
+        @if (clash.change; as change) {
+          {{ change.editor_name ?? change.editor }} saved this entry on
+          {{ whenOf(change.at) | date: 'medium' }}, after you opened it.
+        } @else {
+          Someone else saved this entry after you opened it.
+        }
+        Nothing was saved. What you typed is still below.
+      </p>
+      <div class="catalog-edit-page__actions">
+        <button uiButton type="button" [disabled]="saving()" (click)="saveOverTheirs()">
+          Save over their change
+        </button>
+        <button uiButton variant="outline" type="button" (click)="loadTheirs()">
+          Load their version
+        </button>
+      </div>
+    </ui-banner>
+  }
   <pob-catalog-form
     [initial]="start"
     [problems]="problems()"

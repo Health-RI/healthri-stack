@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import type { CatalogEntry, StoredCatalogEntry } from '../../core/catalog.model';
+import type { CatalogEntry, ProductChange, StoredCatalogEntry } from '../../core/catalog.model';
 import { ConfigService } from '../../core/config.service';
 import { CatalogEditPage } from './catalog-edit-page';
 
@@ -263,27 +263,134 @@ describe('CatalogEditPage', () => {
       expect(router.navigateByUrl).toHaveBeenCalledWith('/catalog');
     });
 
-    it('tells the person, and keeps what they typed, when someone else saved the entry first', async () => {
-      const fixture = await openTool();
+    /** Types a new name, saves, and has the server refuse: someone else saved the entry first. */
+    async function conflictAfterRenaming(
+      fixture: ComponentFixture<CatalogEditPage>,
+      theirs: StoredCatalogEntry | null,
+      changes: ProductChange[] = [],
+    ): Promise<void> {
       fill(fixture, 'Name', 'Tool, renamed');
-
       root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
       await settle(fixture);
       http
         .expectOne(`${catalog}/tool`)
         .flush(
           { error: 'someone else changed this since you opened it, so nothing was changed.' },
-          { status: 409, statusText: 'Conflict' },
+          { status: 412, statusText: 'Precondition Failed' },
         );
       await settle(fixture);
+      // To say who, and to offer their version, the page reads the entry and the changes again.
+      http.expectOne(catalog).flush(theirs === null ? [] : [theirs]);
+      http
+        .expectOne(`${catalog}/changes?page=1&page_size=20`)
+        .flush({ items: changes, total: changes.length, page: 1, page_size: 20 });
+      await settle(fixture);
+    }
 
-      expect(root(fixture).textContent).toContain('someone else changed this since you opened it');
+    const theirChange: ProductChange = {
+      at: 1_800_000_000,
+      editor: 'acc-2',
+      editor_name: 'Ann',
+      action: 'changed',
+      product_id: 'tool',
+      product_name: 'Tool',
+      fields: ['summary'],
+    };
+    const theirs: StoredCatalogEntry = {
+      ...storedTool,
+      summary: 'Ann wrote this.',
+      revision: 'rev-4',
+    };
+
+    it('says who saved the entry first, and keeps what the person typed, when the server refuses with 412', async () => {
+      const fixture = await openTool();
+
+      await conflictAfterRenaming(fixture, theirs, [theirChange]);
+
+      expect(root(fixture).textContent).toContain('Ann saved this entry');
+      expect(root(fixture).textContent).toContain('Save over their change');
+      expect(root(fixture).textContent).toContain('Load their version');
       expect(router.navigateByUrl).not.toHaveBeenCalled();
       expect(
         Array.from(root(fixture).querySelectorAll<HTMLInputElement>('input[type=text]')).map(
           (input) => input.value,
         ),
       ).toContain('Tool, renamed');
+    });
+
+    it('still offers the choice when the record does not say who changed it', async () => {
+      const fixture = await openTool();
+
+      await conflictAfterRenaming(fixture, theirs);
+
+      expect(root(fixture).textContent).toContain('Someone else saved this entry');
+      expect(root(fixture).textContent).toContain('Save over their change');
+    });
+
+    it('saves what was typed over their change, starting from the version it found', async () => {
+      const fixture = await openTool();
+      await conflictAfterRenaming(fixture, theirs, [theirChange]);
+
+      press(fixture, /Save over their change/);
+      await settle(fixture);
+
+      const request = http.expectOne(`${catalog}/tool`);
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.headers.get('If-Match')).toBe('rev-4');
+      expect(request.request.body).toMatchObject({ name: 'Tool, renamed', summary: 'A tool.' });
+      request.flush({ ...storedTool, name: 'Tool, renamed', revision: 'rev-5' });
+      await settle(fixture);
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/catalog');
+    });
+
+    it('asks again when a third person saved in between, and never overwrites without the latest version', async () => {
+      const fixture = await openTool();
+      await conflictAfterRenaming(fixture, theirs, [theirChange]);
+
+      press(fixture, /Save over their change/);
+      await settle(fixture);
+      http
+        .expectOne(`${catalog}/tool`)
+        .flush({ error: 'changed again' }, { status: 412, statusText: 'Precondition Failed' });
+      await settle(fixture);
+      http.expectOne(catalog).flush([{ ...theirs, revision: 'rev-6' }]);
+      http
+        .expectOne(`${catalog}/changes?page=1&page_size=20`)
+        .flush({ items: [theirChange], total: 1, page: 1, page_size: 20 });
+      await settle(fixture);
+
+      expect(root(fixture).textContent).toContain('Save over their change');
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('loads their version, dropping what was typed, when the person chooses it', async () => {
+      const fixture = await openTool();
+      await conflictAfterRenaming(fixture, theirs, [theirChange]);
+
+      press(fixture, /Load their version/);
+      await settle(fixture);
+
+      const values = Array.from(
+        root(fixture).querySelectorAll<HTMLInputElement>('input[type=text]'),
+      ).map((input) => input.value);
+      expect(values).toContain('Tool');
+      expect(values).not.toContain('Tool, renamed');
+      expect(root(fixture).textContent).not.toContain('Save over their change');
+      // Their version is what is being edited now, so a following save starts from it.
+      fill(fixture, 'Name', 'Tool again');
+      root(fixture).querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      expect(http.expectOne(`${catalog}/tool`).request.headers.get('If-Match')).toBe('rev-4');
+    });
+
+    it('says the entry is gone when it was removed while the person edited it', async () => {
+      const fixture = await openTool();
+
+      await conflictAfterRenaming(fixture, null);
+
+      expect(root(fixture).textContent).toContain('was removed');
+      expect(root(fixture).textContent).not.toContain('Save over their change');
     });
 
     it('cannot change the kind of an entry that exists', async () => {
