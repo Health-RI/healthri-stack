@@ -38,7 +38,8 @@
 //! permissions, no workflows, no required custom fields, no rate limits, and its JQL is the one
 //! shape above. Access-token expiry is not enforced either; a test makes the server refresh by
 //! setting a short lifetime ([`Mock::set_token_lifetime_secs`]) and [`Mock::revoke_all`] makes
-//! every token stop working. What it proves is the server's behaviour against the documented
+//! every token stop working. [`Mock::hide_project`] makes searches in one project answer 400, as
+//! for a person who may not browse it. What it proves is the server's behaviour against the documented
 //! request and response shapes, not that Atlassian accepts the app or the ticket. That needs one
 //! run against the real site.
 
@@ -153,6 +154,9 @@ struct Inner {
     counter: u64,
     refresh_grants: u32,
     fail_create_with: Option<u16>,
+    /// Jira projects the signed-in person may not browse: a search in one answers 400, as Jira
+    /// does for a project the person cannot see.
+    hidden_projects: Vec<String>,
 }
 
 impl Default for Inner {
@@ -173,6 +177,7 @@ impl Default for Inner {
             counter: 0,
             refresh_grants: 0,
             fail_create_with: None,
+            hidden_projects: Vec::new(),
         }
     }
 }
@@ -292,6 +297,12 @@ impl Mock {
     #[must_use]
     pub fn refresh_grants(&self) -> u32 {
         self.lock().refresh_grants
+    }
+
+    /// From now on a search in the project `key` answers 400, as Jira does for a project the
+    /// person may not browse. Other projects are unaffected.
+    pub fn hide_project(&self, key: &str) {
+        self.lock().hidden_projects.push(key.to_owned());
     }
 
     /// Makes every `POST /issue` answer this status until cleared with `None`.
@@ -572,6 +583,12 @@ async fn search_issues(
             "The mock needs `project = X` in the JQL.",
         );
     };
+    if mock.lock().hidden_projects.contains(&project) {
+        return jira_error(
+            StatusCode::BAD_REQUEST,
+            &format!("The value '{project}' does not exist for the field 'project'."),
+        );
+    }
     let only_epics = jql_value(&search.jql, "issuetype", "=")
         .is_some_and(|value| value.eq_ignore_ascii_case(EPIC_ISSUE_TYPE));
     let open_only = search.jql.to_lowercase().contains("statuscategory != done");

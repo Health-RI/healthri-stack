@@ -51,7 +51,8 @@ which was checked in Jira on 2026-12-15 for CAT, IMPL, IMG, FDP, GDIWP3, WP4 (GD
 EUCAIM, AAI and ARCH. The server therefore maps a ticket type to Jira's name for it in one place
 (`TicketType::jira_issue_type`) and every board takes every type. A board of a Jira project that
 lacks one is not checked: Jira refuses the ticket when it is created, and the person is told it
-failed. An earlier
+failed. That is a failure only create time shows, after the draft was written and the preview
+called it ready. An earlier
 version listed each board's issue type names in the file; they are gone, and a file that
 still carries `issue_types` is refused. (An earlier version listed numeric Jira board ids per entry, informational only;
 they are gone: in the company's words the board is the project.)
@@ -324,7 +325,13 @@ confirms it before anything is created.
 - `GET /products/{id}/epics?q=&page=&page_size=` lists the open epics of all of the product's boards,
   each with its board, paged and searchable, ordered by something total (summary, then key). Today IMPL has 14 open
   epics, FDP 16 and CAT 31, but the list grows, and the repo rule is that a growing choice is
-  never a plain `<select>`.
+  never a plain `<select>`. **If one of the boards cannot be read for the person** (they may not
+  browse that Jira project, so Jira answers its search with 400), the whole list fails, and so do
+  the suggestion, the preview and create: a list without one board's epics would pass for the
+  complete one. The cost is that someone with access to only some of a product's boards cannot
+  use that product at all, even for an epic on a board they can read. That is deliberate for now;
+  the alternative (list what can be read, name the boards that could not be, fail only when the
+  chosen epic's board is unreadable) is worth building if such partial access turns out to exist.
 - **Suggestion:** at the confirm step the server makes one small model call with the draft's title
   and context plus the open epics' key and summary (capped), and returns the best fit or none. No
   fit means the Product Owner must pick.

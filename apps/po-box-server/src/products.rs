@@ -146,14 +146,6 @@ pub struct Product {
 }
 
 impl Product {
-    /// The Jira project with this key, if the product's tickets can go there.
-    #[must_use]
-    pub fn jira_project(&self, project_key: &str) -> Option<&JiraTarget> {
-        self.jira_projects
-            .iter()
-            .find(|target| target.project_key == project_key)
-    }
-
     /// Its only Jira project, or `None` when it has several (the epic then decides).
     #[must_use]
     pub const fn sole_jira_project(&self) -> Option<&JiraTarget> {
@@ -813,8 +805,6 @@ mod tests {
         let tool = several.get("tool").expect("found");
 
         assert_eq!(tool.project_keys().collect::<Vec<_>>(), ["IMG", "IMPL"]);
-        assert!(tool.jira_project("IMPL").is_some());
-        assert!(tool.jira_project("CAT").is_none());
     }
 
     #[test]

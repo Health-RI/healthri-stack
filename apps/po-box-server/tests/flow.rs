@@ -650,6 +650,30 @@ async fn a_product_with_several_boards_lists_no_epics_when_its_boards_cannot_be_
 }
 
 #[tokio::test]
+async fn one_board_that_cannot_be_read_fails_the_list_for_the_whole_product() {
+    // The rule is "one failing board fails the list", not "all of them": a list without IMPL's
+    // epics would pass for the complete one, so IMG's epics are not offered on their own.
+    let h = start_connected().await;
+    h.jira.hide_project("IMPL");
+
+    let (status, body) = h.get("/products/gamma/epics").await;
+
+    assert_ne!(status, 200, "{body}");
+    assert!(body.get("items").is_none(), "{body}");
+}
+
+#[tokio::test]
+async fn a_product_on_another_board_is_not_affected_by_a_board_being_hidden() {
+    let h = start_connected().await;
+    h.jira.hide_project("IMPL");
+
+    // `beta` writes to FDP only.
+    let (status, body) = h.get("/products/beta/epics").await;
+
+    assert_eq!(status, 200, "{body}");
+}
+
+#[tokio::test]
 async fn the_epic_chosen_decides_which_board_the_ticket_is_created_in() {
     let h = start_connected().await;
 
@@ -690,11 +714,6 @@ async fn every_ticket_type_is_taken_by_every_board_with_jiras_own_name_for_it() 
             assert_eq!(status, 200, "{body}");
             assert_eq!(body["issue_type"], jira_name, "{body}");
             assert_eq!(body["project_key"], board, "{body}");
-            // Whatever else stops a spike or story draft, it is not the board's issue types.
-            assert!(
-                !body["problems"].to_string().contains("issue type"),
-                "{ticket_type} on {board}: {body}"
-            );
         }
     }
 }
