@@ -94,16 +94,14 @@ test('adds a repository, shows it in the menu, changes it, and removes it after 
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('heading', { name: SCRATCH_NAME, level: 3 })).toBeVisible();
 
-  // Remove only works once the name is typed exactly.
+  // Remove only works once the name is typed; the capitals and the spaces around it do not matter.
   await page.getByRole('button', { name: `Remove ${SCRATCH_NAME}` }).click();
   const confirm = dialog.getByRole('button', { name: `Remove ${SCRATCH_NAME}` });
   const typed = dialog.getByRole('textbox', { name: `Type ${SCRATCH_NAME} to confirm` });
   await expect(confirm).toBeDisabled();
-  await typed.fill(SCRATCH_NAME.toLowerCase());
+  await typed.fill(SCRATCH_NAME.slice(0, -1));
   await expect(confirm).toBeDisabled();
-  await typed.fill(`${SCRATCH_NAME} `);
-  await expect(confirm).toBeDisabled();
-  await typed.fill(SCRATCH_NAME);
+  await typed.fill(`${SCRATCH_NAME.toLowerCase()} `);
   await expect(confirm).toBeEnabled();
   await confirm.click();
   await expect(page.getByText(`Removed ${SCRATCH_NAME}.`)).toBeVisible();
@@ -255,7 +253,7 @@ test('shows a hint beside every input, and the form still fits a phone', async (
   expect(overflows).toBe(false);
 });
 
-test('refuses a save made from a copy someone else has changed since, and keeps what was typed', async ({
+test('refuses a save made from a copy someone else has changed since, keeps what was typed, and lets the person save over it', async ({
   page,
 }) => {
   await startAddingRepository(page);
@@ -278,20 +276,21 @@ test('refuses a save made from a copy someone else has changed since, and keeps 
   await other.close();
 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText(/someone else changed this since you opened it/)).toBeVisible();
+  await expect(page.getByText(/saved this entry on .*, after you opened it/)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Summary', exact: true })).toHaveValue(
     'The first editor.',
   );
   // The kind of an entry that exists is not up for change.
   await expect(page.getByRole('combobox', { name: 'Kind' })).toBeDisabled();
 
-  // Clean up the scratch entry, under the name the other tab gave it.
-  await page.goto('/catalog');
-  await page.getByRole('button', { name: 'Remove Renamed by the other tab' }).click();
+  // Saving over their change starts from the version that was read again, so it goes through.
+  await page.getByRole('button', { name: 'Save over their change' }).click();
+  await expect(page.getByText(`Saved ${SCRATCH_NAME}.`)).toBeVisible();
+
+  // Clean up the scratch entry.
+  await page.getByRole('button', { name: `Remove ${SCRATCH_NAME}` }).click();
   const dialog = page.getByRole('dialog');
-  await dialog
-    .getByRole('textbox', { name: 'Type Renamed by the other tab to confirm' })
-    .fill('Renamed by the other tab');
-  await dialog.getByRole('button', { name: 'Remove Renamed by the other tab' }).click();
-  await expect(page.getByText('Removed Renamed by the other tab.')).toBeVisible();
+  await dialog.getByRole('textbox', { name: `Type ${SCRATCH_NAME} to confirm` }).fill(SCRATCH_NAME);
+  await dialog.getByRole('button', { name: `Remove ${SCRATCH_NAME}` }).click();
+  await expect(page.getByText(`Removed ${SCRATCH_NAME}.`)).toBeVisible();
 });
