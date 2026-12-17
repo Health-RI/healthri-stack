@@ -971,7 +971,12 @@ async fn a_created_ticket_is_logged_with_who_made_it_where_and_what_it_cost() {
     assert_eq!(logged.len(), 1);
     let entry = &logged[0];
     assert_eq!(entry.account_id, OWNER_ACCOUNT);
-    assert_eq!(entry.account_name.as_deref(), Some(OWNER_NAME));
+    // Made just now: within the last minute, by the server's own clock.
+    assert!(
+        po_box_server::clock::now().abs_diff(entry.at) < 60,
+        "logged at {}",
+        entry.at
+    );
     assert_eq!(entry.idempotency_key, "attempt-1");
     assert_eq!(entry.product_id, "alpha");
     assert_eq!(entry.project_key, "IMPL");
@@ -1026,8 +1031,8 @@ async fn a_key_the_log_already_knows_gets_its_ticket_back_and_creates_nothing_in
     let h = start_connected().await;
     h.ticket_log
         .record(LoggedTicket {
+            at: po_box_server::clock::now(),
             account_id: OWNER_ACCOUNT.to_owned(),
-            account_name: Some(OWNER_NAME.to_owned()),
             idempotency_key: "before-the-restart".to_owned(),
             product_id: "alpha".to_owned(),
             project_key: "IMPL".to_owned(),
@@ -1051,8 +1056,8 @@ async fn another_accounts_key_is_not_a_repeat() {
     let h = start_connected().await;
     h.ticket_log
         .record(LoggedTicket {
+            at: po_box_server::clock::now(),
             account_id: OTHER_ACCOUNT.to_owned(),
-            account_name: None,
             idempotency_key: "shared-key".to_owned(),
             product_id: "alpha".to_owned(),
             project_key: "IMPL".to_owned(),

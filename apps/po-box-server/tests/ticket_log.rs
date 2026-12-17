@@ -18,10 +18,13 @@ use po_box_server::{
 };
 use test_database::TestDatabase;
 
+/// When the tickets of these tests were made: 14 November 2023, 22:13:20 UTC.
+const CREATED_AT: u64 = 1_700_000_000;
+
 fn ticket(account: &str, key: &str, jira_key: &str) -> LoggedTicket {
     LoggedTicket {
+        at: CREATED_AT,
         account_id: account.to_owned(),
-        account_name: Some("Pat Owner".to_owned()),
         idempotency_key: key.to_owned(),
         product_id: "alpha".to_owned(),
         project_key: "IMPL".to_owned(),
@@ -101,7 +104,6 @@ async fn recording_a_key_again_keeps_the_first_ticket_and_does_not_fail(log: &dy
 async fn a_ticket_recorded_without_token_counts_is_found_without_them(log: &dyn TicketLog) {
     let mut recorded = ticket("acc-1", "attempt-1", "IMPL-1");
     recorded.usage = None;
-    recorded.account_name = None;
     log.record(recorded.clone()).await.unwrap();
 
     assert_eq!(
@@ -118,6 +120,53 @@ async fn counts_of_zero_are_kept_as_zero_and_not_as_missing(log: &dyn TicketLog)
     assert_eq!(
         log.find("acc-1", "attempt-1").await.unwrap(),
         Some(recorded)
+    );
+}
+
+async fn tickets_before_a_time_are_forgotten_and_later_ones_kept(log: &dyn TicketLog) {
+    let at = |ticket: LoggedTicket, at: u64| LoggedTicket { at, ..ticket };
+    log.record(at(ticket("acc-1", "old", "IMPL-1"), 1_000))
+        .await
+        .unwrap();
+    log.record(at(ticket("acc-1", "on-the-line", "IMPL-2"), 2_000))
+        .await
+        .unwrap();
+    log.record(at(ticket("acc-2", "new", "IMPL-3"), 3_000))
+        .await
+        .unwrap();
+
+    let removed = log.forget_before(2_000).await.unwrap();
+
+    assert_eq!(removed, 1);
+    assert_eq!(log.find("acc-1", "old").await.unwrap(), None);
+    // What is kept is kept whole, with the time it was made.
+    assert_eq!(
+        log.find("acc-1", "on-the-line").await.unwrap().unwrap().at,
+        2_000
+    );
+    assert!(log.find("acc-2", "new").await.unwrap().is_some());
+    // Nothing left to forget the second time.
+    assert_eq!(log.forget_before(2_000).await.unwrap(), 0);
+}
+
+/// A key that was forgotten is free again: a request with it is a new attempt, not a repeat.
+async fn a_forgotten_key_can_be_recorded_again(log: &dyn TicketLog) {
+    log.record(ticket("acc-1", "attempt-1", "IMPL-1"))
+        .await
+        .unwrap();
+    log.forget_before(CREATED_AT + 1).await.unwrap();
+
+    log.record(ticket("acc-1", "attempt-1", "IMPL-9"))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        log.find("acc-1", "attempt-1")
+            .await
+            .unwrap()
+            .unwrap()
+            .jira_key,
+        "IMPL-9"
     );
 }
 
@@ -170,6 +219,8 @@ contract!(
     recording_a_key_again_keeps_the_first_ticket_and_does_not_fail,
     a_ticket_recorded_without_token_counts_is_found_without_them,
     counts_of_zero_are_kept_as_zero_and_not_as_missing,
+    tickets_before_a_time_are_forgotten_and_later_ones_kept,
+    a_forgotten_key_can_be_recorded_again,
 );
 
 #[tokio::test]

@@ -342,7 +342,7 @@ editor (an incident, an offboarding) is not undone by a restart. Restoring acces
 `role_grants` insert, as for any later editor.
 
 **The ticket log.** `created_tickets` has one row per ticket PO Box created in Jira: the Atlassian
-account id and display name of the person, the time, the product, the Jira project, issue type and
+account id of the person (not their name: the ticket in Jira names its reporter), the time, the product, the Jira project, issue type and
 key, and four token counts. It stores no title, description or anything else the person wrote. It
 does two jobs. It is the record of who made which ticket, read by whoever queries the database (there
 is no endpoint or screen for it). And it is the memory of the idempotency key, unique per account:
@@ -358,8 +358,9 @@ drops mid-create (the usual reason for a retry) cannot leave a ticket in Jira th
 store do not know about. When the log cannot be read, no
 ticket is created (it might exist already). When it cannot be written after Jira made the ticket,
 the person still gets the ticket, as telling them it failed would only make them create another, and
-the operator gets an error line. Rows are kept 24 months and no job removes them; whoever runs the
-database clears older ones with a plain `DELETE` on `at`.
+the operator gets an error line. Rows are kept 24 months: `retention` removes older ones, by `at`,
+when the server starts and then every day, together with the old rows of the record of changes. A
+key whose row was removed is free again, which is harmless: a retry two years later is not a retry.
 
 **Token counts are approximate, and the browser adds them up.** The server holds no conversation, so
 it cannot say which calls belonged to which ticket. Each chat reply and epic suggestion carries the

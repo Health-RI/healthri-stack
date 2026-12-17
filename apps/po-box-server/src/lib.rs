@@ -15,6 +15,7 @@ pub mod catalog_loader;
 pub mod catalog_postgres;
 pub mod catalog_repository;
 pub mod chat;
+pub mod clock;
 pub mod config;
 pub mod connect;
 pub mod context;

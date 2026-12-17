@@ -8,7 +8,7 @@
 //!
 //! It stores no title, description or anything else the person wrote (the ticket itself is in
 //! Jira), and nothing reads it but whoever queries the database: there is no endpoint or screen for
-//! it. Rows are kept for 24 months and no job removes them (see `migrations/0003_…`).
+//! it. Rows are kept for 24 months, and `retention` removes older ones (see `migrations/0003_…`).
 //!
 //! Like the catalog, it sits behind a small trait with a Postgres implementation and an in-memory
 //! one, held to the same behaviour by `tests/ticket_log.rs`.
@@ -45,10 +45,10 @@ pub type TicketLogFuture<'a, T> =
 /// One created ticket, as the log keeps it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoggedTicket {
+    /// When it was created, in seconds since 1 January 1970 (UTC): what retention counts from.
+    pub at: u64,
     /// The Atlassian account that created it.
     pub account_id: String,
-    /// The Atlassian display name at the time, which the account id alone cannot tell later.
-    pub account_name: Option<String>,
     /// The key the create request carried; with the account it identifies one attempt.
     pub idempotency_key: String,
     pub product_id: String,
@@ -73,6 +73,10 @@ pub trait TicketLog: Send + Sync + std::fmt::Debug {
     /// Remembers a created ticket. When the account and key are in the log already nothing is
     /// written and the first entry stays: a repeat never rewrites who or when.
     fn record(&self, ticket: LoggedTicket) -> TicketLogFuture<'_, ()>;
+
+    /// Removes the tickets created before `before` (seconds since 1 January 1970) and says how
+    /// many there were. A ticket created exactly at `before` stays.
+    fn forget_before(&self, before: u64) -> TicketLogFuture<'_, usize>;
 }
 
 /// A count as the `bigint` column holds it. Counts are refused above
@@ -127,8 +131,8 @@ impl TicketLog for PgTicketLog {
     ) -> TicketLogFuture<'a, Option<LoggedTicket>> {
         Box::pin(async move {
             let row = sqlx::query(
-                "SELECT account_name, product_id, project_key, issue_type, jira_key, \
-                 input_tokens, output_tokens, cache_write_tokens, cache_read_tokens \
+                "SELECT EXTRACT(EPOCH FROM at)::bigint AS at_secs, product_id, project_key, \
+                 issue_type, jira_key, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens \
                  FROM created_tickets WHERE account_id = $1 AND idempotency_key = $2",
             )
             .bind(account_id)
@@ -144,9 +148,11 @@ impl TicketLog for PgTicketLog {
                 let cache_read: Option<i64> =
                     row.try_get("cache_read_tokens").map_err(unavailable)?;
                 let usage = usage_of(input, output, cache_write, cache_read)?;
+                let at: i64 = row.try_get("at_secs").map_err(unavailable)?;
                 Ok(LoggedTicket {
+                    at: u64::try_from(at)
+                        .map_err(|_| TicketLogError::Unwritable("a time before 1970"))?,
                     account_id: account_id.to_owned(),
-                    account_name: row.try_get("account_name").map_err(unavailable)?,
                     idempotency_key: idempotency_key.to_owned(),
                     product_id: row.try_get("product_id").map_err(unavailable)?,
                     project_key: row.try_get("project_key").map_err(unavailable)?,
@@ -172,13 +178,14 @@ impl TicketLog for PgTicketLog {
             );
             sqlx::query(
                 "INSERT INTO created_tickets \
-                 (account_id, account_name, idempotency_key, product_id, project_key, issue_type, \
+                 (at, account_id, idempotency_key, product_id, project_key, issue_type, \
                   jira_key, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens) \
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) \
+                 VALUES (to_timestamp($1::bigint::double precision), $2, $3, $4, $5, $6, $7, $8, \
+                  $9, $10, $11) \
                  ON CONFLICT (account_id, idempotency_key) DO NOTHING",
             )
+            .bind(column(ticket.at)?)
             .bind(&ticket.account_id)
-            .bind(&ticket.account_name)
             .bind(&ticket.idempotency_key)
             .bind(&ticket.product_id)
             .bind(&ticket.project_key)
@@ -192,6 +199,19 @@ impl TicketLog for PgTicketLog {
             .await
             .map_err(unavailable)?;
             Ok(())
+        })
+    }
+
+    fn forget_before(&self, before: u64) -> TicketLogFuture<'_, usize> {
+        Box::pin(async move {
+            let removed = sqlx::query(
+                "DELETE FROM created_tickets WHERE at < to_timestamp($1::bigint::double precision)",
+            )
+            .bind(column(before)?)
+            .execute(&self.pool)
+            .await
+            .map_err(unavailable)?;
+            Ok(usize::try_from(removed.rows_affected()).unwrap_or(usize::MAX))
         })
     }
 }
@@ -245,6 +265,15 @@ impl TicketLog for MemoryTicketLog {
                 }
             }
             Ok(())
+        })
+    }
+
+    fn forget_before(&self, before: u64) -> TicketLogFuture<'_, usize> {
+        Box::pin(async move {
+            let mut tickets = self.tickets.lock().unwrap_or_else(PoisonError::into_inner);
+            let held = tickets.len();
+            tickets.retain(|ticket| ticket.at >= before);
+            Ok(held - tickets.len())
         })
     }
 }

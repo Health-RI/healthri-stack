@@ -21,7 +21,7 @@ use tokio::sync::OnceCell;
 use utoipa::ToSchema;
 
 use crate::{
-    AppState, adf,
+    AppState, adf, clock,
     draft::Draft,
     epics::EpicView,
     error::{ApiErrorBody, AppError},
@@ -372,8 +372,8 @@ async fn create_once(
             let logged = state
                 .ticket_log
                 .record(LoggedTicket {
+                    at: clock::now(),
                     account_id: principal.subject.clone(),
-                    account_name: Some(checked.reporter.clone()),
                     idempotency_key: key.to_owned(),
                     product_id: product.id.clone(),
                     project_key: placement.project_key.clone(),

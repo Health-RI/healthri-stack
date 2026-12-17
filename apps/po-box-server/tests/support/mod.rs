@@ -564,6 +564,13 @@ impl TicketLog for SwitchableTicketLog {
             self.log.record(ticket).await
         })
     }
+
+    fn forget_before(&self, before: u64) -> TicketLogFuture<'_, usize> {
+        if self.writes_fail.load(Ordering::SeqCst) {
+            return Box::pin(async { Err(log_down()) });
+        }
+        self.log.forget_before(before)
+    }
 }
 
 /// What the server's state keeps in places a test can look at.

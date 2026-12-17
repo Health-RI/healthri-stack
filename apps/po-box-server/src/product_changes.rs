@@ -9,8 +9,6 @@
 //! record (one short row per change) except by retention (see `retention`). It is listed a page at a
 //! time, newest first, with the total, like every list that can grow.
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -128,14 +126,6 @@ impl ProductChange {
             fields,
         }
     }
-}
-
-/// Seconds since the Unix epoch now. A clock set before 1970 reads as 0.
-#[must_use]
-pub fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| since.as_secs())
 }
 
 #[cfg(test)]

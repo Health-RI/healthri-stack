@@ -5,19 +5,19 @@
 -- crash between the two, or a write that fails, leaves a ticket the log does not know; a retry after
 -- that makes a second one. PO Box runs as one instance, which this does not change.
 --
--- It holds the Atlassian account id and display name at the time, the product the draft was for,
--- the Jira project, issue type and key it ended up as, and the token counts the browser reported
--- for the conversation that produced the draft. Never the title, the description or anything the
--- person wrote: the ticket itself lives in Jira, and this answers "who made which ticket and when".
--- The counts are approximate by design (see docs/po-box.md) and NULL when the browser sent none.
+-- It holds the Atlassian account id (not the display name: the ticket in Jira already names its
+-- reporter, and the id is enough to ask who that was), the product the draft was for, the Jira
+-- project, issue type and key it ended up as, and the token counts the browser reported for the
+-- conversation that produced the draft. Never the title, the description or anything the person
+-- wrote: the ticket itself lives in Jira, and this answers "who made which ticket and when". The
+-- counts are approximate by design (see docs/po-box.md) and NULL when the browser sent none.
 --
--- Rows are kept for 24 months. There is no job that deletes them; whoever runs the database removes
--- older rows with `DELETE FROM created_tickets WHERE at < now() - interval '24 months'`.
+-- Rows are kept for 24 months: the server removes older ones when it starts and then every day
+-- (`retention.rs`), by `at`.
 CREATE TABLE created_tickets (
     id                 bigserial   PRIMARY KEY,
     at                 timestamptz NOT NULL DEFAULT now(),
     account_id         text        NOT NULL,
-    account_name       text,
     idempotency_key    text        NOT NULL,
     product_id         text        NOT NULL,
     project_key        text        NOT NULL,
