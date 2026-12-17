@@ -59,11 +59,11 @@
 
 @if (changes.error()) {
   <ui-banner>Unable to load the recent changes.</ui-banner>
-} @else if (changes.hasValue() && changes.value().length > 0) {
+} @else if (changes.hasValue() && changes.value().total > 0) {
   <section class="catalog-page__changes">
     <h2 class="catalog-page__heading">Recent changes</h2>
     <ul class="catalog-page__log">
-      @for (change of changes.value(); track $index) {
+      @for (change of changes.value().items; track $index) {
         <li>
           <time class="catalog-page__when" [attr.datetime]="whenOf(change).toISOString()">
             {{ whenOf(change) | date: 'medium' }}
@@ -72,6 +72,22 @@
         </li>
       }
     </ul>
+    <div class="catalog-page__paging">
+      <ui-pagination
+        ariaLabel="Pages of changes"
+        [labels]="paginationLabels"
+        [page]="changes.value().page"
+        [pageSize]="changes.value().page_size"
+        [total]="changes.value().total"
+        (pageChange)="showPage($event)"
+      />
+      <ui-page-size
+        label="Changes per page"
+        [sizes]="pageSizes"
+        [size]="changesPageSize()"
+        (sizeChange)="showPageSize($event)"
+      />
+    </div>
   </section>
 }
 

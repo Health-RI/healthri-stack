@@ -15,6 +15,8 @@ export type StoredCatalogEntry = components['schemas']['StoredEntry'];
 export type FieldProblem = components['schemas']['FieldProblem'];
 export type ProductKind = components['schemas']['ProductKind'];
 export type ProductChange = components['schemas']['ProductChange'];
+/** One page of the record of changes, newest first, with how many there are in all. */
+export type ChangesPage = components['schemas']['ChangesPage'];
 
 /** The two kinds. The page says "repository" for a product: it is one GitHub repository. */
 export const PROJECT_KIND: ProductKind = 'project';

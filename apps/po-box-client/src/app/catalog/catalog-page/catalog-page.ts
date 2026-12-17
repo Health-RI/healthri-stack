@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { Banner, Button } from '@health-ri/ui';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Banner, Button, PageSize, Pagination } from '@health-ri/ui';
 import { CatalogEditing } from '../../core/catalog-editing.service';
 import {
   PROJECT_KIND,
@@ -11,6 +11,15 @@ import {
   type StoredCatalogEntry,
 } from '../../core/catalog.model';
 import { CatalogService } from '../../core/catalog.service';
+import {
+  CHANGES_PAGE_SIZES,
+  CHANGES_PAGINATION_LABELS,
+  PAGE_QUERY_PARAM,
+  PAGE_SIZE_QUERY_PARAM,
+  changesPagingQuery,
+  requestedChangesPage,
+  requestedChangesPageSize,
+} from '../../core/changes-paging';
 import { ProductService } from '../../core/product.service';
 import { CatalogEntryItem } from '../catalog-entry/catalog-entry';
 import { CatalogRemoveDialog } from '../catalog-remove-dialog/catalog-remove-dialog';
@@ -24,14 +33,35 @@ const MILLISECONDS_PER_SECOND = 1000;
  */
 @Component({
   selector: 'pob-catalog-page',
-  imports: [Banner, Button, DatePipe, RouterLink, CatalogEntryItem, CatalogRemoveDialog],
+  imports: [
+    Banner,
+    Button,
+    DatePipe,
+    PageSize,
+    Pagination,
+    RouterLink,
+    CatalogEntryItem,
+    CatalogRemoveDialog,
+  ],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
 })
 export class CatalogPage {
   private readonly editing = inject(CatalogEditing);
   private readonly products = inject(ProductService);
+  private readonly router = inject(Router);
   protected readonly catalog = inject(CatalogService);
+
+  /** The page of the record of changes and its size, as the URL holds them (`?page=2&page_size=50`). */
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+  protected readonly changesPage = computed(() =>
+    requestedChangesPage(this.query().get(PAGE_QUERY_PARAM) ?? undefined),
+  );
+  protected readonly changesPageSize = computed(() =>
+    requestedChangesPageSize(this.query().get(PAGE_SIZE_QUERY_PARAM) ?? undefined),
+  );
+  protected readonly pageSizes = CHANGES_PAGE_SIZES;
+  protected readonly paginationLabels = CHANGES_PAGINATION_LABELS;
 
   private readonly version = signal(0);
 
@@ -40,10 +70,14 @@ export class CatalogPage {
     stream: () => this.catalog.list(),
   });
 
-  /** Who changed what lately, newest first; read again after each removal. */
+  /** One page of who changed what, newest first; read again after each removal. */
   protected readonly changes = rxResource({
-    params: () => this.version(),
-    stream: () => this.catalog.changes(),
+    params: () => ({
+      version: this.version(),
+      page: this.changesPage(),
+      pageSize: this.changesPageSize(),
+    }),
+    stream: ({ params }) => this.catalog.changes(params.page, params.pageSize),
   });
 
   /** The entries split into projects and repositories, each in the order the server gave. */
@@ -62,6 +96,21 @@ export class CatalogPage {
     // A message about a change is for the page it brings the person back to, once.
     inject(DestroyRef).onDestroy(() => {
       this.catalog.notice.set(null);
+    });
+  }
+
+  protected showPage(page: number): void {
+    void this.router.navigate([], {
+      queryParams: changesPagingQuery(page, this.changesPageSize()),
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** A new size starts again from the first page, which the new size may not even reach. */
+  protected showPageSize(pageSize: number): void {
+    void this.router.navigate([], {
+      queryParams: changesPagingQuery(1, pageSize),
+      queryParamsHandling: 'merge',
     });
   }
 

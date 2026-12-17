@@ -56,6 +56,16 @@
     color: var(--color-text-muted);
   }
 
+  /* The pager and the page size under the log, side by side where there is room. */
+  &__paging {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-start: 1rem;
+  }
+
   /* Bottom left, under the lists. */
   &__footer {
     display: flex;

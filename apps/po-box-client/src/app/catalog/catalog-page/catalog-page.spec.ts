@@ -1,8 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import type { ProductChange, StoredCatalogEntry } from '../../core/catalog.model';
+import { Router, provideRouter } from '@angular/router';
+import type { ChangesPage, ProductChange, StoredCatalogEntry } from '../../core/catalog.model';
 import { CatalogService } from '../../core/catalog.service';
 import { ConfigService } from '../../core/config.service';
 import { CatalogPage } from './catalog-page';
@@ -29,6 +29,14 @@ const change = (extra: Partial<ProductChange>): ProductChange => ({
   ...extra,
 });
 
+/** What the server answers for the changes: `items` is the page shown, `total` all there are. */
+const changesPage = (items: ProductChange[], total = items.length, page = 1): ChangesPage => ({
+  items,
+  total,
+  page,
+  page_size: 20,
+});
+
 const entries = [entry('catalogue', 'Catalogue', 'project'), entry('tool', 'Tool', 'product')];
 
 /**
@@ -43,6 +51,7 @@ async function settle(fixture: ComponentFixture<CatalogPage>): Promise<void> {
 describe('CatalogPage', () => {
   let http: HttpTestingController;
   let catalog: string;
+  let changesUrl: string;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -50,6 +59,7 @@ describe('CatalogPage', () => {
     });
     http = TestBed.inject(HttpTestingController);
     catalog = `${TestBed.inject(ConfigService).apiBaseUrl}/api/catalog`;
+    changesUrl = `${catalog}/changes?page=1&page_size=20`;
   });
 
   afterEach(() => {
@@ -60,7 +70,7 @@ describe('CatalogPage', () => {
     const fixture = TestBed.createComponent(CatalogPage);
     fixture.detectChanges();
     http.expectOne(catalog).flush(entries);
-    http.expectOne(`${catalog}/changes`).flush(changes);
+    http.expectOne(changesUrl).flush(changesPage(changes));
     await settle(fixture);
     return fixture;
   }
@@ -179,7 +189,7 @@ describe('CatalogPage', () => {
     request.flush(null);
     await settle(fixture);
     http.expectOne(catalog).flush([entries[0]]);
-    http.expectOne(`${catalog}/changes`).flush([change({ action: 'removed' })]);
+    http.expectOne(changesUrl).flush(changesPage([change({ action: 'removed' })]));
     await settle(fixture);
 
     expect(text(fixture)).toContain('Removed Tool.');
@@ -199,7 +209,7 @@ describe('CatalogPage', () => {
       .flush({ error: 'It could not be removed.' }, { status: 500, statusText: 'Server Error' });
     await settle(fixture);
     http.expectOne(catalog).flush(entries);
-    http.expectOne(`${catalog}/changes`).flush([]);
+    http.expectOne(changesUrl).flush(changesPage([]));
     await settle(fixture);
 
     expect(text(fixture)).toContain('It could not be removed.');
@@ -210,9 +220,7 @@ describe('CatalogPage', () => {
     const fixture = TestBed.createComponent(CatalogPage);
     fixture.detectChanges();
     http.expectOne(catalog).flush(entries);
-    http
-      .expectOne(`${catalog}/changes`)
-      .flush({ error: 'no' }, { status: 500, statusText: 'Server Error' });
+    http.expectOne(changesUrl).flush({ error: 'no' }, { status: 500, statusText: 'Server Error' });
     await settle(fixture);
 
     expect(text(fixture)).toContain('Unable to load the recent changes.');
@@ -241,6 +249,56 @@ describe('CatalogPage', () => {
     expect(time?.getAttribute('datetime')).toBe('2023-11-14T22:13:20.000Z');
   });
 
+  it('asks for the page of changes and the page size that the URL names', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?page=2&page_size=50');
+    const fixture = TestBed.createComponent(CatalogPage);
+    fixture.detectChanges();
+    http.expectOne(catalog).flush(entries);
+    http
+      .expectOne(`${catalog}/changes?page=2&page_size=50`)
+      .flush({ items: [change({})], total: 60, page: 2, page_size: 50 });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('Test User changed the name of Tool');
+  });
+
+  it('starts from the first page, at the usual size, for a page or size no one may ask for', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?page=-4&page_size=100000');
+    const fixture = TestBed.createComponent(CatalogPage);
+    fixture.detectChanges();
+    http.expectOne(catalog).flush(entries);
+    http.expectOne(changesUrl).flush(changesPage([]));
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('Catalogue');
+  });
+
+  it('moves to the page of changes the person picks, keeping it in the URL', async () => {
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(CatalogPage);
+    fixture.detectChanges();
+    http.expectOne(catalog).flush(entries);
+    http.expectOne(changesUrl).flush(changesPage([change({})], 45));
+    await settle(fixture);
+
+    button(fixture, /^\s*Next\s*$/).click();
+
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: { page: '2', page_size: undefined },
+      queryParamsHandling: 'merge',
+    });
+  });
+
+  it('shows no pager when every change fits on one page', async () => {
+    const fixture = await render([change({})]);
+
+    expect(
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).map((b) =>
+        b.textContent.trim(),
+      ),
+    ).not.toContain('Next');
+  });
+
   it('shows no heading for changes when there are none yet', async () => {
     const fixture = await render([]);
 
@@ -262,7 +320,7 @@ describe('CatalogPage', () => {
       );
     await settle(fixture);
     http.expectOne(catalog).flush(entries);
-    http.expectOne(`${catalog}/changes`).flush([]);
+    http.expectOne(changesUrl).flush(changesPage([]));
     await settle(fixture);
 
     expect(text(fixture)).toContain('The last product or project cannot be removed.');
@@ -274,7 +332,7 @@ describe('CatalogPage', () => {
     fixture.detectChanges();
 
     http.expectOne(catalog).flush({ error: 'no' }, { status: 403, statusText: 'Forbidden' });
-    http.expectOne(`${catalog}/changes`).flush([]);
+    http.expectOne(changesUrl).flush(changesPage([]));
     await settle(fixture);
 
     expect(text(fixture)).toContain('Unable to load the projects and repositories.');

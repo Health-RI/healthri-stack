@@ -58,17 +58,45 @@ describe('CatalogService', () => {
     expect(received).toEqual([entry]);
   });
 
-  it('asks the API for the latest changes under the catalog, newest first as it answers', () => {
+  it('asks the API for one page of the changes, newest first as it answers', () => {
     let received: unknown;
 
-    service.changes().subscribe((list) => {
-      received = list;
+    service.changes(2, 50).subscribe((page) => {
+      received = page;
     });
-    const request = http.expectOne(`${catalog}/changes`);
+    const request = http.expectOne(`${catalog}/changes?page=2&page_size=50`);
     expect(request.request.method).toBe('GET');
-    request.flush([{ product_id: 'tool' }]);
+    const answer = { items: [{ product_id: 'tool' }], total: 51, page: 2, page_size: 50 };
+    request.flush(answer);
 
-    expect(received).toEqual([{ product_id: 'tool' }]);
+    expect(received).toEqual(answer);
+  });
+
+  it('shows the last page when the page asked for is past the end of the changes', () => {
+    let received: { page: number } | undefined;
+
+    service.changes(9, 20).subscribe((page) => {
+      received = page;
+    });
+    http
+      .expectOne(`${catalog}/changes?page=9&page_size=20`)
+      .flush({ items: [], total: 45, page: 9, page_size: 20 });
+    const last = { items: [{ product_id: 'tool' }], total: 45, page: 3, page_size: 20 };
+    http.expectOne(`${catalog}/changes?page=3&page_size=20`).flush(last);
+
+    expect(received).toEqual(last);
+  });
+
+  it('does not ask again when there are no changes at all', () => {
+    let received: unknown;
+
+    service.changes(1, 20).subscribe((page) => {
+      received = page;
+    });
+    const none = { items: [], total: 0, page: 1, page_size: 20 };
+    http.expectOne(`${catalog}/changes?page=1&page_size=20`).flush(none);
+
+    expect(received).toEqual(none);
   });
 
   it('posts a new entry and says it was added', () => {
