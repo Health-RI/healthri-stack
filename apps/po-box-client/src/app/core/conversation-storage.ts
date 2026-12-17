@@ -127,7 +127,6 @@ function isStored(value: unknown): value is StoredConversation {
     (candidate.questions === undefined ||
       (Array.isArray(candidate.questions) && candidate.questions.every(isQuestion))) &&
     (candidate.outbox === undefined || isOutgoing(candidate.outbox)) &&
-    (candidate.usage === undefined || isTally(candidate.usage)) &&
     typeof candidate.created === 'object' &&
     candidate.created !== null
   );
@@ -150,7 +149,16 @@ export class ConversationStorage {
     }
     try {
       const parsed: unknown = JSON.parse(text);
-      return isStored(parsed) ? parsed : null;
+      if (!isStored(parsed)) {
+        return null;
+      }
+      // The token count is an approximation that only rides along with a ticket. A bad one is
+      // dropped (the conversation then counts from zero) and never costs the person the messages
+      // and drafts stored beside it.
+      if (parsed.usage !== undefined && !isTally(parsed.usage)) {
+        return { ...parsed, usage: undefined };
+      }
+      return parsed;
     } catch {
       return null;
     }

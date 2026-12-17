@@ -86,9 +86,14 @@ describe('ConversationStorage', () => {
         'a count that is not a number',
         { drafts: { a: { ...tokens, output_tokens: '5' } }, unassigned: tokens },
       ],
-    ])('ignores a record with %s, rather than sending nonsense to the server', (_name, bad) => {
-      expect(stored({ ...base, usage: bad })).toBeNull();
-    });
+    ])(
+      'drops %s, keeping the conversation, rather than sending nonsense to the server',
+      (_name, bad) => {
+        // The count is only an approximation sent along with a ticket; the messages and drafts
+        // beside it are what the person wrote, and are not lost over it.
+        expect(stored({ ...base, usage: bad })).toEqual(base);
+      },
+    );
   });
 
   it('ignores text that is not JSON', () => {
