@@ -52,10 +52,9 @@ pub struct ContextConfig {
 /// Who may change the products and projects, and which GitHub organisations they may name.
 #[derive(Debug, Clone)]
 pub struct ProductEditingConfig {
-    /// The Atlassian account ids that are given the editor role whenever the server starts and
-    /// nobody holds it: the first time, and again if every holder is removed later. Empty when none
-    /// are named. While somebody holds the role, who may edit is in the database and this changes
-    /// nothing.
+    /// The Atlassian account ids that are given the editor role the first time the server starts
+    /// and nobody holds it. Only once: after that who may edit is in the database, and this changes
+    /// nothing, even if every holder is removed. Empty when none are named.
     pub initial_editors: Vec<String>,
     /// The only GitHub owners a repository may belong to.
     pub github_owners: AllowedOwners,

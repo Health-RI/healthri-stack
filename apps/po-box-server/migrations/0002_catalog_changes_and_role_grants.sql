@@ -28,3 +28,11 @@ CREATE TABLE role_grants (
     granted_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (account_id, role)
 );
+
+-- Which roles have had their first holders named at start-up (`INITIAL_PRODUCT_EDITORS`). Once a role
+-- is here the setting is never applied to it again, so taking the role from everyone (an incident, an
+-- offboarding) is not undone by the next restart giving it back to the accounts in the setting.
+CREATE TABLE role_bootstraps (
+    role    text        PRIMARY KEY,
+    done_at timestamptz NOT NULL DEFAULT now()
+);

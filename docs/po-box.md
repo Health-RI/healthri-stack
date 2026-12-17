@@ -318,9 +318,10 @@ too, not only the editing, which is the price of a role that can be taken away a
 screen or API for granting a role: someone with access to the database inserts a row
 (`INSERT INTO role_grants (account_id, role) VALUES ('<Atlassian account id>', 'product-editor')`).
 The first editors come from `INITIAL_PRODUCT_EDITORS` (optional), given the role when the server
-starts and nobody holds it. While somebody holds it the setting changes nothing; if every holder is
-removed, the next start gives the role to that list again, so leave the setting out once the first
-editors are in.
+starts and nobody holds it, **once**: the first start that finds the role given or held is recorded
+in `role_bootstraps`, and the setting changes nothing afterwards, so an operator who removes every
+editor (an incident, an offboarding) is not undone by a restart. Restoring access is then a
+`role_grants` insert, as for any later editor.
 
 **The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `apply`,
 `recent_changes`; `apply` stores a change and its record in one transaction) with two

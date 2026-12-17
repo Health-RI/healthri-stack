@@ -9,7 +9,8 @@
 //! Roles are read on every request, not once at sign-in, so taking a role away (a row deleted in
 //! the database) applies at the next click and not when the 12-hour session ends. There is no
 //! screen or API to grant a role: someone with access to the database inserts a row. The first
-//! editors are bootstrapped from `INITIAL_PRODUCT_EDITORS`, once, when nobody holds the role.
+//! editors are bootstrapped from `INITIAL_PRODUCT_EDITORS`, once (`role_bootstraps` records it), when
+//! nobody holds the role.
 //!
 //! Like the catalog, it sits behind a small trait with a Postgres implementation and an in-memory
 //! one, held to the same behaviour by `tests/role_grants.rs`.
@@ -27,9 +28,12 @@ pub trait RoleGrants: Send + Sync + std::fmt::Debug {
     /// The roles `account_id` holds.
     fn roles_of(&self, account_id: &str) -> RepositoryFuture<'_, HashSet<String>>;
 
-    /// Gives `role` to every one of `accounts` when nobody holds it yet, and answers how many it
-    /// gave it to (none when somebody already holds it, whoever they are). Two servers starting
-    /// together both ask, and one of them grants.
+    /// Gives `role` to every one of `accounts` the first time it is asked, when nobody holds the
+    /// role, and answers how many it gave it to. Only once: a start that finds the role held
+    /// (whoever holds it) or gives it counts as the bootstrap being over, and no later start gives
+    /// the role to these accounts again, however many holders are removed meanwhile. A start that
+    /// names nobody and finds nobody holding the role leaves the bootstrap open. Two servers
+    /// starting together both ask, and one of them grants.
     fn grant_if_unheld<'a>(
         &'a self,
         role: &'a str,
@@ -84,11 +88,17 @@ impl RoleGrants for PgRoleGrants {
                     .fetch_one(&mut *transaction)
                     .await
                     .map_err(unavailable)?;
-            if holders > 0 {
+            let bootstrapped: bool =
+                sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM role_bootstraps WHERE role = $1)")
+                    .bind(role)
+                    .fetch_one(&mut *transaction)
+                    .await
+                    .map_err(unavailable)?;
+            if bootstrapped || (holders == 0 && accounts.is_empty()) {
                 return Ok(0);
             }
             let mut granted = 0;
-            for account in accounts {
+            for account in accounts.iter().filter(|_| holders == 0) {
                 let done = sqlx::query(
                     "INSERT INTO role_grants (account_id, role) VALUES ($1, $2) \
                      ON CONFLICT DO NOTHING",
@@ -100,6 +110,11 @@ impl RoleGrants for PgRoleGrants {
                 .map_err(unavailable)?;
                 granted += usize::try_from(done.rows_affected()).unwrap_or_default();
             }
+            sqlx::query("INSERT INTO role_bootstraps (role) VALUES ($1) ON CONFLICT DO NOTHING")
+                .bind(role)
+                .execute(&mut *transaction)
+                .await
+                .map_err(unavailable)?;
             transaction.commit().await.map_err(unavailable)?;
             Ok(granted)
         })
@@ -110,6 +125,7 @@ impl RoleGrants for PgRoleGrants {
 #[derive(Debug, Default)]
 pub struct MemoryRoleGrants {
     grants: Mutex<HashSet<(String, String)>>,
+    bootstrapped: Mutex<HashSet<String>>,
 }
 
 impl MemoryRoleGrants {
@@ -152,7 +168,17 @@ impl RoleGrants for MemoryRoleGrants {
     ) -> RepositoryFuture<'a, usize> {
         Box::pin(async move {
             let mut grants = self.grants.lock().unwrap_or_else(PoisonError::into_inner);
-            if grants.iter().any(|(_, held)| held == role) {
+            let held = grants.iter().any(|(_, held)| held == role);
+            // The bootstrap is over once a start has found the role held or has given it, and a
+            // start that names nobody and finds it unheld leaves it open.
+            let first_time = {
+                let mut done = self
+                    .bootstrapped
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                (held || !accounts.is_empty()) && done.insert(role.to_owned())
+            };
+            if !first_time || held {
                 return Ok(0);
             }
             let before = grants.len();

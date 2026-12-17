@@ -37,8 +37,10 @@ pnpm nx docker-build po-box-client
   `INSERT INTO role_grants (account_id, role) VALUES ('<Atlassian account id>', 'product-editor')`
   and take it away with a `DELETE`; it applies at their next request. The first time the server
   starts, `INITIAL_PRODUCT_EDITORS` (Atlassian account ids, comma separated; optional) gives the role
-  to those people, but only when nobody holds it yet. While somebody does it changes nothing; if every
-  holder is removed, the next start grants it again, so leave it out once the first editors are in.
+  to those people, but only when nobody holds it yet, and only once: the first start that finds the
+  role given or held is recorded (`role_bootstraps`), and no later start applies the setting again.
+  If every holder is removed afterwards (an incident, an offboarding) a restart does not give the
+  role back; an operator inserts a `role_grants` row to restore access.
   A new environment has no products and no editor, so set it for the first start (or insert the
   row above): otherwise nobody can add the first product.
   The roles are read from the database on every request, so Postgres is needed while the server

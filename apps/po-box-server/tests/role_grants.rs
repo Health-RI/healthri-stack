@@ -10,7 +10,7 @@
 
 mod test_database;
 
-use std::{collections::HashSet, sync::Arc};
+use std::{collections::HashSet, future::Future, pin::Pin, sync::Arc};
 
 use po_box_server::role_grants::{MemoryRoleGrants, PgRoleGrants, RoleGrants};
 use test_database::TestDatabase;
@@ -99,6 +99,52 @@ async fn an_account_named_twice_is_granted_once(grants: &dyn RoleGrants) {
     assert_eq!(granted, 1);
 }
 
+/// The accounts that start the role off must not get it back after everyone lost it: an operator
+/// who removes every editor (an incident, an offboarding) is not undone by the next restart.
+async fn a_role_taken_from_everyone_is_not_given_back_by_a_later_start(
+    grants: &dyn RoleGrants,
+    by_hand: &dyn ByHand,
+) {
+    grants
+        .grant_if_unheld(EDITOR, &accounts(&["acc-1"]))
+        .await
+        .unwrap();
+    by_hand.take_from("acc-1").await;
+
+    let granted = grants
+        .grant_if_unheld(EDITOR, &accounts(&["acc-1"]))
+        .await
+        .unwrap();
+
+    assert_eq!(granted, 0);
+    assert!(grants.roles_of("acc-1").await.unwrap().is_empty());
+}
+
+/// The same when the first editor was added by hand: a start that sees the role held counts as the
+/// bootstrap being over.
+async fn editors_added_by_hand_end_the_bootstrap_too(
+    grants: &dyn RoleGrants,
+    by_hand: &dyn ByHand,
+) {
+    by_hand.give_to("acc-9").await;
+    assert_eq!(
+        grants
+            .grant_if_unheld(EDITOR, &accounts(&["acc-1"]))
+            .await
+            .unwrap(),
+        0
+    );
+    by_hand.take_from("acc-9").await;
+
+    let granted = grants
+        .grant_if_unheld(EDITOR, &accounts(&["acc-1"]))
+        .await
+        .unwrap();
+
+    assert_eq!(granted, 0);
+    assert!(grants.roles_of("acc-1").await.unwrap().is_empty());
+}
+
 async fn two_starts_at_once_grant_the_role_exactly_once(grants: Arc<dyn RoleGrants>) {
     let first = Arc::clone(&grants);
     let second = Arc::clone(&grants);
@@ -170,6 +216,80 @@ async fn two_starts_at_once_grant_the_role_exactly_once_in_memory() {
 async fn two_starts_at_once_grant_the_role_exactly_once_in_postgres() {
     TestDatabase::run(|pool| async move {
         two_starts_at_once_grant_the_role_exactly_once(Arc::new(PgRoleGrants::new(pool))).await;
+    })
+    .await;
+}
+
+/// What whoever runs the database does by hand: give the role to an account, take it away.
+trait ByHand: Sync {
+    fn give_to<'a>(&'a self, account: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>>;
+    fn take_from<'a>(&'a self, account: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>>;
+}
+
+impl ByHand for MemoryRoleGrants {
+    fn give_to<'a>(&'a self, account: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        self.grant(account, EDITOR);
+        Box::pin(async {})
+    }
+
+    fn take_from<'a>(&'a self, account: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        self.revoke(account, EDITOR);
+        Box::pin(async {})
+    }
+}
+
+impl ByHand for sqlx::PgPool {
+    fn give_to<'a>(&'a self, account: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        Box::pin(async move {
+            sqlx::query("INSERT INTO role_grants (account_id, role) VALUES ($1, $2)")
+                .bind(account)
+                .bind(EDITOR)
+                .execute(self)
+                .await
+                .unwrap();
+        })
+    }
+
+    fn take_from<'a>(&'a self, account: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        Box::pin(async move {
+            sqlx::query("DELETE FROM role_grants WHERE account_id = $1 AND role = $2")
+                .bind(account)
+                .bind(EDITOR)
+                .execute(self)
+                .await
+                .unwrap();
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_role_taken_from_everyone_is_not_given_back_by_a_later_start_in_memory() {
+    let grants = MemoryRoleGrants::default();
+    a_role_taken_from_everyone_is_not_given_back_by_a_later_start(&grants, &grants).await;
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DATABASE_URL"]
+async fn a_role_taken_from_everyone_is_not_given_back_by_a_later_start_in_postgres() {
+    TestDatabase::run(|pool| async move {
+        let grants = PgRoleGrants::new(pool.clone());
+        a_role_taken_from_everyone_is_not_given_back_by_a_later_start(&grants, &pool).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn editors_added_by_hand_end_the_bootstrap_too_in_memory() {
+    let grants = MemoryRoleGrants::default();
+    editors_added_by_hand_end_the_bootstrap_too(&grants, &grants).await;
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DATABASE_URL"]
+async fn editors_added_by_hand_end_the_bootstrap_too_in_postgres() {
+    TestDatabase::run(|pool| async move {
+        let grants = PgRoleGrants::new(pool.clone());
+        editors_added_by_hand_end_the_bootstrap_too(&grants, &pool).await;
     })
     .await;
 }
