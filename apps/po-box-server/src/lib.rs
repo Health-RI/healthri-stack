@@ -3,13 +3,16 @@
 //! document from it, without any runtime configuration.
 //!
 //! PO Box turns a Product Owner's conversation into Jira tickets for the Implementation Team.
-//! The server keeps no database: drafts live in the browser, and a created ticket is a ticket in
-//! Jira. The decisions behind it are in `docs/po-box.md`.
+//! The products and projects live in Postgres (`catalog_repository`); drafts live in the browser,
+//! and a created ticket is a ticket in Jira. The decisions behind it are in `docs/po-box.md`.
 
 pub mod adf;
 pub mod anthropic;
 pub mod api;
 pub mod archive;
+pub mod catalog_loader;
+pub mod catalog_postgres;
+pub mod catalog_repository;
 pub mod chat;
 pub mod config;
 pub mod connect;

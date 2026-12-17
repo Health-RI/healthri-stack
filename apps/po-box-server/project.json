@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "apps/po-box-server/src",
-  "tags": ["type:rust"],
+  "tags": ["type:rust", "uses:postgres"],
   "implicitDependencies": [
     "auth-core",
     "atlassian-oauth",
@@ -55,6 +55,15 @@
       "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
       "dependsOn": ["install-repomix"],
       "cache": true
+    },
+    "test-postgres": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo test -p po-box-server --test catalog_repository -- --ignored",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": ["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/Cargo.toml"],
+      "cache": false
     },
     "lint": {
       "executor": "nx:run-commands",

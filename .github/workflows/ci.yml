@@ -39,8 +39,8 @@ jobs:
   # `nx format:check` diff against the target branch.
   #
   # `format-check` is the Rust side of formatting (`cargo fmt -- --check`); the Prettier check is
-  # in the JS job. No job needs Postgres/Keycloak: no crate uses sqlx's compile-time-checked
-  # `query!` macros.
+  # in the JS job. Linting needs no Postgres/Keycloak: no crate uses sqlx's compile-time-checked
+  # `query!` macros. Only the Rust test job starts a Postgres (for PO Box's repository tests).
   rust-lint:
     name: Rust format and clippy
     runs-on: ubuntu-latest
@@ -92,6 +92,16 @@ jobs:
           nx-cache-key: rust-test
 
       - run: scripts/ci-nx.sh "test" --projects=tag:type:rust
+
+      # The tests the Rust projects keep apart because they need a real Postgres (the repository
+      # contract tests of po-box-server): they make and drop a database of their own, so the
+      # compose Postgres' admin account is all they need. It is the same pinned image the e2e job
+      # uses. A project opts in with the tag `uses:postgres`, and Postgres is only started when one
+      # of them is affected by the pull request.
+      - run: scripts/ci-nx.sh "test-postgres" --projects=tag:uses:postgres
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          CI_NX_PREPARE: docker compose up -d --wait postgres
 
       # `build` declares the whole shared `target/` directory as its Nx cache output, so every
       # build copies it (about 1.4 GB for even a tiny crate) into .nx/cache while other cargo tasks

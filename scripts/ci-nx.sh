@@ -13,11 +13,21 @@
 # `nx run-many`, which checks everything: main's runs are what fill the caches PR runs restore.
 # Which files count as "affecting" a project is decided by nx.json's `sharedGlobals`, not here.
 #
+# CI_NX_PREPARE, when set, is a shell command run once just before the targets, and only when there
+# is something to run: a job that needs a service for a few projects (a database, say) starts it
+# there, so a pull request that touches none of them does not pay for it.
+#
 # GITHUB_EVENT_NAME and GITHUB_BASE_REF are set by GitHub Actions itself.
 set -euo pipefail
 
 targets="${1:?usage: ci-nx.sh \"<targets>\" [nx args...]}"
 shift
+
+prepare() {
+  if [ -n "${CI_NX_PREPARE:-}" ]; then
+    bash -c "$CI_NX_PREPARE"
+  fi
+}
 
 # $targets is deliberately unquoted: it is a space-separated list that nx takes as separate words.
 # shellcheck disable=SC2086
@@ -41,7 +51,9 @@ if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
     echo "No project in this selection is affected by the change; nothing to run for: $targets"
     exit 0
   fi
+  prepare
   exec pnpm nx run-many -t $targets --projects="$affected" "${rest[@]}"
 else
+  prepare
   exec pnpm nx run-many -t $targets "$@"
 fi

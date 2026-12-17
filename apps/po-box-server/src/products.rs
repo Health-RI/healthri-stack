@@ -1,5 +1,7 @@
-//! The products and projects a Product Owner can write tickets for, read once at startup from a
-//! committed config file (`PRODUCTS_FILE`).
+//! The products and projects a Product Owner can write tickets for, read at startup.
+//!
+//! They come from the database (`catalog_loader`), which a committed file (`PRODUCTS_SEED_FILE`)
+//! fills the first time. The stored entries have the file's shape and are held to the same rules.
 //!
 //! Two kinds are configured, and everywhere else they are one thing, a [`Product`]: what a ticket
 //! is written for. A *product* is one GitHub repository with its own Jira projects. A
@@ -17,22 +19,17 @@
 //! An entry with no Jira project is refused when the file is read, not when the first ticket is
 //! made.
 //!
-//! The file is a reviewed, committed part of the repository rather than an endpoint or Rust
-//! constants: the Jira projects differ between a sandbox and production, so they are
-//! configuration, and a change goes through a pull request.
+//! They are data, not Rust constants: the Jira projects differ between a sandbox and production, so
+//! they are configuration. The committed file is the seed for an empty database; once stored, the
+//! database is what runs.
 
-use std::{collections::HashSet, fs, path::Path};
+use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProductsError {
-    #[error("could not read the products file {path}: {source}")]
-    Read {
-        path: String,
-        source: std::io::Error,
-    },
     #[error("the products file is not valid: {0}")]
     Parse(#[from] serde_json::Error),
     #[error("the products file lists no products or projects")]
@@ -303,25 +300,12 @@ pub struct ProductCatalog {
 }
 
 impl ProductCatalog {
-    /// Reads and validates the products file.
-    ///
-    /// # Errors
-    ///
-    /// When the file cannot be read, is not valid JSON of the expected shape, or breaks a rule
-    /// in [`ProductsError`]. The server refuses to start on any of them.
-    pub fn load(path: &Path) -> Result<Self, ProductsError> {
-        let text = fs::read_to_string(path).map_err(|source| ProductsError::Read {
-            path: path.display().to_string(),
-            source,
-        })?;
-        Self::from_json(&text)
-    }
-
     /// Parses and validates a products document.
     ///
     /// # Errors
     ///
-    /// See [`ProductCatalog::load`].
+    /// When the text is not valid JSON of the expected shape, or breaks a rule in
+    /// [`ProductsError`]. The server refuses to start on any of them.
     pub fn from_json(text: &str) -> Result<Self, ProductsError> {
         let file: ProductsFile = serde_json::from_str(text)?;
         let products = file
@@ -910,8 +894,9 @@ mod tests {
 
     #[test]
     fn the_committed_products_file_is_valid() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("products.json");
-        let catalog = ProductCatalog::load(&path).expect("the committed file loads");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("products.json");
+        let text = std::fs::read_to_string(path).expect("the committed file is readable");
+        let catalog = ProductCatalog::from_json(&text).expect("the committed file loads");
         assert!(!catalog.all().is_empty());
     }
 }

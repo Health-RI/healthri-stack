@@ -24,6 +24,9 @@ flate2 = { version = "=1.1.11", default-features = false, features = ["rust_back
 reqwest = { version = "=0.13.4", default-features = false, features = ["rustls", "http2", "json", "query"] }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
+# The products and projects live in Postgres. Runtime-checked queries only (no `query!` macros), the
+# same features as the other servers plus `json` for the `jsonb` column.
+sqlx = { version = "=0.9.0", features = ["postgres", "runtime-tokio", "tls-rustls", "migrate", "json"] }
 # Unpacks that archive. No extended attributes or permissions are restored (default features off).
 tar = { version = "=0.4.46", default-features = false }
 # The scratch folder one context build unpacks into; removed when the build ends, however it ends.

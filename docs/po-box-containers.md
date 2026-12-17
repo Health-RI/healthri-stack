@@ -21,9 +21,18 @@ pnpm nx docker-build po-box-client
 - **Configuration:** the variables of `apps/po-box-server/.env.example`, all required and none with
   a default. The secrets are `ANTHROPIC_API_KEY` and `ATLASSIAN_CLIENT_SECRET`; keep them in the
   orchestrator's secret store, never in the image or a file in the repository.
-- **Products:** `products.json` is committed and ships in the image at
-  `/etc/po-box/products.json`. Set `PRODUCTS_FILE=/etc/po-box/products.json`, or mount another file
-  and point at that.
+- **Database:** the products and projects are kept in Postgres: a database and a user of their own
+  on the server the other apps use, and `DATABASE_URL` (`postgres://user:password@host:5432/name`; it
+  carries the password, so it belongs in the orchestrator's secret store with the other secrets, and
+  the connection needs TLS if the server asks for it, for example Azure's `sslmode=require`). The user
+  owns its database: the server brings the schema up to date when it starts, so it needs to create
+  and alter tables there. The server refuses to start when it cannot connect.
+- **Products seed:** `products.json` is committed and ships in the image at
+  `/etc/po-box/products.json`. Set `PRODUCTS_SEED_FILE=/etc/po-box/products.json`. It is read only
+  when the database holds no products, to fill it the first time; after that the database is what
+  runs and the file is not opened (a different file, even one that is missing, changes nothing).
+  The variable itself must stay set: the server refuses to start without it, whether or not the
+  database is filled already. The image sets neither variable.
 - **Difficulty matrix:** `difficulty-matrix.json` is committed and ships in the image at
   `/etc/po-box/difficulty-matrix.json`. Set `DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json`,
   or mount another file and point at that; the server refuses to start on an empty matrix or one
@@ -51,7 +60,8 @@ pnpm nx docker-build po-box-client
   needs scratch space (the archive and its unpacked source, removed when the build ends) in the
   container's temporary folder, and about 1 GB of memory headroom for Node (its JavaScript heap is limited to 768 MB; the limit is not on
   the process's total memory, so the headroom matters).
-- **State:** the sessions and tokens are not on disk. The server keeps its sessions and each person's Atlassian tokens **in
+- **State:** the products live in Postgres (above) and the product context on its volume; the
+  sessions and tokens are not stored anywhere. The server keeps its sessions and each person's Atlassian tokens **in
   memory**, so it must run as **exactly one instance** (minimum and maximum replicas both 1). A restart or a new revision signs everyone out; they sign in again with one
   click and their drafts, which live in the browser, are untouched. More than one instance would
   send a person to one that has never heard of their session.
@@ -60,7 +70,7 @@ pnpm nx docker-build po-box-client
 
 ```bash
 docker run --rm -p 8094:8094 --env-file apps/po-box-server/.env \
-  -e PRODUCTS_FILE=/etc/po-box/products.json \
+  -e PRODUCTS_SEED_FILE=/etc/po-box/products.json \
   -e DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json po-box-server
 ```
 

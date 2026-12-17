@@ -14,3 +14,10 @@ CREATE DATABASE ncp_sync OWNER ncp_sync;
 CREATE DATABASE metadata_point_e2e_alpha OWNER metadata_point;
 CREATE DATABASE metadata_point_e2e_beta OWNER metadata_point;
 CREATE DATABASE federated_catalog_e2e_nested OWNER federated_catalog;
+
+-- PO Box keeps its products and projects here. `po_box_e2e` is the database its Playwright suite
+-- runs on, so a test run never touches the one a developer uses. Postgres only runs this directory
+-- on a fresh volume, so an existing local volume needs `docker compose down -v` once to pick these up.
+CREATE USER po_box WITH PASSWORD 'po_box';
+CREATE DATABASE po_box OWNER po_box;
+CREATE DATABASE po_box_e2e OWNER po_box;

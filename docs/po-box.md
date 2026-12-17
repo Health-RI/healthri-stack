@@ -24,14 +24,17 @@ fallback). Product Owners need no Claude account. The key belongs to an Anthropi
 only for this app, with a spend limit set in the Anthropic Console. That limit is the hard stop;
 everything below is on top of it.
 
-**The server keeps no database.** Drafts and the chat live in the browser only (per user, cleared
-on logout). The server is stateless apart from in-memory rate limits and a short-lived cache. The
-record of a created ticket is the ticket in Jira. Server logs carry metadata only (see "Logging").
+**What the server keeps.** Drafts and the chat live in the browser only (per user, cleared
+on logout). The one thing the server stores is the list of products and projects, in Postgres (see
+"The database"). Apart from that it is stateless: sessions and Atlassian tokens, rate limits and a
+short-lived cache are in memory. The record of a created ticket is the ticket in Jira. Server logs
+carry metadata only (see "Logging").
 
-**Products are a committed config file**, read at startup through a path in an env var. It is not
-Rust constants and not an endpoint: the Jira projects can differ between a sandbox and
-production, and the repo forbids hardcoded environment-specific values. A change is a pull
-request. The apps in this repo are deliberately not in the list.
+**Products are kept in the database**, seeded once from a committed file. They are not Rust
+constants: the Jira projects can differ between a sandbox and production, and the repo forbids
+hardcoded environment-specific values. `products.json` (named by `PRODUCTS_SEED_FILE`) fills the
+database the first time the server starts and is never read again, so a later change to the file
+changes nothing. The apps in this repo are deliberately not in the list.
 
 | Product                | Repo (context source)          | Boards (Jira projects) |
 | ---------------------- | ------------------------------ | ---------------------- |
@@ -84,18 +87,18 @@ the longer `description` stays on the server). A **product**, listed as a reposi
 projects (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
 one or more repositories that share their Jira projects (the catalogue is five; PO Box is
 one, in a monorepo shared with other applications). Tickets are written for the project, never for
-one of its repositories. In the config (`products.json`, `PRODUCTS_FILE`) a project has its `jira_projects`
+one of its repositories. In the products file (`products.json`, which the database is seeded from, and the shape each stored entry has) a project has its `jira_projects`
 and its repositories as nested `products`, each with an `id`, `name`, `description` and a
 `context`; a product has its `context` and `jira_projects` directly. A project and a product also have a
 required `summary`; a repository inside a project is not in the menu and has none. Ids are one namespace, and a project's
 repositories are not listed on their own (`/products/<repository id>` is a 404). A project with no
 board, a board listed twice, no repositories, a repository that is not `owner/name`, the same repository twice, or
-more than eight repositories is refused when the file is read.
+more than eight repositories is refused when the file is read, and when the stored entries are.
 
 _Why one word in the API._ Both kinds are `product` in the routes, the `product_id` field, the
-browser's stored conversations (`pob.conversation.<id>`) and `PRODUCTS_FILE`; the response says which
+browser's stored conversations (`pob.conversation.<id>`) and the stored entries; the response says which
 it is (`kind`). Renaming it would orphan every conversation saved in a browser and change a deployed
-setting, for no change in what the server does. The Rust type is `Product` for both.
+stored row, for no change in what the server does. The Rust type is `Product` for both.
 
 _One budget, shared._ A project's repositories are each read and built on their own (so one that
 cannot be read costs the project nothing else) and split the 48,000 characters evenly, listed files
@@ -214,6 +217,44 @@ where they hold data; deeper down (img2catalog's `src/<package>/inputs`) they ar
   briefing from the digest once per rebuild; that costs a model call and a review of its text, so it
   waits until the digest is shown to fall short. Letting the assistant look files up on demand
   (tools) is the step after that.
+
+## The database
+
+PO Box has its own Postgres database (`DATABASE_URL`, a database and a user of its own, like the
+other servers). The server brings its schema up to date when it starts (`sqlx::migrate!`) and refuses
+to start when it cannot reach the database, because it has nothing to show without its products.
+
+**What is in it, and what is not.** Only the products and projects, so far: `catalog_entries`, one
+row per product or project. What stays out is on purpose. Conversations and drafts are in the
+browser (chat text can hold personal data, and the server never keeps it). The ticket is in Jira.
+Sessions and the Atlassian tokens are in memory (storing them is its own decision: they are
+credentials that act as each person in Jira). The text built from a repository for the assistant is a
+rebuildable cache of public GitHub content and stays on a volume (`PRODUCT_CONTEXT_DIR`).
+
+**One row per entry, the entry kept whole as `jsonb`.** The row has the id, the kind (`product` or
+`project`), a position and the entry as the products file writes it. Nothing queries inside an
+entry, so it is not split into tables of boards and repositories: all the rules (lengths, allowed
+GitHub organisations, an id once, one Jira project at least) are checked in Rust, by the code that
+checks the file, and a check in two places would only drift. The database guards what it can see: the
+id column and the entry's `id` must agree (the entry has to carry its `id` as text), and a position is used once within a kind (the lists of projects and products are numbered apart). The cost: the server refuses
+a field it does not know (`deny_unknown_fields`), so when a field is removed from the model the
+stored entries need a small SQL update (`entry - 'field'`) in the same change, as they would a
+file. Projects are listed before products, each by position.
+
+**The seed.** When the server starts and the table is empty, it reads `PRODUCTS_SEED_FILE`, holds it
+to the same rules as ever, and stores it, in one transaction that locks the table, so of two servers
+starting together one seeds and the other finds its rows. It is not opened when anything is
+stored. A seed that breaks a rule stops the server and stores nothing; so does a stored entry that
+breaks one (a hand edit, say), naming the rule.
+
+**The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `seed`) with two
+implementations: `catalog_postgres` (the real one) and an in-memory one for the server's other tests,
+which therefore need no database. `catalog_loader` is the logic on top (seed when empty, put the rows
+back into a validated catalog). One set of contract tests runs against both implementations, so the
+stand-in cannot drift from Postgres. The Postgres half needs a database it may create databases on:
+`DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm nx run po-box-server:test-postgres`.
+Each test makes a database of its own and drops it again; CI runs them in the Rust test job against the
+compose Postgres.
 
 ## Signing in to Atlassian: the ticket is the Product Owner's
 
@@ -695,7 +736,7 @@ product, chat, see the draft, confirm the epic, create.
   needs are in `docs/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
-- More products and projects: add them to `products.json` (a product with a `context` entry, a project with its repositories nested).
+- More products and projects: until PO Box can edit them, change the rows in `catalog_entries` (a product with a `context` entry, a project with its repositories nested); the seed file only fills an empty database.
 - Whether the three older products should keep sending the source outline to Anthropic (see "What reaches Anthropic").
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 
