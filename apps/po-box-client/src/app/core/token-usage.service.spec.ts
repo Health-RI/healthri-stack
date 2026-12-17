@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { type TokenTally, type Tokens, TokenUsageService } from './token-usage.service';
+import {
+  MAX_REPORTED_TOKENS,
+  type TokenTally,
+  type Tokens,
+  TokenUsageService,
+} from './token-usage.service';
 
 const tokens = (input: number, output = 0, write = 0, read = 0): Tokens => ({
   input_tokens: input,
@@ -66,6 +71,14 @@ describe('TokenUsageService', () => {
 
     expect(service.of(tally, 'draft-1')).toEqual(tokens(50));
     expect(service.of(tally, 'draft-2')).toEqual(tokens(57, 1));
+  });
+
+  it('does not hand out a cost the server would refuse, so a ticket is never held up by a count', () => {
+    const over = service.spend(empty, ['draft-1'], tokens(MAX_REPORTED_TOKENS + 1));
+    const atTheLimit = service.spend(empty, ['draft-1'], tokens(MAX_REPORTED_TOKENS));
+
+    expect(service.of(over, 'draft-1')).toBeNull();
+    expect(service.of(atTheLimit, 'draft-1')).toEqual(tokens(MAX_REPORTED_TOKENS));
   });
 
   it('knows nothing about a draft nothing was booked to', () => {

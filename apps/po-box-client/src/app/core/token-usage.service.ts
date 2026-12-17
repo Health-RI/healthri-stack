@@ -91,9 +91,16 @@ export class TokenUsageService {
     };
   }
 
-  /** What the draft has cost, or `null` when nothing was booked to it. */
+  /**
+   * What the draft has cost, or `null` when nothing was booked to it, or when a count is beyond
+   * what the server accepts (which would stop the ticket from being created over a number that is
+   * only logged; the cost is then simply not sent).
+   */
   of(tally: TokenTally, draftId: string): Tokens | null {
-    return new Map(Object.entries(tally.drafts)).get(draftId) ?? null;
+    const tokens = new Map(Object.entries(tally.drafts)).get(draftId) ?? null;
+    return tokens !== null && Object.values(tokens).every((count) => count <= MAX_REPORTED_TOKENS)
+      ? tokens
+      : null;
   }
 
   /** The `index`th of `parts` equal shares of `total`, the first shares taking the remainder. */
