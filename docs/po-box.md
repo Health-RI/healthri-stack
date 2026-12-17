@@ -30,11 +30,64 @@ on logout). The one thing the server stores is the list of products and projects
 short-lived cache are in memory. The record of a created ticket is the ticket in Jira. Server logs
 carry metadata only (see "Logging").
 
-**Products are kept in the database**, seeded once from a committed file. They are not Rust
-constants: the Jira projects can differ between a sandbox and production, and the repo forbids
-hardcoded environment-specific values. `products.json` (named by `PRODUCTS_SEED_FILE`) fills the
-database the first time the server starts and is never read again, so a later change to the file
-changes nothing. The apps in this repo are deliberately not in the list.
+**Products are kept in the database** (see "The database") and made in PO Box. They are not Rust
+constants and not a file the server reads: the Jira projects can differ between a sandbox and
+production, and the repo forbids hardcoded environment-specific values. A new database holds none,
+and the server starts anyway. For development and the e2e run, `tools/po-box-seed` adds the
+committed `tools/po-box-seed/products.json` through the API as the signed-in editor (see "The
+seeding tool").
+People who hold the role `product-editor` change the products and projects, without a code change,
+through `GET/POST /api/catalog` and `PUT/DELETE /api/catalog/{id}`. Everyone else gets `403` on all
+four, and `GET /api/me` says (`can_edit_products`) whether to offer the screen. Who holds the role is
+a row in `role_grants` (see "The database"), read on every request. How a change is kept safe:
+
+- A change is held to **the rules the file is held to** (below), plus the allowed GitHub
+  organisations (`ALLOWED_GITHUB_ORGS`: Health-RI, FairDataTeam, GenomicDataInfrastructure). Those
+  are also checked at start-up, so stored entries that name another organisation stop the server. A
+  refusal is a `422` that names the input, as the form does (`id`,
+  `jira_projects[1].project_key`, `repositories[1].repo`), with a message for someone who does not
+  know the terms. The rules that look at one entry's own text and repositories report every input
+  that breaks one; the rules the whole list is held to (an id used twice, too many entries, an
+  organisation that is not allowed) stop at the first they meet, as at start-up, so fixing one can
+  show the next. A name, summary or description (and a repository's) is at most **500 characters**
+  and an id at most **64**, which stored entries are held to as well. Nothing is stored when
+  anything is refused.
+- **Two editors cannot undo each other.** Every entry the server sends (`GET /api/catalog`, and the
+  answer to a save) carries a `revision`, a fingerprint of what it says. `PUT` and `DELETE` must
+  send it back as `If-Match`: if the entry is not as it was when that revision was read, the answer
+  is `412` Precondition Failed ("someone else changed this since you opened it") and nothing is
+  stored, and without the header it is `428`. The revision is a hash of the entry's content, so it
+  is stable across restarts of one build; a deploy that changes the hash makes a screen left open
+  over it be told its copy is out of date, which is the safe answer. (Only the exact revision is
+  accepted: `If-Match: *`, lists and weak `W/"…"` values do not match, and no `ETag` is sent.)
+- A change and the record of it are stored in one transaction, under a lock in the process and a
+  table lock in the database, so two saves at the same time are both kept and there is never a
+  change without its record. The list in use changes only after the transaction has committed, so
+  what is served never runs ahead of what a restart would read. A request that is already running
+  keeps the list it started with. There is no backup copy of the previous version: to undo a
+  change, make it again in PO Box, or restore the database to a point in time. A row edited in
+  the database by hand is not seen until the server is restarted (the list in use is its own copy,
+  see below), and a change made meanwhile is checked against that copy, so restart it after any
+  edit made in the database.
+- Every saved change is recorded in `catalog_changes`: when, the editor's Atlassian account id and
+  name, added / changed / removed, the entry's id and name, and the **names** of the inputs that
+  changed, never their values. It is listed a page at a time, newest first, with the total
+  (`GET /api/catalog/changes?page=&page_size=`, editors only; 20 a page by default, at most 100),
+  so older changes stay reachable, until they are removed: records about people are kept **24
+  months**, and `retention` removes older rows when the server starts and then every day.
+- The list holds at most **100** products and projects (`MAX_PRODUCTS`), so that `GET /api/catalog`
+  and `GET /api/products` can return it whole: a bounded list is not paged. Adding the hundred and
+  first is refused, on the whole entry, with a message to remove one first.
+- The last product or project can be removed: the list may be empty, and then there is nothing to
+  write tickets for until one is added. An id can be changed; a stored conversation (`pob.conversation.<id>`) for the old one then no longer
+  opens, as with a removal. Tickets already created in Jira are not touched either way.
+- The list in use is this process's copy of the table. A second server changing the list would not
+  update it, so the service runs as one instance (see `docs/po-box-containers.md`).
+- The text built for a removed (or renamed) repository is deleted with the change (from memory and
+  from `PRODUCT_CONTEXT_DIR`), so nothing stale stays behind. A new or changed product is read from
+  GitHub the first time a chat is opened for it, as at start-up.
+
+The apps in this repo are deliberately not in the list.
 
 | Product                | Repo (context source)          | Boards (Jira projects) |
 | ---------------------- | ------------------------------ | ---------------------- |
@@ -56,7 +109,7 @@ EUCAIM, AAI and ARCH. The server therefore maps a ticket type to Jira's name for
 lacks one is not checked: Jira refuses the ticket when it is created, and the person is told it
 failed. That is a failure only create time shows, after the draft was written and the preview
 called it ready. An earlier
-version listed each board's issue type names in the file; they are gone, and a file that
+version listed each board's issue type names in the file; they are gone, and a file or an edit that
 still carries `issue_types` is refused. (An earlier version listed numeric Jira board ids per entry, informational only;
 they are gone: in the company's words the board is the project.)
 
@@ -87,13 +140,13 @@ the longer `description` stays on the server). A **product**, listed as a reposi
 projects (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
 one or more repositories that share their Jira projects (the catalogue is five; PO Box is
 one, in a monorepo shared with other applications). Tickets are written for the project, never for
-one of its repositories. In the products file (`products.json`, which the database is seeded from, and the shape each stored entry has) a project has its `jira_projects`
+one of its repositories. In a products document (the shape of `tools/po-box-seed/products.json`, and of each stored entry) a project has its `jira_projects`
 and its repositories as nested `products`, each with an `id`, `name`, `description` and a
 `context`; a product has its `context` and `jira_projects` directly. A project and a product also have a
 required `summary`; a repository inside a project is not in the menu and has none. Ids are one namespace, and a project's
 repositories are not listed on their own (`/products/<repository id>` is a 404). A project with no
-board, a board listed twice, no repositories, a repository that is not `owner/name`, the same repository twice, or
-more than eight repositories is refused when the file is read, and when the stored entries are.
+board, a board listed twice, text over 500 characters, no repositories, a repository that is not `owner/name`, the same repository twice, or
+more than eight repositories is refused when the file is read, when the stored entries are, and when a change is saved.
 
 _Why one word in the API._ Both kinds are `product` in the routes, the `product_id` field, the
 browser's stored conversations (`pob.conversation.<id>`) and the stored entries; the response says which
@@ -224,8 +277,9 @@ PO Box has its own Postgres database (`DATABASE_URL`, a database and a user of i
 other servers). The server brings its schema up to date when it starts (`sqlx::migrate!`) and refuses
 to start when it cannot reach the database, because it has nothing to show without its products.
 
-**What is in it, and what is not.** Only the products and projects, so far: `catalog_entries`, one
-row per product or project. What stays out is on purpose. Conversations and drafts are in the
+**What is in it, and what is not.** Three tables: `catalog_entries` (one row per product or
+project), `catalog_changes` (the record of who changed what) and `role_grants` (who holds which
+role). What stays out is on purpose. Conversations and drafts are in the
 browser (chat text can hold personal data, and the server never keeps it). The ticket is in Jira.
 Sessions and the Atlassian tokens are in memory (storing them is its own decision: they are
 credentials that act as each person in Jira). The text built from a repository for the assistant is a
@@ -241,16 +295,43 @@ a field it does not know (`deny_unknown_fields`), so when a field is removed fro
 stored entries need a small SQL update (`entry - 'field'`) in the same change, as they would a
 file. Projects are listed before products, each by position.
 
-**The seed.** When the server starts and the table is empty, it reads `PRODUCTS_SEED_FILE`, holds it
-to the same rules as ever, and stores it, in one transaction that locks the table, so of two servers
-starting together one seeds and the other finds its rows. It is not opened when anything is
-stored. A seed that breaks a rule stops the server and stores nothing; so does a stored entry that
-breaks one (a hand edit, say), naming the rule.
+**Nothing fills the table at start-up.** The server reads what is stored and checks it with the
+same rules as a change (an entry that breaks one, from a hand edit say, stops the server naming the
+rule); an empty table is a valid, empty list.
 
-**The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `seed`) with two
+**The seeding tool.** `tools/po-box-seed` (`pnpm nx run po-box-seed:run`) fills an empty
+environment from `tools/po-box-seed/products.json` by calling the API as an editor, so every entry
+passes the checks and leaves its record of who added it, and nothing is written to Postgres behind
+the server's back. It checks the file with the server's own rules first, adds the entries that are
+not there yet in the file's order (projects, then products) and leaves the ones that are, so it can
+be run again and never overwrites what an editor changed. It signs in through the Atlassian
+stand-in (`tools/jira-mock`, which approves at once), so it is for development and the e2e run; for
+a real Atlassian site it can use the session cookie of someone who may edit (`PO_BOX_SESSION_COOKIE`,
+copied from the browser, kept out of the shell history and never printed). The e2e run seeds the
+`po_box_e2e` database with it before the specs.
+
+**Who may edit.** `role_grants` has one row per account and role (`account_id`, `role`). It does not
+list which roles exist: a role name is policy that belongs next to what it protects
+(`product_admin::ROLE_PRODUCT_EDITOR`, `product-editor`), and the session check puts a person's
+roles into `Principal.roles`, so nothing in the identity type is specific to one role. The roles are
+read on every request, so a row deleted in the database stops applying at the person's next click,
+not when their 12-hour session ends; when they cannot be read the request is refused. That makes
+every signed-in request need the database: while Postgres is down, chat and ticket creation stop
+too, not only the editing, which is the price of a role that can be taken away at once. There is no
+screen or API for granting a role: someone with access to the database inserts a row
+(`INSERT INTO role_grants (account_id, role) VALUES ('<Atlassian account id>', 'product-editor')`).
+The first editors come from `INITIAL_PRODUCT_EDITORS` (optional), given the role when the server
+starts and nobody holds it, **once**: the first start that finds the role given or held is recorded
+in `role_bootstraps`, and the setting changes nothing afterwards, so an operator who removes every
+editor (an incident, an offboarding) is not undone by a restart. Restoring access is then a
+`role_grants` insert, as for any later editor.
+
+**The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `apply`,
+`recent_changes`; `apply` stores a change and its record in one transaction) with two
 implementations: `catalog_postgres` (the real one) and an in-memory one for the server's other tests,
-which therefore need no database. `catalog_loader` is the logic on top (seed when empty, put the rows
-back into a validated catalog). One set of contract tests runs against both implementations, so the
+which therefore need no database. `catalog_loader` is the logic on top (put the rows
+back into a validated catalog), and `product_store` does the changes. `role_grants` is the same
+shape for the roles. One set of contract tests per trait runs against both implementations, so the
 stand-in cannot drift from Postgres. The Postgres half needs a database it may create databases on:
 `DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm nx run po-box-server:test-postgres`.
 Each test makes a database of its own and drops it again; CI runs them in the Rust test job against the
@@ -644,7 +725,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | Endpoint                              | Purpose                                                                                                                                                                             |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /me`                             | who is signed in (`401` without a session)                                                                                                                                          |
-| `GET /products`                       | the configured products (bounded, not paged)                                                                                                                                        |
+| `GET /products`                       | the configured products (bounded to 100, not paged)                                                                                                                                 |
 | `GET /templates`                      | the ticket type templates                                                                                                                                                           |
 | `GET /difficulty-matrix`              | the difficulty matrix: each story-points value and the effort it stands for (bounded, not paged)                                                                                    |
 | `POST /products/{id}/context/prepare` | when a chat opens: checks the repository (once a day) and, if it changed, builds the text in the background; `{state: "ready" \| "building"}` at once, `404` for an unknown product |
@@ -736,7 +817,7 @@ product, chat, see the draft, confirm the epic, create.
   needs are in `docs/po-box-containers.md`.
 - Registering the Atlassian OAuth app and its admin approval (see above), then the first real sign-in.
 - Whether the $10 is a total or a monthly budget.
-- More products and projects: until PO Box can edit them, change the rows in `catalog_entries` (a product with a `context` entry, a project with its repositories nested); the seed file only fills an empty database.
+- More products and projects: add them in PO Box (`POST /api/catalog`). Rows changed in `catalog_entries` by hand are read at the next start of the server.
 - Whether the three older products should keep sending the source outline to Anthropic (see "What reaches Anthropic").
 - A smoke test that creates a ticket in a Jira sandbox project, against the real Jira.
 

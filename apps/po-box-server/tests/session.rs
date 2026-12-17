@@ -63,7 +63,10 @@ async fn signing_in_to_atlassian_starts_a_session_for_that_person() {
     let back = h.connect(ALPHA).await;
 
     assert_eq!(back, format!("{CLIENT_URL}{ALPHA}?jira=connected"));
-    assert_eq!(h.get("/me").await, (200, json!({"name": OWNER_NAME})));
+    assert_eq!(
+        h.get("/me").await,
+        (200, json!({"name": OWNER_NAME, "can_edit_products": true}))
+    );
     assert_eq!(h.get("/products").await.0, 200);
     assert_eq!(
         h.get("/jira/connection").await.1,
@@ -151,7 +154,10 @@ async fn the_ticket_is_reported_by_whoever_signed_in_and_nobody_else_gets_their_
     h.jira.set_consent_user(OTHER_ACCOUNT);
     h.connect(ALPHA).await;
 
-    assert_eq!(h.get("/me").await.1, json!({"name": OTHER_NAME}));
+    assert_eq!(
+        h.get("/me").await.1,
+        json!({"name": OTHER_NAME, "can_edit_products": false})
+    );
     let (_, preview) = h
         .post(
             "/tickets/preview",
@@ -174,7 +180,10 @@ async fn the_ticket_is_reported_by_whoever_signed_in_and_nobody_else_gets_their_
     h.logout().await;
     h.jira.set_consent_user(OWNER_ACCOUNT);
     h.connect(ALPHA).await;
-    assert_eq!(h.get("/me").await.1, json!({"name": OWNER_NAME}));
+    assert_eq!(
+        h.get("/me").await.1,
+        json!({"name": OWNER_NAME, "can_edit_products": true})
+    );
 }
 
 #[tokio::test]

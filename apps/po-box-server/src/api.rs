@@ -57,7 +57,15 @@ impl From<&Product> for ProductView {
     )
 )]
 pub async fn list_products(State(state): State<AppState>) -> Json<Vec<ProductView>> {
-    Json(state.products.all().iter().map(ProductView::from).collect())
+    Json(
+        state
+            .products
+            .snapshot()
+            .all()
+            .iter()
+            .map(ProductView::from)
+            .collect(),
+    )
 }
 
 /// `GET /api/templates`: the structure of each ticket type.
@@ -129,7 +137,8 @@ pub async fn prepare_context(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<ContextStatus>, AppError> {
-    let product = state.products.get(&id).ok_or(AppError::UnknownProduct)?;
+    let catalog = state.products.snapshot();
+    let product = catalog.get(&id).ok_or(AppError::UnknownProduct)?;
     let readiness = state.context.prepare(product).await;
     Ok(Json(ContextStatus { state: readiness }))
 }
@@ -138,13 +147,18 @@ pub async fn prepare_context(
 // A failed `expect` in a test is the test failing, which is the point.
 #[allow(clippy::expect_used)]
 mod tests {
+    use std::sync::Arc;
+
     use atlassian_oauth::{AtlassianConfig, Secret};
     use url::Url;
 
     use super::*;
     use crate::{
-        config::{AnthropicConfig, Config, ContextConfig, GitHubConfig},
-        products::ProductCatalog,
+        catalog_repository::MemoryCatalogRepository,
+        config::{AnthropicConfig, Config, ContextConfig, GitHubConfig, ProductEditingConfig},
+        product_store::ProductStore,
+        products::{AllowedOwners, ProductCatalog},
+        role_grants::MemoryRoleGrants,
     };
 
     const PRODUCTS: &str = r#"{"products": [{
@@ -156,6 +170,10 @@ mod tests {
     fn state() -> AppState {
         let nowhere = Url::parse("http://127.0.0.1:9").expect("valid");
         let config = Config {
+            product_editing: ProductEditingConfig {
+                initial_editors: vec![],
+                github_owners: AllowedOwners::new(["Org".to_owned()]).expect("valid"),
+            },
             context: ContextConfig {
                 github: GitHubConfig {
                     api_base_url: nowhere.clone(),
@@ -194,8 +212,16 @@ mod tests {
             r#"{"levels": [{"points": 3, "effort": "1 day"}, {"points": 1, "effort": "2 hours"}]}"#,
         )
         .expect("valid");
-        AppState::new(
+        // These routes only read, so nothing is ever stored.
+        let products = ProductStore::new(
             ProductCatalog::from_json(PRODUCTS).expect("valid"),
+            Arc::new(MemoryCatalogRepository::default()),
+            config.product_editing.github_owners.clone(),
+        )
+        .expect("valid");
+        AppState::new(
+            products,
+            Arc::new(MemoryRoleGrants::default()),
             difficulty,
             &config,
         )

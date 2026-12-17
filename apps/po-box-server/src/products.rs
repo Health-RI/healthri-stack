@@ -1,7 +1,9 @@
 //! The products and projects a Product Owner can write tickets for, read at startup.
 //!
-//! They come from the database (`catalog_loader`), which a committed file (`PRODUCTS_SEED_FILE`)
-//! fills the first time. The stored entries have the file's shape and are held to the same rules.
+//! They come from the database (`catalog_loader`), where the people who may edit them keep them
+//! (`product_admin`). The list may be empty: a new environment starts without products. What is
+//! stored has the shape of a products document (the one `ProductCatalog::from_json` reads) and is
+//! held to the same rules.
 //!
 //! Two kinds are configured, and everywhere else they are one thing, a [`Product`]: what a ticket
 //! is written for. A *product* is one GitHub repository with its own Jira projects. A
@@ -17,11 +19,12 @@
 //! project, and the ticket is created there. The issue types are not configured: every Jira
 //! project in use has Jira's same four (see [`crate::templates::TicketType::jira_issue_type`]).
 //! An entry with no Jira project is refused when the file is read, not when the first ticket is
-//! made.
+//! made. Free text is capped at [`MAX_TEXT_CHARS`] characters, so the assistant's context stays
+//! short and the menu readable.
 //!
 //! They are data, not Rust constants: the Jira projects differ between a sandbox and production, so
-//! they are configuration. The committed file is the seed for an empty database; once stored, the
-//! database is what runs.
+//! they are configuration, made in PO Box. `tools/po-box-seed` fills an empty list from a products
+//! document through the same API, for development and the e2e run.
 
 use std::collections::HashSet;
 
@@ -32,9 +35,11 @@ use utoipa::ToSchema;
 pub enum ProductsError {
     #[error("the products file is not valid: {0}")]
     Parse(#[from] serde_json::Error),
-    #[error("the products file lists no products or projects")]
-    Empty,
-    #[error("product id {0:?} is not a lowercase slug (letters, digits and single hyphens)")]
+    #[error("the list holds more than {MAX_PRODUCTS} products and projects")]
+    TooManyProducts,
+    #[error(
+        "product id {0:?} is not a lowercase slug (letters, digits and single hyphens, at most {MAX_ID_CHARS} characters)"
+    )]
     BadId(String),
     #[error("product id {0:?} appears more than once")]
     DuplicateId(String),
@@ -53,6 +58,8 @@ pub enum ProductsError {
         product: String,
         project_key: String,
     },
+    #[error("product {product:?} has {part} longer than {MAX_TEXT_CHARS} characters")]
+    TextTooLong { product: String, part: TextPart },
     #[error("product {0:?} lists no context paths")]
     NoContextPaths(String),
     #[error("project {0:?} lists no repositories")]
@@ -63,7 +70,24 @@ pub enum ProductsError {
     DuplicateRepository { project: String, repo: String },
     #[error("repository {0:?} is not read, so it can list no paths and no source digest")]
     UnreadRepositoryWithContent(String),
+    #[error(
+        "product {product:?} lists the repository {repo:?}, whose owner is not an allowed GitHub organisation"
+    )]
+    OwnerNotAllowed { product: String, repo: String },
 }
+
+/// What joins a project's id and a repository's id into the repository's storage key.
+///
+/// A slug has no double hyphen, so no two keys can be equal, and a key containing it is a
+/// repository's, never a product's.
+pub const REPOSITORY_KEY_SEPARATOR: &str = "--";
+
+/// The most products and projects the list may hold.
+///
+/// The list is returned whole, to the menu and to
+/// the edit screen, so it is bounded rather than paged; editors can add entries, so the bound is a
+/// rule and not just the size of a committed file. Far above what the Implementation Team has.
+pub const MAX_PRODUCTS: usize = 100;
 
 /// The most repositories one project may hold.
 ///
@@ -71,7 +95,7 @@ pub enum ProductsError {
 /// with every one added; past this a share is too small to say anything about a repository.
 pub const MAX_PROJECT_REPOSITORIES: usize = 8;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProductsFile {
     #[serde(default)]
@@ -81,20 +105,20 @@ struct ProductsFile {
 }
 
 /// A product as written in the file: one repository (when it has one) and a Jira target.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProductConfig {
     id: String,
     name: String,
     summary: String,
     description: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     context: Option<ContextSource>,
     jira_projects: Vec<JiraTarget>,
 }
 
 /// A project as written in the file: a Jira target and the repositories it covers.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProjectConfig {
     id: String,
@@ -106,7 +130,7 @@ struct ProjectConfig {
 }
 
 /// One repository of a project, as written in the file.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RepositoryConfig {
     id: String,
@@ -116,7 +140,7 @@ struct RepositoryConfig {
 }
 
 /// Whether tickets are written for one repository or for several that share a Jira project.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ProductKind {
     /// One repository, its own Jira projects.
@@ -184,6 +208,18 @@ pub struct Repository {
 }
 
 impl Product {
+    /// The product or project as the products file writes it, which is the shape it is stored in.
+    ///
+    /// # Errors
+    ///
+    /// Never in practice: every part of it serialises. Kept as a result so no caller has to say so.
+    pub fn stored_entry(&self) -> Result<serde_json::Value, serde_json::Error> {
+        match self.kind {
+            ProductKind::Product => serde_json::to_value(ProductConfig::from(self)),
+            ProductKind::Project => serde_json::to_value(ProjectConfig::from(self)),
+        }
+    }
+
     /// The repositories that are read, which are the ones the assistant gets text from.
     pub fn read_repositories(&self) -> impl Iterator<Item = &Repository> {
         self.repositories.iter().filter(|repo| repo.source.read)
@@ -202,9 +238,15 @@ impl Product {
 ///
 /// It is checked when it is read, so any `RepoName` is safe to put in an address: no query, no
 /// fragment, no extra segment.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(try_from = "String")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct RepoName(String);
+
+impl From<RepoName> for String {
+    fn from(name: RepoName) -> Self {
+        name.0
+    }
+}
 
 impl TryFrom<String> for RepoName {
     type Error = String;
@@ -225,6 +267,12 @@ impl RepoName {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// The GitHub organisation or account the repository belongs to.
+    #[must_use]
+    pub fn owner(&self) -> &str {
+        self.0.split_once('/').map_or("", |(owner, _)| owner)
+    }
 }
 
 /// A path inside a repository.
@@ -232,9 +280,15 @@ impl RepoName {
 /// It is checked when it is read: plain segments, never empty, never `.` or `..`, so joining it
 /// onto a folder cannot leave that folder and putting it in an address cannot change what is
 /// asked for.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(try_from = "String")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct RepoPath(String);
+
+impl From<RepoPath> for String {
+    fn from(path: RepoPath) -> Self {
+        path.0
+    }
+}
 
 impl TryFrom<String> for RepoPath {
     type Error = String;
@@ -261,7 +315,7 @@ impl RepoPath {
 /// its source digest when it opts in (`source_digest`), and then only as a compressed outline of
 /// its source files (see `repomix` and `digest`), never whole: a repository can hold things that
 /// must not reach the assistant.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContextSource {
     pub repo: RepoName,
@@ -287,10 +341,37 @@ const fn reads_by_default() -> bool {
 }
 
 /// One Jira project a product's tickets can go to (the company calls it a board).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct JiraTarget {
     pub project_key: String,
+}
+
+/// The most characters a name, summary or description may hold.
+pub const MAX_TEXT_CHARS: usize = 500;
+
+/// Which text of an entry is too long, in words for the error message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextPart {
+    Name,
+    Summary,
+    Description,
+    /// The name of the repository at this position.
+    RepositoryName(usize),
+    /// The description of the repository at this position.
+    RepositoryDescription(usize),
+}
+
+impl std::fmt::Display for TextPart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Name => f.write_str("a name"),
+            Self::Summary => f.write_str("a summary"),
+            Self::Description => f.write_str("a description"),
+            Self::RepositoryName(_) => f.write_str("a repository name"),
+            Self::RepositoryDescription(_) => f.write_str("a repository description"),
+        }
+    }
 }
 
 /// Every configured product, validated.
@@ -313,9 +394,48 @@ impl ProductCatalog {
             .into_iter()
             .map(Product::from)
             .chain(file.products.into_iter().map(Product::from))
-            .collect::<Vec<_>>();
+            .collect();
+        Self::from_products(products)
+    }
+
+    /// Validates `products` and lists them as a catalog: every project, then every product, each
+    /// group in the order given.
+    ///
+    /// # Errors
+    ///
+    /// When one breaks a rule in [`ProductsError`] (the same ones the file is held to).
+    pub fn from_products(products: Vec<Product>) -> Result<Self, ProductsError> {
         validate(&products)?;
-        Ok(Self { products })
+        let (projects, products): (Vec<_>, Vec<_>) = products
+            .into_iter()
+            .partition(|product| product.kind == ProductKind::Project);
+        Ok(Self {
+            products: projects.into_iter().chain(products).collect(),
+        })
+    }
+
+    /// Refuses a repository whose GitHub owner is not one of `owners`.
+    ///
+    /// Kept apart from the rules of [`ProductCatalog::from_products`]: which organisations are
+    /// allowed is the deployment's configuration, not part of what makes a file well formed.
+    ///
+    /// # Errors
+    ///
+    /// [`ProductsError::OwnerNotAllowed`] for the first repository outside them.
+    pub fn check_owners(&self, owners: &AllowedOwners) -> Result<(), ProductsError> {
+        for product in &self.products {
+            if let Some(repo) = product
+                .repositories
+                .iter()
+                .find(|repo| !owners.allows(&repo.source.repo))
+            {
+                return Err(ProductsError::OwnerNotAllowed {
+                    product: product.id.clone(),
+                    repo: repo.source.repo.as_str().to_owned(),
+                });
+            }
+        }
+        Ok(())
     }
 
     /// Every project, then every product, each in the order of the file.
@@ -361,7 +481,7 @@ impl From<ProjectConfig> for Product {
             .products
             .into_iter()
             .map(|repo| Repository {
-                key: format!("{}--{}", config.id, repo.id),
+                key: format!("{}{REPOSITORY_KEY_SEPARATOR}{}", config.id, repo.id),
                 id: repo.id,
                 name: repo.name,
                 description: repo.description,
@@ -380,8 +500,87 @@ impl From<ProjectConfig> for Product {
     }
 }
 
-fn is_slug(id: &str) -> bool {
+impl From<&Product> for ProductConfig {
+    fn from(product: &Product) -> Self {
+        Self {
+            id: product.id.clone(),
+            name: product.name.clone(),
+            summary: product.summary.clone(),
+            description: product.description.clone(),
+            context: product.repositories.first().map(|repo| repo.source.clone()),
+            jira_projects: product.jira_projects.clone(),
+        }
+    }
+}
+
+impl From<&Product> for ProjectConfig {
+    fn from(product: &Product) -> Self {
+        Self {
+            id: product.id.clone(),
+            name: product.name.clone(),
+            summary: product.summary.clone(),
+            description: product.description.clone(),
+            jira_projects: product.jira_projects.clone(),
+            products: product
+                .repositories
+                .iter()
+                .map(|repo| RepositoryConfig {
+                    id: repo.id.clone(),
+                    name: repo.name.clone(),
+                    description: repo.description.clone(),
+                    context: repo.source.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// The GitHub organisations a repository may belong to (`ALLOWED_GITHUB_ORGS`).
+///
+/// A repository is read from GitHub with no sign-in and its text goes to the assistant, so which
+/// owners are trusted for that is decided by the deployment, never by whoever edits the file.
+#[derive(Debug, Clone)]
+pub struct AllowedOwners(Vec<String>);
+
+impl AllowedOwners {
+    /// # Errors
+    ///
+    /// When the list is empty or a name is not a plain GitHub owner name.
+    pub fn new(owners: impl IntoIterator<Item = String>) -> Result<Self, String> {
+        let owners: Vec<String> = owners.into_iter().collect();
+        if owners.is_empty() {
+            return Err("it lists no GitHub organisation".to_owned());
+        }
+        if let Some(bad) = owners.iter().find(|owner| !is_repo_name_part(owner)) {
+            return Err(format!("{bad:?} is not a GitHub organisation name"));
+        }
+        Ok(Self(owners))
+    }
+
+    /// Whether the repository's owner is one of them. GitHub names do not differ by case.
+    #[must_use]
+    pub fn allows(&self, repo: &RepoName) -> bool {
+        self.0
+            .iter()
+            .any(|owner| owner.eq_ignore_ascii_case(repo.owner()))
+    }
+
+    #[must_use]
+    pub fn names(&self) -> &[String] {
+        &self.0
+    }
+}
+
+/// The most characters an id may have.
+///
+/// An id is part of the name of the file a repository's text is kept in (a project's repository is
+/// `<project>--<repository>`), and file names are limited, so an id that could not be written would
+/// only show itself when the first text was built.
+pub const MAX_ID_CHARS: usize = 64;
+
+pub(crate) fn is_slug(id: &str) -> bool {
     !id.is_empty()
+        && id.chars().count() <= MAX_ID_CHARS
         && id.split('-').all(|part| {
             !part.is_empty()
                 && part
@@ -435,7 +634,13 @@ fn validate_repositories(product: &Product) -> Result<(), ProductsError> {
     }
     let mut seen = HashSet::new();
     let mut ids = HashSet::new();
-    for repo in &product.repositories {
+    for (index, repo) in product.repositories.iter().enumerate() {
+        validate_length(product, TextPart::RepositoryName(index), &repo.name)?;
+        validate_length(
+            product,
+            TextPart::RepositoryDescription(index),
+            &repo.description,
+        )?;
         if !is_slug(&repo.id) {
             return Err(ProductsError::BadId(repo.key.clone()));
         }
@@ -487,9 +692,20 @@ fn validate_jira_projects(product: &Product) -> Result<(), ProductsError> {
     Ok(())
 }
 
+/// Refuses a text longer than [`MAX_TEXT_CHARS`] characters.
+fn validate_length(product: &Product, part: TextPart, text: &str) -> Result<(), ProductsError> {
+    if text.chars().count() > MAX_TEXT_CHARS {
+        return Err(ProductsError::TextTooLong {
+            product: product.id.clone(),
+            part,
+        });
+    }
+    Ok(())
+}
+
 fn validate(products: &[Product]) -> Result<(), ProductsError> {
-    if products.is_empty() {
-        return Err(ProductsError::Empty);
+    if products.len() > MAX_PRODUCTS {
+        return Err(ProductsError::TooManyProducts);
     }
     let mut seen = HashSet::new();
     for product in products {
@@ -505,6 +721,9 @@ fn validate(products: &[Product]) -> Result<(), ProductsError> {
         if product.summary.trim().is_empty() {
             return Err(ProductsError::EmptySummary(product.id.clone()));
         }
+        validate_length(product, TextPart::Name, &product.name)?;
+        validate_length(product, TextPart::Summary, &product.summary)?;
+        validate_length(product, TextPart::Description, &product.description)?;
         validate_jira_projects(product)?;
         validate_repositories(product)?;
     }
@@ -544,9 +763,9 @@ mod tests {
     }
 
     #[test]
-    fn refuses_a_file_that_lists_no_products() {
-        let result = ProductCatalog::from_json(r#"{"products": []}"#);
-        assert!(matches!(result, Err(ProductsError::Empty)));
+    fn a_list_without_products_is_valid_because_the_list_starts_empty() {
+        let catalog = ProductCatalog::from_json(r#"{"products": []}"#).expect("valid");
+        assert!(catalog.all().is_empty());
     }
 
     #[test]
@@ -580,6 +799,20 @@ mod tests {
     fn refuses_an_id_that_is_not_a_slug() {
         let result = with(|v| v.replace(r#""id": "img2catalog""#, r#""id": "Img 2""#));
         assert!(matches!(result, Err(ProductsError::BadId(_))));
+    }
+
+    #[test]
+    fn refuses_an_id_too_long_to_be_part_of_a_file_name() {
+        let longest = "a".repeat(MAX_ID_CHARS);
+        let too_long = "a".repeat(MAX_ID_CHARS + 1);
+
+        let result =
+            with(|v| v.replace(r#""id": "img2catalog""#, &format!(r#""id": "{too_long}""#)));
+        let accepted =
+            with(|v| v.replace(r#""id": "img2catalog""#, &format!(r#""id": "{longest}""#)));
+
+        assert!(matches!(result, Err(ProductsError::BadId(_))));
+        assert!(accepted.is_ok());
     }
 
     #[test]
@@ -792,6 +1025,28 @@ mod tests {
     }
 
     #[test]
+    fn text_longer_than_the_cap_is_refused_and_text_at_the_cap_is_kept() {
+        let at_cap = "x".repeat(MAX_TEXT_CHARS);
+        let over = "x".repeat(MAX_TEXT_CHARS + 1);
+
+        assert!(with_projects(|v| v.replace("The data catalogue.", &at_cap)).is_ok());
+        assert!(matches!(
+            with_projects(|v| v.replace("The data catalogue.", &over)),
+            Err(ProductsError::TextTooLong {
+                part: TextPart::Description,
+                ..
+            })
+        ));
+        assert!(matches!(
+            with_projects(|v| v.replace("The API.", &over)),
+            Err(ProductsError::TextTooLong {
+                part: TextPart::RepositoryDescription(1),
+                ..
+            })
+        ));
+    }
+
+    #[test]
     fn refuses_a_project_with_no_repositories() {
         let result = with_projects(|v| {
             let start = v
@@ -833,6 +1088,26 @@ mod tests {
         assert!(matches!(bad, Err(ProductsError::BadId(_))));
         // Two repositories with one id would be stored in one place and overwrite each other.
         assert!(matches!(again, Err(ProductsError::DuplicateId(_))));
+    }
+
+    #[test]
+    fn refuses_a_list_longer_than_the_bound_that_lets_it_be_returned_whole() {
+        let entries: Vec<String> = (0..=MAX_PRODUCTS)
+            .map(|n| {
+                format!(
+                    r#"{{"id": "p{n}", "name": "P{n}", "summary": "s", "description": "d",
+                        "jira_projects": [{{"project_key": "IMPL"}}]}}"#
+                )
+            })
+            .collect();
+        let at_the_bound = format!(r#"{{"products": [{}]}}"#, entries[..MAX_PRODUCTS].join(","));
+        let over = format!(r#"{{"products": [{}]}}"#, entries.join(","));
+
+        assert!(ProductCatalog::from_json(&at_the_bound).is_ok());
+        assert!(matches!(
+            ProductCatalog::from_json(&over),
+            Err(ProductsError::TooManyProducts)
+        ));
     }
 
     #[test]
@@ -890,13 +1165,5 @@ mod tests {
             with_context(r#""context": {"repo": "o/r"},"#),
             Err(ProductsError::NoContextPaths(_))
         ));
-    }
-
-    #[test]
-    fn the_committed_products_file_is_valid() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("products.json");
-        let text = std::fs::read_to_string(path).expect("the committed file is readable");
-        let catalog = ProductCatalog::from_json(&text).expect("the committed file loads");
-        assert!(!catalog.all().is_empty());
     }
 }

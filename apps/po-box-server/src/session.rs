@@ -13,7 +13,7 @@
 //! that started the sign-in, so a callback cannot be used to sign someone in as somebody else.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     sync::{Mutex as StdMutex, PoisonError},
     time::{Duration, Instant},
 };
@@ -169,11 +169,21 @@ pub async fn require_session(
     let Some(info) = state.sessions.get(&id, Instant::now()) else {
         return AppError::Unauthenticated.into_response();
     };
+    // Read on every request, so a role taken away stops applying at the next click and not when
+    // the session ends. When they cannot be read the request is refused: not knowing what someone
+    // may do is not the same as their being allowed nothing.
+    let roles = match state.roles.roles_of(&info.subject).await {
+        Ok(roles) => roles,
+        Err(error) => {
+            tracing::error!(%error, "a person's roles could not be read");
+            return AppError::RolesNotRead.into_response();
+        }
+    };
     request.extensions_mut().insert(Principal {
         subject: info.subject,
         email: None,
         display_name: Some(info.name),
-        roles: HashSet::new(),
+        roles,
     });
     request.extensions_mut().insert(SessionId(id));
     next.run(request).await

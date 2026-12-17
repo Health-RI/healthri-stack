@@ -10,6 +10,7 @@ pub mod adf;
 pub mod anthropic;
 pub mod api;
 pub mod archive;
+pub mod atomic_file;
 pub mod catalog_loader;
 pub mod catalog_postgres;
 pub mod catalog_repository;
@@ -17,6 +18,7 @@ pub mod chat;
 pub mod config;
 pub mod connect;
 pub mod context;
+pub mod cors;
 pub mod difficulty;
 pub mod digest;
 pub mod draft;
@@ -25,11 +27,17 @@ pub mod error;
 pub mod github;
 pub mod jira;
 pub mod pii;
+pub mod product_admin;
+pub mod product_changes;
+pub mod product_entry;
+pub mod product_store;
 pub mod products;
 pub mod prompt;
 pub mod questions;
 pub mod readiness;
 pub mod repomix;
+pub mod retention;
+pub mod role_grants;
 pub mod session;
 pub mod templates;
 pub mod tickets;
@@ -46,7 +54,10 @@ use error::ApiErrorBody;
 
 #[derive(Debug, Clone)]
 pub struct AppState {
-    pub products: Arc<products::ProductCatalog>,
+    /// The products and projects in use, and the only place they are changed.
+    pub products: Arc<product_store::ProductStore>,
+    /// Who holds which role, which decides who may change the products.
+    pub roles: Arc<dyn role_grants::RoleGrants>,
     /// The story-point values a story can have, and what each stands for.
     pub difficulty: Arc<difficulty::DifficultyMatrix>,
     /// The id of the Jira custom field story points are written to.
@@ -77,7 +88,8 @@ impl AppState {
     ///
     /// When a client cannot be built from the configuration.
     pub fn new(
-        products: products::ProductCatalog,
+        products: product_store::ProductStore,
+        roles: Arc<dyn role_grants::RoleGrants>,
         difficulty: difficulty::DifficultyMatrix,
         config: &config::Config,
     ) -> anyhow::Result<Self> {
@@ -85,6 +97,7 @@ impl AppState {
         let atlassian = Arc::new(atlassian_oauth::AtlassianClient::new(&config.atlassian)?);
         Ok(Self {
             products: Arc::new(products),
+            roles,
             difficulty: Arc::new(difficulty),
             story_points_field: Arc::from(config.story_points_field.as_str()),
             anthropic: Arc::new(anthropic::AnthropicClient::new(&config.anthropic)?),
@@ -150,6 +163,15 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
         .routes(routes!(connect::me))
         .routes(routes!(connect::logout))
         .routes(routes!(api::list_products))
+        .routes(routes!(
+            product_admin::list_catalog,
+            product_admin::add_catalog_entry
+        ))
+        .routes(routes!(product_admin::list_catalog_changes))
+        .routes(routes!(
+            product_admin::replace_catalog_entry,
+            product_admin::remove_catalog_entry
+        ))
         .routes(routes!(api::list_templates))
         .routes(routes!(api::list_difficulty_matrix))
         .routes(routes!(api::prepare_context))

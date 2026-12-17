@@ -27,12 +27,34 @@ pnpm nx docker-build po-box-client
   the connection needs TLS if the server asks for it, for example Azure's `sslmode=require`). The user
   owns its database: the server brings the schema up to date when it starts, so it needs to create
   and alter tables there. The server refuses to start when it cannot connect.
-- **Products seed:** `products.json` is committed and ships in the image at
-  `/etc/po-box/products.json`. Set `PRODUCTS_SEED_FILE=/etc/po-box/products.json`. It is read only
-  when the database holds no products, to fill it the first time; after that the database is what
-  runs and the file is not opened (a different file, even one that is missing, changes nothing).
-  The variable itself must stay set: the server refuses to start without it, whether or not the
-  database is filled already. The image sets neither variable.
+- **Products:** none ship in the image and none are read from a file. A new database holds no
+  products, and the server starts anyway: there is then nothing to write tickets for. Someone who
+  holds the role `product-editor` adds them in PO Box (see Editing below). To fill a development or
+  test environment from a file instead, `tools/po-box-seed` adds them through the API.
+- **Editing:** people who hold the role `product-editor` change the products and projects in PO Box,
+  and the server stores each change, and a record of who made it, in the database in one
+  transaction. Who holds the role is a row in `role_grants`, not a setting: give someone the role with
+  `INSERT INTO role_grants (account_id, role) VALUES ('<Atlassian account id>', 'product-editor')`
+  and take it away with a `DELETE`; it applies at their next request. The first time the server
+  starts, `INITIAL_PRODUCT_EDITORS` (Atlassian account ids, comma separated; optional) gives the role
+  to those people, but only when nobody holds it yet, and only once: the first start that finds the
+  role given or held is recorded (`role_bootstraps`), and no later start applies the setting again.
+  If every holder is removed afterwards (an incident, an offboarding) a restart does not give the
+  role back; an operator inserts a `role_grants` row to restore access.
+  A new environment has no products and no editor, so set it for the first start (or insert the
+  row above): otherwise nobody can add the first product.
+  The roles are read from the database on every request, so Postgres is needed while the server
+  runs and not only when it starts: while it is down, chat and ticket creation stop too. `ALLOWED_GITHUB_ORGS` (comma separated; the image sets
+  `Health-RI,FairDataTeam,GenomicDataInfrastructure`) lists the only GitHub organisations a
+  repository may belong to; stored entries naming another one stop the server at start-up and so
+  does a change. Changes are applied one at a time, by a lock in the process and a table lock in the
+  database; the list in use is the process's own copy of the table, one more reason for **exactly
+  one replica** (below). The record of changes is the table `catalog_changes` (who, when, what, and
+  the names of the inputs that changed, never their content). It is kept 24 months: the server
+  removes older rows when it starts and then once a day (`retention`), nothing to set up. There is
+  no `.bak` copy: to
+  undo a change, make it again in PO Box, or restore the database to a point in time. A row edited
+  in the database by hand is not seen until the server is restarted.
 - **Difficulty matrix:** `difficulty-matrix.json` is committed and ships in the image at
   `/etc/po-box/difficulty-matrix.json`. Set `DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json`,
   or mount another file and point at that; the server refuses to start on an empty matrix or one
@@ -70,7 +92,6 @@ pnpm nx docker-build po-box-client
 
 ```bash
 docker run --rm -p 8094:8094 --env-file apps/po-box-server/.env \
-  -e PRODUCTS_SEED_FILE=/etc/po-box/products.json \
   -e DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json po-box-server
 ```
 

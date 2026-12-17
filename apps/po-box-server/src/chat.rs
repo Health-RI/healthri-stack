@@ -278,8 +278,8 @@ pub async fn chat(
     State(state): State<AppState>,
     Json(request): Json<ChatRequest>,
 ) -> Result<Json<ChatResponse>, AppError> {
-    let product = state
-        .products
+    let catalog = state.products.snapshot();
+    let product = catalog
         .get(&request.product_id)
         .ok_or(AppError::UnknownProduct)?;
     validate(&request)?;

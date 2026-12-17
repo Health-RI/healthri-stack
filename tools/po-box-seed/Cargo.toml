@@ -1,0 +1,25 @@
+[package]
+name = "po-box-seed"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "=1.0.104"
+dotenvy = "=0.15.7"
+# The server's own types: the products file is read with the server's rules, and an entry is sent in
+# the shape the API takes, so neither is written down a second time here.
+po-box-server = { version = "=0.1.0", path = "../../apps/po-box-server" }
+reqwest = { version = "=0.13.4", default-features = false, features = ["rustls", "http2", "json"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros"] }
+url = "=2.5.9"
+
+[dev-dependencies]
+axum = "=0.8.9"
+# The stand-in server the tests sign in to listens on a port of its own.
+tokio = { version = "=1.54.1", features = ["net"] }
+
+[lints]
+workspace = true

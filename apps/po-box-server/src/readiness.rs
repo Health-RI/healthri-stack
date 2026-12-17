@@ -88,8 +88,8 @@ pub async fn check_drafts(
     State(state): State<AppState>,
     Json(request): Json<DraftsCheckRequest>,
 ) -> Result<Json<DraftsCheck>, AppError> {
-    let product = state
-        .products
+    let catalog = state.products.snapshot();
+    let product = catalog
         .get(&request.product_id)
         .ok_or(AppError::UnknownProduct)?;
     if request.drafts.len() > MAX_DRAFTS {
