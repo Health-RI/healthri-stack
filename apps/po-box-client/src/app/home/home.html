@@ -18,6 +18,15 @@
     <ui-banner>Unable to load the projects and repositories.</ui-banner>
   } @else if (products.isLoading()) {
     <p>Loading…</p>
+  } @else if (empty()) {
+    <p>
+      There are no projects or repositories to write tickets for yet.
+      @if (session.me.value()?.can_edit_products) {
+        <a routerLink="/catalog">Add the first one.</a>
+      } @else {
+        Ask someone who may edit them to add one.
+      }
+    </p>
   } @else {
     <div class="home__groups">
       @if (groups().projects.length > 0) {

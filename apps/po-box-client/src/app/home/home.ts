@@ -27,6 +27,11 @@ export class Home {
     this.productService.group(this.products.hasValue() ? this.products.value() : []),
   );
 
+  /** Loaded, and there is nothing to write tickets for yet: a new environment starts like this. */
+  protected readonly empty = computed(
+    () => this.products.hasValue() && this.products.value().length === 0,
+  );
+
   protected login(): void {
     this.session.login('/');
   }
