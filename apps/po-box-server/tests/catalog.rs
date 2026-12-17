@@ -567,7 +567,7 @@ async fn a_change_made_from_an_out_of_date_copy_is_refused_and_does_not_undo_the
         .put_with(&format!("{CATALOG}/alpha"), &second, Some(&opened))
         .await;
 
-    assert_eq!(status, 409, "{body}");
+    assert_eq!(status, 412, "{body}");
     assert!(
         body["error"].as_str().unwrap().contains("someone else"),
         "{body}"
@@ -577,7 +577,7 @@ async fn a_change_made_from_an_out_of_date_copy_is_refused_and_does_not_undo_the
         h.delete_with(&format!("{CATALOG}/alpha"), Some(&opened))
             .await
             .0,
-        409
+        412
     );
     assert_eq!(stored(&h), after_first);
 }

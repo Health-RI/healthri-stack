@@ -217,7 +217,7 @@ pub async fn add_catalog_entry(
 ///
 /// # Errors
 ///
-/// As `POST /api/catalog`, and 404 when there is no `id`, 409 when the entry was changed since
+/// As `POST /api/catalog`, and 404 when there is no `id`, 412 when the entry was changed since
 /// the version in `If-Match` was read, 428 without `If-Match`. A change that breaks several rules
 /// is refused with the first it meets, as the file is at start-up, so fixing one may show the next.
 #[utoipa::path(
@@ -234,7 +234,7 @@ pub async fn add_catalog_entry(
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
-        (status = axum::http::StatusCode::CONFLICT, body = ApiErrorBody),
+        (status = axum::http::StatusCode::PRECONDITION_FAILED, body = ApiErrorBody),
         (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ProductProblems),
         (status = axum::http::StatusCode::PRECONDITION_REQUIRED, body = ApiErrorBody),
         (status = axum::http::StatusCode::INTERNAL_SERVER_ERROR, body = ApiErrorBody),
@@ -264,9 +264,9 @@ pub async fn replace_catalog_entry(
 ///
 /// # Errors
 ///
-/// 401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 409
-/// when the entry was changed since the version in `If-Match` was read, 422 when it is the only
-/// one left, 428 without `If-Match`, 500 when the change cannot be stored.
+/// 401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 412
+/// when the entry was changed since the version in `If-Match` was read, 428 without `If-Match`,
+/// 500 when the change cannot be stored.
 #[utoipa::path(
     delete,
     path = "/catalog/{id}",
@@ -280,8 +280,7 @@ pub async fn replace_catalog_entry(
         (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
         (status = axum::http::StatusCode::FORBIDDEN, body = ApiErrorBody),
         (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
-        (status = axum::http::StatusCode::CONFLICT, body = ApiErrorBody),
-        (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
+        (status = axum::http::StatusCode::PRECONDITION_FAILED, body = ApiErrorBody),
         (status = axum::http::StatusCode::PRECONDITION_REQUIRED, body = ApiErrorBody),
         (status = axum::http::StatusCode::INTERNAL_SERVER_ERROR, body = ApiErrorBody),
     )
@@ -300,6 +299,7 @@ pub async fn remove_catalog_entry(
         .await?;
     follow_up(&state, &saved).await;
     Ok(StatusCode::NO_CONTENT)
+}
 
 #[cfg(test)]
 // A failed `expect` in a test is the test failing, which is the point.
@@ -337,5 +337,4 @@ mod tests {
         .await
         .expect("the follow-up ran to its end");
     }
-}
 }

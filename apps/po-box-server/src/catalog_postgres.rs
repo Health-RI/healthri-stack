@@ -213,7 +213,10 @@ impl CatalogRepository for PgCatalogRepository {
             write_row(&mut transaction, change).await?;
             write_record(&mut transaction, &record).await?;
             // Dropped without this on any error above: the row change and its record are undone
-            // together.
+            // together. If the connection is lost while the commit is on its way, the database may
+            // have committed although this answers an error: the server then does not apply the
+            // change to the list in use, and the next change made from that list can find the
+            // entry gone or renamed (`Missing` or `Conflict`). Restarting reads what is stored.
             transaction.commit().await.map_err(unavailable)?;
             Ok(())
         })

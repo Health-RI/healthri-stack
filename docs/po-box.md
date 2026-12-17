@@ -55,9 +55,11 @@ a row in `role_grants` (see "The database"), read on every request. How a change
 - **Two editors cannot undo each other.** Every entry the server sends (`GET /api/catalog`, and the
   answer to a save) carries a `revision`, a fingerprint of what it says. `PUT` and `DELETE` must
   send it back as `If-Match`: if the entry is not as it was when that revision was read, the answer
-  is `409` ("someone else changed this since you opened it") and nothing is stored, and without the
-  header it is `428`. The revision is only compared by the running server, so a screen left open
-  over a restart is told its copy is out of date and reloads.
+  is `412` Precondition Failed ("someone else changed this since you opened it") and nothing is
+  stored, and without the header it is `428`. The revision is a hash of the entry's content, so it
+  is stable across restarts of one build; a deploy that changes the hash makes a screen left open
+  over it be told its copy is out of date, which is the safe answer. (Only the exact revision is
+  accepted: `If-Match: *`, lists and weak `W/"…"` values do not match, and no `ETag` is sent.)
 - A change and the record of it are stored in one transaction, under a lock in the process and a
   table lock in the database, so two saves at the same time are both kept and there is never a
   change without its record. The list in use changes only after the transaction has committed, so

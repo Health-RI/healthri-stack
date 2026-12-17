@@ -160,7 +160,7 @@ impl IntoResponse for AppError {
             Self::InvalidProduct(_) => StatusCode::UNPROCESSABLE_ENTITY,
             // The first is answered above, with a body of its own. The second: someone else's save
             // got in first, so this one would have undone it.
-            Self::PersonalDataSuspected(_) | Self::ProductChangedMeanwhile => StatusCode::CONFLICT,
+            Self::PersonalDataSuspected(_) => StatusCode::CONFLICT,
             Self::UnknownProduct => StatusCode::NOT_FOUND,
             Self::RevisionRequired => StatusCode::PRECONDITION_REQUIRED,
             Self::InvalidRequest(_) | Self::AssistantRefused | Self::JiraRejected(_) => {
@@ -170,8 +170,12 @@ impl IntoResponse for AppError {
             | Self::AssistantTooLong
             | Self::AssistantLeftTicketEmpty
             | Self::JiraUnavailable => StatusCode::BAD_GATEWAY,
-            // The call needs something that is not there yet: the person's own Jira sign-in.
-            Self::JiraNotConnected => StatusCode::PRECONDITION_FAILED,
+            // The call needs something that is not there yet: the person's own Jira sign-in. Or an
+            // `If-Match` that is no longer the entry's version, so that applying the change would
+            // undo someone else's save. The two never meet: the client reads a `412` by the call.
+            Self::JiraNotConnected | Self::ProductChangedMeanwhile => {
+                StatusCode::PRECONDITION_FAILED
+            }
         };
         (
             status,

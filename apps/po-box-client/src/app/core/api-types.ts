@@ -94,7 +94,7 @@ export interface paths {
          *
          *     # Errors
          *
-         *     As `POST /api/catalog`, and 404 when there is no `id`, 409 when the entry was changed since
+         *     As `POST /api/catalog`, and 404 when there is no `id`, 412 when the entry was changed since
          *     the version in `If-Match` was read, 428 without `If-Match`. A change that breaks several rules
          *     is refused with the first it meets, as the file is at start-up, so fixing one may show the next.
          */
@@ -107,9 +107,9 @@ export interface paths {
          *
          *     # Errors
          *
-         *     401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 409
-         *     when the entry was changed since the version in `If-Match` was read, 422 when it is the only
-         *     one left, 428 without `If-Match`, 500 when the change cannot be stored.
+         *     401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 412
+         *     when the entry was changed since the version in `If-Match` was read, 428 without `If-Match`,
+         *     500 when the change cannot be stored.
          */
         delete: operations["remove_catalog_entry"];
         options?: never;
@@ -1000,7 +1000,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
-            409: {
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1079,15 +1079,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorBody"];
-                };
-            };
-            422: {
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -195,7 +195,7 @@
     "/api/catalog/{id}": {
       "put": {
         "summary": "`PUT /api/catalog/{id}`: replaces a product or project, which may be given another id.",
-        "description": "The `If-Match` header says which version the change starts from: the `revision` of the entry as\nit was read. Two editors who open the same entry and both save would otherwise undo each other\nwithout either knowing, so the second is refused and told to reload.\n\n# Errors\n\nAs `POST /api/catalog`, and 404 when there is no `id`, 409 when the entry was changed since\nthe version in `If-Match` was read, 428 without `If-Match`. A change that breaks several rules\nis refused with the first it meets, as the file is at start-up, so fixing one may show the next.",
+        "description": "The `If-Match` header says which version the change starts from: the `revision` of the entry as\nit was read. Two editors who open the same entry and both save would otherwise undo each other\nwithout either knowing, so the second is refused and told to reload.\n\n# Errors\n\nAs `POST /api/catalog`, and 404 when there is no `id`, 412 when the entry was changed since\nthe version in `If-Match` was read, 428 without `If-Match`. A change that breaks several rules\nis refused with the first it meets, as the file is at start-up, so fixing one may show the next.",
         "operationId": "replace_catalog_entry",
         "parameters": [
           {
@@ -268,7 +268,7 @@
               }
             }
           },
-          "409": {
+          "412": {
             "description": "",
             "content": {
               "application/json": {
@@ -312,7 +312,7 @@
       },
       "delete": {
         "summary": "`DELETE /api/catalog/{id}`: removes a product or project. Tickets already created in Jira are\nnot affected; conversations stored in people's browsers for it stop opening.",
-        "description": "The `If-Match` header says which version is being removed, as for `PUT`.\n\n# Errors\n\n401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 409\nwhen the entry was changed since the version in `If-Match` was read, 422 when it is the only\none left, 428 without `If-Match`, 500 when the change cannot be stored.",
+        "description": "The `If-Match` header says which version is being removed, as for `PUT`.\n\n# Errors\n\n401 without a session, 403 for an account that may not edit, 404 when there is no `id`, 412\nwhen the entry was changed since the version in `If-Match` was read, 428 without `If-Match`,\n500 when the change cannot be stored.",
         "operationId": "remove_catalog_entry",
         "parameters": [
           {
@@ -368,17 +368,7 @@
               }
             }
           },
-          "409": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
+          "412": {
             "description": "",
             "content": {
               "application/json": {

@@ -126,9 +126,12 @@ impl ProductEntry {
     /// can be told from one made from the current copy: the same content always has the same
     /// revision, any difference changes it.
     ///
-    /// It is only compared with another revision of the same running server (the list is held in
-    /// that process, see `product_store`), so it need not be the same across versions of the
-    /// program: a screen left open over a restart is simply told its copy is out of date.
+    /// The hash is `DefaultHasher` with its fixed keys, so a restart of the same build gives the
+    /// same revisions, but the standard library does not promise that across Rust versions, so it
+    /// is not stored or relied on beyond a screen's own round trip: a screen left open over a
+    /// deploy that changes the hash is told its copy is out of date, which is the safe answer.
+    /// Because it is a hash of the content, an entry changed from A to B and back to A has A's
+    /// revision again, which lets a copy of A through: harmless, as it then equals the current one.
     #[must_use]
     pub fn revision(&self) -> String {
         let mut hasher = DefaultHasher::new();
