@@ -394,17 +394,32 @@ impl ProductContext {
             }
         }
         for key in keys {
-            for extension in [FILE_EXTENSION, BUILD_RECORD_EXTENSION] {
-                let path = self.file_path(key, extension);
-                match tokio::fs::remove_file(&path).await {
-                    Ok(()) => {}
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                    Err(error) => {
-                        tracing::warn!(%error, path = %path.display(), "stale product text could not be removed");
-                    }
+            self.remove_files(key).await;
+        }
+    }
+
+    /// Removes the text and the build record kept on disk for `key`. A file that is not there is
+    /// skipped; one that cannot be removed is logged.
+    async fn remove_files(&self, key: &str) {
+        for extension in [FILE_EXTENSION, BUILD_RECORD_EXTENSION] {
+            let path = self.file_path(key, extension);
+            match tokio::fs::remove_file(&path).await {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    tracing::warn!(%error, path = %path.display(), "stale product text could not be removed");
                 }
             }
         }
+    }
+
+    /// Whether `slot` is still the one held for `key`: [`ProductContext::forget`] takes it out.
+    fn holds(&self, key: &str, slot: &Arc<Slot>) -> bool {
+        self.slots
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(key)
+            .is_some_and(|held| Arc::ptr_eq(held, slot))
     }
 
     /// The background text held for a product, when there is any.
@@ -619,6 +634,14 @@ impl ProductContext {
                 slot.defer(self.check_interval);
                 if let Err(error) = self.write_files(id, &text, &built_from).await {
                     tracing::warn!(product = %id, %error, "could not write the product context, so it is kept in memory only");
+                }
+                // The repository may have been forgotten (removed, or pointed elsewhere) while this
+                // build ran: its text must not be left on disk under the key, to be read again at
+                // the next start. Looked at after writing, so that whichever of the two comes last,
+                // forgetting or this write, nothing is left behind.
+                if !self.holds(id, slot) {
+                    self.remove_files(id).await;
+                    tracing::info!(product = %id, "the repository was forgotten while its text was built, so the text is dropped");
                 }
                 tracing::info!(product = %id, changed, "product context built");
             }
@@ -967,6 +990,28 @@ fi
         assert!(!fx.kept().join("a.build.json").exists());
         assert!(text(&context, "plain").contains("Plain text"));
         assert!(fx.kept().join("plain.md").exists());
+    }
+
+    #[tokio::test]
+    async fn a_build_that_is_running_when_its_repository_is_forgotten_leaves_no_files_behind() {
+        // An editor repoints or removes the repository while its text is being built: the build
+        // must not write the old repository's text back under the key afterwards.
+        let fx = Fixture::new().await;
+        fx.mock.put("o/a/README.md", "Alpha");
+        fx.mock.hold_archive();
+        let context = fx.context(Duration::ZERO);
+        assert_eq!(context.prepare(fx.product("a")).await, Readiness::Building);
+        while fx.mock.downloads() == 0 {
+            tokio::task::yield_now().await;
+        }
+
+        context.forget(&["a".to_owned()]).await;
+        fx.mock.release_archive();
+        tokio::time::sleep(Duration::from_millis(500)).await;
+
+        assert!(!fx.kept().join("a.md").exists(), "the old text came back");
+        assert!(!fx.kept().join("a.build.json").exists());
+        assert!(context.get("a").is_none());
     }
 
     #[tokio::test]

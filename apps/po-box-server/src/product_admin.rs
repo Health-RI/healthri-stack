@@ -69,6 +69,22 @@ impl From<SaveError> for AppError {
     }
 }
 
+/// Runs `work` to its end although whoever waits for it is dropped meanwhile. A request is dropped
+/// when its client goes away, at its next `await`; a spawned task is not.
+async fn to_the_end(work: impl Future<Output = ()> + Send + 'static) {
+    if let Err(error) = tokio::spawn(work).await {
+        tracing::error!(%error, "what follows a change to the products did not run to its end");
+    }
+}
+
+/// [`after_change`], done to its end even if the client goes away once the change is stored: the
+/// change is already in the database, and a stale text left behind would be served under a
+/// repository's new name.
+async fn follow_up(state: &AppState, saved: &Saved) {
+    let (state, saved) = (state.clone(), saved.clone());
+    to_the_end(async move { after_change(&state, &saved).await }).await;
+}
+
 /// What follows a saved change, done after it is stored and never failing the request: the text
 /// built for a repository that is no longer in the list is dropped. (The record of who did what is
 /// stored with the change itself, not here.)
@@ -189,7 +205,7 @@ pub async fn add_catalog_entry(
 ) -> Result<(StatusCode, Json<StoredEntry>), AppError> {
     require_editor(&principal)?;
     let saved = state.products.add(entry, changed_by(&principal)).await?;
-    after_change(&state, &saved).await;
+    follow_up(&state, &saved).await;
     Ok((StatusCode::CREATED, Json(entry_of(&saved)?)))
 }
 
@@ -237,7 +253,7 @@ pub async fn replace_catalog_entry(
         .products
         .replace(&id, &revision, entry, changed_by(&principal))
         .await?;
-    after_change(&state, &saved).await;
+    follow_up(&state, &saved).await;
     Ok(Json(entry_of(&saved)?))
 }
 
@@ -282,6 +298,44 @@ pub async fn remove_catalog_entry(
         .products
         .remove(&id, &revision, changed_by(&principal))
         .await?;
-    after_change(&state, &saved).await;
+    follow_up(&state, &saved).await;
     Ok(StatusCode::NO_CONTENT)
+
+#[cfg(test)]
+// A failed `expect` in a test is the test failing, which is the point.
+#[allow(clippy::expect_used)]
+mod tests {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+
+    use super::to_the_end;
+
+    #[tokio::test]
+    async fn what_follows_a_change_is_done_although_the_request_is_dropped_meanwhile() {
+        let gate = Arc::new(tokio::sync::Notify::new());
+        let done = Arc::new(AtomicBool::new(false));
+        let request = tokio::spawn(to_the_end({
+            let (gate, done) = (Arc::clone(&gate), Arc::clone(&done));
+            async move {
+                gate.notified().await;
+                done.store(true, Ordering::SeqCst);
+            }
+        }));
+        tokio::task::yield_now().await;
+
+        // The client goes away while the follow-up is still waiting.
+        request.abort();
+        gate.notify_one();
+
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            while !done.load(Ordering::SeqCst) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the follow-up ran to its end");
+    }
+}
 }
