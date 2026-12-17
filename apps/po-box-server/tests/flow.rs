@@ -7,11 +7,15 @@
 
 mod support;
 
-use po_box_server::templates::{AFFECTED_REPOSITORIES, TicketType, template_for};
+use po_box_server::{
+    templates::{AFFECTED_REPOSITORIES, TicketType, template_for},
+    ticket_log::{LoggedTicket, TicketLog},
+    token_usage::TokenUsage,
+};
 use serde_json::{Value, json};
 use support::{
-    ALPHA_README, ALPHA_SEEN, API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OWNER_NAME,
-    STORY_POINTS_FIELD, start, start_connected, start_with_site,
+    ALPHA_README, ALPHA_SEEN, API_KEY, CLIENT_SECRET, CLIENT_URL, Harness, OTHER_ACCOUNT,
+    OWNER_ACCOUNT, OWNER_NAME, STORY_POINTS_FIELD, start, start_connected, start_with_site,
 };
 
 /// The route that gets `alpha`'s background text ready for a chat.
@@ -894,6 +898,265 @@ async fn creating_twice_with_the_same_key_makes_one_ticket() {
     assert_eq!(first["key"], again["key"]);
     assert_ne!(first["key"], other["key"]);
     assert_eq!(h.jira.issues().len(), 2);
+}
+
+async fn create_with_usage(h: &Harness, key: &str, usage: &Value) -> (u16, Value) {
+    h.post(
+        "/tickets",
+        &json!({
+            "product_id": "alpha",
+            "draft": complete_task(),
+            "epic_key": "IMPL-2",
+            "idempotency_key": key,
+            "usage": usage,
+        }),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn a_chat_turn_and_an_epic_suggestion_each_report_what_they_cost_in_tokens() {
+    let h = start_connected().await;
+
+    let (_, turn) = h
+        .post(
+            "/chat",
+            &chat_body("alpha", "There is a bug in the dataset count", &json!([])),
+        )
+        .await;
+    let (_, suggestion) = h
+        .post(
+            "/products/alpha/epics/suggest",
+            &json!({"draft": complete_task()}),
+        )
+        .await;
+
+    // The mock model reports the same counts for every call.
+    for usage in [&turn["usage"], &suggestion["usage"]] {
+        assert_eq!(usage["input_tokens"], 1_200);
+        assert_eq!(usage["output_tokens"], 300);
+        assert_eq!(usage["cache_creation_input_tokens"], 0);
+        assert_eq!(usage["cache_read_input_tokens"], 0);
+    }
+}
+
+#[tokio::test]
+async fn an_epic_suggestion_that_never_reached_the_model_reports_no_tokens() {
+    let h = start_connected().await;
+    let mut typed_in = complete_task();
+    typed_in["fields"][0]["text"] = json!("Ask jan@example.org to check the count.");
+
+    let (_, suggestion) = h
+        .post("/products/alpha/epics/suggest", &json!({"draft": typed_in}))
+        .await;
+
+    assert_eq!(suggestion["usage"]["input_tokens"], 0);
+    assert_eq!(suggestion["usage"]["output_tokens"], 0);
+}
+
+#[tokio::test]
+async fn a_created_ticket_is_logged_with_who_made_it_where_and_what_it_cost() {
+    let h = start_connected().await;
+    let usage = json!({
+        "input_tokens": 2_400,
+        "output_tokens": 600,
+        "cache_creation_input_tokens": 100,
+        "cache_read_input_tokens": 9_000,
+    });
+
+    let (status, created) = create_with_usage(&h, "attempt-1", &usage).await;
+
+    assert_eq!(status, 200, "{created}");
+    let logged = h.ticket_log.entries();
+    assert_eq!(logged.len(), 1);
+    let entry = &logged[0];
+    assert_eq!(entry.account_id, OWNER_ACCOUNT);
+    // Made just now: within the last minute, by the server's own clock.
+    assert!(
+        po_box_server::clock::now().abs_diff(entry.at) < 60,
+        "logged at {}",
+        entry.at
+    );
+    assert_eq!(entry.idempotency_key, "attempt-1");
+    assert_eq!(entry.product_id, "alpha");
+    assert_eq!(entry.project_key, "IMPL");
+    assert_eq!(entry.issue_type, "Task");
+    assert_eq!(entry.jira_key, created["key"]);
+    assert_eq!(
+        entry.usage,
+        Some(TokenUsage {
+            input_tokens: 2_400,
+            output_tokens: 600,
+            cache_write_tokens: 100,
+            cache_read_tokens: 9_000,
+        })
+    );
+}
+
+#[tokio::test]
+async fn the_log_holds_nothing_the_person_wrote() {
+    let h = start_connected().await;
+
+    create_with_usage(&h, "attempt-1", &json!({"input_tokens": 1})).await;
+
+    // The draft's title and text are in Jira; the log's entry is a handful of identifiers.
+    let entry = format!("{:?}", h.ticket_log.entries());
+    assert!(!entry.contains("Move the catalogue"));
+    assert!(!entry.contains("Agree the approach"));
+}
+
+#[tokio::test]
+async fn a_ticket_created_without_token_counts_is_logged_without_them() {
+    let h = start_connected().await;
+
+    let (status, _) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
+
+    assert_eq!(status, 200);
+    assert_eq!(h.ticket_log.entries()[0].usage, None);
+}
+
+#[tokio::test]
+async fn a_repeat_of_a_create_is_logged_once() {
+    let h = start_connected().await;
+
+    create(&h, &complete_task(), Some("IMPL-2"), "same").await;
+    create(&h, &complete_task(), Some("IMPL-2"), "same").await;
+
+    assert_eq!(h.ticket_log.entries().len(), 1);
+}
+
+#[tokio::test]
+async fn a_key_the_log_already_knows_gets_its_ticket_back_and_creates_nothing_in_jira() {
+    // What a restart looks like: the server forgot the attempt, the log did not.
+    let h = start_connected().await;
+    h.ticket_log
+        .record(LoggedTicket {
+            at: po_box_server::clock::now(),
+            account_id: OWNER_ACCOUNT.to_owned(),
+            idempotency_key: "before-the-restart".to_owned(),
+            product_id: "alpha".to_owned(),
+            project_key: "IMPL".to_owned(),
+            issue_type: "Task".to_owned(),
+            jira_key: "IMPL-7".to_owned(),
+            usage: None,
+        })
+        .await
+        .unwrap();
+
+    let (status, again) = create(&h, &complete_task(), Some("IMPL-2"), "before-the-restart").await;
+
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(again["key"], "IMPL-7");
+    assert!(again["url"].as_str().unwrap().ends_with("/browse/IMPL-7"));
+    assert!(h.jira.issues().is_empty());
+}
+
+#[tokio::test]
+async fn another_accounts_key_is_not_a_repeat() {
+    let h = start_connected().await;
+    h.ticket_log
+        .record(LoggedTicket {
+            at: po_box_server::clock::now(),
+            account_id: OTHER_ACCOUNT.to_owned(),
+            idempotency_key: "shared-key".to_owned(),
+            product_id: "alpha".to_owned(),
+            project_key: "IMPL".to_owned(),
+            issue_type: "Task".to_owned(),
+            jira_key: "IMPL-7".to_owned(),
+            usage: None,
+        })
+        .await
+        .unwrap();
+
+    let (status, created) = create(&h, &complete_task(), Some("IMPL-2"), "shared-key").await;
+
+    assert_eq!(status, 200, "{created}");
+    assert_ne!(created["key"], "IMPL-7");
+    assert_eq!(h.jira.issues().len(), 1);
+}
+
+#[tokio::test]
+async fn nothing_is_created_while_the_log_cannot_say_whether_the_ticket_exists() {
+    let h = start_connected().await;
+    h.ticket_log.fail_reads(true);
+
+    let (status, body) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
+
+    assert_eq!(status, 500, "{body}");
+    assert!(h.jira.issues().is_empty());
+    // Back up, the same attempt goes through.
+    h.ticket_log.fail_reads(false);
+    let (retry, _) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
+    assert_eq!(retry, 200);
+    assert_eq!(h.jira.issues().len(), 1);
+}
+
+#[tokio::test]
+async fn a_request_dropped_while_its_ticket_is_being_logged_still_ends_with_one_ticket_and_one_log_entry()
+ {
+    let h = start_connected().await;
+    // The database is slow to answer, so the client gives up with the ticket made in Jira but not
+    // yet logged: the connection closes and the server drops the request.
+    h.ticket_log.hold_writes(true);
+    let gave_up = tokio::time::timeout(
+        std::time::Duration::from_millis(300),
+        create(&h, &complete_task(), Some("IMPL-2"), "attempt-1"),
+    )
+    .await;
+    assert!(
+        gave_up.is_err(),
+        "the create should still be waiting for the log"
+    );
+    assert_eq!(h.jira.issues().len(), 1);
+
+    // The database answers after all, and the client retries with the same key.
+    h.ticket_log.hold_writes(false);
+    let (status, again) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
+
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(h.jira.issues().len(), 1, "the retry made a second ticket");
+    let logged = h.ticket_log.entries();
+    assert_eq!(logged.len(), 1);
+    assert_eq!(logged[0].jira_key, again["key"].as_str().unwrap());
+}
+
+#[tokio::test]
+async fn a_ticket_that_could_not_be_logged_is_still_returned_so_it_is_not_made_twice() {
+    let h = start_connected().await;
+    h.ticket_log.fail_writes(true);
+
+    let (status, created) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
+
+    assert_eq!(status, 200, "{created}");
+    assert_eq!(h.jira.issues().len(), 1);
+    assert!(h.ticket_log.entries().is_empty());
+    // The same attempt again is still answered from what the server remembers.
+    let (_, again) = create(&h, &complete_task(), Some("IMPL-2"), "attempt-1").await;
+    assert_eq!(again["key"], created["key"]);
+    assert_eq!(h.jira.issues().len(), 1);
+}
+
+#[tokio::test]
+async fn token_counts_that_cannot_be_real_are_refused_and_nothing_is_created() {
+    let h = start_connected().await;
+
+    let (status, body) =
+        create_with_usage(&h, "attempt-1", &json!({"input_tokens": 1_000_000_001_u64})).await;
+
+    assert_eq!(status, 422, "{body}");
+    assert!(h.jira.issues().is_empty());
+    assert!(h.ticket_log.entries().is_empty());
+}
+
+#[tokio::test]
+async fn token_counts_below_zero_are_not_accepted() {
+    let h = start_connected().await;
+
+    let (status, _) = create_with_usage(&h, "attempt-1", &json!({"input_tokens": -5})).await;
+
+    // Refused as input that does not fit what the field holds, not as a failure of the server.
+    assert_eq!(status, 422);
+    assert!(h.jira.issues().is_empty());
 }
 
 #[tokio::test]

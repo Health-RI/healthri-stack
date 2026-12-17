@@ -23,6 +23,7 @@ export type CreatedTicket = Schemas['CreatedTicket'];
 export type Template = Schemas['Template'];
 export type FieldSpec = Schemas['FieldSpec'];
 export type TicketType = Schemas['TicketType'];
+export type TokenUsage = Schemas['TokenUsage'];
 export type StoryPoints = Schemas['StoryPoints'];
 export type DifficultyLevel = Schemas['DifficultyLevel'];
 

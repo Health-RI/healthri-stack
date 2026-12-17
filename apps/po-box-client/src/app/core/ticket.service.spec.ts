@@ -32,9 +32,10 @@ describe('TicketService', () => {
     request.flush({ ready: false, problems: [], project_key: 'IMPL' });
   });
 
-  it('creates with the epic and the attempt key', () => {
+  it('creates with the epic, the attempt key and what the conversation cost', () => {
     let key: string | undefined;
-    service.create('a', draft, 'IMPL-2', 'attempt-1').subscribe((ticket) => {
+    const usage = { input_tokens: 1200, output_tokens: 300 };
+    service.create('a', draft, 'IMPL-2', 'attempt-1', usage).subscribe((ticket) => {
       key = ticket.key;
     });
     const request = http.expectOne(base);
@@ -44,6 +45,7 @@ describe('TicketService', () => {
       draft,
       epic_key: 'IMPL-2',
       idempotency_key: 'attempt-1',
+      usage,
     });
     request.flush({ key: 'IMPL-100', url: 'http://jira/browse/IMPL-100' });
     expect(key).toBe('IMPL-100');

@@ -28,7 +28,7 @@ describe('ChatPanel', () => {
     extraProviders = [],
   }: { clearStorage?: boolean; extraProviders?: Provider[] } = {}) {
     sent = [];
-    sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+    sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [], usage: {} });
     TestBed.configureTestingModule({
       providers: [
         {
@@ -297,7 +297,7 @@ describe('ChatPanel', () => {
 
     it('sends it anyway only when the person says so, then clears the box', async () => {
       const { fixture, box } = await holdOne();
-      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [], usage: {} });
 
       find(fixture, 'Send anyway')?.click();
       await fixture.whenStable();
@@ -313,7 +313,7 @@ describe('ChatPanel', () => {
     it('notes where the page is when the held message is sent anyway', async () => {
       const { fixture } = await holdOne();
       const begin = jest.spyOn(TestBed.inject(ReplyArrival), 'begin');
-      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [], usage: {} });
       find(fixture, 'Send anyway')?.click();
       await fixture.whenStable();
       expect(begin).toHaveBeenCalledTimes(1);
@@ -347,6 +347,7 @@ describe('ChatPanel', () => {
           questions: [
             { question: 'Which part?', options: ['The CLI', 'The API'], multi_select: false },
           ],
+          usage: {},
         });
       const box = type(fixture, 'Make metadata easier');
       box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
@@ -365,7 +366,7 @@ describe('ChatPanel', () => {
       const fixture = await asked();
       const root = fixture.nativeElement as HTMLElement;
       const box = type(fixture, 'half-written note');
-      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [], usage: {} });
 
       const radio = root.querySelector('input[type=radio]') as HTMLInputElement;
       radio.dispatchEvent(new Event('change'));
@@ -386,7 +387,7 @@ describe('ChatPanel', () => {
       await fixture.whenStable();
       expect(begin).not.toHaveBeenCalled();
 
-      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [], usage: {} });
       const radio = (fixture.nativeElement as HTMLElement).querySelector(
         'input[type=radio]',
       ) as HTMLInputElement;
@@ -420,7 +421,7 @@ describe('ChatPanel', () => {
       fixture.detectChanges();
       expect(button(fixture, 'Edit answers')).toBeDefined();
 
-      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [] });
+      sendResult = () => of({ reply: 'Drafted a task.', drafts: [], questions: [], usage: {} });
       button(fixture, 'Send anyway')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
@@ -594,7 +595,8 @@ describe('ChatPanel', () => {
 
     it('asks for a note in the tab title once per reply, not when a draft is edited', async () => {
       const fixture = renderWithPage();
-      sendResult = () => of({ reply: 'Drafted a task.', drafts: [task('Move it')], questions: [] });
+      sendResult = () =>
+        of({ reply: 'Drafted a task.', drafts: [task('Move it')], questions: [], usage: {} });
       await sendMessage(fixture, 'A task');
       expect(notify).toHaveBeenCalledTimes(1);
       expect(notify).toHaveBeenCalledWith('New reply');
@@ -617,7 +619,8 @@ describe('ChatPanel', () => {
 
     it('links the drafts the reply added or changed, and jumps to one', async () => {
       const fixture = renderWithPage();
-      sendResult = () => of({ reply: 'Drafted a task.', drafts: [task('Move it')], questions: [] });
+      sendResult = () =>
+        of({ reply: 'Drafted a task.', drafts: [task('Move it')], questions: [], usage: {} });
       await sendMessage(fixture, 'A task');
       const changes = () =>
         fixture.nativeElement.querySelector(
@@ -626,14 +629,20 @@ describe('ChatPanel', () => {
       expect(changes()?.textContent).toContain('New');
       expect(changes()?.textContent).toContain('Move it');
 
-      sendResult = () => of({ reply: 'Renamed it.', drafts: [task('Move it now')], questions: [] });
+      sendResult = () =>
+        of({ reply: 'Renamed it.', drafts: [task('Move it now')], questions: [], usage: {} });
       await sendMessage(fixture, 'Rename it');
       expect(changes()?.textContent).toContain('Updated');
       buttonNamed(fixture, 'Move it now')?.click();
       expect(scroll.revealDraft).toHaveBeenCalledWith('draft-1');
 
       sendResult = () =>
-        of({ reply: 'Nothing to change.', drafts: [task('Move it now')], questions: [] });
+        of({
+          reply: 'Nothing to change.',
+          drafts: [task('Move it now')],
+          questions: [],
+          usage: {},
+        });
       await sendMessage(fixture, 'Thanks');
       expect(changes()).toBeNull();
     });

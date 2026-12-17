@@ -33,6 +33,7 @@ use crate::{
     pii,
     prompt::{EPIC_SYSTEM_PROMPT, epic_schema},
     templates::template_for,
+    token_usage::TokenUsage,
 };
 
 const EPIC_CACHE_TTL: Duration = Duration::from_secs(60);
@@ -239,6 +240,8 @@ pub struct EpicSuggestion {
     /// The epic the assistant thinks the ticket belongs under, or none when nothing fits clearly
     /// or the draft looks like it holds personal data (it is then not sent to the assistant).
     pub epic: Option<EpicView>,
+    /// What the suggestion cost in tokens: nothing when no call was made.
+    pub usage: TokenUsage,
 }
 
 #[derive(Debug, Deserialize)]
@@ -303,7 +306,10 @@ pub async fn suggest_epic(
         .open_product_epics(&principal.subject, product)
         .await?;
     if epics.is_empty() {
-        return Ok(Json(EpicSuggestion { epic: None }));
+        return Ok(Json(EpicSuggestion {
+            epic: None,
+            usage: TokenUsage::default(),
+        }));
     }
     let draft = request.draft.normalized();
     // The person can type into a draft, and this sends the whole of it to the assistant, so it
@@ -312,24 +318,30 @@ pub async fn suggest_epic(
     // simply not sent: no model call, no suggestion. Only the fact is logged, never the text.
     if draft.texts().any(|text| !pii::find(text).is_empty()) {
         tracing::info!("epic suggestion skipped for possible personal data in the draft");
-        return Ok(Json(EpicSuggestion { epic: None }));
+        return Ok(Json(EpicSuggestion {
+            epic: None,
+            usage: TokenUsage::default(),
+        }));
     }
     let messages = [Message {
         role: Role::User,
         content: suggestion_message(&draft, &epics),
     }];
-    let text = state
+    let completion = state
         .anthropic
         .complete(EPIC_SYSTEM_PROMPT, &messages, &epic_schema())
         .await?;
-    let named: ModelEpic = serde_json::from_str(&text)
+    let named: ModelEpic = serde_json::from_str(&completion.text)
         .map_err(|_| AppError::from(crate::anthropic::AnthropicError::Malformed))?;
     // The model's key is only used if it is one of the epics it was shown.
     let epic = epics
         .iter()
         .find(|epic| epic.key == named.epic_key.trim())
         .map(EpicView::from);
-    Ok(Json(EpicSuggestion { epic }))
+    Ok(Json(EpicSuggestion {
+        epic,
+        usage: completion.usage,
+    }))
 }
 
 #[cfg(test)]

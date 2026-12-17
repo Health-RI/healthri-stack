@@ -3,12 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
 import type { Draft, TicketPreview } from '../../core/chat.model';
+import { ConversationService } from '../../core/conversation.service';
 import { EpicService } from '../../core/epic.service';
 import { JiraConnectionService } from '../../core/jira-connection.service';
 import { SessionService } from '../../core/session.service';
 import type { Product } from '../../core/product.model';
 import { RecentEpics } from '../../core/recent-epics.service';
 import { TicketService } from '../../core/ticket.service';
+import type { Tokens } from '../../core/token-usage.service';
 import { EpicPicker } from '../epic-picker/epic-picker';
 import { TicketCreation } from './ticket-creation';
 
@@ -21,6 +23,15 @@ const product: Product = {
 };
 const draft: Draft = { id: 'draft-1', ticket_type: 'task', title: 'Move it', fields: [] };
 const epic = { key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' };
+/** What the epic suggestion call cost. */
+const suggestionUsage = { input_tokens: 40, output_tokens: 10 };
+/** What the conversation had cost for the draft before it was created. */
+const conversationTokens: Tokens = {
+  input_tokens: 1200,
+  output_tokens: 300,
+  cache_creation_input_tokens: 0,
+  cache_read_input_tokens: 0,
+};
 
 const ready: TicketPreview = {
   ready: true,
@@ -36,6 +47,8 @@ describe('TicketCreation', () => {
   let suggest: jest.Mock;
   let preview: jest.Mock;
   let create: jest.Mock;
+  let spendOnDraft: jest.Mock;
+  let usageOf: jest.Mock;
 
   let connected: boolean;
   let login: jest.Mock;
@@ -45,7 +58,9 @@ describe('TicketCreation', () => {
     connected = signedIn;
     login = jest.fn();
     reload = jest.fn();
-    suggest = jest.fn(() => of({ epic }));
+    suggest = jest.fn(() => of({ epic, usage: suggestionUsage }));
+    spendOnDraft = jest.fn();
+    usageOf = jest.fn(() => conversationTokens);
     preview = jest.fn((_p: string, _d: Draft, epicKey: string | null) =>
       of(
         epicKey === null
@@ -65,6 +80,7 @@ describe('TicketCreation', () => {
           },
         },
         { provide: SessionService, useValue: { login } },
+        { provide: ConversationService, useValue: { spendOnDraft, usageOf } },
         { provide: EpicService, useValue: { suggest, list: () => of({ items: [], total: 0 }) } },
         {
           provide: TicketService,
@@ -125,6 +141,18 @@ describe('TicketCreation', () => {
 
     expect(await namesBoards(['IMPL'])).toBe(false);
     expect(await namesBoards(['IMG', 'IMPL'])).toBe(true);
+  });
+
+  it('still lets the person choose an epic when the suggestion fails for any reason', async () => {
+    const fixture = render();
+    suggest.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 502, error: { error: 'Model down' } })),
+    );
+    await open(fixture);
+
+    expect(host(fixture).textContent).not.toContain('Suggested:');
+    expect(host(fixture).textContent).not.toContain('No epic is an obvious fit');
+    expect(host(fixture).querySelector('pob-epic-picker')).not.toBeNull();
   });
 
   it('shows exactly what will be created and by whom once the suggestion is accepted', async () => {
@@ -250,8 +278,35 @@ describe('TicketCreation', () => {
     button(fixture, 'Create ticket')?.click();
     await fixture.whenStable();
 
-    expect(create).toHaveBeenCalledWith('alpha', draft, 'IMPL-2', 'attempt-1');
+    expect(create).toHaveBeenCalledWith('alpha', draft, 'IMPL-2', 'attempt-1', conversationTokens);
     expect(created).toEqual([{ key: 'IMPL-100', url: 'https://jira.example/browse/IMPL-100' }]);
+  });
+
+  it('creates without token counts when the conversation has none for the draft', async () => {
+    const fixture = render();
+    usageOf.mockReturnValue(null);
+    await open(fixture);
+    button(fixture, 'Use IMPL-2')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    button(fixture, 'Create ticket')?.click();
+    await fixture.whenStable();
+
+    expect(create).toHaveBeenCalledWith('alpha', draft, 'IMPL-2', 'attempt-1', null);
+  });
+
+  it('counts what the epic suggestion cost towards the draft, once per suggestion', async () => {
+    const fixture = render();
+    await open(fixture);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(suggest).toHaveBeenCalledTimes(1);
+    expect(spendOnDraft).toHaveBeenCalledTimes(1);
+    expect(spendOnDraft).toHaveBeenCalledWith('draft-1', suggestionUsage);
   });
 
   it('shows why creating failed and retries with the same attempt key', async () => {

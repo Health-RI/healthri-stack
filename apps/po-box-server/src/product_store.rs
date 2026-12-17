@@ -26,7 +26,8 @@ use tokio::sync::Mutex as AsyncMutex;
 
 use crate::{
     catalog_repository::{CatalogRepository, NewRow, RepositoryError, RowChange},
-    product_changes::{self, ChangesPage, ProductChange},
+    clock,
+    product_changes::{ChangesPage, ProductChange},
     product_entry::{FieldProblem, ProductEntry, StoredEntry, problem_for},
     products::{AllowedOwners, Product, ProductCatalog, ProductsError},
 };
@@ -270,7 +271,7 @@ impl Inner {
         by: ChangedBy<'_>,
         entry: &ProductEntry,
     ) -> Result<(), SaveError> {
-        let record = ProductChange::of(saved, by.account_id, by.name, product_changes::now());
+        let record = ProductChange::of(saved, by.account_id, by.name, clock::now());
         self.repository
             .apply(change, record)
             .await
@@ -690,8 +691,14 @@ mod tests {
 
         let recent = fx.store.changes(1, 20).await.unwrap().items;
         assert_eq!(recent.len(), 2);
-        assert_eq!(recent[0].action, product_changes::ChangeAction::Removed);
-        assert_eq!(recent[1].action, product_changes::ChangeAction::Changed);
+        assert_eq!(
+            recent[0].action,
+            crate::product_changes::ChangeAction::Removed
+        );
+        assert_eq!(
+            recent[1].action,
+            crate::product_changes::ChangeAction::Changed
+        );
         assert_eq!(recent[1].fields, ["name"]);
         assert!(recent.iter().all(|c| c.editor == "acc-1"));
         assert!(

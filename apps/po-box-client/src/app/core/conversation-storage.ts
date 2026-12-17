@@ -1,6 +1,7 @@
 import { inject, Service } from '@angular/core';
 import type { ChatMessage, CreatedTicket, Draft, MessageSource, Question } from './chat.model';
 import { LocalStorageService } from './local-storage.service';
+import { MAX_REPORTED_TOKENS, type TokenTally } from './token-usage.service';
 
 /**
  * A message on its way to the assistant. It is stored before it is sent and dropped only once the
@@ -25,6 +26,11 @@ export interface StoredConversation {
   /** The Jira tickets already made from drafts, by draft id, so a draft is never created twice. */
   created: Record<string, CreatedTicket>;
   /**
+   * What the conversation has cost in model tokens, per draft, to send along when a ticket is
+   * created. Optional, because a conversation stored before PO Box counted tokens has none.
+   */
+  usage?: TokenTally;
+  /**
    * The message sent whose answer has not come back. It is in the same record as the messages,
    * so one write both adds the answered message to the conversation and drops it from here: a
    * message is never in both, which is what keeps a resend from adding it twice.
@@ -35,6 +41,14 @@ export interface StoredConversation {
 const KEY_PREFIX = 'pob.conversation.';
 /** The message box's text, apart from the conversation: it changes on every key press. */
 const COMPOSER_PREFIX = 'pob.composer.';
+
+/** The counts a stored tally holds for each draft, named as the API names them. */
+const TOKEN_KINDS = [
+  'input_tokens',
+  'output_tokens',
+  'cache_creation_input_tokens',
+  'cache_read_input_tokens',
+] as const;
 
 const MESSAGE_SOURCES: readonly string[] = ['box', 'answers'] satisfies MessageSource[];
 
@@ -63,6 +77,38 @@ function isQuestion(value: unknown): value is Question {
     Array.isArray(candidate.options) &&
     candidate.options.every((option) => typeof option === 'string') &&
     typeof candidate.multi_select === 'boolean'
+  );
+}
+
+/** Whether `value` is a count of tokens: a stored one may be from anywhere. */
+function isTokens(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const counts = new Map(Object.entries(value));
+  return TOKEN_KINDS.every((kind) => {
+    const count = counts.get(kind);
+    // A whole number the server will take: it refuses a fraction, and a count beyond the maximum.
+    return (
+      typeof count === 'number' &&
+      Number.isInteger(count) &&
+      count >= 0 &&
+      count <= MAX_REPORTED_TOKENS
+    );
+  });
+}
+
+/** Whether `value` is a stored tally of tokens per draft. */
+function isTally(value: unknown): value is TokenTally {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Partial<TokenTally>;
+  return (
+    isTokens(candidate.unassigned) &&
+    typeof candidate.drafts === 'object' &&
+    candidate.drafts !== null &&
+    Object.values(candidate.drafts).every(isTokens)
   );
 }
 
@@ -103,7 +149,16 @@ export class ConversationStorage {
     }
     try {
       const parsed: unknown = JSON.parse(text);
-      return isStored(parsed) ? parsed : null;
+      if (!isStored(parsed)) {
+        return null;
+      }
+      // The token count is an approximation that only rides along with a ticket. A bad one is
+      // dropped (the conversation then counts from zero) and never costs the person the messages
+      // and drafts stored beside it.
+      if (parsed.usage !== undefined && !isTally(parsed.usage)) {
+        return { ...parsed, usage: undefined };
+      }
+      return parsed;
     } catch {
       return null;
     }

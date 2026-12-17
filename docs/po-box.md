@@ -25,10 +25,11 @@ only for this app, with a spend limit set in the Anthropic Console. That limit i
 everything below is on top of it.
 
 **What the server keeps.** Drafts and the chat live in the browser only (per user, cleared
-on logout). The one thing the server stores is the list of products and projects, in Postgres (see
-"The database"). Apart from that it is stateless: sessions and Atlassian tokens, rate limits and a
-short-lived cache are in memory. The record of a created ticket is the ticket in Jira. Server logs
-carry metadata only (see "Logging").
+on logout). What the server stores is the list of products and projects, who may edit them and, per
+created ticket, one log row, in Postgres (see "The database"). Apart from that it is stateless:
+sessions and Atlassian tokens, rate limits and a short-lived cache are in memory. The ticket itself is
+in Jira; the log row says who made it, when and roughly what it cost. Server logs carry metadata only
+(see "Logging").
 
 **Products are kept in the database** (see "The database") and made in PO Box. They are not Rust
 constants and not a file the server reads: the Jira projects can differ between a sandbox and
@@ -291,9 +292,9 @@ PO Box has its own Postgres database (`DATABASE_URL`, a database and a user of i
 other servers). The server brings its schema up to date when it starts (`sqlx::migrate!`) and refuses
 to start when it cannot reach the database, because it has nothing to show without its products.
 
-**What is in it, and what is not.** Three tables: `catalog_entries` (one row per product or
-project), `catalog_changes` (the record of who changed what) and `role_grants` (who holds which
-role). What stays out is on purpose. Conversations and drafts are in the
+**What is in it, and what is not.** Four tables: `catalog_entries` (one row per product or
+project), `catalog_changes` (the record of who changed what), `role_grants` (who holds which
+role) and `created_tickets` (the ticket log, below). What stays out is on purpose. Conversations and drafts are in the
 browser (chat text can hold personal data, and the server never keeps it). The ticket is in Jira.
 Sessions and the Atlassian tokens are in memory (storing them is its own decision: they are
 credentials that act as each person in Jira). The text built from a repository for the assistant is a
@@ -340,12 +341,45 @@ in `role_bootstraps`, and the setting changes nothing afterwards, so an operator
 editor (an incident, an offboarding) is not undone by a restart. Restoring access is then a
 `role_grants` insert, as for any later editor.
 
+**The ticket log.** `created_tickets` has one row per ticket PO Box created in Jira: the Atlassian
+account id of the person (not their name: the ticket in Jira names its reporter), the time, the product, the Jira project, issue type and
+key, and four token counts. It stores no title, description or anything else the person wrote. It
+does two jobs. It is the record of who made which ticket, read by whoever queries the database (there
+is no endpoint or screen for it). And it is the memory of the idempotency key, unique per account:
+a create request whose key is in the log gets the ticket back and nothing is made in Jira, so a
+retry after a restart is not a second ticket. The in-memory `CreatedStore` still covers two
+requests with one key arriving together; the log covers a restart. It cannot cover everything: Jira
+and the database are two systems, and the row is written after Jira made the ticket, so a crash
+between the two (or a write that failed, below) leaves a ticket the log does not know, and a retry
+after that makes a second one. Only one instance runs, so there is no second server to race. The key stands for the attempt,
+not for what was sent with it: a repeat gets the earlier ticket back whatever draft it carries. Making
+the ticket and remembering it run as one task that outlives its request, so a client whose connection
+drops mid-create (the usual reason for a retry) cannot leave a ticket in Jira that the log and the
+store do not know about. When the log cannot be read, no
+ticket is created (it might exist already). When it cannot be written after Jira made the ticket,
+the person still gets the ticket, as telling them it failed would only make them create another, and
+the operator gets an error line. Rows are kept 24 months: `retention` removes older ones, by `at`,
+when the server starts and then every day, together with the old rows of the record of changes. A
+key whose row was removed is free again, which is harmless: a retry two years later is not a retry.
+
+**Token counts are approximate, and the browser adds them up.** The server holds no conversation, so
+it cannot say which calls belonged to which ticket. Each chat reply and epic suggestion carries the
+tokens it used (`usage`). The browser keeps a tally per draft, in the same record as the
+conversation: a reply's tokens are shared evenly between the drafts it returned that are not tickets
+yet (tokens of a reply with no draft wait for the next reply's drafts), and an epic suggestion counts
+towards its own draft. The create request sends the draft's sum. Nothing proves a browser's numbers,
+so the server only refuses implausible ones (above one billion a kind) and the log is good for "what
+does a ticket roughly cost", not for billing. Sharing evenly means a draft that took most of a
+conversation is undercounted and its siblings overcounted. A turn that fails after the model has
+answered (a reply that cannot be read, or a refusal) returns an error and no `usage`, so what it cost
+is in no count: the log undercounts by the cost of failed turns.
+
 **The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `apply`,
 `recent_changes`; `apply` stores a change and its record in one transaction) with two
 implementations: `catalog_postgres` (the real one) and an in-memory one for the server's other tests,
 which therefore need no database. `catalog_loader` is the logic on top (put the rows
-back into a validated catalog), and `product_store` does the changes. `role_grants` is the same
-shape for the roles. One set of contract tests per trait runs against both implementations, so the
+back into a validated catalog), and `product_store` does the changes. `role_grants` and `ticket_log` are
+the same shape for the roles and the log. One set of contract tests per trait runs against both implementations, so the
 stand-in cannot drift from Postgres. The Postgres half needs a database it may create databases on:
 `DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm nx run po-box-server:test-postgres`.
 Each test makes a database of its own and drops it again; CI runs them in the Rust test job against the
@@ -756,8 +790,8 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 
 DTOs are defined once in Rust (utoipa); the client generates its types from the OpenAPI document.
 The server builds the prompt, so the instructions live in one place. `POST /tickets` takes an
-idempotency key held in memory for a short time. A restart can lose it, so the client also
-disables the button after a successful create.
+idempotency key: held in memory for concurrent requests, and remembered across restarts by the
+ticket log (see "The database"). The client also disables the button after a successful create.
 
 ## Safety
 

@@ -45,6 +45,57 @@ describe('ConversationStorage', () => {
     expect(stored({ ...base, questions: [null] })).toBeNull();
   });
 
+  describe('the token tally', () => {
+    const tokens = {
+      input_tokens: 5,
+      output_tokens: 6,
+      cache_creation_input_tokens: 0,
+      cache_read_input_tokens: 7,
+    };
+    const usage = { drafts: { 'draft-1': tokens }, unassigned: tokens };
+
+    it('loads what it saved', () => {
+      storage.save('alpha', { ...base, usage });
+      expect(storage.load('alpha')).toEqual({ ...base, usage });
+    });
+
+    it('loads a conversation stored before tokens were counted', () => {
+      expect(stored(base)?.usage).toBeUndefined();
+    });
+
+    it.each([
+      ['a tally that is not an object', 'many'],
+      ['a tally without its unassigned tokens', { drafts: {} }],
+      [
+        'a draft whose count is missing a kind',
+        { drafts: { a: { input_tokens: 1 } }, unassigned: tokens },
+      ],
+      [
+        'a count that is negative',
+        { drafts: { a: { ...tokens, input_tokens: -1 } }, unassigned: tokens },
+      ],
+      [
+        'a count that is not a whole number',
+        { drafts: { a: { ...tokens, input_tokens: 1.5 } }, unassigned: tokens },
+      ],
+      [
+        'a count beyond what the server accepts',
+        { drafts: { a: { ...tokens, input_tokens: 1_000_000_001 } }, unassigned: tokens },
+      ],
+      [
+        'a count that is not a number',
+        { drafts: { a: { ...tokens, output_tokens: '5' } }, unassigned: tokens },
+      ],
+    ])(
+      'drops %s, keeping the conversation, rather than sending nonsense to the server',
+      (_name, bad) => {
+        // The count is only an approximation sent along with a ticket; the messages and drafts
+        // beside it are what the person wrote, and are not lost over it.
+        expect(stored({ ...base, usage: bad })).toEqual(base);
+      },
+    );
+  });
+
   it('ignores text that is not JSON', () => {
     localStorage.setItem(KEY, '{not json');
     expect(storage.load('alpha')).toBeNull();

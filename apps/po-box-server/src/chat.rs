@@ -19,6 +19,7 @@ use crate::{
     prompt::{NEW_DRAFT_ID, chat_schema, system_prompt, turn_message},
     questions::{self, Question},
     templates::TicketType,
+    token_usage::TokenUsage,
 };
 
 /// The most messages one conversation may hold; past this the person starts a new one.
@@ -57,6 +58,9 @@ pub struct ChatResponse {
     /// from. Empty when it has nothing to ask. They belong to this reply only: the person answers
     /// them in their next message.
     pub questions: Vec<Question>,
+    /// What this turn cost in tokens. The browser adds it up per draft and sends the sum back when
+    /// the ticket is created, so the ticket log can say roughly what a ticket cost.
+    pub usage: TokenUsage,
 }
 
 /// The story points the assistant suggests for a story, with its reason.
@@ -333,7 +337,7 @@ pub async fn chat(
     // `api::prepare_context`), and a build already running is waited for, not started again.
     state.context.wait_until_ready(product).await;
     let background = state.context.background(product);
-    let text = state
+    let completion = state
         .anthropic
         .complete(
             &system_prompt(product, background.as_deref(), &state.difficulty),
@@ -341,7 +345,7 @@ pub async fn chat(
             &chat_schema(&state.difficulty),
         )
         .await?;
-    let mut turn: ModelTurn = serde_json::from_str(&text)
+    let mut turn: ModelTurn = serde_json::from_str(&completion.text)
         .map_err(|_| AppError::from(crate::anthropic::AnthropicError::Malformed))?;
 
     let reply = turn.reply.trim().to_owned();
@@ -365,6 +369,7 @@ pub async fn chat(
         reply,
         drafts,
         questions,
+        usage: completion.usage,
     }))
 }
 

@@ -9,7 +9,8 @@
 //! `POST /tickets/preview` runs the same checks as `POST /tickets` and creates nothing, so the
 //! client can show what is still missing before the person presses create. Creating takes a key
 //! the client generates per attempt: a repeated request (a double click, a retry after a timeout)
-//! returns the ticket the first one made instead of making a second.
+//! returns the ticket the first one made instead of making a second. The ticket log remembers
+//! the key across a restart, and records who made the ticket, when, and the tokens it took.
 
 use std::{collections::HashMap, sync::Arc, sync::Mutex as StdMutex};
 
@@ -20,12 +21,14 @@ use tokio::sync::OnceCell;
 use utoipa::ToSchema;
 
 use crate::{
-    AppState, adf,
+    AppState, adf, clock,
     draft::Draft,
     epics::EpicView,
     error::{ApiErrorBody, AppError},
     jira::{NewIssue, StoryPointsField},
     products::Product,
+    ticket_log::LoggedTicket,
+    token_usage::TokenUsage,
 };
 
 /// Tickets made through PO Box carry this label, so they can be found in Jira.
@@ -34,8 +37,10 @@ const PO_BOX_LABEL: &str = "po-box";
 /// Team's Jira, so its spelling is theirs.
 const TO_BE_REFINED_LABEL: &str = "ToBeRefined";
 const MAX_IDEMPOTENCY_KEY_CHARS: usize = 100;
-/// Created tickets remembered for repeated requests. A restart forgets them; so does reaching
-/// this, which only costs a duplicate being possible again, never a lost ticket.
+/// Created tickets remembered in memory for requests with one key arriving together. The ticket log
+/// is what remembers a ticket across a restart or once this is full, so reaching this forgets the
+/// tickets already made and costs nothing unless the log could not be written for that ticket.
+/// Attempts still in flight are never forgotten.
 const MAX_REMEMBERED: usize = 1_000;
 
 /// The labels the Jira issue gets: always [`PO_BOX_LABEL`], and [`TO_BE_REFINED_LABEL`] when the
@@ -72,7 +77,11 @@ impl CreatedStore {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if cells.len() >= MAX_REMEMBERED {
-            cells.clear();
+            // Only attempts that made their ticket are given up (the log remembers those). A cell
+            // that is still empty belongs to a ticket being made right now: losing it would let a
+            // repeat of that request make a second one. If every cell is such an attempt, the map
+            // simply grows past the limit by the requests in flight, which is bounded.
+            cells.retain(|_, cell| !cell.initialized());
         }
         Arc::clone(
             cells
@@ -118,6 +127,10 @@ pub struct CreateRequest {
     pub epic_key: Option<String>,
     /// A fresh random value per attempt to create this ticket; a repeat returns the same ticket.
     pub idempotency_key: String,
+    /// The tokens the conversation that produced this draft used, as the browser added them up.
+    /// Only logged, never acted on; left out when the browser has none.
+    #[serde(default)]
+    pub usage: Option<TokenUsage>,
 }
 
 /// Where a ticket goes: under an epic, in the Jira project that epic belongs to. Held together
@@ -257,30 +270,30 @@ pub async fn preview_ticket(
     }))
 }
 
-/// `POST /api/tickets`: creates the ticket in Jira, reported by the person asking.
+/// The ticket already made under this key, from before a restart: a repeat gets it back. When the
+/// log cannot be read nothing is created, as the ticket may exist already.
+async fn earlier_ticket(
+    state: &AppState,
+    subject: &str,
+    key: &str,
+) -> Result<Option<LoggedTicket>, AppError> {
+    state.ticket_log.find(subject, key).await.map_err(|error| {
+        tracing::error!(%error, "the ticket log could not be read");
+        AppError::TicketLogNotRead
+    })
+}
+
+/// Makes the ticket for one create request, or returns the one an earlier request with the same
+/// key made: the log knows it from before a restart, the cell from this run.
 ///
-/// # Errors
-///
-/// 401 without a session, 404 for an unknown product, 422 when the ticket is not
-/// ready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.
-#[utoipa::path(
-    post,
-    path = "/tickets",
-    operation_id = "create_ticket",
-    request_body = CreateRequest,
-    responses(
-        (status = axum::http::StatusCode::OK, body = CreatedTicket),
-        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
-        (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
-        (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
-        (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
-    )
-)]
-pub async fn create_ticket(
-    State(state): State<AppState>,
+/// Run by [`create_ticket`] as a task of its own, so that a request that is dropped (the client's
+/// connection went away) cannot stop it between Jira making the ticket and the ticket being
+/// remembered, which would let the retry make a second one.
+async fn create_once(
+    state: AppState,
     principal: Principal,
-    Json(request): Json<CreateRequest>,
-) -> Result<Json<CreatedTicket>, AppError> {
+    request: CreateRequest,
+) -> Result<CreatedTicket, AppError> {
     let catalog = state.products.snapshot();
     let product = catalog
         .get(&request.product_id)
@@ -292,10 +305,22 @@ pub async fn create_ticket(
         ));
     }
 
+    if request.usage.is_some_and(|usage| !usage.is_plausible()) {
+        return Err(AppError::InvalidRequest(
+            "usage holds a token count that is too large".to_owned(),
+        ));
+    }
+
     // Concurrent requests with the same key wait on one cell: the first creates, the rest read.
     let cell = state.created.cell(&principal.subject, key);
     let created = cell
         .get_or_try_init(|| async {
+            if let Some(earlier) = earlier_ticket(&state, &principal.subject, key).await? {
+                return Ok(CreatedTicket {
+                    url: state.jira.browse_url(&earlier.jira_key),
+                    key: earlier.jira_key,
+                });
+            }
             let checked = check(
                 &state,
                 &principal,
@@ -346,11 +371,129 @@ pub async fn create_ticket(
             };
             // Only the key is logged: the ticket's content and the person's identity are not.
             tracing::info!(issue = %issue_key, "ticket created");
+            // The ticket exists in Jira whatever happens to its log entry, so a failure to write
+            // it is reported to the operator and not to the person, who would only retry and make
+            // a second ticket.
+            let logged = state
+                .ticket_log
+                .record(LoggedTicket {
+                    at: clock::now(),
+                    account_id: principal.subject.clone(),
+                    idempotency_key: key.to_owned(),
+                    product_id: product.id.clone(),
+                    project_key: placement.project_key.clone(),
+                    issue_type: issue_type.to_owned(),
+                    jira_key: issue_key.clone(),
+                    usage: request.usage,
+                })
+                .await;
+            if let Err(error) = logged {
+                tracing::error!(issue = %issue_key, %error, "the created ticket could not be logged");
+            }
             Ok::<_, AppError>(CreatedTicket {
                 url: state.jira.browse_url(&issue_key),
                 key: issue_key,
             })
         })
         .await?;
-    Ok(Json(created.clone()))
+    Ok(created.clone())
+}
+
+/// `POST /api/tickets`: creates the ticket in Jira, reported by the person asking.
+///
+/// # Errors
+///
+/// 401 without a session, 404 for an unknown product, 422 when the ticket is not
+/// ready (the message lists why) or Jira refuses it, 500 when the log of created tickets cannot be
+/// read (nothing is created then), 502 when Jira is unavailable.
+#[utoipa::path(
+    post,
+    path = "/tickets",
+    operation_id = "create_ticket",
+    request_body = CreateRequest,
+    responses(
+        (status = axum::http::StatusCode::OK, body = CreatedTicket),
+        (status = axum::http::StatusCode::UNAUTHORIZED, body = ApiErrorBody),
+        (status = axum::http::StatusCode::NOT_FOUND, body = ApiErrorBody),
+        (status = axum::http::StatusCode::UNPROCESSABLE_ENTITY, body = ApiErrorBody),
+        (status = axum::http::StatusCode::INTERNAL_SERVER_ERROR, body = ApiErrorBody),
+        (status = axum::http::StatusCode::BAD_GATEWAY, body = ApiErrorBody),
+    )
+)]
+pub async fn create_ticket(
+    State(state): State<AppState>,
+    principal: Principal,
+    Json(request): Json<CreateRequest>,
+) -> Result<Json<CreatedTicket>, AppError> {
+    // A spawned task is not dropped with its request. Its answer is lost if the client has gone,
+    // but the ticket is then remembered all the same, so the retry gets that ticket back.
+    tokio::spawn(create_once(state, principal, request))
+        .await
+        .unwrap_or_else(|error| {
+            tracing::error!(%error, "creating a ticket did not run to its end");
+            Err(AppError::JiraUnavailable)
+        })
+        .map(Json)
+}
+
+#[cfg(test)]
+// A failed `unwrap` in a test is the test failing, which is the point.
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    fn ticket() -> CreatedTicket {
+        CreatedTicket {
+            key: "IMPL-1".to_owned(),
+            url: "https://jira.example/browse/IMPL-1".to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_same_attempt_gets_the_same_cell() {
+        let store = CreatedStore::default();
+
+        assert!(Arc::ptr_eq(
+            &store.cell("acc-1", "key"),
+            &store.cell("acc-1", "key")
+        ));
+        assert!(!Arc::ptr_eq(
+            &store.cell("acc-1", "key"),
+            &store.cell("acc-2", "key")
+        ));
+    }
+
+    #[test]
+    fn a_full_store_forgets_made_tickets_but_never_an_attempt_still_being_made() {
+        let store = CreatedStore::default();
+        // The attempt in flight: its cell exists, and nothing has been created yet.
+        let in_flight = store.cell("acc-1", "in-flight");
+        for index in 0..MAX_REMEMBERED {
+            store
+                .cell("acc-1", &format!("done-{index}"))
+                .set(ticket())
+                .unwrap();
+        }
+
+        // The store is full, so this asks for room.
+        let _newcomer = store.cell("acc-1", "newcomer");
+
+        // A repeat of the attempt in flight must find the same cell, or both would create a ticket.
+        assert!(Arc::ptr_eq(&in_flight, &store.cell("acc-1", "in-flight")));
+        // The tickets already made were the ones given up.
+        assert!(store.cell("acc-1", "done-0").get().is_none());
+    }
+
+    #[test]
+    fn a_store_full_of_attempts_in_flight_still_answers_and_is_not_cleared() {
+        let store = CreatedStore::default();
+        let first = store.cell("acc-1", "first");
+        for index in 0..MAX_REMEMBERED {
+            store.cell("acc-1", &format!("pending-{index}"));
+        }
+
+        let _newcomer = store.cell("acc-1", "newcomer");
+
+        assert!(Arc::ptr_eq(&first, &store.cell("acc-1", "first")));
+    }
 }

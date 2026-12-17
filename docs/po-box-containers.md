@@ -54,7 +54,10 @@ pnpm nx docker-build po-box-client
   removes older rows when it starts and then once a day (`retention`), nothing to set up. There is
   no `.bak` copy: to
   undo a change, make it again in PO Box, or restore the database to a point in time. A row edited
-  in the database by hand is not seen until the server is restarted.
+  in the database by hand is not seen until the server is restarted. The table `created_tickets`
+  logs each ticket made in Jira (account id, time, product, Jira key, token counts, never the
+  ticket's text, nor the person's name) and remembers the idempotency keys; it is kept 24 months
+  the same way, by the same job.
 - **Difficulty matrix:** `difficulty-matrix.json` is committed and ships in the image at
   `/etc/po-box/difficulty-matrix.json`. Set `DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json`,
   or mount another file and point at that; the server refuses to start on an empty matrix or one

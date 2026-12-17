@@ -7,6 +7,7 @@ import { ChatService } from './chat.service';
 import { ContextService } from './context.service';
 import { ConversationStorage } from './conversation-storage';
 import { ConversationService, MAX_MESSAGES, SESSION_ENDED_MESSAGE } from './conversation.service';
+import type { Tokens } from './token-usage.service';
 
 const draft = (id: string, title: string): Draft => ({
   id,
@@ -29,7 +30,8 @@ describe('ConversationService', () => {
     ensureReady = jest.fn(() => Promise.resolve());
     stop = jest.fn();
     sent = [];
-    answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Move it')], questions: [] });
+    answer = () =>
+      of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Move it')], questions: [], usage: {} });
     TestBed.configureTestingModule({
       providers: [
         { provide: ContextService, useValue: { building, ensureReady, stop } },
@@ -67,7 +69,12 @@ describe('ConversationService', () => {
     expect(service.drafts().map((d) => d.title)).toEqual(['Move it']);
 
     answer = () =>
-      of({ reply: 'Changed.', drafts: [draft('draft-1', 'Move it, faster')], questions: [] });
+      of({
+        reply: 'Changed.',
+        drafts: [draft('draft-1', 'Move it, faster')],
+        questions: [],
+        usage: {},
+      });
     await service.send('make it faster');
     expect(sent[1].messages).toHaveLength(3);
     expect(sent[1].drafts.map((d) => d.title)).toEqual(['Move it']);
@@ -87,7 +94,7 @@ describe('ConversationService', () => {
     expect(service.error()).toBe('The assistant is unavailable');
     expect(service.sending()).toBe(false);
 
-    answer = () => of({ reply: 'ok', drafts: [], questions: [] });
+    answer = () => of({ reply: 'ok', drafts: [], questions: [], usage: {} });
     expect(await service.send('hello')).toBe(true);
     expect(service.error()).toBeNull();
   });
@@ -100,14 +107,14 @@ describe('ConversationService', () => {
     answer = () => reply;
     const first = service.send('one');
     expect(await service.send('two')).toBe(false);
-    reply.next({ reply: 'r', drafts: [], questions: [] });
+    reply.next({ reply: 'r', drafts: [], questions: [], usage: {} });
     await first;
     expect(sent).toHaveLength(1);
   });
 
   it('stops before the conversation goes past what the server accepts', async () => {
     for (let n = 0; n < MAX_MESSAGES / 2; n++) {
-      answer = () => of({ reply: 'r', drafts: [], questions: [] });
+      answer = () => of({ reply: 'r', drafts: [], questions: [], usage: {} });
       await service.send(`message ${String(n)}`);
     }
     expect(service.full()).toBe(true);
@@ -153,6 +160,7 @@ describe('ConversationService', () => {
           reply: 'Renamed it.',
           drafts: [draft('draft-1', 'Move it now'), draft('draft-2', 'Fix it')],
           questions: [],
+          usage: {},
         });
       await service.send('Second');
       expect(service.lastReply()).toEqual({ seq: 2, firstNewMessage: 2 });
@@ -185,6 +193,7 @@ describe('ConversationService', () => {
             draft('draft-3', 'Test it'),
           ],
           questions: [],
+          usage: {},
         });
       await service.send('Three things');
       const arrival = service.lastReply();
@@ -234,6 +243,7 @@ describe('ConversationService', () => {
       reply: 'Late.',
       drafts: [draft('draft-9', 'From before')],
       questions: [],
+      usage: {},
     };
 
     it('is dropped after starting over, and the new conversation can send at once', async () => {
@@ -283,7 +293,7 @@ describe('ConversationService', () => {
       await late;
       expect(service.sending()).toBe(true);
 
-      current.next({ reply: 'Now.', drafts: [], questions: [] });
+      current.next({ reply: 'Now.', drafts: [], questions: [], usage: {} });
       current.complete();
       expect(await next).toBe(true);
       expect(service.sending()).toBe(false);
@@ -341,6 +351,7 @@ describe('ConversationService', () => {
         reply: 'Drafted.',
         drafts: [draft('draft-1', 'Move it'), draft('draft-2', 'Test it')],
         questions: [],
+        usage: {},
       });
 
     it('puts the discarded draft back where it was, here and in the browser', async () => {
@@ -429,7 +440,7 @@ describe('ConversationService', () => {
     it('sends the held message once the person confirms, saying they were told', async () => {
       answer = conflict;
       await service.send('mail jan@example.org');
-      answer = () => of({ reply: 'ok', drafts: [], questions: [] });
+      answer = () => of({ reply: 'ok', drafts: [], questions: [], usage: {} });
 
       expect(await service.sendHeld()).toBe(true);
 
@@ -551,7 +562,7 @@ describe('ConversationService', () => {
     });
 
     it('replaces only that draft and remembers the edit across a reload', () => {
-      answer = () => of({ reply: 'unused', drafts: [], questions: [] });
+      answer = () => of({ reply: 'unused', drafts: [], questions: [], usage: {} });
       service.drafts.update((drafts) => [...drafts, draft('draft-2', 'Other')]);
 
       service.updateDraft(draft('draft-1', 'Move it to the new host'));
@@ -602,7 +613,7 @@ describe('ConversationService', () => {
         expect(service.editing().has('draft-1')).toBe(true);
 
         service.setEditing('draft-1', false);
-        answer = () => of({ reply: 'Noted.', drafts: [], questions: [] });
+        answer = () => of({ reply: 'Noted.', drafts: [], questions: [], usage: {} });
         await service.send('and add a note');
         expect(sent[1].drafts[0].story_points).toEqual({ value: 7 });
       });
@@ -618,7 +629,7 @@ describe('ConversationService', () => {
 
     it('sends the flag with the next message, so the assistant does not lose it', async () => {
       service.setToBeRefined('draft-1', true);
-      answer = () => of({ reply: 'Noted.', drafts: [], questions: [] });
+      answer = () => of({ reply: 'Noted.', drafts: [], questions: [], usage: {} });
 
       await service.send('and add a note');
 
@@ -627,7 +638,7 @@ describe('ConversationService', () => {
 
     it('sends the edited draft with the next message, so the assistant continues from it', async () => {
       service.updateDraft(draft('draft-1', 'Move it to the new host'));
-      answer = () => of({ reply: 'Noted.', drafts: [], questions: [] });
+      answer = () => of({ reply: 'Noted.', drafts: [], questions: [], usage: {} });
 
       await service.send('and add a note');
 
@@ -726,7 +737,8 @@ describe('ConversationService', () => {
     });
 
     it('sends the answers as one message that repeats each question', async () => {
-      answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'CLI')], questions: [] });
+      answer = () =>
+        of({ reply: 'Drafted.', drafts: [draft('draft-1', 'CLI')], questions: [], usage: {} });
       expect(
         await service.answer([
           { picked: ['The CLI'], own: '' },
@@ -748,7 +760,7 @@ describe('ConversationService', () => {
     });
 
     it('drops the questions when the person writes their own message instead', async () => {
-      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [] });
+      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [], usage: {} });
       await service.send('It is about the CLI, due Friday');
       expect(service.questions()).toEqual([]);
     });
@@ -766,7 +778,7 @@ describe('ConversationService', () => {
       expect(service.held()?.source).toBe('answers');
       expect(service.questions()).toEqual(asked);
 
-      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [] });
+      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [], usage: {} });
       expect(await service.sendHeld()).toBe(true);
       expect(sent.at(-1)?.acknowledge_personal_data).toBe(true);
       expect(sent.at(-1)?.messages.at(-1)?.content).toContain('mail jan@example.org');
@@ -847,7 +859,7 @@ describe('ConversationService', () => {
         text: 'Plan the migration',
         source: 'box',
       });
-      reply.next({ reply: 'r', drafts: [], questions: [] });
+      reply.next({ reply: 'r', drafts: [], questions: [], usage: {} });
       await sending;
     });
 
@@ -868,7 +880,8 @@ describe('ConversationService', () => {
       await service.send(service.composer());
       const keptId = storage.load('alpha')?.outbox?.id;
 
-      answer = () => of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Plan')], questions: [] });
+      answer = () =>
+        of({ reply: 'Drafted.', drafts: [draft('draft-1', 'Plan')], questions: [], usage: {} });
       const afterSignIn = reload();
       await flush();
 
@@ -903,7 +916,7 @@ describe('ConversationService', () => {
       service.setComposer('first');
       const sending = service.send('first');
       service.setComposer('first, and then a second thought');
-      reply.next({ reply: 'r', drafts: [], questions: [] });
+      reply.next({ reply: 'r', drafts: [], questions: [], usage: {} });
       await sending;
 
       expect(service.composer()).toBe('first, and then a second thought');
@@ -938,18 +951,116 @@ describe('ConversationService', () => {
           questions: [
             { question: 'Which part?', options: ['The API', 'The UI'], multi_select: false },
           ],
+          usage: {},
         });
       await service.send('A wish');
       answer = sessionEnded;
       await service.answer([{ picked: ['The API'], own: '' }]);
       expect(storage.load('alpha')?.outbox?.source).toBe('answers');
 
-      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [] });
+      answer = () => of({ reply: 'Drafted.', drafts: [], questions: [], usage: {} });
       const afterSignIn = reload();
       await flush();
 
       expect(afterSignIn.messages().at(-2)?.content).toContain('The API');
       expect(afterSignIn.questions()).toEqual([]);
+    });
+  });
+  describe('counting the tokens a conversation costs', () => {
+    const tokens = (input: number, output = 0): Tokens => ({
+      input_tokens: input,
+      output_tokens: output,
+      cache_creation_input_tokens: 0,
+      cache_read_input_tokens: 0,
+    });
+    const reply = (drafts: Draft[], input: number, output: number): ChatResponse => ({
+      reply: 'r',
+      drafts,
+      questions: [],
+      usage: { input_tokens: input, output_tokens: output },
+    });
+
+    it('gives a draft the tokens of the reply that made it', async () => {
+      answer = () => of(reply([draft('draft-1', 'Move it')], 1200, 300));
+
+      await service.send('A wish');
+
+      expect(service.usageOf('draft-1')).toEqual(tokens(1200, 300));
+    });
+
+    it('knows nothing about a draft the conversation never produced', () => {
+      expect(service.usageOf('draft-9')).toBeNull();
+    });
+
+    it('shares each reply between the drafts that are not tickets yet', async () => {
+      answer = () => of(reply([draft('draft-1', 'Move it')], 100, 10));
+      await service.send('One');
+      service.markCreated('draft-1', { key: 'IMPL-1', url: 'u' });
+
+      answer = () => of(reply([draft('draft-1', 'Move it'), draft('draft-2', 'Fix it')], 60, 20));
+      await service.send('Two');
+
+      // The created draft keeps what it had; the whole of the second reply is the other draft's.
+      expect(service.usageOf('draft-1')).toEqual(tokens(100, 10));
+      expect(service.usageOf('draft-2')).toEqual(tokens(60, 20));
+    });
+
+    it('carries the cost of a reply that drafted nothing over to the next draft', async () => {
+      answer = () => of(reply([], 300, 30));
+      await service.send('A vague wish');
+      answer = () => of(reply([draft('draft-1', 'Move it')], 100, 10));
+      await service.send('More detail');
+
+      expect(service.usageOf('draft-1')).toEqual(tokens(400, 40));
+    });
+
+    it('counts a call made for one draft towards that draft', async () => {
+      answer = () => of(reply([draft('draft-1', 'Move it')], 100, 10));
+      await service.send('A wish');
+
+      service.spendOnDraft('draft-1', { input_tokens: 40, output_tokens: 5 });
+
+      expect(service.usageOf('draft-1')).toEqual(tokens(140, 15));
+    });
+
+    it('does not count the reply of a turn that failed', async () => {
+      answer = () => throwError(() => new HttpErrorResponse({ status: 502 }));
+      await service.send('A wish');
+      answer = () => of(reply([draft('draft-1', 'Move it')], 100, 10));
+      await service.send('Again');
+
+      expect(service.usageOf('draft-1')).toEqual(tokens(100, 10));
+    });
+
+    it('remembers the tokens across a reload', async () => {
+      answer = () => of(reply([draft('draft-1', 'Move it')], 100, 10));
+      await service.send('A wish');
+
+      service.open('alpha');
+
+      expect(service.usageOf('draft-1')).toEqual(tokens(100, 10));
+    });
+
+    it('drops a discarded draft’s tokens, and gives them back when the discard is undone', async () => {
+      answer = () => of(reply([draft('draft-1', 'Move it')], 100, 10));
+      await service.send('A wish');
+
+      service.removeDraft('draft-1');
+      expect(service.usageOf('draft-1')).toBeNull();
+      service.undoDiscard();
+
+      expect(service.usageOf('draft-1')).toEqual(tokens(100, 10));
+    });
+
+    it('starts from nothing when the conversation is cleared', async () => {
+      answer = () => of(reply([draft('draft-1', 'Move it')], 100, 10));
+      await service.send('A wish');
+
+      service.reset();
+      answer = () => of(reply([draft('draft-1', 'Another')], 5, 1));
+      await service.send('A new wish');
+
+      expect(service.usageOf('draft-1')).toEqual(tokens(5, 1));
     });
   });
 });

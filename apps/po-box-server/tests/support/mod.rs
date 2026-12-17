@@ -42,6 +42,7 @@ use po_box_server::{
     protected_router, public_router,
     role_grants::{MemoryRoleGrants, RoleGrants},
     session::require_session,
+    ticket_log::{LoggedTicket, MemoryTicketLog, TicketLog, TicketLogError, TicketLogFuture},
 };
 use reqwest::{Method, RequestBuilder, Response, redirect::Policy};
 use serde_json::Value;
@@ -191,6 +192,8 @@ pub struct Harness {
     pub catalog_down: Arc<AtomicBool>,
     /// Set to make the database that holds the roles refuse every read.
     pub roles_down: Arc<AtomicBool>,
+    /// The ticket log. A test reads what was logged, and can make the log fail.
+    pub ticket_log: Arc<SwitchableTicketLog>,
     /// The cookies this "browser" holds for the server, by name.
     jar: Mutex<HashMap<String, String>>,
     /// Every `Set-Cookie` the server has sent, as sent.
@@ -501,17 +504,90 @@ fn seed_projects_and_epics(jira: &JiraMock) {
     jira.add_epic("IMG-3", "IMG", "Retired epic", true);
 }
 
-/// The server's state: its products in a repository of their own (returned, so a test can look at
-/// what is stored) and the roles in a table of their own (returned, so a test can give or take one).
+/// A ticket log that can be made to fail, as a database that is down would: reading, writing, or
+/// both. Otherwise it is [`MemoryTicketLog`].
+#[derive(Debug, Default)]
+pub struct SwitchableTicketLog {
+    log: MemoryTicketLog,
+    reads_fail: AtomicBool,
+    writes_fail: AtomicBool,
+    writes_held: AtomicBool,
+}
+
+impl SwitchableTicketLog {
+    /// Everything recorded so far, oldest first.
+    pub fn entries(&self) -> Vec<LoggedTicket> {
+        self.log.entries()
+    }
+
+    /// From now on, looking a ticket up fails (or stops failing).
+    pub fn fail_reads(&self, fail: bool) {
+        self.reads_fail.store(fail, Ordering::SeqCst);
+    }
+
+    /// From now on, recording a ticket fails (or stops failing).
+    pub fn fail_writes(&self, fail: bool) {
+        self.writes_fail.store(fail, Ordering::SeqCst);
+    }
+
+    /// From now on, recording a ticket waits until the writes are let through again: a database
+    /// that is slow to answer.
+    pub fn hold_writes(&self, hold: bool) {
+        self.writes_held.store(hold, Ordering::SeqCst);
+    }
+}
+
+fn log_down() -> TicketLogError {
+    TicketLogError::Unavailable("the database is down".into())
+}
+
+impl TicketLog for SwitchableTicketLog {
+    fn find<'a>(
+        &'a self,
+        account_id: &'a str,
+        idempotency_key: &'a str,
+    ) -> TicketLogFuture<'a, Option<LoggedTicket>> {
+        if self.reads_fail.load(Ordering::SeqCst) {
+            return Box::pin(async { Err(log_down()) });
+        }
+        self.log.find(account_id, idempotency_key)
+    }
+
+    fn record(&self, ticket: LoggedTicket) -> TicketLogFuture<'_, ()> {
+        if self.writes_fail.load(Ordering::SeqCst) {
+            return Box::pin(async { Err(log_down()) });
+        }
+        Box::pin(async move {
+            while self.writes_held.load(Ordering::SeqCst) {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+            self.log.record(ticket).await
+        })
+    }
+
+    fn forget_before(&self, before: u64) -> TicketLogFuture<'_, usize> {
+        if self.writes_fail.load(Ordering::SeqCst) {
+            return Box::pin(async { Err(log_down()) });
+        }
+        self.log.forget_before(before)
+    }
+}
+
+/// What the server's state keeps in places a test can look at.
+struct Stores {
+    /// The products and projects as stored: what is stored can be compared with what is served.
+    products: Arc<MemoryCatalogRepository>,
+    /// Who holds which role: a test gives or takes one.
+    roles: Arc<MemoryRoleGrants>,
+    ticket_log: Arc<SwitchableTicketLog>,
+}
+
+/// The server's state, and the stores behind it.
 fn app_state(
     config: &Config,
     catalog_down: Arc<AtomicBool>,
     roles_down: Arc<AtomicBool>,
-) -> (
-    AppState,
-    Arc<MemoryCatalogRepository>,
-    Arc<MemoryRoleGrants>,
-) {
+) -> (AppState, Stores) {
     // The matrix that ships with the server, so these tests run on what a deployment has.
     let difficulty = DifficultyMatrix::load(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("difficulty-matrix.json"),
@@ -521,17 +597,26 @@ fn app_state(
     // Only the owner holds the editor role, so the sign-in tests can show another account refused.
     let roles = Arc::new(MemoryRoleGrants::default());
     roles.grant(OWNER_ACCOUNT, ROLE_PRODUCT_EDITOR);
+    let ticket_log = Arc::new(SwitchableTicketLog::default());
     let state = AppState::new(
         products,
         Arc::new(Outage {
             inner: Arc::clone(&roles),
             down: roles_down,
         }) as Arc<dyn po_box_server::role_grants::RoleGrants>,
+        Arc::clone(&ticket_log) as Arc<dyn TicketLog>,
         difficulty,
         config,
     )
     .unwrap();
-    (state, repository, roles)
+    (
+        state,
+        Stores {
+            products: repository,
+            roles,
+            ticket_log,
+        },
+    )
 }
 
 async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
@@ -605,8 +690,7 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     };
     let catalog_down = Arc::new(AtomicBool::new(false));
     let roles_down = Arc::new(AtomicBool::new(false));
-    let (state, repository, roles) =
-        app_state(&config, Arc::clone(&catalog_down), Arc::clone(&roles_down));
+    let (state, stores) = app_state(&config, Arc::clone(&catalog_down), Arc::clone(&roles_down));
     let (protected, _) = protected_router().split_for_parts();
     let (public, _) = public_router().split_for_parts();
     let protected = match auth {
@@ -630,8 +714,9 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
         github,
         jira,
         context_dir,
-        products: repository,
-        roles,
+        products: stores.products,
+        roles: stores.roles,
+        ticket_log: stores.ticket_log,
         catalog_down,
         roles_down,
         jar: Mutex::new(HashMap::new()),

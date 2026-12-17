@@ -49,7 +49,7 @@ describe('DraftsPanel', () => {
         {
           provide: ChatService,
           useValue: {
-            send: () => of({ reply: 'Done.', drafts: reply, questions: [] }),
+            send: () => of({ reply: 'Done.', drafts: reply, questions: [], usage: {} }),
           },
         },
       ],

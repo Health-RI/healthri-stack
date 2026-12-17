@@ -267,6 +267,29 @@ test('offers the epics of every board of the product, and the epic chosen decide
   });
 });
 
+test('creating a ticket sends along what the conversation cost in model tokens', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
+  await draft.getByRole('button', { name: /^IMPL-1/ }).click();
+  const request = page.waitForRequest(
+    (candidate) => candidate.method() === 'POST' && candidate.url().endsWith('/api/tickets'),
+  );
+  await draft.getByRole('button', { name: 'Create ticket' }).click();
+
+  // The mock model reports 1,200 input and 300 output tokens for every call: the reply that made
+  // the draft and the epic suggestion are both counted towards it.
+  const usage = ((await request).postDataJSON() as { usage: Record<string, number> }).usage;
+  expect(usage.input_tokens).toBeGreaterThanOrEqual(2400);
+  expect(usage.output_tokens).toBeGreaterThanOrEqual(600);
+  await expect(draft.getByRole('link', { name: /^IMPL-\d+$/ })).toBeVisible();
+});
+
 test('the epic step chooses a single match on Enter, can be cancelled, and offers the epic used last', async ({
   page,
 }) => {

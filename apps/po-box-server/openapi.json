@@ -958,7 +958,7 @@
     "/api/tickets": {
       "post": {
         "summary": "`POST /api/tickets`: creates the ticket in Jira, reported by the person asking.",
-        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 422 when the ticket is not\nready (the message lists why) or Jira refuses it, 502 when Jira is unavailable.",
+        "description": "# Errors\n\n401 without a session, 404 for an unknown product, 422 when the ticket is not\nready (the message lists why) or Jira refuses it, 500 when the log of created tickets cannot be\nread (nothing is created then), 502 when Jira is unavailable.",
         "operationId": "create_ticket",
         "requestBody": {
           "content": {
@@ -1002,6 +1002,16 @@
             }
           },
           "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
             "description": "",
             "content": {
               "application/json": {
@@ -1208,7 +1218,8 @@
         "required": [
           "reply",
           "drafts",
-          "questions"
+          "questions",
+          "usage"
         ],
         "properties": {
           "drafts": {
@@ -1227,6 +1238,10 @@
           },
           "reply": {
             "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TokenUsage",
+            "description": "What this turn cost in tokens. The browser adds it up per draft and sends the sum back when\nthe ticket is created, so the ticket log can say roughly what a ticket cost."
           }
         }
       },
@@ -1266,6 +1281,17 @@
           },
           "product_id": {
             "type": "string"
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TokenUsage",
+                "description": "The tokens the conversation that produced this draft used, as the browser added them up.\nOnly logged, never acted on; left out when the browser has none."
+              }
+            ]
           }
         }
       },
@@ -1462,6 +1488,9 @@
       },
       "EpicSuggestion": {
         "type": "object",
+        "required": [
+          "usage"
+        ],
         "properties": {
           "epic": {
             "oneOf": [
@@ -1473,6 +1502,10 @@
                 "description": "The epic the assistant thinks the ticket belongs under, or none when nothing fits clearly\nor the draft looks like it holds personal data (it is then not sent to the assistant)."
               }
             ]
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TokenUsage",
+            "description": "What the suggestion cost in tokens: nothing when no call was made."
           }
         }
       },
@@ -2097,6 +2130,36 @@
           "story",
           "bug"
         ]
+      },
+      "TokenUsage": {
+        "type": "object",
+        "description": "Token counts of one kind each, named as the Anthropic API names them where the API has a name.",
+        "properties": {
+          "cache_creation_input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Input tokens written to the prompt cache.",
+            "minimum": 0
+          },
+          "cache_read_input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Input tokens read back from the prompt cache.",
+            "minimum": 0
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tokens read from the request, that were not read from the cache.",
+            "minimum": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tokens the model wrote, thinking included.",
+            "minimum": 0
+          }
+        }
       }
     }
   }

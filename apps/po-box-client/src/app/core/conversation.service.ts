@@ -8,6 +8,7 @@ import type {
   MessageSource,
   PersonalDataKind,
   Question,
+  TokenUsage,
 } from './chat.model';
 import { STORY_TICKET_TYPE } from './chat.model';
 import { ChatService } from './chat.service';
@@ -16,6 +17,7 @@ import { ContextService } from './context.service';
 import { ConversationStorage, type OutgoingMessage } from './conversation-storage';
 import { type DraftChangeKind, type DraftHighlight, DraftChanges } from './draft-changes';
 import type { HoldWhere } from './personal-data';
+import { type TokenTally, type Tokens, TokenUsageService } from './token-usage.service';
 
 /**
  * The most messages the server accepts in one conversation (`MAX_MESSAGES` in `po-box-server`'s
@@ -48,6 +50,8 @@ export interface DiscardedDraft {
   index: number;
   /** The Jira ticket it had become, if it had, so undoing puts that record back too. */
   created?: CreatedTicket;
+  /** What the conversation had cost for it in tokens, so undoing puts that back too. */
+  tokens?: Tokens;
 }
 
 /** What the person is told when the session ended under a message they sent. */
@@ -86,6 +90,7 @@ export class ConversationService {
   private readonly context = inject(ContextService);
   private readonly clarification = inject(Clarification);
   private readonly draftChanges = inject(DraftChanges);
+  private readonly tokenUsage = inject(TokenUsageService);
   private replies = 0;
   /**
    * Which conversation is on screen: counts up each time one is opened or cleared. A reply is
@@ -123,6 +128,11 @@ export class ConversationService {
   readonly questions = signal<Question[]>([]);
   /** The tickets already created from drafts, by draft id. */
   readonly created = signal<Record<string, CreatedTicket>>({});
+  /**
+   * What the conversation has cost in model tokens, per draft: sent along when a ticket is created
+   * so the server's ticket log can say roughly what a ticket cost. Approximate by design.
+   */
+  private readonly tally = signal<TokenTally>(this.tokenUsage.emptyTally());
   readonly sending = signal(false);
   /** Why the last message could not be sent, for the person to read; cleared by the next send. */
   readonly error = signal<string | null>(null);
@@ -190,6 +200,7 @@ export class ConversationService {
     this.drafts.set(stored?.drafts ?? []);
     this.questions.set(stored?.questions ?? []);
     this.created.set(stored?.created ?? {});
+    this.tally.set(stored?.usage ?? this.tokenUsage.emptyTally());
     this.sending.set(false);
     this.error.set(null);
     this.held.set(null);
@@ -321,6 +332,14 @@ export class ConversationService {
       this.messages.set([...messages, { role: 'assistant', content: response.reply }]);
       this.drafts.set(response.drafts);
       this.questions.set(response.questions);
+      // A draft that is already a ticket has had what it will cost; the reply was for the others.
+      this.tally.update((tally) =>
+        this.tokenUsage.spend(
+          tally,
+          response.drafts.map((draft) => draft.id).filter((id) => !(id in this.created())),
+          response.usage,
+        ),
+      );
       this.persist();
       // Only what was sent leaves the box: whatever was typed since is the person's next message.
       if (outgoing.source === 'box' && this.composer().trim() === outgoing.text) {
@@ -391,6 +410,17 @@ export class ConversationService {
     );
     this.editing.update((open) => new Set([...open, ...editable]));
     this.held.set(null);
+  }
+
+  /** What the conversation has cost for the draft in tokens, or `null` when nothing was counted. */
+  usageOf(draftId: string): Tokens | null {
+    return this.tokenUsage.of(this.tally(), draftId);
+  }
+
+  /** Counts a call made for one draft (the epic suggestion) towards that draft's cost. */
+  spendOnDraft(draftId: string, usage: TokenUsage): void {
+    this.tally.update((tally) => this.tokenUsage.spendOn(tally, draftId, usage));
+    this.persist();
   }
 
   /** Records that a draft became a Jira ticket, so it cannot be created again. */
@@ -464,7 +494,8 @@ export class ConversationService {
       return;
     }
     const created = Object.entries(this.created()).find(([id]) => id === draftId)?.[1];
-    this.discarded.set({ draft, index, created });
+    this.discarded.set({ draft, index, created, tokens: this.usageOf(draftId) ?? undefined });
+    this.tally.update((tally) => this.tokenUsage.forget(tally, draftId));
     this.forgetChange(draftId);
     this.setEditing(draftId, false);
     this.drafts.update((drafts) => drafts.filter((draft) => draft.id !== draftId));
@@ -489,6 +520,10 @@ export class ConversationService {
     if (created !== undefined) {
       this.created.update((tickets) => ({ ...tickets, [discarded.draft.id]: created }));
     }
+    const tokens = discarded.tokens;
+    if (tokens !== undefined) {
+      this.tally.update((tally) => this.tokenUsage.spendOn(tally, discarded.draft.id, tokens));
+    }
     this.discarded.set(null);
     this.persist();
   }
@@ -501,6 +536,7 @@ export class ConversationService {
     this.drafts.set([]);
     this.questions.set([]);
     this.created.set({});
+    this.tally.set(this.tokenUsage.emptyTally());
     this.error.set(null);
     this.held.set(null);
     this.editing.set(new Set());
@@ -540,6 +576,7 @@ export class ConversationService {
         drafts: this.drafts(),
         questions: this.questions(),
         created: this.created(),
+        usage: this.tally(),
         ...(this.pending === null ? {} : { outbox: this.pending }),
       });
     }
