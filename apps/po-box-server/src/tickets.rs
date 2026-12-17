@@ -96,9 +96,11 @@ pub struct TicketPreview {
     pub ready: bool,
     /// Everything that would stop it, each in words a person can act on.
     pub problems: Vec<String>,
-    pub project_key: String,
-    /// The Jira issue type the ticket will have.
-    pub issue_type: Option<String>,
+    /// The Jira project (board) the ticket will be created in: its epic's. Empty until an epic is
+    /// chosen, unless the product has only one.
+    pub project_key: Option<String>,
+    /// The Jira issue type the ticket will have: Jira's own name for its type.
+    pub issue_type: String,
     /// The Jira name of the person the ticket will be reported by.
     pub reporter: Option<String>,
     pub epic: Option<EpicView>,
@@ -118,13 +120,24 @@ pub struct CreateRequest {
     pub idempotency_key: String,
 }
 
+/// Where a ticket goes: under an epic, in the Jira project that epic belongs to. Held together
+/// so that an epic without a project (or the other way round) cannot be represented.
+struct Placement {
+    epic: EpicView,
+    project_key: String,
+}
+
 struct Checked {
     draft: Draft,
-    project_key: String,
-    issue_type: Option<String>,
+    /// Set once an open epic of the product is chosen.
+    placement: Option<Placement>,
+    /// The product's only Jira project, when it has no choice to make; shown before an epic is
+    /// chosen.
+    sole_project_key: Option<String>,
+    /// Jira's name for the ticket's type, the same in every Jira project.
+    issue_type: &'static str,
     /// The name the person is signed in to Atlassian as: who the ticket will be reported by.
     reporter: String,
-    epic: Option<EpicView>,
     problems: Vec<String>,
 }
 
@@ -144,12 +157,6 @@ async fn check(
     let draft = draft.normalized();
     let mut problems = draft.problems(product);
     problems.extend(draft.points_problems(&state.difficulty));
-    let issue_type = product
-        .jira
-        .issue_types
-        .for_type(draft.ticket_type)
-        .map(str::to_owned);
-
     let epic = match epic_key.map(str::trim).filter(|key| !key.is_empty()) {
         None => {
             problems.push("Choose the epic this ticket belongs under".to_owned());
@@ -157,7 +164,7 @@ async fn check(
         }
         Some(key) => {
             let epics = state
-                .open_epics(&principal.subject, &product.jira.project_key)
+                .open_product_epics(&principal.subject, product)
                 .await?;
             let found = epics
                 .iter()
@@ -166,19 +173,28 @@ async fn check(
             if found.is_none() {
                 problems.push(format!(
                     "{key} is not an open epic of {}: choose another",
-                    product.jira.project_key
+                    product.boards_label()
                 ));
             }
             found
         }
     };
 
-    Ok(Checked {
-        draft,
-        project_key: product.jira.project_key.clone(),
-        issue_type,
-        reporter,
+    // The epic decides which of the product's Jira projects the ticket goes to: epics are only
+    // read from the product's own projects, so its project is always one of them.
+    let placement = epic.map(|epic| Placement {
+        project_key: epic.project_key.clone(),
         epic,
+    });
+
+    Ok(Checked {
+        placement,
+        sole_project_key: product
+            .sole_jira_project()
+            .map(|target| target.project_key.clone()),
+        issue_type: draft.ticket_type.jira_issue_type(),
+        draft,
+        reporter,
         problems,
     })
 }
@@ -230,10 +246,14 @@ pub async fn preview_ticket(
             .map(|points| points.value),
         ready: checked.problems.is_empty(),
         problems: checked.problems,
-        project_key: checked.project_key,
-        issue_type: checked.issue_type,
+        project_key: checked
+            .placement
+            .as_ref()
+            .map(|placement| placement.project_key.clone())
+            .or(checked.sole_project_key),
+        issue_type: checked.issue_type.to_owned(),
         reporter: Some(checked.reporter),
-        epic: checked.epic,
+        epic: checked.placement.map(|placement| placement.epic),
     }))
 }
 
@@ -284,36 +304,38 @@ pub async fn create_ticket(
                 request.epic_key.as_deref(),
             )
             .await?;
-            let (Some(issue_type), Some(epic)) =
-                (checked.issue_type.as_deref(), checked.epic.as_ref())
-            else {
-                return Err(AppError::InvalidRequest(checked.problems.join("; ")));
+            let Checked {
+                draft,
+                placement,
+                issue_type,
+                problems,
+                ..
+            } = checked;
+            // A ticket without a placement always has a problem saying so (the epic is missing or
+            // not open), so the message is never empty.
+            let Some(placement) = placement.filter(|_| problems.is_empty()) else {
+                return Err(AppError::InvalidRequest(problems.join("; ")));
             };
-            if !checked.problems.is_empty() {
-                return Err(AppError::InvalidRequest(checked.problems.join("; ")));
-            }
             let session = state.jira_session(&principal.subject).await?;
             // Built from the draft on every attempt, from constants, so a retry after a failed
             // attempt carries each label exactly once.
-            let labels = labels_for(&checked.draft);
+            let labels = labels_for(&draft);
             // The issue is created with the person's own token, so they are its reporter.
             let issue_key = match state
                 .jira
                 .create_issue(
                     &session,
                     &NewIssue {
-                        project_key: &checked.project_key,
+                        project_key: &placement.project_key,
                         issue_type,
-                        summary: &checked.draft.title,
-                        description: adf::description(&checked.draft),
-                        epic_key: &epic.key,
+                        summary: &draft.title,
+                        description: adf::description(&draft),
+                        epic_key: &placement.epic.key,
                         labels: &labels,
                         // `normalized` left points on a story only.
-                        story_points: checked.draft.story_points.as_ref().map(|points| {
-                            StoryPointsField {
-                                field_id: &state.story_points_field,
-                                points: points.value,
-                            }
+                        story_points: draft.story_points.as_ref().map(|points| StoryPointsField {
+                            field_id: &state.story_points_field,
+                            points: points.value,
                         }),
                     },
                 )

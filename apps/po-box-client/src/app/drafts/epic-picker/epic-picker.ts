@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TextField } from '@health-ri/ui';
 import { debounceTime } from 'rxjs';
+import { BoardsPipe } from '../../core/boards.pipe';
 import type { EpicView } from '../../core/chat.model';
 import { EpicService } from '../../core/epic.service';
 
@@ -20,7 +21,7 @@ const MATCHES_SHOWN = 10;
  */
 @Component({
   selector: 'pob-epic-picker',
-  imports: [TextField],
+  imports: [BoardsPipe, TextField],
   templateUrl: './epic-picker.html',
   styleUrl: './epic-picker.scss',
 })
@@ -28,6 +29,14 @@ export class EpicPicker {
   private readonly epicService = inject(EpicService);
 
   readonly productId = input.required<string>();
+
+  /**
+   * Whether the product's tickets can go to more than one board. Then each epic says which, because
+   * the epic chosen decides the board the ticket is created on; with one board it would only repeat
+   * what the page already says. It comes from the product, not from the epics on screen: a page or
+   * a search can hold the epics of one board only while others exist.
+   */
+  readonly namesBoards = input.required<boolean>();
 
   readonly chosen = output<EpicView>();
 

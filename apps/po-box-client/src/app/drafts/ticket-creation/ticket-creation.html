@@ -54,7 +54,11 @@
           </button>
         </p>
       }
-      <pob-epic-picker [productId]="product().id" (chosen)="chooseEpic($event)" />
+      <pob-epic-picker
+        [productId]="product().id"
+        [namesBoards]="hasSeveralBoards()"
+        (chosen)="chooseEpic($event)"
+      />
     }
 
     <h4 class="creation__heading">2. Check and create</h4>
@@ -68,12 +72,14 @@
           }
         </ul>
       } @else {
-        <p class="creation__summary">
-          This creates a {{ checked.issue_type }} in Jira project {{ checked.project_key }} under
-          <strong>{{ checked.epic?.key }}</strong
-          >, reported by <strong>{{ checked.reporter }}</strong
-          >.
-        </p>
+        @if (checked.project_key; as projectKey) {
+          <p class="creation__summary">
+            This creates a {{ checked.issue_type }} on the {{ [projectKey] | boards }} under
+            <strong>{{ checked.epic?.key }}</strong
+            >, reported by <strong>{{ checked.reporter }}</strong
+            >.
+          </p>
+        }
         <p class="creation__summary">
           Labels: <strong>{{ checked.labels.join(', ') }}</strong
           >.

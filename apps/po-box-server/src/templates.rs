@@ -23,6 +23,21 @@ pub enum TicketType {
 
 impl TicketType {
     pub const ALL: [Self; 4] = [Self::Spike, Self::Task, Self::Story, Self::Bug];
+
+    /// The name the company's Jira gives this kind of ticket. Every Jira project the Implementation
+    /// Team and its partners use (CAT, IMPL, IMG, FDP, GDIWP3, WP4, HDAB, PID, EUCAIM, AAI, ARCH)
+    /// has these four issue types under these names (read from Jira on 2026-12-15), so a product
+    /// does not configure them. A project added later needs the same four, or Jira refuses the
+    /// ticket with its own message when it is created.
+    #[must_use]
+    pub const fn jira_issue_type(self) -> &'static str {
+        match self {
+            Self::Spike => "Spike",
+            Self::Task => "Task",
+            Self::Story => "Story",
+            Self::Bug => "Bug",
+        }
+    }
 }
 
 /// How a field's value is shaped.
@@ -370,6 +385,16 @@ mod tests {
     fn a_story_asks_for_acceptance_criteria() {
         let story = template_for(TicketType::Story);
         assert!(story.fields.iter().any(|f| f.key == "acceptance_criteria"));
+    }
+
+    #[test]
+    fn each_ticket_type_has_the_name_jira_gives_it() {
+        let names: Vec<&str> = TicketType::ALL
+            .iter()
+            .map(|ticket_type| ticket_type.jira_issue_type())
+            .collect();
+
+        assert_eq!(names, ["Spike", "Task", "Story", "Bug"]);
     }
 
     #[test]

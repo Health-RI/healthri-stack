@@ -5,16 +5,11 @@
       "name": "Catalogue",
       "summary": "The data catalogue where datasets are found, and what runs it.",
       "description": "The Health-RI data catalogue (the GDI User Portal): a CKAN catalogue with Health-RI's extensions, a service that searches its datasets, and the Docker setup that deploys it.",
-      "jira": {
-        "project_key": "CAT",
-        "board_id": 110,
-        "issue_types": {
-          "spike": "Spike",
-          "task": "Task",
-          "story": "Story",
-          "bug": "Bug"
+      "jira_projects": [
+        {
+          "project_key": "CAT"
         }
-      },
+      ],
       "products": [
         {
           "id": "dataset-discovery-service",
@@ -68,16 +63,11 @@
       "name": "PO Box",
       "summary": "This tool: the chat that drafts Jira tickets for the Implementation Team.",
       "description": "PO Box: a chat in which a Product Owner describes work and gets Jira ticket drafts (spike, task, story, bug) in the Implementation Team's templates, checked against the Jira project, then creates them in Jira as themselves. The assistant asks about gaps and suggests an epic. Drafts stay in the browser; there is no database.",
-      "jira": {
-        "project_key": "IMPL",
-        "board_id": 41,
-        "issue_types": {
-          "spike": "Spike",
-          "task": "Task",
-          "story": "Story",
-          "bug": "Bug"
+      "jira_projects": [
+        {
+          "project_key": "IMPL"
         }
-      },
+      ],
       "products": [
         {
           "id": "healthri-stack",
@@ -102,16 +92,14 @@
         "paths": ["README.md", "CHANGELOG.md"],
         "source_digest": true
       },
-      "jira": {
-        "project_key": "IMG",
-        "board_id": 209,
-        "issue_types": {
-          "spike": "Spike",
-          "task": "Task",
-          "story": "Story",
-          "bug": "Bug"
+      "jira_projects": [
+        {
+          "project_key": "IMG"
+        },
+        {
+          "project_key": "IMPL"
         }
-      }
+      ]
     },
     {
       "id": "metadata-automation",
@@ -123,16 +111,11 @@
         "paths": ["README.md"],
         "source_digest": true
       },
-      "jira": {
-        "project_key": "IMPL",
-        "board_id": 41,
-        "issue_types": {
-          "spike": "Spike",
-          "task": "Task",
-          "story": "Story",
-          "bug": "Bug"
+      "jira_projects": [
+        {
+          "project_key": "IMPL"
         }
-      }
+      ]
     },
     {
       "id": "fairdatapoint-client",
@@ -144,16 +127,11 @@
         "paths": ["README.md", "CHANGELOG.md", "package.json"],
         "source_digest": true
       },
-      "jira": {
-        "project_key": "FDP",
-        "board_id": 176,
-        "issue_types": {
-          "spike": "Spike",
-          "task": "Task",
-          "story": "Story",
-          "bug": "Bug"
+      "jira_projects": [
+        {
+          "project_key": "FDP"
         }
-      }
+      ]
     },
     {
       "id": "sempyro",
@@ -165,16 +143,11 @@
         "paths": ["README.md", "CHANGELOG.md", "docs/Models.md"],
         "source_digest": false
       },
-      "jira": {
-        "project_key": "IMPL",
-        "board_id": 41,
-        "issue_types": {
-          "spike": "Spike",
-          "task": "Task",
-          "story": "Story",
-          "bug": "Bug"
+      "jira_projects": [
+        {
+          "project_key": "IMPL"
         }
-      }
+      ]
     }
   ]
 }

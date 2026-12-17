@@ -29,21 +29,33 @@ on logout). The server is stateless apart from in-memory rate limits and a short
 record of a created ticket is the ticket in Jira. Server logs carry metadata only (see "Logging").
 
 **Products are a committed config file**, read at startup through a path in an env var. It is not
-Rust constants and not an endpoint: the Jira project and board can differ between a sandbox and
+Rust constants and not an endpoint: the Jira projects can differ between a sandbox and
 production, and the repo forbids hardcoded environment-specific values. A change is a pull
 request. The apps in this repo are deliberately not in the list.
 
-| Product                | Repo (context source)          | Jira project | Board |
-| ---------------------- | ------------------------------ | ------------ | ----- |
-| `img2catalog`          | Health-RI/img2catalog          | IMPL         | 41    |
-| `metadata-automation`  | Health-RI/metadata-automation  | IMPL         | 41    |
-| `fairdatapoint-client` | Health-RI/fairdatapoint-client | FDP          | 176   |
+| Product                | Repo (context source)          | Boards (Jira projects) |
+| ---------------------- | ------------------------------ | ---------------------- |
+| `img2catalog`          | Health-RI/img2catalog          | IMG or IMPL            |
+| `metadata-automation`  | Health-RI/metadata-automation  | IMPL                   |
+| `fairdatapoint-client` | Health-RI/fairdatapoint-client | FDP                    |
 
-Boards are mapped by **id, never by name**: two boards are both called "Health-RI Implementation
-Team" (41 belongs to IMPL, 5 lives under SRP). Each entry also names the Jira issue types it
-accepts. IMPL and FDP both have Task, Story, Bug, Spike and Epic. Several Jira projects have no
-Spike (DC, TDT, RQ, RQST, SB, DAT, DSKOPS, SERVM, SPE), so a draft whose type the target project
-lacks is **blocked**, with a message that suggests a Task. It is never silently converted.
+**A board is a Jira project.** The company's word for a Jira project is _board_, so the client says
+`CAT board` or `IMG or IMPL board`, never a project key with a board number. The API and the file say
+`jira_projects` because that is what Jira calls them. An entry lists **one or more**, each by its key (no
+repeat): img2catalog's tickets fall under the IMG project or the IMPL project. **The epic decides which one**: an epic belongs to one Jira project, the epic picker
+offers the open epics of every board of the entry (each key starts with its board), and the ticket
+is created in the chosen epic's project. The draft offers no board choice: the board is named at the
+check step, once the epic is chosen. **Issue types are not configured.** Every Jira project the Implementation Team and its partners use
+has the same four issue types under the same names (Task, Story, Spike, Bug; the same ids too),
+which was checked in Jira on 2026-12-15 for CAT, IMPL, IMG, FDP, GDIWP3, WP4 (GDI WP4), HDAB, PID,
+EUCAIM, AAI and ARCH. The server therefore maps a ticket type to Jira's name for it in one place
+(`TicketType::jira_issue_type`) and every board takes every type. A board of a Jira project that
+lacks one is not checked: Jira refuses the ticket when it is created, and the person is told it
+failed. That is a failure only create time shows, after the draft was written and the preview
+called it ready. An earlier
+version listed each board's issue type names in the file; they are gone, and a file that
+still carries `issue_types` is refused. (An earlier version listed numeric Jira board ids per entry, informational only;
+they are gone: in the company's words the board is the project.)
 
 **Templates are hardcoded in Rust**, one constant per ticket type: fields, kinds (text, line,
 list, numbered steps), which are optional, and a hint. The prompt, the draft validation and the
@@ -69,15 +81,15 @@ language for the reply or the questions.
 two columns on a wide screen, _Projects_ and _Repositories_, each entry with a short line saying what
 it is (the config's `summary`, plain words for the person choosing; the assistant never reads it, and
 the longer `description` stays on the server). A **product**, listed as a repository, is one GitHub repository with its own Jira
-project and board (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
-one or more repositories that share one Jira project and board (the catalogue is five; PO Box is
+projects (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
+one or more repositories that share their Jira projects (the catalogue is five; PO Box is
 one, in a monorepo shared with other applications). Tickets are written for the project, never for
-one of its repositories. In the config (`products.json`, `PRODUCTS_FILE`) a project has a `jira`
-target and its repositories as nested `products`, each with an `id`, `name`, `description` and a
-`context`; a product has its `context` and `jira` directly. A project and a product also have a
+one of its repositories. In the config (`products.json`, `PRODUCTS_FILE`) a project has its `jira_projects`
+and its repositories as nested `products`, each with an `id`, `name`, `description` and a
+`context`; a product has its `context` and `jira_projects` directly. A project and a product also have a
 required `summary`; a repository inside a project is not in the menu and has none. Ids are one namespace, and a project's
 repositories are not listed on their own (`/products/<repository id>` is a 404). A project with no
-Jira board, no repositories, a repository that is not `owner/name`, the same repository twice, or
+board, a board listed twice, no repositories, a repository that is not `owner/name`, the same repository twice, or
 more than eight repositories is refused when the file is read.
 
 _Why one word in the API._ Both kinds are `product` in the routes, the `product_id` field, the
@@ -108,7 +120,7 @@ prompt on every turn. The Catalogue's repositories and SeMPyRO list their README
 older products (img2catalog, metadata-automation, fairdatapoint-client) also send the outline.
 
 _Epics._ There is no default epic per project. Every ticket goes under an epic chosen at the create
-step, and the assistant already suggests one from the open epics of the Jira project by their
+step, and the assistant already suggests one from the open epics of the entry's boards by their
 names, so PO Box's epic (IMPL-357, "PO Box - Feedback and improvements") is suggested for PO Box work
 without being configured.
 
@@ -310,10 +322,16 @@ first real sign-in is the test.
 Every ticket is created under an epic. The Product Owner picks one, or accepts a suggestion, and
 confirms it before anything is created.
 
-- `GET /products/{id}/epics?q=&page=&page_size=` lists the open epics of the product's project,
-  paged and searchable, ordered by something total (summary, then key). Today IMPL has 14 open
+- `GET /products/{id}/epics?q=&page=&page_size=` lists the open epics of all of the product's boards,
+  each with its board, paged and searchable, ordered by something total (summary, then key). Today IMPL has 14 open
   epics, FDP 16 and CAT 31, but the list grows, and the repo rule is that a growing choice is
-  never a plain `<select>`.
+  never a plain `<select>`. **If one of the boards cannot be read for the person** (they may not
+  browse that Jira project, so Jira answers its search with 400), the whole list fails, and so do
+  the suggestion, the preview and create: a list without one board's epics would pass for the
+  complete one. The cost is that someone with access to only some of a product's boards cannot
+  use that product at all, even for an epic on a board they can read. That is deliberate for now;
+  the alternative (list what can be read, name the boards that could not be, fail only when the
+  chosen epic's board is unreadable) is worth building if such partial access turns out to exist.
 - **Suggestion:** at the confirm step the server makes one small model call with the draft's title
   and context plus the open epics' key and summary (capped), and returns the best fit or none. No
   fit means the Product Owner must pick.
@@ -322,10 +340,10 @@ confirms it before anything is created.
   offered; the person still chooses. In the search, Enter chooses the epic when exactly one
   matches, and while a search runs the picker says "Searching…" rather than "No open epics match."
   about the earlier text. The create step has a Cancel that closes it without creating anything.
-- **Confirm step:** before creating, the screen shows the target project and issue type, the
+- **Confirm step:** before creating, the screen shows the board (the epic's Jira project) and issue type, the
   matched Jira user (name and avatar), and the epic. The Product Owner confirms or changes the
   epic. Only then does `POST /tickets` run. The server re-checks that the epic is open and belongs
-  to the project.
+  to one of the product's boards.
 - The epic is set through the `parent` field. **Verify with the create metadata** that this works
   in IMPL and FDP, which are company-managed (classic) projects.
 
@@ -597,7 +615,7 @@ draft card shows it, so a developer can tell a section skipped on purpose from o
 | `GET /oauth/atlassian/login`          | public: sends the browser to Atlassian (`?return_to=` a path in the client)                                                                                                         |
 | `GET /oauth/atlassian/callback`       | public: where Atlassian sends the browser back; redirects to the client with `?jira=`                                                                                               |
 | `POST /drafts/check`                  | `{product_id, drafts}` to each draft's `ready` and `problems`, by the rule creating applies; no epic, Jira or model call (at most 10 drafts)                                        |
-| `POST /tickets/preview`               | runs the checks creation runs (signed in, draft complete, issue type, epic) and returns `ready` and the `problems`, creating nothing                                                |
+| `POST /tickets/preview`               | runs the checks creation runs (signed in, draft complete, epic) and returns `ready` and the `problems`, creating nothing                                                            |
 | `POST /tickets`                       | creates the issue with the confirmed epic, as the Product Owner; returns Jira key and URL                                                                                           |
 
 DTOs are defined once in Rust (utoipa); the client generates its types from the OpenAPI document.
@@ -608,7 +626,7 @@ disables the button after a successful create.
 ## Safety
 
 - The model has **no tools**. Jira is written only when the Product Owner confirms, and the server
-  re-validates the draft against the template, the project's issue types and the epic.
+  re-validates the draft against the template and the epic.
 - The model's reply is constrained to a fixed JSON schema (structured outputs) and parsed against
   it again on the server; malformed replies are rejected. Forced tool calls are not used, because
   Sonnet 5.5 rejects them.

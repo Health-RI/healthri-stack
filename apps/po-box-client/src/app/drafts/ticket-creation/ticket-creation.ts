@@ -12,6 +12,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { Banner, Button, Checkbox } from '@health-ri/ui';
+import { BoardsPipe } from '../../core/boards.pipe';
 import { errorMessage, isJiraNotConnected } from '../../core/api-error';
 import type { CreatedTicket, Draft, EpicView } from '../../core/chat.model';
 import { sameContent } from '../../core/draft-changes';
@@ -31,7 +32,7 @@ import { EpicPicker } from '../epic-picker/epic-picker';
  */
 @Component({
   selector: 'pob-ticket-creation',
-  imports: [Banner, Button, Checkbox, EpicPicker],
+  imports: [Banner, BoardsPipe, Button, Checkbox, EpicPicker],
   templateUrl: './ticket-creation.html',
   styleUrl: './ticket-creation.scss',
 })
@@ -101,6 +102,9 @@ export class TicketCreation {
       }
     });
   }
+
+  /** Whether the epic chosen decides between several of the product's boards. */
+  protected readonly hasSeveralBoards = computed(() => this.product().boards.length > 1);
 
   /**
    * The epic this product's last ticket went under, offered beside the suggestion. Not offered

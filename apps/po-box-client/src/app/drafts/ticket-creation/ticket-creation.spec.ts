@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
 import type { Draft, TicketPreview } from '../../core/chat.model';
 import { EpicService } from '../../core/epic.service';
@@ -8,6 +9,7 @@ import { SessionService } from '../../core/session.service';
 import type { Product } from '../../core/product.model';
 import { RecentEpics } from '../../core/recent-epics.service';
 import { TicketService } from '../../core/ticket.service';
+import { EpicPicker } from '../epic-picker/epic-picker';
 import { TicketCreation } from './ticket-creation';
 
 const product: Product = {
@@ -15,9 +17,7 @@ const product: Product = {
   name: 'Alpha',
   summary: 's',
   kind: 'product',
-  project_key: 'IMPL',
-  board_id: 41,
-  ticket_types: ['task'],
+  boards: ['IMPL'],
 };
 const draft: Draft = { id: 'draft-1', ticket_type: 'task', title: 'Move it', fields: [] };
 const epic = { key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' };
@@ -112,6 +112,21 @@ describe('TicketCreation', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('tells the epic picker to name boards only for a product with several', async () => {
+    const namesBoards = async (boards: string[]): Promise<boolean> => {
+      TestBed.resetTestingModule();
+      const fixture = render();
+      fixture.componentRef.setInput('product', { ...product, boards });
+      await open(fixture);
+      return (
+        fixture.debugElement.query(By.directive(EpicPicker)).componentInstance as EpicPicker
+      ).namesBoards();
+    };
+
+    expect(await namesBoards(['IMPL'])).toBe(false);
+    expect(await namesBoards(['IMG', 'IMPL'])).toBe(true);
+  });
+
   it('shows exactly what will be created and by whom once the suggestion is accepted', async () => {
     const fixture = render();
     await open(fixture);
@@ -121,7 +136,7 @@ describe('TicketCreation', () => {
     fixture.detectChanges();
 
     const text = host(fixture).textContent;
-    expect(text).toContain('This creates a Task in Jira project IMPL under');
+    expect(text).toContain('This creates a Task on the IMPL board under');
     expect(text).toContain('IMPL-2');
     expect(text).toContain('reported by');
     expect(text).toContain('Olivia Owner');

@@ -440,6 +440,8 @@ export interface components {
         };
         EpicView: {
             key: string;
+            /** @description The Jira project (board) the epic belongs to: a ticket under it is created there. */
+            project_key: string;
             summary: string;
         };
         /**
@@ -509,17 +511,17 @@ export interface components {
          *     and stays on the server.
          */
         ProductView: {
-            /** Format: int64 */
-            board_id: number;
+            /**
+             * @description The Jira projects its tickets can go to, which the company calls boards, as their keys
+             *     (`IMG`, `IMPL`). At least one; the epic chosen for a ticket decides which it goes to.
+             */
+            boards: string[];
             id: string;
             /** @description Whether this is one repository or a project of several; the client lists the two apart. */
             kind: components["schemas"]["ProductKind"];
             name: string;
-            project_key: string;
             /** @description One plain line saying what it is, for the menu. */
             summary: string;
-            /** @description The ticket types this product's Jira project can take. */
-            ticket_types: components["schemas"]["TicketType"][];
         };
         /** @description One question for the Product Owner, with answers to pick from. */
         Question: {
@@ -569,8 +571,8 @@ export interface components {
         };
         TicketPreview: {
             epic?: null | components["schemas"]["EpicView"];
-            /** @description The Jira issue type the ticket will have. */
-            issue_type?: string | null;
+            /** @description The Jira issue type the ticket will have: Jira's own name for its type. */
+            issue_type: string;
             /**
              * @description The labels the Jira issue will carry, so the client shows them without knowing which ones
              *     exist.
@@ -578,7 +580,11 @@ export interface components {
             labels: string[];
             /** @description Everything that would stop it, each in words a person can act on. */
             problems: string[];
-            project_key: string;
+            /**
+             * @description The Jira project (board) the ticket will be created in: its epic's. Empty until an epic is
+             *     chosen, unless the product has only one.
+             */
+            project_key?: string | null;
             /** @description Whether creating it now would go through. */
             ready: boolean;
             /** @description The Jira name of the person the ticket will be reported by. */

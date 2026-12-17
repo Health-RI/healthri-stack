@@ -236,6 +236,37 @@ test('a discarded draft can be put back with Undo, where it was', async ({ page 
   await expect(page.getByRole('status').filter({ hasText: 'Undo is available' })).toHaveCount(0);
 });
 
+test('offers the epics of every board of the product, and the epic chosen decides the board the ticket is created on', async ({
+  page,
+}) => {
+  await openProduct(page, 'img2catalog');
+  // img2catalog's tickets go to the IMG board or the IMPL board, and the page says so.
+  await expect(
+    page.getByText('Tickets go to the IMG or IMPL board, depending on the epic you choose.'),
+  ).toBeVisible();
+  await say(page, 'Move the catalogue to the new hosting');
+  const draft = page.getByRole('article');
+  await expect(draft.getByText('Agree the approach')).toBeVisible();
+
+  await draft.getByRole('button', { name: 'Create in Jira…' }).click();
+  // An epic of each board is on offer.
+  const search = draft.getByLabel("Search the product's open epics");
+  await search.fill('Metadata automation');
+  await expect(draft.getByRole('button', { name: /^IMG-1/ })).toBeVisible();
+  await expect(draft.getByRole('button', { name: /^IMPL-1/ })).toBeVisible();
+  await draft.getByRole('button', { name: /^IMPL-1/ }).click();
+  await expect(draft.getByText('on the IMPL board')).toBeVisible();
+  await draft.getByRole('button', { name: 'Create ticket' }).click();
+
+  const link = draft.getByRole('link', { name: /^IMPL-\d+$/ });
+  await expect(link).toBeVisible();
+  const key = (await link.textContent()) ?? '';
+  expect((await createdIssues()).find((candidate) => candidate.key === key)).toMatchObject({
+    project: 'IMPL',
+    parent: 'IMPL-1',
+  });
+});
+
 test('the epic step chooses a single match on Enter, can be cancelled, and offers the epic used last', async ({
   page,
 }) => {
@@ -245,9 +276,11 @@ test('the epic step chooses a single match on Enter, can be cancelled, and offer
   const second = page.getByRole('article', { name: /Tidy the README/ });
 
   // Not the suggestion (IMG-1): searched for and chosen with Enter, as there is only one match.
+  // The summary "XNAT to FAIR Data Point" exists on both of img2catalog's boards (IMG and IMPL), so
+  // the key is what singles it out.
   await first.getByRole('button', { name: 'Create in Jira…' }).click();
   const search = first.getByLabel("Search the product's open epics");
-  await search.fill('XNAT');
+  await search.fill('IMG-2');
   await expect(first.getByText('Press Enter to choose IMG-2.')).toBeVisible();
   await search.press('Enter');
   await expect(first.getByText('under IMG-2')).toBeVisible();
@@ -674,7 +707,7 @@ test('builds what the assistant knows of a product from its repository, with the
 test('never reads a repository that is only named, so none of its code reaches the assistant', async ({
   page,
 }) => {
-  await openProduct(page, 'PO Box', /^PO Box .*Jira project/);
+  await openProduct(page, 'PO Box', /^PO Box .*IMPL board/);
   await say(page, 'Move the catalogue to the new hosting');
   await expect(page.getByRole('article')).toHaveCount(1);
 
@@ -688,7 +721,7 @@ test('never reads a repository that is only named, so none of its code reaches t
 test('says a story is not ready when it names a repository the project does not have', async ({
   page,
 }) => {
-  await openProduct(page, 'PO Box', /^PO Box .*Jira project/);
+  await openProduct(page, 'PO Box', /^PO Box .*IMPL board/);
 
   // The assistant stand-in names Health-RI/img2catalog, which is not one of PO Box's repositories.
   await say(page, 'As a data steward I want to see my draft records so that I know what to finish');

@@ -6,8 +6,8 @@ import { EpicPicker } from './epic-picker';
 
 const page: EpicPage = {
   items: [
-    { key: 'IMPL-1', summary: 'Metadata automation' },
-    { key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' },
+    { project_key: 'IMPL', key: 'IMPL-1', summary: 'Metadata automation' },
+    { project_key: 'IMPL', key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' },
   ],
   total: 14,
   page: 1,
@@ -17,11 +17,12 @@ const page: EpicPage = {
 describe('EpicPicker', () => {
   let list: jest.Mock;
 
-  function render(answer: (text: string) => EpicPage = () => page) {
+  function render(answer: (text: string) => EpicPage = () => page, namesBoards = false) {
     list = jest.fn((_productId: string, query: { text: string }) => of(answer(query.text)));
     TestBed.configureTestingModule({ providers: [{ provide: EpicService, useValue: { list } }] });
     const fixture = TestBed.createComponent(EpicPicker);
     fixture.componentRef.setInput('productId', 'alpha');
+    fixture.componentRef.setInput('namesBoards', namesBoards);
     fixture.detectChanges();
     return fixture;
   }
@@ -38,6 +39,46 @@ describe('EpicPicker', () => {
     expect(list).toHaveBeenCalledWith('alpha', { text: '', pageSize: 10 });
   });
 
+  it('names no board while every epic is on the same one', async () => {
+    const fixture = render();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('board');
+  });
+
+  it('names the board of each epic when the product has several, since the epic decides it', async () => {
+    const fixture = render(
+      () => ({
+        ...page,
+        items: [
+          { project_key: 'IMG', key: 'IMG-1', summary: 'Metadata automation' },
+          { project_key: 'IMPL', key: 'IMPL-1', summary: 'Metadata automation' },
+        ],
+      }),
+      true,
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const options = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map(
+      (button) => button.textContent.replace(/\s+/g, ' ').trim(),
+    );
+    expect(options).toEqual([
+      'IMG-1 Metadata automation IMG board',
+      'IMPL-1 Metadata automation IMPL board',
+    ]);
+  });
+
+  it('still names the board when the epics on screen all happen to be on one of them', async () => {
+    // A page or a search can hold one board's epics only; the person must still see which it is.
+    const fixture = render(() => page, true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('IMPL board');
+  });
+
   it('emits the epic the person clicks', async () => {
     const fixture = render();
     await fixture.whenStable();
@@ -48,7 +89,7 @@ describe('EpicPicker', () => {
     const second = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')][1];
     second.click();
 
-    expect(chosen).toEqual([{ key: 'IMPL-2', summary: 'XNAT to FAIR Data Point' }]);
+    expect(chosen).toEqual([page.items[1]]);
   });
 
   describe('typing a search', () => {

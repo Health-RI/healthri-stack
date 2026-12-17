@@ -22,6 +22,9 @@
         <li>
           <button type="button" class="epic-picker__option" (click)="chosen.emit(epic)">
             <strong>{{ epic.key }}</strong> {{ epic.summary }}
+            @if (namesBoards()) {
+              <span class="epic-picker__board">{{ [epic.project_key] | boards }}</span>
+            }
           </button>
         </li>
       }

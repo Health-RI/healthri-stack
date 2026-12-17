@@ -30,6 +30,12 @@
     }
   }
 
+  &__board {
+    margin-inline-start: 0.5rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
   &__note {
     margin: 0;
     color: var(--color-text-muted);
