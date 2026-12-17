@@ -466,10 +466,8 @@ pub fn problem_for(
                 ),
             )
         }
-        // A parse failure and an empty list cannot come out of a single change.
-        ProductsError::Parse(_) | ProductsError::Empty => {
-            FieldProblem::new(field::WHOLE_ENTRY, error.to_string())
-        }
+        // A parse failure cannot come out of a single change.
+        ProductsError::Parse(_) => FieldProblem::new(field::WHOLE_ENTRY, error.to_string()),
     }
 }
 

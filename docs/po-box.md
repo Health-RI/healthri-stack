@@ -30,10 +30,12 @@ on logout). The one thing the server stores is the list of products and projects
 short-lived cache are in memory. The record of a created ticket is the ticket in Jira. Server logs
 carry metadata only (see "Logging").
 
-**Products are kept in the database** (see "The database"), seeded once from a committed file and
-edited in PO Box. They are not Rust constants: the Jira projects can differ between a sandbox and
-production, and the repo forbids hardcoded environment-specific values. `products.json` (named by
-`PRODUCTS_SEED_FILE`) fills the database the first time the server starts and is never read again.
+**Products are kept in the database** (see "The database") and made in PO Box. They are not Rust
+constants and not a file the server reads: the Jira projects can differ between a sandbox and
+production, and the repo forbids hardcoded environment-specific values. A new database holds none,
+and the server starts anyway. For development and the e2e run, `tools/po-box-seed` adds the
+committed `tools/po-box-seed/products.json` through the API as the signed-in editor (see "The
+seeding tool").
 People who hold the role `product-editor` change the products and projects, without a code change,
 through `GET/POST /api/catalog` and `PUT/DELETE /api/catalog/{id}`. Everyone else gets `403` on all
 four, and `GET /api/me` says (`can_edit_products`) whether to offer the screen. Who holds the role is
@@ -73,8 +75,8 @@ a row in `role_grants` (see "The database"), read on every request. How a change
 - The list holds at most **100** products and projects (`MAX_PRODUCTS`), so that `GET /api/catalog`
   and `GET /api/products` can return it whole: a bounded list is not paged. Adding the hundred and
   first is refused, on the whole entry, with a message to remove one first.
-- The last product or project cannot be removed (the server cannot start with an empty list). An id
-  can be changed; a stored conversation (`pob.conversation.<id>`) for the old one then no longer
+- The last product or project can be removed: the list may be empty, and then there is nothing to
+  write tickets for until one is added. An id can be changed; a stored conversation (`pob.conversation.<id>`) for the old one then no longer
   opens, as with a removal. Tickets already created in Jira are not touched either way.
 - The list in use is this process's copy of the table. A second server changing the list would not
   update it, so the service runs as one instance (see `docs/po-box-containers.md`).
@@ -135,7 +137,7 @@ the longer `description` stays on the server). A **product**, listed as a reposi
 projects (img2catalog, SeMPyRO, metadata-automation, fairdatapoint-client). A **project** is
 one or more repositories that share their Jira projects (the catalogue is five; PO Box is
 one, in a monorepo shared with other applications). Tickets are written for the project, never for
-one of its repositories. In the products file (`products.json`, which the database is seeded from, and the shape each stored entry has) a project has its `jira_projects`
+one of its repositories. In a products document (the shape of `tools/po-box-seed/products.json`, and of each stored entry) a project has its `jira_projects`
 and its repositories as nested `products`, each with an `id`, `name`, `description` and a
 `context`; a product has its `context` and `jira_projects` directly. A project and a product also have a
 required `summary`; a repository inside a project is not in the menu and has none. Ids are one namespace, and a project's
@@ -290,11 +292,20 @@ a field it does not know (`deny_unknown_fields`), so when a field is removed fro
 stored entries need a small SQL update (`entry - 'field'`) in the same change, as they would a
 file. Projects are listed before products, each by position.
 
-**The seed.** When the server starts and the table is empty, it reads `PRODUCTS_SEED_FILE`, holds it
-to the same rules as ever, and stores it, in one transaction that locks the table, so of two servers
-starting together one seeds and the other finds its rows. It is not opened when anything is
-stored. A seed that breaks a rule stops the server and stores nothing; so does a stored entry that
-breaks one (a hand edit, say), naming the rule.
+**Nothing fills the table at start-up.** The server reads what is stored and checks it with the
+same rules as a change (an entry that breaks one, from a hand edit say, stops the server naming the
+rule); an empty table is a valid, empty list.
+
+**The seeding tool.** `tools/po-box-seed` (`pnpm nx run po-box-seed:run`) fills an empty
+environment from `tools/po-box-seed/products.json` by calling the API as an editor, so every entry
+passes the checks and leaves its record of who added it, and nothing is written to Postgres behind
+the server's back. It checks the file with the server's own rules first, adds the entries that are
+not there yet in the file's order (projects, then products) and leaves the ones that are, so it can
+be run again and never overwrites what an editor changed. It signs in through the Atlassian
+stand-in (`tools/jira-mock`, which approves at once), so it is for development and the e2e run; for
+a real Atlassian site it can use the session cookie of someone who may edit (`PO_BOX_SESSION_COOKIE`,
+copied from the browser, kept out of the shell history and never printed). The e2e run seeds the
+`po_box_e2e` database with it before the specs.
 
 **Who may edit.** `role_grants` has one row per account and role (`account_id`, `role`). It does not
 list which roles exist: a role name is policy that belongs next to what it protects
@@ -311,10 +322,10 @@ starts and nobody holds it. While somebody holds it the setting changes nothing;
 removed, the next start gives the role to that list again, so leave the setting out once the first
 editors are in.
 
-**The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `seed`, `apply`,
+**The seam, and how it is tested.** `catalog_repository` is a small trait (`rows`, `apply`,
 `recent_changes`; `apply` stores a change and its record in one transaction) with two
 implementations: `catalog_postgres` (the real one) and an in-memory one for the server's other tests,
-which therefore need no database. `catalog_loader` is the logic on top (seed when empty, put the rows
+which therefore need no database. `catalog_loader` is the logic on top (put the rows
 back into a validated catalog), and `product_store` does the changes. `role_grants` is the same
 shape for the roles. One set of contract tests per trait runs against both implementations, so the
 stand-in cannot drift from Postgres. The Postgres half needs a database it may create databases on:

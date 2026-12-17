@@ -330,18 +330,21 @@ async fn a_removed_product_is_gone_from_the_menu_and_from_what_is_stored() {
 }
 
 #[tokio::test]
-async fn the_only_product_left_cannot_be_removed() {
+async fn the_last_product_can_be_removed_and_an_empty_list_takes_a_new_one() {
+    // What a new environment is: no products, until an editor (or the seeding tool) adds some.
     let h = start().await;
-    assert_eq!(h.delete_current(&format!("{CATALOG}/beta")).await.0, 204);
-    assert_eq!(h.delete_current(&format!("{CATALOG}/alpha")).await.0, 204);
-    let before = stored(&h);
+    for id in ["beta", "alpha", "gamma"] {
+        assert_eq!(h.delete_current(&format!("{CATALOG}/{id}")).await.0, 204);
+    }
 
-    let (status, body) = h.delete_current(&format!("{CATALOG}/gamma")).await;
+    let (status, menu) = h.get("/products").await;
+    assert_eq!(status, 200);
+    assert!(menu.as_array().unwrap().is_empty());
+    assert!(ids_stored(&h).is_empty());
 
-    assert_eq!(status, 422);
-    assert!(body["error"].as_str().unwrap().contains("last"));
-    assert_eq!(stored(&h), before);
-    assert_eq!(ids_stored(&h), ["gamma"]);
+    let (status, _) = h.post(CATALOG, &new_product()).await;
+    assert_eq!(status, 201);
+    assert_eq!(ids_stored(&h), [new_product()["id"].as_str().unwrap()]);
 }
 
 #[tokio::test]

@@ -19,8 +19,9 @@ const storyPointsField = 'customfield_10016';
  * Generated as a .mts file so Node forces ESM regardless of workspace `type`.
  *
  * Needs only the compose Postgres running (`docker compose up -d --wait postgres`; the server keeps
- * its products and projects in the `po_box_e2e` database, which it fills from the seed file the
- * first time). PO Box has no login of its own, a person signs in with
+ * its products and projects in the `po_box_e2e` database, which starts empty and is filled before
+ * the specs by `tools/po-box-seed` through the server's API, see `globalSetup`). PO Box has no
+ * login of its own, a person signs in with
  * Atlassian, so no Keycloak is involved. Playwright itself starts the paired Rust API, the
  * Atlassian/Jira, Anthropic and GitHub stand-ins it calls (`tools/jira-mock`, `tools/anthropic-mock`
  * and `tools/github-mock`; the Atlassian stand-in's consent screen approves at once, no real Jira
@@ -29,6 +30,8 @@ const storyPointsField = 'customfield_10016';
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './e2e' }),
+  // After the webServers below are up: adds the products and projects the specs use.
+  globalSetup: './e2e/support/seed-catalog.ts',
   use: {
     baseURL,
     trace: 'on-first-retry',
@@ -73,7 +76,7 @@ export default defineConfig({
         'pnpm nx run po-box-server:install-repomix && ' +
         `node -e "require('node:fs').rmSync('apps/po-box-server/.product-context-e2e', { recursive: true, force: true })" && ` +
         // The products are edited in the app and kept in the database, so the run starts from an
-        // empty e2e database: the server creates the tables and seeds the committed file again.
+        // empty e2e database: the server creates the tables and starts without products.
         'docker compose exec -T postgres psql -U postgres -d po_box_e2e -v ON_ERROR_STOP=1 ' +
         '-c "DROP SCHEMA public CASCADE" -c "CREATE SCHEMA public AUTHORIZATION po_box" && ' +
         'cargo run -p po-box-server',
@@ -83,7 +86,6 @@ export default defineConfig({
       env: {
         PORT: '8094',
         DATABASE_URL: 'postgres://po_box:po_box@localhost:5432/po_box_e2e',
-        PRODUCTS_SEED_FILE: 'apps/po-box-server/products.json',
         // The jira-mock's signed-in user, who may therefore edit the products in the e2e run.
         INITIAL_PRODUCT_EDITORS: 'acc-testuser',
         ALLOWED_GITHUB_ORGS: 'Health-RI,FairDataTeam,GenomicDataInfrastructure',

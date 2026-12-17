@@ -64,11 +64,6 @@ impl From<SaveError> for AppError {
             SaveError::Invalid(problems) => Self::InvalidProduct(problems),
             SaveError::NotFound => Self::UnknownProduct,
             SaveError::Stale => Self::ProductChangedMeanwhile,
-            SaveError::LastOne => Self::InvalidRequest(
-                "The last product or project cannot be removed: the server cannot run with an \
-                 empty list."
-                    .to_owned(),
-            ),
             SaveError::NotWritten => Self::ProductsNotSaved,
         }
     }

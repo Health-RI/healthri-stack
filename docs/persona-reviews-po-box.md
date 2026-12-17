@@ -78,6 +78,17 @@ Without that, it assumes mocks.
    pnpm nx serve po-box-client      # :4204
    ```
 
+3. Fill the server with the products and projects, which it does not have of its own (once the
+   server is up; it is safe to run again):
+
+   ```
+   cp tools/po-box-seed/.env.example tools/po-box-seed/.env   # first time only
+   pnpm nx run po-box-seed:run
+   ```
+
+   The mock's signed-in user must be a product editor, so keep `INITIAL_PRODUCT_EDITORS` in
+   `apps/po-box-server/.env` at the value its example has.
+
 For the real model, change only these in `apps/po-box-server/.env` and do not start the Anthropic
 and GitHub mocks:
 
@@ -90,7 +101,7 @@ GITHUB_API_BASE_URL=https://api.github.com
 
 Leave `JIRA_BASE_URL` and the two `ATLASSIAN_*_BASE_URL` on `http://localhost:8095`.
 
-There is nothing to seed. Signing in with Atlassian goes straight back to PO Box as **Test User**,
+There are no accounts to set up. Signing in with Atlassian goes straight back to PO Box as **Test User**,
 because the Jira stand-in approves its own consent screen. Its fixture has the IMPL and Metadata Point projects
 with a few epics (`tools/jira-mock/fixtures/jira.json`).
 

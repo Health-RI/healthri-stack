@@ -206,36 +206,6 @@ impl CatalogRepository for PgCatalogRepository {
         })
     }
 
-    fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool> {
-        Box::pin(async move {
-            let mut transaction = self.pool.begin().await.map_err(unavailable)?;
-            // Writers wait here (readers do not), so of two servers starting together the second
-            // finds the first one's rows and stores nothing.
-            lock_for_writing(&mut transaction).await?;
-            let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog_entries")
-                .fetch_one(&mut *transaction)
-                .await
-                .map_err(unavailable)?;
-            if stored > 0 {
-                return Ok(false);
-            }
-            for row in &rows {
-                sqlx::query(
-                    "INSERT INTO catalog_entries (id, kind, position, entry) VALUES ($1, $2, $3, $4)",
-                )
-                .bind(&row.id)
-                .bind(kind_name(row.kind))
-                .bind(row.position)
-                .bind(&row.entry)
-                .execute(&mut *transaction)
-                .await
-                .map_err(unavailable)?;
-            }
-            transaction.commit().await.map_err(unavailable)?;
-            Ok(true)
-        })
-    }
-
     fn apply(&self, change: RowChange, record: ProductChange) -> RepositoryFuture<'_, ()> {
         Box::pin(async move {
             let mut transaction = self.pool.begin().await.map_err(unavailable)?;

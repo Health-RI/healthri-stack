@@ -28,7 +28,7 @@ use github_mock::Mock as GithubMock;
 use jira_mock::{Mock as JiraMock, User};
 use po_box_server::{
     AppState,
-    catalog_loader::{catalog_from_rows, seed_rows},
+    catalog_loader::catalog_from_rows,
     catalog_repository::{
         CatalogRepository, CatalogRow, MemoryCatalogRepository, RepositoryError, RepositoryFuture,
         RowChange,
@@ -126,10 +126,6 @@ impl<T> Outage<T> {
 impl CatalogRepository for Outage<MemoryCatalogRepository> {
     fn rows(&self) -> RepositoryFuture<'_, Vec<CatalogRow>> {
         self.inner.rows()
-    }
-
-    fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool> {
-        self.inner.seed(rows)
     }
 
     fn apply(&self, change: RowChange, record: ProductChange) -> RepositoryFuture<'_, ()> {
@@ -461,12 +457,13 @@ pub async fn start_with_sessions_at(site: &str) -> Harness {
 
 /// The harness's products, stored in a repository of their own so that editing them stores
 /// somewhere real, and that repository.
-async fn products_store(
+fn products_store(
     config: &Config,
     down: Arc<AtomicBool>,
 ) -> (ProductStore, Arc<MemoryCatalogRepository>) {
-    let repository = Arc::new(MemoryCatalogRepository::default());
-    repository.seed(seed_rows(PRODUCTS).unwrap()).await.unwrap();
+    let repository = Arc::new(
+        MemoryCatalogRepository::holding(&ProductCatalog::from_json(PRODUCTS).unwrap()).unwrap(),
+    );
     let store = ProductStore::new(
         ProductCatalog::from_json(PRODUCTS).unwrap(),
         Arc::new(Outage {
@@ -495,7 +492,7 @@ fn seed_projects_and_epics(jira: &JiraMock) {
 
 /// The server's state: its products in a repository of their own (returned, so a test can look at
 /// what is stored) and the roles in a table of their own (returned, so a test can give or take one).
-async fn app_state(
+fn app_state(
     config: &Config,
     catalog_down: Arc<AtomicBool>,
     roles_down: Arc<AtomicBool>,
@@ -509,7 +506,7 @@ async fn app_state(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("difficulty-matrix.json"),
     )
     .unwrap();
-    let (products, repository) = products_store(config, catalog_down).await;
+    let (products, repository) = products_store(config, catalog_down);
     // Only the owner holds the editor role, so the sign-in tests can show another account refused.
     let roles = Arc::new(MemoryRoleGrants::default());
     roles.grant(OWNER_ACCOUNT, ROLE_PRODUCT_EDITOR);
@@ -598,7 +595,7 @@ async fn start_inner(auth: Auth, site: Option<&str>) -> Harness {
     let catalog_down = Arc::new(AtomicBool::new(false));
     let roles_down = Arc::new(AtomicBool::new(false));
     let (state, repository, roles) =
-        app_state(&config, Arc::clone(&catalog_down), Arc::clone(&roles_down)).await;
+        app_state(&config, Arc::clone(&catalog_down), Arc::clone(&roles_down));
     let (protected, _) = protected_router().split_for_parts();
     let (public, _) = public_router().split_for_parts();
     let protected = match auth {

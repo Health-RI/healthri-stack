@@ -16,7 +16,7 @@ mod test_database;
 use std::sync::Arc;
 
 use po_box_server::{
-    catalog_loader::{CatalogLoadError, catalog_from_rows, load_catalog, seed_rows},
+    catalog_loader::{catalog_from_rows, load_catalog},
     catalog_postgres::PgCatalogRepository,
     catalog_repository::{
         CatalogRepository, CatalogRow, MemoryCatalogRepository, NewRow, RepositoryError, RowChange,
@@ -64,48 +64,39 @@ async fn nothing_is_stored_at_first(repository: &dyn CatalogRepository) {
     assert!(repository.rows().await.unwrap().is_empty());
 }
 
-async fn seeding_stores_every_row_and_reads_them_back_by_position(
-    repository: &dyn CatalogRepository,
-) {
-    // Handed over out of order: the repository, not the caller, orders them.
-    let mut rows = three_rows();
-    rows.reverse();
-
-    assert!(repository.seed(rows).await.unwrap());
-
-    assert_eq!(repository.rows().await.unwrap(), three_rows());
+/// Puts `rows` in the repository the way the server does: one insert after another, each with its
+/// record. Nothing fills a repository any other way, so a check that needs rows starts here.
+async fn store(repository: &dyn CatalogRepository, rows: Vec<CatalogRow>) {
+    for row in rows {
+        let change = record(ChangeAction::Added, &row.id, 0);
+        repository
+            .apply(
+                RowChange::Insert(NewRow {
+                    id: row.id,
+                    kind: row.kind,
+                    entry: row.entry,
+                }),
+                change,
+            )
+            .await
+            .unwrap();
+    }
 }
 
-async fn seeding_a_second_time_changes_nothing_and_says_so(repository: &dyn CatalogRepository) {
-    assert!(repository.seed(three_rows()).await.unwrap());
-
-    let other = vec![row("other", ProductKind::Product, 0)];
-    assert!(!repository.seed(other).await.unwrap());
-
-    assert_eq!(repository.rows().await.unwrap(), three_rows());
+/// How many changes are recorded so far. Setting rows up records them too, so a check compares with
+/// this before it acts, not with zero.
+async fn recorded(repository: &dyn CatalogRepository) -> usize {
+    repository
+        .recent_changes(usize::MAX >> 1)
+        .await
+        .unwrap()
+        .len()
 }
 
-async fn two_seeds_at_once_store_exactly_one(repository: Arc<dyn CatalogRepository>) {
-    let first = Arc::clone(&repository);
-    let second = Arc::clone(&repository);
-    let (a, b) = tokio::join!(
-        tokio::spawn(async move {
-            first
-                .seed(vec![row("first", ProductKind::Product, 0)])
-                .await
-                .unwrap()
-        }),
-        tokio::spawn(async move {
-            second
-                .seed(vec![row("second", ProductKind::Product, 0)])
-                .await
-                .unwrap()
-        }),
-    );
+async fn rows_come_back_in_the_order_they_were_inserted(repository: &dyn CatalogRepository) {
+    store(repository, three_rows()).await;
 
-    // One won, one found the winner's rows; either way exactly one row is stored.
-    assert_ne!(a.unwrap(), b.unwrap());
-    assert_eq!(repository.rows().await.unwrap().len(), 1);
+    assert_eq!(repository.rows().await.unwrap(), three_rows());
 }
 
 async fn an_entry_comes_back_exactly_as_it_was_stored(repository: &dyn CatalogRepository) {
@@ -114,117 +105,79 @@ async fn an_entry_comes_back_exactly_as_it_was_stored(repository: &dyn CatalogRe
         "id": "alpha", "name": "Ünïcode ✓ \"quoted\"", "summary": "s", "description": "line\nbreak",
         "jira_projects": [{"project_key": "IMPL"}, {"project_key": "IMG"}]
     });
-    repository.seed(vec![original.clone()]).await.unwrap();
+    store(repository, vec![original.clone()]).await;
 
     assert_eq!(repository.rows().await.unwrap(), vec![original]);
 }
 
 async fn the_catalog_built_from_stored_rows_has_projects_first(repository: &dyn CatalogRepository) {
-    repository.seed(three_rows()).await.unwrap();
+    store(repository, three_rows()).await;
 
     let catalog = catalog_from_rows(&repository.rows().await.unwrap()).unwrap();
 
     assert_eq!(ids(&catalog), ["gamma", "alpha", "beta"]);
 }
 
-async fn loading_the_committed_seed_file_round_trips_through_the_repository(
+async fn loading_an_empty_repository_gives_an_empty_catalog_and_stores_nothing(
     repository: &dyn CatalogRepository,
 ) {
-    let seed = include_str!("../products.json");
-    let file = tempfile::NamedTempFile::new().unwrap();
-    std::fs::write(file.path(), seed).unwrap();
+    let catalog = load_catalog(repository).await.unwrap();
 
-    let first = load_catalog(repository, file.path()).await.unwrap();
-    // The second start-up never opens the seed file.
-    let second = load_catalog(repository, std::path::Path::new("/not/opened"))
-        .await
-        .unwrap();
-
-    assert_eq!(first.all().len(), seed_rows(seed).unwrap().len());
-    assert_eq!(ids(&first), ids(&second));
-}
-
-async fn a_seed_that_is_wrong_is_refused_before_anything_is_stored(
-    repository: &dyn CatalogRepository,
-) {
-    let file = tempfile::NamedTempFile::new().unwrap();
-    std::fs::write(file.path(), r#"{"products": []}"#).unwrap();
-
-    let error = load_catalog(repository, file.path()).await.unwrap_err();
-
-    assert!(matches!(error, CatalogLoadError::Seed(_)));
+    assert!(catalog.all().is_empty());
     assert!(repository.rows().await.unwrap().is_empty());
 }
 
-async fn a_row_whose_id_differs_from_its_entrys_is_refused(repository: &dyn CatalogRepository) {
-    let mut wrong = row("alpha", ProductKind::Product, 0);
+async fn loading_what_is_stored_serves_it(repository: &dyn CatalogRepository) {
+    store(repository, three_rows()).await;
+
+    let catalog = load_catalog(repository).await.unwrap();
+
+    assert_eq!(ids(&catalog), ["gamma", "alpha", "beta"]);
+}
+
+async fn a_row_whose_id_differs_from_its_entrys_is_refused_and_not_recorded(
+    repository: &dyn CatalogRepository,
+) {
+    let mut wrong = new_row("alpha");
     wrong.entry["id"] = json!("not-alpha");
 
-    let result = repository.seed(vec![wrong]).await;
+    let result = repository
+        .apply(
+            RowChange::Insert(wrong),
+            record(ChangeAction::Added, "alpha", 0),
+        )
+        .await;
 
     assert!(result.is_err(), "the column and the document must agree");
     assert!(repository.rows().await.unwrap().is_empty());
+    assert!(repository.recent_changes(10).await.unwrap().is_empty());
 }
 
-async fn a_row_whose_entry_has_no_text_id_is_refused_and_stores_nothing(
+async fn a_row_whose_entry_has_no_text_id_is_refused_and_not_recorded(
     repository: &dyn CatalogRepository,
 ) {
-    // `entry ->> 'id'` of these is NULL or not the row's id as text, which a bare `CHECK (a = b)`
-    // lets through when it is NULL.
-    let mut without = row("alpha", ProductKind::Product, 0);
+    // `entry ->> 'id'` of these is NULL, or prints as the row's id although it is a number, which a
+    // bare `CHECK (a = b)` lets through when it is NULL.
+    let mut without = new_row("alpha");
     without.entry.as_object_mut().unwrap().remove("id");
-    let mut numeric = row("5", ProductKind::Product, 0);
+    let mut numeric = new_row("5");
     numeric.entry["id"] = json!(5);
-    let mut scalar = row("beta", ProductKind::Product, 0);
+    let mut scalar = new_row("beta");
     scalar.entry = json!("beta");
 
     for wrong in [without, numeric, scalar] {
-        let result = repository.seed(vec![wrong.clone()]).await;
+        let id = wrong.id.clone();
+        let result = repository
+            .apply(
+                RowChange::Insert(wrong.clone()),
+                record(ChangeAction::Added, &id, 0),
+            )
+            .await;
 
         assert!(result.is_err(), "{:?} must be refused", wrong.entry);
         assert!(repository.rows().await.unwrap().is_empty());
+        assert!(repository.recent_changes(10).await.unwrap().is_empty());
     }
-}
-
-async fn a_project_and_a_product_may_use_the_same_position(repository: &dyn CatalogRepository) {
-    // Positions order each kind's list; the two lists do not share a numbering.
-    let rows = vec![
-        row("gamma", ProductKind::Project, 0),
-        row("alpha", ProductKind::Product, 0),
-    ];
-
-    assert!(repository.seed(rows).await.unwrap());
-
-    assert_eq!(repository.rows().await.unwrap().len(), 2);
-}
-
-async fn a_seed_with_two_rows_at_one_position_is_refused_and_stores_no_row_at_all(
-    repository: &dyn CatalogRepository,
-) {
-    let rows = vec![
-        row("alpha", ProductKind::Product, 0),
-        row("beta", ProductKind::Product, 0),
-    ];
-
-    let result = repository.seed(rows).await;
-
-    assert!(result.is_err());
-    // The first of the two did not stay behind: a seed is stored whole or not at all.
-    assert!(repository.rows().await.unwrap().is_empty());
-}
-
-async fn a_seed_with_one_id_twice_is_refused_and_stores_no_row_at_all(
-    repository: &dyn CatalogRepository,
-) {
-    let rows = vec![
-        row("alpha", ProductKind::Product, 0),
-        row("alpha", ProductKind::Product, 1),
-    ];
-
-    let result = repository.seed(rows).await;
-
-    assert!(result.is_err());
-    assert!(repository.rows().await.unwrap().is_empty());
 }
 
 fn new_row(id: &str) -> NewRow {
@@ -251,7 +204,8 @@ fn record(action: ChangeAction, id: &str, at: u64) -> ProductChange {
 async fn an_inserted_entry_goes_after_the_others_and_its_record_is_kept(
     repository: &dyn CatalogRepository,
 ) {
-    repository.seed(three_rows()).await.unwrap();
+    store(repository, three_rows()).await;
+    let recorded_before = recorded(repository).await;
 
     repository
         .apply(
@@ -267,13 +221,13 @@ async fn an_inserted_entry_goes_after_the_others_and_its_record_is_kept(
         ["gamma", "alpha", "beta", "delta"]
     );
     assert_eq!(rows[3].position, 3);
-    assert_eq!(repository.recent_changes(10).await.unwrap().len(), 1);
+    assert_eq!(recorded(repository).await, recorded_before + 1);
 }
 
 async fn a_replaced_entry_keeps_its_position_and_may_take_another_id(
     repository: &dyn CatalogRepository,
 ) {
-    repository.seed(three_rows()).await.unwrap();
+    store(repository, three_rows()).await;
     let mut replacement = new_row("alpha-two");
     replacement.entry["name"] = json!("Renamed");
 
@@ -298,7 +252,7 @@ async fn a_replaced_entry_keeps_its_position_and_may_take_another_id(
 async fn a_deleted_entry_is_gone_and_the_others_keep_their_positions(
     repository: &dyn CatalogRepository,
 ) {
-    repository.seed(three_rows()).await.unwrap();
+    store(repository, three_rows()).await;
 
     repository
         .apply(
@@ -322,7 +276,8 @@ async fn a_deleted_entry_is_gone_and_the_others_keep_their_positions(
 async fn a_change_to_an_entry_that_is_not_stored_is_refused_and_not_recorded(
     repository: &dyn CatalogRepository,
 ) {
-    repository.seed(three_rows()).await.unwrap();
+    store(repository, three_rows()).await;
+    let recorded_before = recorded(repository).await;
 
     let replace = repository
         .apply(
@@ -345,13 +300,14 @@ async fn a_change_to_an_entry_that_is_not_stored_is_refused_and_not_recorded(
     assert!(matches!(replace, Err(RepositoryError::Missing(id)) if id == "nope"));
     assert!(matches!(delete, Err(RepositoryError::Missing(id)) if id == "nope"));
     assert_eq!(repository.rows().await.unwrap(), three_rows());
-    assert!(repository.recent_changes(10).await.unwrap().is_empty());
+    assert_eq!(recorded(repository).await, recorded_before);
 }
 
 async fn an_id_that_is_stored_already_is_refused_and_neither_stored_nor_recorded(
     repository: &dyn CatalogRepository,
 ) {
-    repository.seed(three_rows()).await.unwrap();
+    store(repository, three_rows()).await;
+    let recorded_before = recorded(repository).await;
 
     let insert = repository
         .apply(
@@ -372,13 +328,13 @@ async fn an_id_that_is_stored_already_is_refused_and_neither_stored_nor_recorded
     assert!(matches!(insert, Err(RepositoryError::Conflict(id)) if id == "alpha"));
     assert!(matches!(rename, Err(RepositoryError::Conflict(id)) if id == "alpha"));
     assert_eq!(repository.rows().await.unwrap(), three_rows());
-    assert!(repository.recent_changes(10).await.unwrap().is_empty());
+    assert_eq!(recorded(repository).await, recorded_before);
 }
 
 async fn recent_changes_come_newest_first_and_no_more_than_asked_for(
     repository: &dyn CatalogRepository,
 ) {
-    repository.seed(three_rows()).await.unwrap();
+    store(repository, three_rows()).await;
     for n in 0..5_u64 {
         repository
             .apply(
@@ -403,7 +359,7 @@ async fn recent_changes_come_newest_first_and_no_more_than_asked_for(
 async fn a_recorded_change_comes_back_exactly_as_it_was_recorded(
     repository: &dyn CatalogRepository,
 ) {
-    repository.seed(three_rows()).await.unwrap();
+    store(repository, three_rows()).await;
     let mut anonymous = record(ChangeAction::Added, "delta", 1_700_000_000);
     anonymous.editor_name = None;
     anonymous.fields = vec![];
@@ -461,17 +417,13 @@ macro_rules! contract {
 
 contract!(
     nothing_is_stored_at_first,
-    seeding_stores_every_row_and_reads_them_back_by_position,
-    seeding_a_second_time_changes_nothing_and_says_so,
+    rows_come_back_in_the_order_they_were_inserted,
     an_entry_comes_back_exactly_as_it_was_stored,
     the_catalog_built_from_stored_rows_has_projects_first,
-    loading_the_committed_seed_file_round_trips_through_the_repository,
-    a_seed_that_is_wrong_is_refused_before_anything_is_stored,
-    a_row_whose_id_differs_from_its_entrys_is_refused,
-    a_row_whose_entry_has_no_text_id_is_refused_and_stores_nothing,
-    a_project_and_a_product_may_use_the_same_position,
-    a_seed_with_two_rows_at_one_position_is_refused_and_stores_no_row_at_all,
-    a_seed_with_one_id_twice_is_refused_and_stores_no_row_at_all,
+    loading_an_empty_repository_gives_an_empty_catalog_and_stores_nothing,
+    loading_what_is_stored_serves_it,
+    a_row_whose_id_differs_from_its_entrys_is_refused_and_not_recorded,
+    a_row_whose_entry_has_no_text_id_is_refused_and_not_recorded,
     an_inserted_entry_goes_after_the_others_and_its_record_is_kept,
     a_replaced_entry_keeps_its_position_and_may_take_another_id,
     a_deleted_entry_is_gone_and_the_others_keep_their_positions,
@@ -481,18 +433,78 @@ contract!(
     a_recorded_change_comes_back_exactly_as_it_was_recorded,
 );
 
-#[tokio::test]
-async fn two_seeds_at_once_store_exactly_one_in_memory() {
-    two_seeds_at_once_store_exactly_one(Arc::new(MemoryCatalogRepository::default())).await;
+// --- Two writers at once --------------------------------------------------------------------
+
+/// Two editors add the same id at the same moment: one wins, the other is told it is taken, and
+/// only the winner's change and record are kept.
+async fn two_inserts_of_one_id_at_once_store_exactly_one(repository: Arc<dyn CatalogRepository>) {
+    let attempt = |repository: Arc<dyn CatalogRepository>| {
+        tokio::spawn(async move {
+            repository
+                .apply(
+                    RowChange::Insert(new_row("same")),
+                    record(ChangeAction::Added, "same", 0),
+                )
+                .await
+        })
+    };
+    let (a, b) = tokio::join!(
+        attempt(Arc::clone(&repository)),
+        attempt(Arc::clone(&repository))
+    );
+    let (a, b) = (a.unwrap(), b.unwrap());
+
+    assert!(
+        a.is_ok() != b.is_ok(),
+        "exactly one of them wins: {a:?} / {b:?}"
+    );
+    assert!(matches!(
+        a.err().or_else(|| b.err()),
+        Some(RepositoryError::Conflict(_))
+    ));
+    assert_eq!(repository.rows().await.unwrap().len(), 1);
+    assert_eq!(repository.recent_changes(10).await.unwrap().len(), 1);
 }
 
-// --- Postgres only: concurrency across connections ------------------------------------------
+#[tokio::test]
+async fn two_inserts_of_one_id_at_once_store_exactly_one_in_memory() {
+    two_inserts_of_one_id_at_once_store_exactly_one(Arc::new(MemoryCatalogRepository::default()))
+        .await;
+}
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DATABASE_URL"]
-async fn two_seeds_at_once_store_exactly_one_in_postgres() {
+async fn two_inserts_of_one_id_at_once_store_exactly_one_in_postgres() {
     TestDatabase::run(|pool| async move {
-        two_seeds_at_once_store_exactly_one(Arc::new(PgCatalogRepository::new(pool))).await;
+        two_inserts_of_one_id_at_once_store_exactly_one(Arc::new(PgCatalogRepository::new(pool)))
+            .await;
+    })
+    .await;
+}
+
+/// The positions of the two lists are numbered apart: a project and a product may both be first.
+/// (Through the repository a position is given by the table, so this goes to the table itself.)
+#[tokio::test]
+#[ignore = "needs Postgres: set DATABASE_URL"]
+async fn a_project_and_a_product_may_share_a_position_in_postgres() {
+    TestDatabase::run(|pool| async move {
+        for (id, kind) in [("gamma", "project"), ("alpha", "product")] {
+            let entry = json!({"id": id});
+            sqlx::query("INSERT INTO catalog_entries (id, kind, position, entry) VALUES ($1, $2, 0, $3)")
+                .bind(id)
+                .bind(kind)
+                .bind(&entry)
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+        let twice = sqlx::query(
+            "INSERT INTO catalog_entries (id, kind, position, entry) VALUES ('beta', 'product', 0, $1)",
+        )
+        .bind(json!({"id": "beta"}))
+        .execute(&pool)
+        .await;
+        assert!(twice.is_err(), "within one kind a position is used once");
     })
     .await;
 }

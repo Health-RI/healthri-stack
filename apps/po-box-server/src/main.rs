@@ -30,7 +30,7 @@ async fn main() -> anyhow::Result<()> {
 
     let database = catalog_postgres::connect(&catalog_config.database_url).await?;
     let repository = Arc::new(PgCatalogRepository::new(database.clone()));
-    let catalog = load_catalog(repository.as_ref(), &catalog_config.seed_file)
+    let catalog = load_catalog(repository.as_ref())
         .await
         .context("failed to load the products and projects")?;
     // Checked against the allowed GitHub organisations as well: what is stored must hold to the

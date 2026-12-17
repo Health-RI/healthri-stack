@@ -27,12 +27,10 @@ pnpm nx docker-build po-box-client
   the connection needs TLS if the server asks for it, for example Azure's `sslmode=require`). The user
   owns its database: the server brings the schema up to date when it starts, so it needs to create
   and alter tables there. The server refuses to start when it cannot connect.
-- **Products seed:** `products.json` is committed and ships in the image at
-  `/etc/po-box/products.json`. Set `PRODUCTS_SEED_FILE=/etc/po-box/products.json`. It is read only
-  when the database holds no products, to fill it the first time; after that the database is what
-  runs and the file is not opened (a different file, even one that is missing, changes nothing).
-  The variable itself must stay set: the server refuses to start without it, whether or not the
-  database is filled already. The image sets neither variable.
+- **Products:** none ship in the image and none are read from a file. A new database holds no
+  products, and the server starts anyway: there is then nothing to write tickets for. Someone who
+  holds the role `product-editor` adds them in PO Box (see Editing below). To fill a development or
+  test environment from a file instead, `tools/po-box-seed` adds them through the API.
 - **Editing:** people who hold the role `product-editor` change the products and projects in PO Box,
   and the server stores each change, and a record of who made it, in the database in one
   transaction. Who holds the role is a row in `role_grants`, not a setting: give someone the role with
@@ -41,6 +39,8 @@ pnpm nx docker-build po-box-client
   starts, `INITIAL_PRODUCT_EDITORS` (Atlassian account ids, comma separated; optional) gives the role
   to those people, but only when nobody holds it yet. While somebody does it changes nothing; if every
   holder is removed, the next start grants it again, so leave it out once the first editors are in.
+  A new environment has no products and no editor, so set it for the first start (or insert the
+  row above): otherwise nobody can add the first product.
   The roles are read from the database on every request, so Postgres is needed while the server
   runs and not only when it starts: while it is down, chat and ticket creation stop too. `ALLOWED_GITHUB_ORGS` (comma separated; the image sets
   `Health-RI,FairDataTeam,GenomicDataInfrastructure`) lists the only GitHub organisations a
@@ -89,7 +89,6 @@ pnpm nx docker-build po-box-client
 
 ```bash
 docker run --rm -p 8094:8094 --env-file apps/po-box-server/.env \
-  -e PRODUCTS_SEED_FILE=/etc/po-box/products.json \
   -e DIFFICULTY_MATRIX_FILE=/etc/po-box/difficulty-matrix.json po-box-server
 ```
 

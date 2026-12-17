@@ -44,9 +44,6 @@ pub enum SaveError {
     /// would undo that change without anyone having seen it.
     #[error("the product or project was changed by someone else since it was read")]
     Stale,
-    /// The server cannot run with an empty list.
-    #[error("the last product or project cannot be removed")]
-    LastOne,
     /// The database could not store the change. The reason is logged, not returned.
     #[error("the change could not be stored")]
     NotWritten,
@@ -219,8 +216,7 @@ impl Inner {
     /// # Errors
     ///
     /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::Stale`] when `revision` is not
-    /// that of the entry now, [`SaveError::LastOne`] when it is the only one,
-    /// [`SaveError::NotWritten`] when the database cannot store the change.
+    /// that of the entry now, [`SaveError::NotWritten`] when the database cannot store the change.
     async fn remove(
         &self,
         id: &str,
@@ -231,9 +227,6 @@ impl Inner {
         let mut products = self.snapshot().all().to_vec();
         let at = position(&products, id).ok_or(SaveError::NotFound)?;
         require_revision(&products[at], revision)?;
-        if products.len() == 1 {
-            return Err(SaveError::LastOne);
-        }
         let before = products.remove(at);
         // Removing one cannot break a rule that held for the whole list, so this does not fail.
         let catalog = ProductCatalog::from_products(products).map_err(|error| {
@@ -382,8 +375,7 @@ impl ProductStore {
     /// # Errors
     ///
     /// [`SaveError::NotFound`] when there is no `id`, [`SaveError::Stale`] when `revision` is not
-    /// that of the entry now, [`SaveError::LastOne`] when it is the only one,
-    /// [`SaveError::NotWritten`] when the database cannot store the change.
+    /// that of the entry now, [`SaveError::NotWritten`] when the database cannot store the change.
     pub async fn remove(
         &self,
         id: &str,
@@ -466,11 +458,9 @@ fn position(products: &[Product], id: &str) -> Option<usize> {
 // A failed `expect` or `unwrap` in a test is the test failing, which is the point.
 #[allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
     use crate::{
-        catalog_loader::{catalog_from_rows, seed_rows},
+        catalog_loader::catalog_from_rows,
         catalog_repository::{CatalogRow, MemoryCatalogRepository, RepositoryFuture},
         product_entry::field,
         products::ProductKind,
@@ -509,9 +499,6 @@ mod tests {
         fn rows(&self) -> RepositoryFuture<'_, Vec<CatalogRow>> {
             self.inner.rows()
         }
-        fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool> {
-            self.inner.seed(rows)
-        }
         fn apply(&self, _: RowChange, _: ProductChange) -> RepositoryFuture<'_, ()> {
             let error = (self.error)();
             Box::pin(async move { Err(error) })
@@ -531,9 +518,6 @@ mod tests {
     impl CatalogRepository for Gated {
         fn rows(&self) -> RepositoryFuture<'_, Vec<CatalogRow>> {
             self.inner.rows()
-        }
-        fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool> {
-            self.inner.seed(rows)
         }
         fn apply(&self, change: RowChange, record: ProductChange) -> RepositoryFuture<'_, ()> {
             Box::pin(async move {
@@ -580,9 +564,11 @@ mod tests {
     }
 
     impl Fixture {
-        async fn new() -> Self {
-            let repository = Arc::new(MemoryCatalogRepository::default());
-            repository.seed(seed_rows(SEED).unwrap()).await.unwrap();
+        fn new() -> Self {
+            let repository = Arc::new(
+                MemoryCatalogRepository::holding(&ProductCatalog::from_json(SEED).unwrap())
+                    .unwrap(),
+            );
             let store = ProductStore::new(
                 ProductCatalog::from_json(SEED).unwrap(),
                 Arc::clone(&repository) as Arc<dyn CatalogRepository>,
@@ -624,7 +610,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_saved_change_is_stored_and_in_use_and_is_read_again_after_a_restart() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let mut entry = fx.entry("tool");
         entry.name = "Tool, renamed".to_owned();
         let mut second = entry.jira_projects[0].clone();
@@ -650,7 +636,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_edited_entry_keeps_its_place_in_what_is_stored() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let before: Vec<_> = fx.stored().await.into_iter().map(|r| r.position).collect();
         let mut entry = fx.entry("catalogue");
         entry.name = "Catalogue, renamed".to_owned();
@@ -671,7 +657,7 @@ mod tests {
 
     #[tokio::test]
     async fn every_change_is_recorded_with_who_made_it_in_the_same_call() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let mut entry = fx.entry("tool");
         entry.name = "Renamed".to_owned();
 
@@ -699,7 +685,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_added_product_is_listed_after_the_projects_and_the_existing_products() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let mut entry = fx.entry("tool");
         entry.id = "another".to_owned();
 
@@ -713,7 +699,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_change_that_breaks_a_rule_stores_and_records_nothing_and_keeps_the_list() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let before = fx.stored().await;
         let mut taken = fx.entry("tool");
         taken.id = "catalogue".to_owned();
@@ -737,7 +723,7 @@ mod tests {
 
     #[tokio::test]
     async fn renaming_one_onto_the_id_of_another_is_refused() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let mut entry = fx.entry("tool");
         entry.id = "catalogue".to_owned();
 
@@ -753,7 +739,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_repository_outside_the_allowed_organisations_is_refused_and_nothing_is_stored() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let before = fx.stored().await;
         let mut entry = fx.entry("tool");
         entry.repositories[0].repo = "Elsewhere/tool".to_owned();
@@ -770,7 +756,7 @@ mod tests {
 
     #[tokio::test]
     async fn replacing_or_removing_something_that_is_not_there_is_not_found() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let entry = fx.entry("tool");
 
         assert!(matches!(
@@ -789,7 +775,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_removed_product_is_gone_from_what_is_stored_and_the_list() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
 
         fx.store
             .remove("tool", &revision_of(&fx.store, "tool"), EDITOR)
@@ -801,22 +787,36 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_last_product_cannot_be_removed_and_nothing_is_stored() {
-        let fx = Fixture::new().await;
-        fx.store
-            .remove("tool", &revision_of(&fx.store, "tool"), EDITOR)
-            .await
-            .unwrap();
-        let before = fx.stored().await;
+    async fn the_last_product_can_be_removed_and_the_list_is_then_empty_after_a_restart_too() {
+        let fx = Fixture::new();
+        for id in ["tool", "catalogue"] {
+            fx.store
+                .remove(id, &revision_of(&fx.store, id), EDITOR)
+                .await
+                .unwrap();
+        }
 
-        let result = fx
-            .store
-            .remove("catalogue", &revision_of(&fx.store, "catalogue"), EDITOR)
-            .await;
+        assert!(fx.ids().is_empty());
+        assert!(fx.stored().await.is_empty());
+        assert!(fx.restarted().await.all().is_empty());
+    }
 
-        assert!(matches!(result, Err(SaveError::LastOne)));
-        assert_eq!(fx.stored().await, before);
-        assert_eq!(fx.ids(), ["catalogue"]);
+    #[tokio::test]
+    async fn an_empty_list_takes_its_first_entry() {
+        let store = ProductStore::new(
+            ProductCatalog::from_json("{}").unwrap(),
+            Arc::new(MemoryCatalogRepository::default()),
+            owners(),
+        )
+        .unwrap();
+        let entry = {
+            let full = ProductCatalog::from_json(SEED).unwrap();
+            ProductEntry::from(full.get("tool").unwrap())
+        };
+
+        store.add(entry, EDITOR).await.unwrap();
+
+        assert_eq!(store.entries().len(), 1);
     }
 
     #[tokio::test]
@@ -853,7 +853,7 @@ mod tests {
 
     #[tokio::test]
     async fn adding_past_the_bound_is_refused_on_the_whole_entry_and_nothing_is_stored() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let template = ProductEntry {
             repositories: Vec::new(),
             ..fx.entry("tool")
@@ -876,7 +876,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_snapshot_taken_before_a_change_still_shows_the_list_it_was_taken_of() {
-        let fx = Fixture::new().await;
+        let fx = Fixture::new();
         let before = fx.store.snapshot();
 
         fx.store
@@ -890,7 +890,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn saves_at_the_same_time_are_all_kept_stored_once_each_and_recorded() {
-        let fx = Arc::new(Fixture::new().await);
+        let fx = Arc::new(Fixture::new());
         let saves: Vec<_> = (0..20)
             .map(|n| {
                 let fx = Arc::clone(&fx);
@@ -934,14 +934,12 @@ mod tests {
     }
 
     #[test]
-    fn every_entry_of_the_committed_file_is_read_back_unchanged_from_what_an_edit_stores() {
-        // An edit stores an entry in the shape the file writes. It may spell out what the file
-        // leaves to a default (`"read": true`), so the stored text is not the file's, but reading
-        // it back must give the very same entry, or saving without a change would change one.
-        let committed =
-            std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("products.json"))
-                .unwrap();
-        let catalog = ProductCatalog::from_json(&committed).unwrap();
+    fn every_entry_is_read_back_unchanged_from_what_an_edit_stores() {
+        // An edit stores an entry in the shape of a products document. It may spell out what a
+        // document leaves to a default (`"read": true`), so the stored text is not the document's,
+        // but reading it back must give the very same entry, or saving without a change would
+        // change one.
+        let catalog = ProductCatalog::from_json(SEED).unwrap();
 
         for product in catalog.all() {
             let list = match product.kind {
@@ -963,8 +961,9 @@ mod tests {
     async fn a_change_whose_request_is_dropped_is_still_stored_and_served() {
         // The client goes away while the database is still storing the change. Dropping the request
         // must not leave the list in use behind what is stored (until a restart).
-        let stored = Arc::new(MemoryCatalogRepository::default());
-        stored.seed(seed_rows(SEED).unwrap()).await.unwrap();
+        let stored = Arc::new(
+            MemoryCatalogRepository::holding(&ProductCatalog::from_json(SEED).unwrap()).unwrap(),
+        );
         let gate = Arc::new(tokio::sync::Notify::new());
         let store = store_over(Gated {
             inner: Arc::clone(&stored),

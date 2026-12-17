@@ -65,13 +65,9 @@ ENV NODE_BIN=/usr/local/bin/node \
 # container, which looks like persistence and is not.
 ENV PRODUCT_CONTEXT_DIR=/var/lib/po-box/context
 COPY --from=build --chown=65532:65532 /context /var/lib/po-box/context
-# The products and the Jira projects (boards) each one writes tickets to. It is committed, not a
-# per-environment setting, so it ships in the image as the seed: point PRODUCTS_SEED_FILE at it. It
-# is read only when the database holds no products yet, to fill it; after that the products are
-# edited in PO Box and live in the database. Besides the folder above the server writes, while a
-# product's text is built, to scratch space in the container's temporary folder (removed when the
-# build ends).
-COPY --from=build /workspace/apps/po-box-server/products.json /etc/po-box/products.json
+# Besides the folder above the server writes, while a product's text is built, to scratch space in
+# the container's temporary folder (removed when the build ends). The products and the Jira
+# projects (boards) are not in the image: they live in the database and are edited in PO Box.
 # The team's difficulty matrix (the story-point values and what each stands for). Committed like the
 # products, so it ships in the image; point DIFFICULTY_MATRIX_FILE at it, or mount another file over
 # it. The server refuses to start on a matrix with a missing or repeated point value.

@@ -1,7 +1,9 @@
 //! The products and projects a Product Owner can write tickets for, read at startup.
 //!
-//! They come from the database (`catalog_loader`), which a committed file (`PRODUCTS_SEED_FILE`)
-//! fills the first time. The stored entries have the file's shape and are held to the same rules.
+//! They come from the database (`catalog_loader`), where the people who may edit them keep them
+//! (`product_admin`). The list may be empty: a new environment starts without products. What is
+//! stored has the shape of a products document (the one `ProductCatalog::from_json` reads) and is
+//! held to the same rules.
 //!
 //! Two kinds are configured, and everywhere else they are one thing, a [`Product`]: what a ticket
 //! is written for. A *product* is one GitHub repository with its own Jira projects. A
@@ -21,8 +23,8 @@
 //! short and the menu readable.
 //!
 //! They are data, not Rust constants: the Jira projects differ between a sandbox and production, so
-//! they are configuration. The committed file is the seed for an empty database; once stored, the
-//! database is what runs.
+//! they are configuration, made in PO Box. `tools/po-box-seed` fills an empty list from a products
+//! document through the same API, for development and the e2e run.
 
 use std::collections::HashSet;
 
@@ -33,8 +35,6 @@ use utoipa::ToSchema;
 pub enum ProductsError {
     #[error("the products file is not valid: {0}")]
     Parse(#[from] serde_json::Error),
-    #[error("the products file lists no products or projects")]
-    Empty,
     #[error("the list holds more than {MAX_PRODUCTS} products and projects")]
     TooManyProducts,
     #[error(
@@ -704,9 +704,6 @@ fn validate_length(product: &Product, part: TextPart, text: &str) -> Result<(), 
 }
 
 fn validate(products: &[Product]) -> Result<(), ProductsError> {
-    if products.is_empty() {
-        return Err(ProductsError::Empty);
-    }
     if products.len() > MAX_PRODUCTS {
         return Err(ProductsError::TooManyProducts);
     }
@@ -766,9 +763,9 @@ mod tests {
     }
 
     #[test]
-    fn refuses_a_file_that_lists_no_products() {
-        let result = ProductCatalog::from_json(r#"{"products": []}"#);
-        assert!(matches!(result, Err(ProductsError::Empty)));
+    fn a_list_without_products_is_valid_because_the_list_starts_empty() {
+        let catalog = ProductCatalog::from_json(r#"{"products": []}"#).expect("valid");
+        assert!(catalog.all().is_empty());
     }
 
     #[test]
@@ -1168,13 +1165,5 @@ mod tests {
             with_context(r#""context": {"repo": "o/r"},"#),
             Err(ProductsError::NoContextPaths(_))
         ));
-    }
-
-    #[test]
-    fn the_committed_products_file_is_valid() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("products.json");
-        let text = std::fs::read_to_string(path).expect("the committed file is readable");
-        let catalog = ProductCatalog::from_json(&text).expect("the committed file loads");
-        assert!(!catalog.all().is_empty());
     }
 }

@@ -15,7 +15,6 @@
 //! one transaction, so there is never a change without its record or a record without its change.
 
 use std::{
-    collections::HashSet,
     future::Future,
     pin::Pin,
     sync::{Mutex, PoisonError},
@@ -23,7 +22,10 @@ use std::{
 
 use serde_json::Value;
 
-use crate::{product_changes::ProductChange, products::ProductKind};
+use crate::{
+    product_changes::ProductChange,
+    products::{ProductCatalog, ProductKind},
+};
 
 /// One product or project as it is stored.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,11 +90,6 @@ pub trait CatalogRepository: Send + Sync {
     /// Every row, in the order of their `position`.
     fn rows(&self) -> RepositoryFuture<'_, Vec<CatalogRow>>;
 
-    /// Stores `rows` when nothing is stored yet, and answers whether it did. When something is
-    /// stored already, it changes nothing and answers `false`: two servers starting together both
-    /// ask, and exactly one of them seeds. All rows are stored or none.
-    fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool>;
-
     /// Makes `change` and records it as `record`, both or neither.
     ///
     /// # Errors
@@ -112,35 +109,6 @@ struct Stored {
     changes: Vec<ProductChange>,
 }
 
-/// What the `catalog_entries` table guarantees, for the in-memory repository to guarantee too, so
-/// that a test run on it cannot pass with rows the database would refuse: every id once, every
-/// position once within its kind, and an id that is text and equal to the one inside its entry.
-fn check_like_the_table(rows: &[CatalogRow]) -> Result<(), RepositoryError> {
-    let mut ids = HashSet::new();
-    let mut positions = HashSet::new();
-    for row in rows {
-        if !ids.insert(row.id.as_str()) {
-            return Err(RepositoryError::Refused(format!(
-                "the id {:?} is used twice",
-                row.id
-            )));
-        }
-        if !positions.insert((row.kind == ProductKind::Project, row.position)) {
-            return Err(RepositoryError::Refused(format!(
-                "the position {} is used twice by {:?}",
-                row.position, row.kind
-            )));
-        }
-        if row.entry.get("id").and_then(Value::as_str) != Some(row.id.as_str()) {
-            return Err(RepositoryError::Refused(format!(
-                "the row {:?} holds an entry with another id",
-                row.id
-            )));
-        }
-    }
-    Ok(())
-}
-
 /// The rows kept in memory, for tests. It is not for running a server: nothing survives it.
 #[derive(Debug, Default)]
 pub struct MemoryCatalogRepository {
@@ -148,6 +116,35 @@ pub struct MemoryCatalogRepository {
 }
 
 impl MemoryCatalogRepository {
+    /// A repository that holds `catalog` already, without a record of any change: for a test that
+    /// starts from a list. Nothing in the server fills a repository this way; the list is made in
+    /// PO Box.
+    ///
+    /// # Errors
+    ///
+    /// Never in practice: an entry always serialises (see [`crate::products::Product::stored_entry`]).
+    pub fn holding(catalog: &ProductCatalog) -> Result<Self, serde_json::Error> {
+        let rows = catalog
+            .all()
+            .iter()
+            .zip(0_i32..)
+            .map(|(product, position)| {
+                Ok(CatalogRow {
+                    id: product.id.clone(),
+                    kind: product.kind,
+                    position,
+                    entry: product.stored_entry()?,
+                })
+            })
+            .collect::<Result<Vec<_>, serde_json::Error>>()?;
+        Ok(Self {
+            stored: Mutex::new(Stored {
+                rows,
+                changes: Vec::new(),
+            }),
+        })
+    }
+
     fn stored(&self) -> std::sync::MutexGuard<'_, Stored> {
         self.stored.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -161,11 +158,26 @@ impl MemoryCatalogRepository {
     }
 }
 
+/// What the table's `CHECK` guarantees, for the in-memory repository to guarantee too, so that a
+/// test run on it cannot pass with a row the database would refuse: the column and the entry name
+/// the same id.
+fn agree_with_entry(new: &NewRow) -> Result<(), RepositoryError> {
+    if new.entry.get("id").and_then(Value::as_str) == Some(new.id.as_str()) {
+        Ok(())
+    } else {
+        Err(RepositoryError::Refused(format!(
+            "the row {:?} holds an entry with another id",
+            new.id
+        )))
+    }
+}
+
 impl Stored {
     /// What Postgres does with a change, in memory: the same refusals, the same position rules.
     fn apply(&mut self, change: RowChange) -> Result<(), RepositoryError> {
         match change {
             RowChange::Insert(new) => {
+                agree_with_entry(&new)?;
                 if self.rows.iter().any(|row| row.id == new.id) {
                     return Err(RepositoryError::Conflict(new.id));
                 }
@@ -183,6 +195,7 @@ impl Stored {
                 });
             }
             RowChange::Replace { id, with } => {
+                agree_with_entry(&with)?;
                 if with.id != id && self.rows.iter().any(|row| row.id == with.id) {
                     return Err(RepositoryError::Conflict(with.id));
                 }
@@ -210,22 +223,6 @@ impl Stored {
 impl CatalogRepository for MemoryCatalogRepository {
     fn rows(&self) -> RepositoryFuture<'_, Vec<CatalogRow>> {
         Box::pin(async move { Ok(self.stored_rows()) })
-    }
-
-    fn seed(&self, rows: Vec<CatalogRow>) -> RepositoryFuture<'_, bool> {
-        Box::pin(async move {
-            // Refused before anything is stored, as the table would: all rows or none.
-            check_like_the_table(&rows)?;
-            let seeded = {
-                let mut stored = self.stored();
-                let empty = stored.rows.is_empty();
-                if empty {
-                    stored.rows = rows;
-                }
-                empty
-            };
-            Ok(seeded)
-        })
     }
 
     fn apply(&self, change: RowChange, record: ProductChange) -> RepositoryFuture<'_, ()> {
