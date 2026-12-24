@@ -64,6 +64,33 @@
       ]
     },
     {
+      "id": "hdab-nl",
+      "name": "HDAB-NL",
+      "summary": "The Dutch Health Data Access Body's catalogue and what connects it to HealthData@EU.",
+      "description": "Work for HDAB-NL, the Dutch Health Data Access Body: the HealthData@EU Piveau catalogue, its environments and deployment, and its connection to the EU services. The repository holds the container stacks, written in Docker Compose and run on the hosts as Podman Quadlet units, deployed with Ansible.",
+      "jira": {
+        "project_key": "HDAB",
+        "board_id": 77,
+        "issue_types": {
+          "spike": "Spike",
+          "task": "Task",
+          "story": "Story",
+          "bug": "Bug"
+        }
+      },
+      "products": [
+        {
+          "id": "healthri-ictu-infrastructure",
+          "name": "Container infrastructure",
+          "description": "Docker Compose stack of a bare Piveau catalogue (HealthData@EU Release 9), the Podman Quadlet units generated from it, and the Ansible roles that deploy it.",
+          "context": {
+            "repo": "Health-RI/healthri-ictu-infrastructure",
+            "paths": ["README.md", "docker-compose.yml"]
+          }
+        }
+      ]
+    },
+    {
       "id": "po-box",
       "name": "PO Box",
       "summary": "This tool: the chat that drafts Jira tickets for the Implementation Team.",
